@@ -428,7 +428,7 @@ class ReceiptVerificationStore(ABC):
         content_type: str,
         size_bytes: int,
         uploaded_at: datetime,
-    ) -> None:
+    ) -> bool:
         pass
 
     @abstractmethod

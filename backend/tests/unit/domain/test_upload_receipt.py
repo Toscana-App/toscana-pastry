@@ -64,8 +64,9 @@ class FakeStorageStore:
 
     async def save_receipt(
         self, order_id, *, file, content_type, size_bytes, uploaded_at
-    ):
+    ) -> bool:
         self.saved = (order_id, file, content_type, size_bytes, uploaded_at)
+        return True
 
     async def mark_receipt_viewed(self, order_id, viewed_at):
         pass
@@ -193,7 +194,6 @@ async def test_upload_write_failure_rolls_back_and_cleans_file():
     with pytest.raises(RuntimeError):
         await uc.execute(_order(), _PDF)
     assert files == {}
-    assert store.saved is None
     assert store.rolled_back and not store.committed
 
 
@@ -211,3 +211,40 @@ async def test_upload_persist_failure_cleans_file_and_rolls_back():
     assert files == {}
     assert store.saved is None
     assert store.rolled_back and not store.committed
+
+
+async def test_upload_guard_conflict_rejects_without_side_effects():
+    files = {}
+
+    class ConflictingStore(FakeStorageStore):
+        async def save_receipt(self, *a, **kw):
+            return False
+
+    store = ConflictingStore()
+    uc = UploadReceipt(store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    with pytest.raises(ReceiptAlreadyUploadedError):
+        await uc.execute(_order(), _PDF)
+    assert files == {}
+    assert store.events == []
+    assert store.rolled_back and not store.committed
+
+
+async def test_upload_guard_runs_before_file_write():
+    calls = []
+    files = {}
+    store = FakeStorageStore()
+    original_save = store.save_receipt
+
+    async def save(*a, **kw):
+        calls.append("save")
+        return await original_save(*a, **kw)
+
+    store.save_receipt = save
+
+    def write(order_id, data, ext):
+        calls.append("write")
+        files[f"{order_id}.{ext}"] = data
+
+    uc = UploadReceipt(store, validate=_validate, write_file=write, delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    await uc.execute(_order(), _PDF)
+    assert calls == ["save", "write"]

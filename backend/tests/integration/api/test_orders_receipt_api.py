@@ -1,9 +1,12 @@
+import asyncio
 import datetime
 from decimal import Decimal
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from pg_support import make_test_engine
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.dependencies import get_current_user, require_admin
@@ -17,11 +20,16 @@ from data.models import (
     StockMovementORM,
 )
 from data.repositories.sql_invoice_repository import SQLInvoiceRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_order_repository import (
+    SQLReceiptVerificationStore,
+    SQLOrderRepository,
+)
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order import Order, OrderItem, PaymentMethod
 from domain.orders import OrderItemSnapshot, OrderItemSnapshotLine
+from domain.receipt import ReceiptAlreadyUploadedError
+from domain.use_cases.upload_receipt import UploadReceipt
 from main import app
 
 CUSTOMER = User(email="cliente@example.com", role=UserRole.CUSTOMER)
@@ -289,6 +297,50 @@ class TestUploadReceipt:
         assert response.status_code == 201
         assert response.json()["receipt_uploaded"] is True
         await _restore_customer()
+
+    async def test_concurrent_uploads_only_one_wins(
+        self, db_session, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(receipt_service, "_RECEIPTS_DIR", tmp_path)
+        await _seed_ingredient(db_session)
+        order = await _make_order(db_session)
+
+        engine_a = make_test_engine()
+        engine_b = make_test_engine()
+        factory_a = async_sessionmaker(engine_a, expire_on_commit=False, class_=AsyncSession)
+        factory_b = async_sessionmaker(engine_b, expire_on_commit=False, class_=AsyncSession)
+
+        async def upload(factory, data: bytes):
+            async with factory() as session:
+                store = SQLReceiptVerificationStore(session)
+                use_case = UploadReceipt(
+                    store,
+                    validate=receipt_service.validate_receipt,
+                    write_file=receipt_service.write_receipt,
+                    delete_file=receipt_service.delete_receipt,
+                )
+                return await use_case.execute(order, data)
+
+        outcomes = await asyncio.gather(
+            upload(factory_a, PDF_BYTES),
+            upload(factory_b, JPEG_BYTES),
+            return_exceptions=True,
+        )
+        await engine_a.dispose()
+        await engine_b.dispose()
+
+        successes = [o for o in outcomes if not isinstance(o, Exception)]
+        failures = [o for o in outcomes if isinstance(o, Exception)]
+        assert len(successes) == 1
+        assert len(failures) == 1
+        assert isinstance(failures[0], ReceiptAlreadyUploadedError)
+
+        stored = await db_session.get(OrderORM, order.id)
+        assert stored.receipt_file == "pdf"
+        assert stored.receipt_size_bytes == len(PDF_BYTES)
+        assert len(list(tmp_path.iterdir())) == 1
+        events = await _payment_events(db_session, order.id)
+        assert events == ["uploaded"]
 
 
 class TestConfirmReceipt:
