@@ -338,6 +338,31 @@ class TestWebhookPriorityAndAtomicity:
         assert refreshed.paid is True
         assert refreshed.payment_status == PaymentStatus.APPROVED
 
+    async def test_approved_with_stale_snapshot_is_not_lost(
+        self, db_session, mercadopago_order
+    ):
+        repo = SQLOrderRepository(db_session)
+        now = datetime.datetime.now(datetime.UTC)
+        assert await repo.apply_payment_event(
+            event_id="race-rejected",
+            order_id=mercadopago_order.id,
+            provider_payment_id="9001",
+            current=None,
+            status=PaymentStatus.REJECTED,
+            paid_at=now,
+        ) is True
+        assert await repo.apply_payment_event(
+            event_id="race-approved",
+            order_id=mercadopago_order.id,
+            provider_payment_id="9002",
+            current=PaymentStatus.PENDING,
+            status=PaymentStatus.APPROVED,
+            paid_at=now,
+        ) is True
+        order = await repo.get(mercadopago_order.id)
+        assert order.paid is True
+        assert order.payment_status == PaymentStatus.APPROVED
+
     async def test_second_approved_payment_does_not_overwrite_paid_at_or_reference(
         self, client, mercadopago_order
     ):
@@ -359,6 +384,7 @@ class TestWebhookPriorityAndAtomicity:
             event_id="1001:approved",
             order_id=mercadopago_order.id,
             provider_payment_id="1001",
+            current=None,
             status=PaymentStatus.APPROVED,
             paid_at=now,
         )
