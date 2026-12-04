@@ -98,7 +98,7 @@ class PortalOrderCreateRequest(BaseModel):
 
     items: list[PortalOrderItemRequest] = Field(..., min_length=1)
     date: dt.datetime
-    phone: str = Field(..., min_length=1, max_length=30)
+    phone: str = Field(..., min_length=1, max_length=30, pattern=r"^\+?\d{10,15}$")
     delivery_mode: str = "delivery"
     delivery_address: str | None = None
     payment_method: str = "cash"

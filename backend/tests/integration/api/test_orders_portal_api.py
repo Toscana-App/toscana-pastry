@@ -4,6 +4,7 @@ import datetime
 import uuid
 from decimal import Decimal
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
@@ -178,6 +179,18 @@ class TestPortalOrderDomainRules:
         response = await client.post(ORDERS, json=_body(product_id, payment_method="bitcoin"), headers=_h())
         assert response.status_code == 422
         assert response.json()["detail"] == "invalid_payment_method"
+
+    @pytest.mark.parametrize(
+        "phone",
+        ["hola", "+", "123456789", "351 4567 890", "+549351456789012345"],
+    )
+    async def test_phone_outside_e164_shape_is_rejected(self, client, product_id, phone):
+        response = await client.post(ORDERS, json=_body(product_id, phone=phone), headers=_h())
+        assert response.status_code == 422, phone
+
+    async def test_phone_digits_without_plus_is_accepted(self, client, product_id):
+        response = await client.post(ORDERS, json=_body(product_id, phone="54935145670002"), headers=_h())
+        assert response.status_code == 200, response.text
 
     async def test_order_is_persisted_for_the_caller(self, client, db_session, product_id):
         response = await client.post(ORDERS, json=_body(product_id), headers=_h())
