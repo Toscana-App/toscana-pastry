@@ -468,9 +468,12 @@ Brief por task en `odd/briefs/`.
 - 2026-12-04: **Fase 1 (diseño) completa** — investigación con evidencia de
   ambos repos, briefs a1–a8, D1–D5 cargadas en `PREGUNTAS.md`.
 - 2026-12-05: **Fase 2 en curso** (defaults D1–D5 vigentes): T0 ✅ `9be2b4d`,
-  T1 ✅ `9e850d7`, T2 en ejecución; T3–T7 pendientes. Baseline suite backend
-  medida en HEAD limpio: 2038 passed / 4 failed preexistentes (order_window
-  por TZ UTC-3, whatsapp window) — barra de cada task: 0 regresiones.
+  T1 ✅ `9e850d7`, T2 ✅ `8d64d91`, T3 ✅ `f952b99`, T4 ✅ `73f5a75`;
+  T5 **pendiente de credenciales** (certs ARCA en manos del user + Docker
+  ausente en el LXC); T6 en ejecución; T7 pendiente de aprobación. Baseline
+  suite backend medida en HEAD limpio: 2038 passed / 4 failed preexistentes
+  (order_window por TZ UTC-3, whatsapp window) — barra de cada task: 0
+  regresiones.
 - Rama: `feature/afrelay-migration` (worktree
   `/root/projects/toscana-pastry-afrelay`), desde `origin/main` @ `0a20630`.
 
@@ -495,3 +498,33 @@ Brief por task en `odd/briefs/`.
   G1 142 passed. Baseline real medida en HEAD limpio: 2038 passed / 4 failed
   preexistentes (order_window por TZ UTC-3 + whatsapp window; ninguno toca
   invoicing; en CI/UTC pasan).
+- **L6** (2026-12-05): T2 completa — commit `8d64d91`: compose raíz con
+  `afrelay` (127.0.0.1:8110, JWT obligatorio, certs/xml volúmenes),
+  `0001-env-flag.patch` (AFRELAY_ENV, aplica limpio en f9869d8 verificado),
+  Dockerfile multi-stage con fail-fast del patch, README. Gate estático:
+  Docker ausente en el LXC — build/up quedan en CI/deploy.
+- **L7** (2026-12-05): T3 completa — commit `f952b99`: `AfRelayClient` httpx
+  (retry red, 401→credencial, error model→unavailable sin exponer details),
+  config `AFRELAY_*` (prod exige ambas, degradación sin crash), 17 tests.
+  Nota: el brief a4 describía la respuesta `request_cae` con `Cbtes` (shape
+  WSDL); el contrato real AFRelay usa `FeDetResp.FECAEDetResponse[]` — el
+  cliente parsea el shape real.
+- **L8** (2026-12-05): T4 completa — commit `73f5a75`: wiring vivo
+  (`get_afip_client` → `build_afip_client(AFRELAY)`), protocolo `consult`,
+  reconciliación S4 (timeout → consult A persiste / R → 400 / N → 503).
+  Fix de diseño: `AfipConsultResult.cae_vto` parseada de `FchVto` del
+  `FECompConsultar` real — se descartó la síntesis `fecha+10d` (dato
+  fabricado). 35/35 en invoices API, suite 2054/4 (0 regresiones).
+- **L9** (2026-12-05): T5 **pendiente de credenciales** — requiere
+  certificado ARCA de homologación (`returned_certificate.pem` +
+  `PrivateKey.key`) en `infra/afrelay/certs/` (en manos del user) y un
+  entorno con Docker (ausente en el LXC de Hermes). Sin certs no se emite
+  nada: el smoke se declara pendiente, no se fuerza (regla del brief a6).
+- **L10** (2026-12-05): T6 completa — borrado del SOAP propio
+  (wsaa/wsfe/ssl_session + 3 test files, −38 tests), 7 campos `afip_*` de
+  config fuera, `zeep`/`cryptography` fuera de pyproject, lock regenerado.
+  Corrección de dep: `google-auth[requests]` (el extra existente) porque
+  `requests` era transitivo de zeep y `domain/auth/google.py` lo importa a
+  nivel de módulo — mismo paquete que ya estaba en el lock, no es dep
+  nueva. Gate G4: 4 greps vacíos, `uv sync --frozen` OK, suite 2016/4
+  (los 4 preexistentes).
