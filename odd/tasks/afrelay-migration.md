@@ -467,11 +467,14 @@ Brief por task en `odd/briefs/`.
 
 - 2026-12-04: **Fase 1 (diseño) completa** — investigación con evidencia de
   ambos repos, briefs a1–a8, D1–D5 cargadas en `PREGUNTAS.md`.
-- 2026-12-05: **Fase 2 en curso** (defaults D1–D5 vigentes): T0 ✅ `9be2b4d`,
-  T1 ✅ `9e850d7`, T2 ✅ `8d64d91`, T3 ✅ `f952b99`, T4 ✅ `73f5a75`;
-  T5 **pendiente de credenciales** (certs ARCA en manos del user + Docker
-  ausente en el LXC); T6 en ejecución; T7 pendiente de aprobación. Baseline
-  suite backend medida en HEAD limpio: 2038 passed / 4 failed preexistentes
+- 2026-12-05: **Fase 2 completa (T0–T7)**: T0 ✅ `9be2b4d`, T1 ✅ `9e850d7`,
+  T2 ✅ `8d64d91`, T3 ✅ `f952b99`, T4 ✅ `73f5a75`, T6 ✅ `4a0bfe0`,
+  docs `bba989e`/`b038785`; T5 **runtime nativo verificado con dummies**
+  (L11), smoke ARCA pendiente de cert+CUIT+ptoVta en manos del user;
+  T7 ✅ **PR #92 abierto** (checklist de pre-PR completa: suite backend
+  2016/4 = baseline, pdfgenerator 61, G4 greps vacíos, sin credenciales en
+  infra). Baseline suite backend medida en HEAD limpio: 2038 passed /
+  4 failed preexistentes
   (order_window por TZ UTC-3, whatsapp window) — barra de cada task: 0
   regresiones.
 - Rama: `feature/afrelay-migration` (worktree
@@ -538,3 +541,12 @@ Brief por task en `odd/briefs/`.
   `wswhomo.afip.gov.ar` desde este LXC); JWT: 403 sin token, 401 con token
   inválido. Pendiente solo: cert ARCA real (2 archivos) + CUIT + ptoVta.
   Al recibirlos: reemplazar en `app_certs/`, relanzar, TA en el arranque.
+- **L12** (2026-12-05): T7 ejecutada — checklist de pre-PR completa
+  (git log one-per-task ✓; tree limpio, certs/xml solo `.gitkeep` ✓;
+  suite backend 2016/4 = baseline ✓; pdfgenerator 61 passed ✓; G4 greps
+  vacíos ✓; grep credenciales en infra/compose/.env.example vacío — el
+  default upstream solo aparece como texto en README/compose ✓;
+  diffstat 47 files revisado, todo dentro del scope de los briefs ✓).
+  `feature/afrelay-migration` pushada; **PR #92 abierto contra main**
+  (body a8: objetivo, motivación RG 5616, tabla D1–D5, justificación
+  por hunk, tests, infra, riesgo/rollback). Sin merges ni cierres.
