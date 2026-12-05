@@ -39,7 +39,7 @@ Gestión de pedidos de clientes. Screenshot verificado: "Pedido Sofía Molina" c
 ## Requerimientos funcionales
 - **RF-P6-01**: CRUD de pedidos: `customer*`, `date`, `items[]` (producto, cantidad, nota de porción/tamaño), `status`. (UC-02)
 - **RF-P6-02**: Desglose calculado por el motor: insumos (conversión según cantidad de porciones), total de gastos, mano de obra, margen % (default del tenant, **override visible por pedido**), ganancia, precio final, redondeo. (UC-02/03)
-- **RF-P6-03**: Estados: `nuevo → confirmado → entregado` (+ `cancelado` desde confirmado, con re-pozo de stock). Transiciones validadas. (UC-05/06)
+- **RF-P6-03**: Estados: `new → confirmed → preparing → pending_delivery → delivered` (+ `cancelled` desde `new`/`confirmed`/`preparing`, con re-pozo de stock salvo desde `new`). Transiciones validadas por la máquina de estados del dominio. (UC-05/06)
 - **RF-P6-04**: Descuento de stock **atómico** al confirmar (transacción; si falta stock → error claro por insumo, sin confirmar). (UC-05)
 - **RF-P6-05**: `stock_movement` por cada descuento (referencia al pedido). (UC-05)
 - **RF-P6-06**: CTA WhatsApp: genera link `wa.me/?text=` con template (saludo, ítems con precios, total) y registra el evento. (UC-04)
