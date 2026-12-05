@@ -110,7 +110,7 @@ from domain.order_pricing import (
     price_order_item,
 )
 from domain.product_price import derive_product_price
-from domain.order_states import InvalidStatusTransitionError, transition
+from domain.order_states import InvalidStatusTransitionError
 from domain.orders import (
     InsufficientOrderStockError,
     OrderItemSnapshot,
@@ -1257,11 +1257,6 @@ async def patch_order_status(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
         )
-    try:
-        transition(order.status, payload.status)
-    except InvalidStatusTransitionError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-
     try:
         return await _apply_status(order, payload.status, order_repo, ingredient_repo)
     except InvalidStatusTransitionError as e:
