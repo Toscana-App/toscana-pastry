@@ -467,8 +467,10 @@ Brief por task en `odd/briefs/`.
 
 - 2026-12-04: **Fase 1 (diseño) completa** — investigación con evidencia de
   ambos repos, briefs a1–a8, D1–D5 cargadas en `PREGUNTAS.md`.
-- **Fase 2 bloqueada**: D1, D2, D4 (T2/T3) — o sus defaults documentadas. D3
-  tiene default documentado (T1 no requiere aprobación para arrancar la Fase 2).
+- 2026-12-05: **Fase 2 en curso** (defaults D1–D5 vigentes): T0 ✅ `9be2b4d`,
+  T1 ✅ `9e850d7`, T2 en ejecución; T3–T7 pendientes. Baseline suite backend
+  medida en HEAD limpio: 2038 passed / 4 failed preexistentes (order_window
+  por TZ UTC-3, whatsapp window) — barra de cada task: 0 regresiones.
 - Rama: `feature/afrelay-migration` (worktree
   `/root/projects/toscana-pastry-afrelay`), desde `origin/main` @ `0a20630`.
 
@@ -485,3 +487,11 @@ Brief por task en `odd/briefs/`.
   documentado; D5 no bloqueante).
 - **L3** (2026-12-04): convención de nombres de rama (Gaspar, Git Flow): la
   rama se renombró de `feat/afrelay-migration` a `feature/afrelay-migration`.
+- **L4** (2026-12-05): T0 completa (spec p13 coherente + log cruzado) —
+  commit `9be2b4d`, verificado contra el brief a1 regla por regla.
+- **L5** (2026-12-05): T1 completa — commit `9e850d7`: `receptor_condicion_iva`
+  (default 5, catálogo RG 5616/2024) en dominio/API/persistencia,
+  `CondicionIVAReceptorId` en el payload, migración 0023, 10 tests nuevos,
+  G1 142 passed. Baseline real medida en HEAD limpio: 2038 passed / 4 failed
+  preexistentes (order_window por TZ UTC-3 + whatsapp window; ninguno toca
+  invoicing; en CI/UTC pasan).
