@@ -27,9 +27,10 @@ intacto** — la migración de cliente es T3/T4.
 - Suite local: `cd backend && python -m pytest -q` (sqlite in-memory; sin
   Postgres en el LXC — decisión del user). Baseline a verificar antes de
   empezar (se asume verde en main).
-- Código/tests en inglés; docstrings en español. Cero comentarios en código
-  nuevo (regla del user; excepciones: directivas que el CI exige). Money: str
-  (JSONResponse no serializa Decimal). No agregar dependencias.
+- Código/tests en inglés; docstrings en español. Solo comentarios de valor:
+  el porqué no obvio (regla del user, 2026-12-04); nunca justificación de
+  workaround. Money: str (JSONResponse no serializa Decimal). No agregar
+  dependencias.
 - **No commitear ni pushar** — el orquestador lo hace.
 
 ## TDD: RED primero
@@ -84,8 +85,8 @@ existentes con `FakeAfipClient`):
    `InvoiceCreate` (API, conveniencia) — el dominio valida siempre.
 2. El campo viaja en **cada línea** de `FeDetReq` (la spec ARCA lo pide por
    comprobante; Toscana emite 1 línea de 1 registro — igual por línea).
-3. `MonCotiz`: **no** agregarse al payload (AFRelay default 0.0 omite el
-   campo en el XML; paridad con el comportamiento actual).
+3. `MonCotiz`: **invariante** — el dominio ya lo manda (`1`); el model
+   AFRelay lo acepta (`float`) y el template lo renderiza.
 4. El resto del payload de `build_fe_cae_request` es invariante byte a byte
    (los tests existentes de `build_fe_cae_request` @31/433/462/480 siguen
    verdes sin tocar).
@@ -100,7 +101,7 @@ existentes con `FakeAfipClient`):
 3. No agregar dependencias; no tocar `pyproject.toml`/`uv.lock`.
 4. No agregar endpoints ni campos nuevos al contrato (el campo es uno solo:
    `receptor_condicion_iva`, opcional, default 5).
-5. Cero comentarios en el código nuevo (regla del user).
+5. Solo comentarios de valor (regla del user, 2026-12-04).
 6. No commitear ni pushar.
 
 ## Gate final (exacto)

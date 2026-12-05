@@ -21,7 +21,7 @@ siguen vivos e intactos** — el wiring es T4; el retiro del SOAP es T6.
 - Suite: `cd backend && python -m pytest -q` (sqlite in-memory). Baseline
   verde antes de empezar.
 - **No commitear ni pushar** — el orquestador lo hace.
-- Cero comentarios en código nuevo (regla del user). Cero dependencias
+- Solo comentarios de valor (regla del user, 2026-12-04). Cero dependencias
   nuevas (`httpx` ya está, >=0.27).
 
 ## TDD: RED primero
@@ -134,7 +134,7 @@ reutilizar el patrón de failure de `validate_startup`):
    `pdfgenerator/`/`frontend/`.
 3. No modificar `docker-compose.yml`/`infra/` (T2 los trae).
 4. No agregar dependencias.
-5. Cero comentarios en código nuevo.
+5. Solo comentarios de valor (regla del user, 2026-12-04).
 6. No commitear ni pushar.
 
 ## Gate final (exacto)

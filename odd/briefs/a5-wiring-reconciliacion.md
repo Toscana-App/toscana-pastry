@@ -22,8 +22,8 @@ SOAP no se borra todavía** (T6) — solo deja de usarse.
   `request_cae` / `consult` + `test_afrelay_client.py` verde).
 - Suite: `cd backend && python -m pytest -q`. Baseline (post-T3) verde antes
   de empezar.
-- **No commitear ni pushar** — el orquestador lo hace. Cero comentarios en
-  código nuevo. No agregar dependencias.
+- **No commitear ni pushar** — el orquestador lo hace. Solo comentarios de
+  valor (regla del user, 2026-12-04). No agregar dependencias.
 
 ## TDD: RED primero
 Extender `backend/tests/integration/api/test_invoices_api.py` (fixtures

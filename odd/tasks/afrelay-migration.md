@@ -131,13 +131,20 @@ workaround SSL SECLEVEL) por **AFRelay** como única capa ARCA:
 | Campo | Toscana hoy | AFRelay |
 |---|---|---|
 | `Concepto, DocTipo, DocNro, CbteDesde/Hasta/Fch, ImpTotal, ImpTotConc, ImpNeto, ImpOpEx, ImpTrib, ImpIVA, FchServDesde/Hasta, FchVtoPago, MonId` | mandados | modelados (paridad exacta) |
-| `MonCotiz` | no se manda | default `0.0` → el template lo omite cuando es 0 (paridad: seguir sin mandarlo) |
+| `MonCotiz` | se manda como `1` (invariante) | model `float \| None = 0.0`; el template lo renderiza (truthy) — el mismo valor viaja hoy por la vía SOAP |
 | `CondicionIVAReceptorId` | **AUSENTE** | **requerido** — S1 lo agrega |
 | `CbtesAsoc, Tributos, Iva, Opcionales, Compradores, PeriodoAsoc, Actividades` | no se usan | modelados (no se usan en v1: Factura C con `FchServ*` directos) |
 
 → El dict que arma el dominio (`FeCAEReq`) se consume **tal cual** por
 `AfRelayClient` (passthrough + `Auth{Cuit}`); el único cambio de contenido es
 el campo nuevo (S1).
+
+**Contrato cross-servicio verificado (2026-12-04)**: el payload exacto de
+`build_fe_cae_request` + `CondicionIVAReceptorId=5` parsea limpio contra los
+models `FECAESolicitar` / `FECompUltimoAutorizado` / `FECompConsultar` del
+pinned f9869d8 (pydantic 2.14.1 local vs 2.11.5 de AFRelay — el drift lo
+cierra el smoke T5). `CondicionIVAReceptorId` es requerido en el model (sin
+default): sin S1, AFRelay rechaza el payload con 422.
 
 ### 5. Mapeo de errores (AFRelay/ARCA → dominio)
 
