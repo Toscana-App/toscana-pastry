@@ -124,12 +124,19 @@ async def test_list_pagination_and_desc_order(send_repo):
 
 @pytest.mark.asyncio
 async def test_stats_counts_by_status_in_window(send_repo):
-    await send_repo.create(make_send(status="sent", reference_id="o1"))
-    await send_repo.create(make_send(status="delivered", reference_id="o2"))
-    await send_repo.create(make_send(status="read", reference_id="o3"))
-    failed = make_send(status="failed", reference_id="o4", failed_reason="x")
+    # stats() calcula la ventana contra el now real del reloj; la data debe
+    # anclarse a ese now (no a NOW fija) o el test expira a los 30 dias.
+    now = datetime.datetime.now(datetime.UTC)
+    await send_repo.create(make_send(status="sent", reference_id="o1", sent_at=now))
+    await send_repo.create(
+        make_send(status="delivered", reference_id="o2", sent_at=now)
+    )
+    await send_repo.create(make_send(status="read", reference_id="o3", sent_at=now))
+    failed = make_send(
+        status="failed", reference_id="o4", failed_reason="x", sent_at=now
+    )
     await send_repo.create(failed)
-    old = make_send(reference_id="o5", sent_at=NOW - datetime.timedelta(days=40))
+    old = make_send(reference_id="o5", sent_at=now - datetime.timedelta(days=40))
     await send_repo.create(old)
 
     stats = await send_repo.stats(window_days=30)
