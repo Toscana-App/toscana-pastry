@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from domain.invoicing import (
     CONCEPTO_PRODUCTOS,
+    CONDICION_IVA_CONSUMIDOR_FINAL,
     DOC_TIPO_CONSUMIDOR_FINAL,
     ESTADO_APROBADO,
     TIPO_CBTE_FACTURA_C,
@@ -32,6 +33,7 @@ from domain.invoicing import (
     validate_concepto_periodo,
     validate_doc_receptor,
     validate_importe,
+    validate_receptor_condicion_iva,
 )
 
 AR_TZ = datetime.timezone(datetime.timedelta(hours=-3))
@@ -54,6 +56,7 @@ class IssueInvoiceRequest:
     doc_tipo: int = DOC_TIPO_CONSUMIDOR_FINAL
     doc_nro: int = 0
     receptor_nombre: str = ""
+    receptor_condicion_iva: int = CONDICION_IVA_CONSUMIDOR_FINAL
     fch_serv_desde: datetime.date | None = None
     fch_serv_hasta: datetime.date | None = None
     items: tuple[InvoiceItem, ...] = field(default_factory=tuple)
@@ -92,6 +95,9 @@ class IssueInvoice:
             request.concepto, request.fch_serv_desde, request.fch_serv_hasta
         )
         validate_doc_receptor(request.doc_tipo, request.doc_nro)
+        validate_receptor_condicion_iva(
+            request.doc_tipo, request.receptor_condicion_iva
+        )
 
         neto = order.total - (order.discount_amount or Decimal(0))
         total = validate_importe(neto)
@@ -122,6 +128,7 @@ class IssueInvoice:
             fecha=fecha,
             fch_serv_desde=request.fch_serv_desde,
             fch_serv_hasta=request.fch_serv_hasta,
+            receptor_condicion_iva=request.receptor_condicion_iva,
         )
 
         result = await self._afip.request_cae(cuit=settings.cuit, request=payload)
@@ -142,6 +149,7 @@ class IssueInvoice:
             receptor_doc_tipo=request.doc_tipo,
             receptor_doc_nro=request.doc_nro,
             receptor_nombre=request.receptor_nombre,
+            receptor_condicion_iva=request.receptor_condicion_iva,
             condicion_iva=settings.condicion_iva,
             estado=ESTADO_APROBADO,
             obs=tuple(observaciones),

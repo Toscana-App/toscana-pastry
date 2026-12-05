@@ -381,6 +381,38 @@ class TestEmision:
         response = await _emit(client, order_id, doc_tipo=97)
         assert response.status_code == 422
 
+    async def test_condicion_iva_receptor_default_5_en_payload(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id)
+        assert response.status_code == 201, response.text
+        det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 5
+
+    async def test_condicion_iva_receptor_explicita_en_payload(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(
+            client, order_id, doc_tipo=86, doc_nro=30123456, receptor_condicion_iva=7
+        )
+        assert response.status_code == 201, response.text
+        det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 7
+
+    async def test_condicion_iva_fuera_de_catalogo_422(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id, receptor_condicion_iva=0)
+        assert response.status_code == 422
+        assert fake_afip.cae_requests == []
+
+    async def test_presupuesto_con_condicion_iva_distinta_422(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id, receptor_condicion_iva=7)
+        assert response.status_code == 422
+        assert fake_afip.cae_requests == []
+
     async def test_campo_extra_422(self, client, db_session, fake_afip):
         order_id = await _seed_order(db_session)
         await _put_settings(client)

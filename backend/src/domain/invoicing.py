@@ -42,6 +42,11 @@ DOC_TIPOS_VALIDOS = (DOC_TIPO_CONSUMIDOR_FINAL, DOC_TIPO_CUIT, DOC_TIPO_DNI)
 
 CAE_LENGTH = 14
 
+# RG 5616/2024 (ARCA): catálogo oficial de FEParamGetCondicionIvaReceptor
+# (homologación 2026-02-23). Desde 01/12/2026 el CAE exige CondicionIVAReceptorId.
+CONDICION_IVA_CONSUMIDOR_FINAL = 5
+RECEPTOR_CONDICIONES_IVA_ARCA = frozenset({1, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16})
+
 ESTADO_APROBADO = "A"
 ESTADO_RECHAZADO = "R"
 ESTADOS_VALIDOS = (ESTADO_APROBADO, ESTADO_RECHAZADO)
@@ -197,6 +202,18 @@ def validate_doc_receptor(doc_tipo: int, doc_nro: int) -> None:
     raise InvoiceValidationError("doc_receptor_invalido")
 
 
+def validate_receptor_condicion_iva(doc_tipo: int, condicion: int) -> None:
+    """Condición IVA del receptor (RG 5616/2024): valor del catálogo ARCA.
+
+    El presupuesto (DocTipo 99, sin número de documento) solo admite
+    Consumidor Final (5).
+    """
+    if condicion not in RECEPTOR_CONDICIONES_IVA_ARCA:
+        raise InvoiceValidationError("condicion_iva_receptor_invalida")
+    if doc_tipo == DOC_TIPO_CONSUMIDOR_FINAL and condicion != CONDICION_IVA_CONSUMIDOR_FINAL:
+        raise InvoiceValidationError("condicion_iva_receptor_invalida")
+
+
 def normalize_cae(cae: object) -> str:
     """CAE de ARCA: siempre 14 dígitos (padded con ceros)."""
     text = str(cae or "").strip()
@@ -318,6 +335,7 @@ def build_fe_cae_request(
     fecha: datetime.date,
     fch_serv_desde: datetime.date | None = None,
     fch_serv_hasta: datetime.date | None = None,
+    receptor_condicion_iva: int = CONDICION_IVA_CONSUMIDOR_FINAL,
 ) -> dict:
     """Payload ``FeCAESolicitar`` (una línea) para Factura C.
 
@@ -328,11 +346,13 @@ def build_fe_cae_request(
         raise InvoiceValidationError("punto_venta_invalido")
     total = validate_importe(imp_total)
     validate_concepto_periodo(concepto, fch_serv_desde, fch_serv_hasta)
+    validate_receptor_condicion_iva(doc_tipo, receptor_condicion_iva)
 
     detalle: dict = {
         "Concepto": concepto,
         "DocTipo": doc_tipo,
         "DocNro": doc_nro,
+        "CondicionIVAReceptorId": receptor_condicion_iva,
         "CbteDesde": numero,
         "CbteHasta": numero,
         "CbteFch": fecha.strftime("%Y%m%d"),
@@ -433,6 +453,7 @@ class Invoice:
     receptor_doc_tipo: int
     receptor_doc_nro: int
     receptor_nombre: str
+    receptor_condicion_iva: int = CONDICION_IVA_CONSUMIDOR_FINAL
     condicion_iva: str = "Responsable Monotributo"
     estado: str = ESTADO_APROBADO
     obs: tuple[str, ...] = ()
@@ -455,6 +476,7 @@ class Invoice:
             raise InvoiceValidationError("estado_invalido")
         validate_importe(self.imp_total)
         validate_doc_receptor(self.receptor_doc_tipo, self.receptor_doc_nro)
+        validate_receptor_condicion_iva(self.receptor_doc_tipo, self.receptor_condicion_iva)
         object.__setattr__(self, "cae", str(self.cae).strip())
         object.__setattr__(self, "imp_total", str(Decimal(str(self.imp_total)).quantize(Decimal("0.01"))))
         object.__setattr__(self, "receptor_nombre", (self.receptor_nombre or "").strip()[:120])
