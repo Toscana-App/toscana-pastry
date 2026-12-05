@@ -3,6 +3,9 @@ from .google_sign_in import GoogleSignIn, GoogleSignInOutcome
 from .list_users import ListUsers
 from .get_settings import GetSettings
 from .update_settings import UpdateSettings
+from .create_tenant import CreateTenant, TenantAlreadyExistsError
+from .update_tenant import TenantNotFoundError, UpdateTenant
+from .get_tenant_by_user import GetTenantByUser
 from .derive_budget_items import BudgetItemDraft, DeriveBudgetItems, UnknownProductError
 from .convert_budget_to_order import BudgetNotFoundError, ConversionResult, ConvertBudgetToOrder
 from .product_assembly import ProductPublishBlockedError, ProductValidationError
@@ -14,6 +17,11 @@ __all__ = [
     "ListUsers",
     "GetSettings",
     "UpdateSettings",
+    "CreateTenant",
+    "TenantAlreadyExistsError",
+    "TenantNotFoundError",
+    "UpdateTenant",
+    "GetTenantByUser",
     "BudgetItemDraft",
     "DeriveBudgetItems",
     "UnknownProductError",
