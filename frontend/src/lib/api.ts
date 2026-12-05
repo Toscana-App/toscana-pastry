@@ -130,6 +130,36 @@ export async function apiFetchText(
   return response.text();
 }
 
+export interface Tenant {
+  id: string;
+  user_id: string;
+  name: string;
+  currency: string;
+  city: string | null;
+}
+
+export interface TenantResponse {
+  tenant: Tenant;
+}
+
+export interface CreateTenantInput {
+  name: string;
+  city?: string | null;
+}
+
+export async function getTenant(): Promise<TenantResponse> {
+  return apiFetch<TenantResponse>("/tenant");
+}
+
+export async function createTenant(
+  input: CreateTenantInput,
+): Promise<TenantResponse> {
+  return apiFetch<TenantResponse>("/tenant", {
+    method: "POST",
+    body: JSON.stringify({ name: input.name, city: input.city ?? null }),
+  });
+}
+
 export function clearSession() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(AUTH_SESSION_CLEARED_EVENT));
