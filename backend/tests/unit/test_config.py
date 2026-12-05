@@ -11,6 +11,8 @@ def _settings(monkeypatch, environment, secret=None):
     monkeypatch.setattr(Settings, "AFIP_ENV", "prod")
     monkeypatch.setattr(Settings, "AFIP_PRIVATE_KEY_PATH", "/run/secrets/afip_key.pem")
     monkeypatch.setattr(Settings, "AFIP_CERT_PATH", "/run/secrets/afip_cert.pem")
+    monkeypatch.setattr(Settings, "AFRELAY_URL", "http://afrelay.internal:8110")
+    monkeypatch.setattr(Settings, "AFRELAY_JWT_SECRET", "jwt-secret")
     return Settings()
 
 

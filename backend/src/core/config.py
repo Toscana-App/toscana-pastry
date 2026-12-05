@@ -74,6 +74,8 @@ class Settings:
     AFIP_CERT_PEM: str = os.getenv("AFIP_CERT_PEM", "")
     AFIP_WSAA_URL: str = os.getenv("AFIP_WSAA_URL", "")
     AFIP_WSFE_URL: str = os.getenv("AFIP_WSFE_URL", "")
+    AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
+    AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
 
     @property
     def google_auto_create(self) -> bool:
@@ -113,10 +115,6 @@ class Settings:
             return
         if self.AFIP_ENV != AFIP_ENV_PRODUCCION:
             problems.append("AFIP_ENV must be 'prod' in production")
-        if not self.afip_credentials_configured:
-            problems.append(
-                "AFIP_PRIVATE_KEY_PATH/AFIP_CERT_PATH (o AFIP_*_PEM) is missing"
-            )
 
     def validate_for_startup(self) -> None:
         if self.ENVIRONMENT not in ("dev", "prod"):
@@ -138,6 +136,10 @@ class Settings:
             problems.append("REFRESH_SECRET_KEY must differ from SECRET_KEY")
         if not self.MP_WEBHOOK_SECRET:
             problems.append("MP_WEBHOOK_SECRET is missing")
+        if not self.AFRELAY_URL:
+            problems.append("AFRELAY_URL is missing")
+        if not self.AFRELAY_JWT_SECRET:
+            problems.append("AFRELAY_JWT_SECRET is missing")
         self.validate_afip(problems)
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))

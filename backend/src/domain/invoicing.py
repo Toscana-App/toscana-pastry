@@ -122,6 +122,19 @@ class AfipCaeResult:
     observaciones: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class AfipConsultResult:
+    """Respuesta de ``FECompConsultar`` normalizada (reconciliación post-timeout).
+
+    ``estado``: ``A`` (aprobado), ``R`` (rechazado), ``N`` (no encontrado) o
+    ``E`` (error de ARCA). ``cae`` es ``None`` cuando no hay CAE.
+    """
+
+    estado: str
+    cae: str | None = None
+    observaciones: list[str] = field(default_factory=list)
+
+
 class AfipClient(Protocol):
     """Contrato del cliente ARCA (implementado en ``data/invoicing``)."""
 
