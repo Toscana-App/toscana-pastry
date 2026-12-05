@@ -189,7 +189,12 @@ async def test_06_consult_aprobada_y_envia_body_exacto():
 
     client = _client(handler)
     result = await client.consult(cuit=CUIT, punto_venta=1, tipo_cbte=11, numero=7)
-    assert result == AfipConsultResult(estado="A", cae=CAE, observaciones=[])
+    assert result == AfipConsultResult(
+        estado="A",
+        cae=CAE,
+        cae_vto=datetime.date(2026, 12, 31),
+        observaciones=[],
+    )
     assert len(requests) == 1
     request = requests[0]
     assert request.url.path == "/wsfev1/FECompConsultar"

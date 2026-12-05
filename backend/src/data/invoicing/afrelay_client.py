@@ -12,12 +12,14 @@ de AFRelay (RNF-P13-05). Retry solo en errores de red
 from __future__ import annotations
 
 import asyncio
+import datetime
 from typing import Any
 
 import httpx
 
 from domain.invoicing import (
     AfipCaeResult,
+    AfipClient,
     AfipConsultResult,
     AfipCredentialMissingError,
     AfipUnavailableError,
@@ -86,6 +88,32 @@ def _arca_messages(detalle: Any) -> list[str]:
             continue
         messages.append(f"{code}: {msg}")
     return messages
+
+
+class _UnavailableAfipClient:
+    """Degradación sin crash (RNF-P13-05): AFRelay sin configurar."""
+
+    async def last_authorized(
+        self, *, cuit: str, punto_venta: int, tipo_cbte: int
+    ) -> int:
+        raise AfipUnavailableError("afrelay unavailable")
+
+    async def request_cae(self, *, cuit: str, request: dict) -> AfipCaeResult:
+        raise AfipUnavailableError("afrelay unavailable")
+
+    async def consult(
+        self, *, cuit: str, punto_venta: int, tipo_cbte: int, numero: int
+    ) -> AfipConsultResult:
+        raise AfipUnavailableError("afrelay unavailable")
+
+
+def build_afip_client(settings) -> AfipClient:
+    """Cliente de facturación según la configuración de AFRelay."""
+    url = getattr(settings, "AFRELAY_URL", None)
+    secret = getattr(settings, "AFRELAY_JWT_SECRET", None)
+    if url and secret:
+        return AfRelayClient(url, secret)
+    return _UnavailableAfipClient()
 
 
 class AfRelayClient:
@@ -267,6 +295,16 @@ class AfRelayClient:
                 cae = None
         if estado == "A" and cae is None:
             raise AfipWsfeError("afip_wsfe_error", ["consulta aprobada sin CAE"])
+        cae_vto: datetime.date | None = None
+        vto_raw = _get(result_get, "FchVto")
+        if vto_raw not in (None, ""):
+            try:
+                cae_vto = parse_arca_fecha(vto_raw)
+            except InvoiceValidationError:
+                cae_vto = None
         return AfipConsultResult(
-            estado=estado or "E", cae=cae, observaciones=observaciones
+            estado=estado or "E",
+            cae=cae,
+            cae_vto=cae_vto,
+            observaciones=observaciones,
         )

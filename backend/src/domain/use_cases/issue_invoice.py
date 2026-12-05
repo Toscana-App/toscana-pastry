@@ -18,8 +18,11 @@ from domain.invoicing import (
     CONDICION_IVA_CONSUMIDOR_FINAL,
     DOC_TIPO_CONSUMIDOR_FINAL,
     ESTADO_APROBADO,
+    ESTADO_RECHAZADO,
     TIPO_CBTE_FACTURA_C,
+    AfipCaeResult,
     AfipClient,
+    AfipUnavailableError,
     AfipWsfeError,
     Invoice,
     InvoiceItem,
@@ -131,7 +134,32 @@ class IssueInvoice:
             receptor_condicion_iva=request.receptor_condicion_iva,
         )
 
-        result = await self._afip.request_cae(cuit=settings.cuit, request=payload)
+        try:
+            result = await self._afip.request_cae(cuit=settings.cuit, request=payload)
+        except AfipUnavailableError:
+            consultado = await self._afip.consult(
+                cuit=settings.cuit,
+                punto_venta=settings.punto_venta,
+                tipo_cbte=TIPO_CBTE_FACTURA_C,
+                numero=numero,
+            )
+            if consultado.estado == ESTADO_RECHAZADO:
+                raise AfipWsfeError(
+                    "comprobante_rechazado",
+                    sanitize_arca_observaciones(consultado.observaciones),
+                ) from None
+            if (
+                consultado.estado != ESTADO_APROBADO
+                or not consultado.cae
+                or consultado.cae_vto is None
+            ):
+                raise
+            result = AfipCaeResult(
+                resultado=ESTADO_APROBADO,
+                cae=consultado.cae,
+                cae_vto=consultado.cae_vto,
+                observaciones=tuple(consultado.observaciones),
+            )
         observaciones = sanitize_arca_observaciones(result.observaciones)
         cae_vto = result.cae_vto
         if result.resultado != ESTADO_APROBADO or not result.cae or cae_vto is None:

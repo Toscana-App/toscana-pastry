@@ -132,6 +132,7 @@ class AfipConsultResult:
 
     estado: str
     cae: str | None = None
+    cae_vto: datetime.date | None = None
     observaciones: list[str] = field(default_factory=list)
 
 
@@ -143,6 +144,10 @@ class AfipClient(Protocol):
     ) -> int: ...
 
     async def request_cae(self, *, cuit: str, request: dict) -> AfipCaeResult: ...
+
+    async def consult(
+        self, *, cuit: str, punto_venta: int, tipo_cbte: int, numero: int
+    ) -> AfipConsultResult: ...
 
 
 
