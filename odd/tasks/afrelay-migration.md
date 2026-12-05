@@ -528,3 +528,13 @@ Brief por task en `odd/briefs/`.
   nivel de módulo — mismo paquete que ya estaba en el lock, no es dep
   nueva. Gate G4: 4 greps vacíos, `uv sync --frozen` OK, suite 2016/4
   (los 4 preexistentes).
+- **L11** (2026-12-05): T5 **runtime nativo verificado con certs dummy**
+  (scratch, sin Docker — venv uv 3.12 + parche AFRELAY_ENV=homo +
+  self-signed dummy en `app_certs/`). Evidencia: arranque OK; NTP OK;
+  `loginTicketRequest.xml` firmado con el dummy; `ERROR - Failed to
+  generate access token` en el scheduler (reintenta; ARCA rechaza el cert
+  dummy — punto exacto donde entra el cert real); readiness 200
+  (`FEDummyResult` AppServer/DbServer/AuthServer OK = conectividad real a
+  `wswhomo.afip.gov.ar` desde este LXC); JWT: 403 sin token, 401 con token
+  inválido. Pendiente solo: cert ARCA real (2 archivos) + CUIT + ptoVta.
+  Al recibirlos: reemplazar en `app_certs/`, relanzar, TA en el arranque.
