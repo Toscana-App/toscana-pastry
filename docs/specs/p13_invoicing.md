@@ -43,13 +43,14 @@ Investigación de soporte (ARCA, categorías de monotributo vigentes, tipos de c
 
 ## Requerimientos no funcionales
 - **RNF-P13-01**: **Guard admin en los 6 endpoints** (matriz en `odd/tasks/afip-invoicing.md` S6): `require_admin` → cliente/negocio 403, anónimo 401. Matriz de tests permanente `test_invoicing_rbac_matrix.py`. Nadie desde consola ni con token de sesión cliente puede usar el módulo. (crítico)
-- **RNF-P13-02**: **Cero secretos en el repo**: certificado/clave vía variables de entorno (`AFIP_PRIVATE_KEY_PATH`/`AFIP_CERT_PATH` o contenido PEM), `AFIP_ENV`, overrides opcionales `AFIP_WSAA_URL`/`AFIP_WSFE_URL`. `.env` gitignored; `.env.example` con valores vacíos. CUIT/punto de venta en la DB (datos públicos de comprobante, no secretos). (crítico)
-- **RNF-P13-03**: **Siempre homologación**: `AFIP_ENV` default `homo`; producción exige `AFIP_ENV=prod` explícito y la validación de arranque en `ENVIRONMENT=prod` lo requiere. La suite de tests nunca toca la red AFIP (cliente fake).
+- **RNF-P13-02**: **Cero secretos en el repo**: el backend no lleva `AFIP_PRIVATE_KEY_PATH`/`AFIP_CERT_PATH`/`AFIP_ENV` ni overrides `AFIP_WSAA_URL`/`AFIP_WSFE_URL`. Los secretos del módulo son `AFRELAY_URL` y `AFRELAY_JWT_SECRET` (secreto compartido con el servicio AFRelay). Las credenciales ARCA (cert + clave) viven **fuera** del backend, en el volumen `infra/afrelay/certs` del servicio AFRelay. `.env` gitignored; `.env.example` con valores vacíos. CUIT/punto de venta en la DB (datos públicos de comprobante, no secretos). (crítico)
+- **RNF-P13-03**: **Siempre vía AFRelay**: el backend apunta siempre al servicio AFRelay; la elección homo/prod la hace AFRelay con `AFRELAY_ENV` (default `homo`; producción explícita). Producción del sistema (`ENVIRONMENT=prod`) exige `AFRELAY_URL` y `AFRELAY_JWT_SECRET` en el arranque (`validate_startup`). La suite de tests nunca toca la red (cliente fake).
 - **RNF-P13-04**: **Desacople**: el módulo `invoicing` no importa módulos de otras features (solo dependencias compartidas); el render va por HTTP a `pdfgenerator` (`PdfClient`); la firma/token se aíslan en `data/invoicing/`.
 - **RNF-P13-05**: **Degradación limpia**: sin settings (sin CUIT/PV) → 503 `invoicing_not_configured`; sin certificados legibles → 503 `afip_credential_missing`; ARCA caído → 503 `afip_unavailable`; pdfgenerator caído → 503. Ningún 500 con stack trace ni filtrado de paths/tokens/certificados en responses o logs.
 - **RNF-P13-06**: **Integridad**: CAE validado a 14 dígitos; `unique (punto_venta, tipo_cbte, numero)`; `ImpTotal` derivado del pedido, nunca del payload; fechas dentro de la ventana de ARCA.
 - **RNF-P13-07**: **TDD**: tests antes de cada implementación; suite backend verde en CI (Postgres), suite de pdfgenerator verde en local, gate del frontend (vitest + tsc + eslint + build) verde.
 - **RNF-P13-08**: **Auditoría**: log por emisión (usuario, pedido, comprobante, CAE, timestamp) con datos saneados (sin token/sign/contenido de certificado).
+- **RNF-P13-09**: **Condición IVA del receptor**: desde el 01/12/2026 (RG 5616/2024) ARCA rechaza el CAE sin `CondicionIVAReceptorId` (error 10246; 10242 valor no permitido; 10243 inconsistente con la clase de comprobante). `POST /invoices` acepta `receptor_condicion_iva` (default **5** = Consumidor Final, catálogo `{1, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16}`); presupuesto (`doc_tipo=99`) exige 5. Persistido en `invoices` (migración 0023).
 
 ## Tareas
 - [ ] Backend: dominio `domain/invoicing.py` (entidades + reglas puras) — T1
@@ -60,6 +61,9 @@ Investigación de soporte (ARCA, categorías de monotributo vigentes, tipos de c
 - [ ] Backend: `GET /invoices/{id}/pdf` vía `PdfClient` — T6
 - [ ] Frontend: `modules/invoicing` + acción "Facturar" en el detalle de pedido con AlertDialog — T7
 - [ ] Verificación completa + PR (estado real de cada gate) — T8
+
+> Nota: el cliente SOAP propio (WSAA/WSFEv1/`ssl_session`) fue reemplazado por
+> AFRelay como capa ARCA del backend — ver `odd/tasks/afrelay-migration.md`.
 
 ## UI (Chakra v3 + DESIGN.md)
 - Botón "Facturar" en el detalle del pedido (sección admin): secundario, visible solo cuando el pedido es facturable (entregado/pagado, sin comprobante).
