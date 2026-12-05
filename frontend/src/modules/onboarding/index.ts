@@ -1,0 +1,12 @@
+export { OnboardingShell } from "./components/OnboardingShell";
+export { OnboardingHeader } from "./components/OnboardingHeader";
+export { OnboardingProgress } from "./components/OnboardingProgress";
+export { StepHeader } from "./components/StepHeader";
+export { StepTransition } from "./components/StepTransition";
+export { OptionCard } from "./components/OptionCard";
+export { OptionGrid } from "./components/OptionGrid";
+export type { OptionItem } from "./components/OptionGrid";
+export { FieldStep } from "./components/FieldStep";
+export { OnboardingFooter } from "./components/OnboardingFooter";
+export { useStepper } from "./hooks/useStepper";
+export type { StepperStep, UseStepperResult } from "./hooks/useStepper";
