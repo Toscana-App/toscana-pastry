@@ -25,6 +25,7 @@ from api.v1.pdf.router import router as pdf_router
 from api.v1.pricing.router import router as pricing_router
 from api.v1.products.router import router as products_router
 from api.v1.settings.router import router as settings_router
+from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
 from data.db import init_db
@@ -56,6 +57,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
+app.include_router(tenant_router, prefix="/api/v1")
 app.include_router(pricing_router, prefix="/api/v1")
 app.include_router(ingredients_router, prefix="/api/v1")
 app.include_router(products_router, prefix="/api/v1")

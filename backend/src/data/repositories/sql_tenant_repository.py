@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import TenantORM
 from domain.models import Tenant
+from domain.repositories import TenantRepository
 
 
 def _to_domain(orm: TenantORM) -> Tenant:
@@ -15,7 +16,7 @@ def _to_domain(orm: TenantORM) -> Tenant:
     )
 
 
-class SQLTenantRepository:
+class SQLTenantRepository(TenantRepository):
     def __init__(self, session: AsyncSession):
         self.session = session
 
