@@ -17,7 +17,16 @@ const h = vi.hoisted(() => ({
   login: vi.fn(),
   refresh: vi.fn(),
   routerReplace: vi.fn(),
+  getTenant: vi.fn(),
 }));
+
+vi.mock("@/lib/api", async (importActual) => {
+  const actual = await importActual<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    getTenant: h.getTenant,
+  };
+});
 
 vi.mock("@/services/authService", () => ({
   authService: {
@@ -74,6 +83,15 @@ beforeEach(() => {
   h.callback = null;
   h.fetchNonce.mockResolvedValue({ nonce: "nonce-1" });
   h.refresh.mockResolvedValue(null);
+  h.getTenant.mockResolvedValue({
+    tenant: {
+      id: "t1",
+      user_id: "u1",
+      name: "Repostería La Flor",
+      currency: "ARS",
+      city: null,
+    },
+  });
   installGoogle();
 });
 
@@ -129,6 +147,48 @@ describe("LoginForm", () => {
     expect(h.login).toHaveBeenCalledWith("jwt-1");
     await waitFor(() => expect(h.refresh).toHaveBeenCalled());
     await waitFor(() => expect(h.routerReplace).toHaveBeenCalledWith("/admin"));
+  });
+
+  it("on credential with no tenant (404): redirects to /onboarding/tenant", async () => {
+    h.login.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "admin",
+      state: "signed_in",
+    });
+    h.getTenant.mockRejectedValue(new ApiError(404, "Tenant not found"));
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/onboarding/tenant"),
+    );
+    expect(h.routerReplace).not.toHaveBeenCalledWith("/admin");
+  });
+
+  it("on credential when the tenant check fails with a network error: does not block, goes to the role target", async () => {
+    h.login.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      state: "signed_in",
+    });
+    h.getTenant.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/products"),
+    );
+    expect(h.routerReplace).not.toHaveBeenCalledWith("/onboarding/tenant");
   });
 
   it("409 no_account: shows the backend message in an alert", async () => {
