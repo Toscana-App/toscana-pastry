@@ -15,5 +15,25 @@ services:
       timeout: 3s
       retries: 10
 
+  afrelay:
+    build:
+      context: ./infra/afrelay
+    image: toscana/afrelay:f9869d8
+    environment:
+      AFRELAY_ENV: "${AFRELAY_ENV:-homo}"
+      JWT_SECRET_KEY: "${AFRELAY_JWT_SECRET:?AFRELAY_JWT_SECRET es obligatorio, sin default}"
+      DOCS_USERNAME: "${DOCS_USERNAME:-admin}"
+      DOCS_PASSWORD: "${DOCS_PASSWORD:?DOCS_PASSWORD es obligatoria, sin default}"
+    ports:
+      - "127.0.0.1:8110:8000"
+    volumes:
+      - ./infra/afrelay/certs:/app/src/shared/app_certs:ro
+      - ./infra/afrelay/xml:/app/src/shared/app_xml_files
+    networks:
+      - toscana
+
 volumes:
   pgdata:
+
+networks:
+  toscana:

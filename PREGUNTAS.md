@@ -185,3 +185,53 @@ Log de dudas que el orquestador (sesión de pi) no puede resolver solo. El usuar
 - El editor **siempre envía las 3 listas de líneas completas** en POST y PATCH (reemplazo, RF-P4CC-02 — la semántica "ausente no cambia" queda disponible para consumidores futuros, no para el editor).
 - **Un solo CTA "Guardar"** + campo `status` en el form (Select draft/active/archived; default `draft` en alta, valor actual en edición) — cubre borrador/activo/archivar sin 3 botones (archivar desde el editor = cambiar status a archived).
 - **Duplicar queda fuera de F3** (no hay endpoint de duplicate — decisión B10 en este mismo archivo; la lista F4 podrá ofrecerlo vía POST si se decide).
+
+---
+
+## [ABIERTA — bloqueante Fase 2] 2026-12-04 — AFRelay (afrelay-migration, D1): cómo se elige homo/prod en AFRelay
+
+**Contexto**: la migración (task file `odd/tasks/afrelay-migration.md`) fija AFRelay en el commit `f9869d8`. Ahí `IS_WSFE_PRODUCTION` / `IS_WSAA_PRODUCTION` están **hardcodeados en `False`** (`src/{wsfev1,wsaa}/soap_client/url_manager.py:4`): el servicio siempre apunta a homologación y no se elige por env. Para pasar a producción habría que editar el source (o forkear).
+
+**Pregunta**: ¿cómo manejo homo/prod?
+
+**Decisión propuesta (lo que voy a hacer)**: build fijado en `f9869d8` + **patch checked-in** `infra/afrelay/0001-env-flag.patch` que convierte las dos constantes en `os.environ.get("AFRELAY_ENV", "homo") == "prod"` (toca 2 archivos y nada más; el Dockerfile lo aplica con `git apply --check`). El compose expone `AFRELAY_ENV` (default `homo`, prod explícito). **Sin fork** del upstream: el patch es visible en el repo, auditable, y el drift upstream no afecta la imagen ya construida. Alternativa descartada: forkear AFRelay (costo de mantenimiento sin beneficio ahora).
+
+---
+
+## [ABIERTA — bloqueante Fase 2] 2026-12-04 — AFRelay (afrelay-migration, D2): auth del backend contra AFRelay
+
+**Contexto**: todos los endpoints WSFEv1 de AFRelay exigen `HTTPBearer` y `verify_token` (`src/shared/api/jwt_validator.py:10-15`) compara el token **directamente** contra la env `JWT_SECRET_KEY` (default `"default-secret-change-me"`): es un secreto estático compartido, no un JWT firmado. El compose upstream setea `JWT_SECRET_KEY`; el código lee la misma env (verificado en f9869d8, no hay mismatch). `/docs` usa Basic auth (`DOCS_USERNAME`/`DOCS_PASSWORD`).
+
+**Pregunta**: ¿cómo autentica el backend contra AFRelay?
+
+**Decisión propuesta (lo que voy a hacer)**: **secreto compartido** `AFRELAY_JWT_SECRET` en el env del backend (config `afrelay_jwt_secret`), enviado como `Authorization: Bearer <secret>`. AFRelay compara directo: el backend no firma nada (cero dependencia nueva). El compose **fuerza** `${AFRELAY_JWT_SECRET:?…}`: el `docker compose up` falla sin el valor, así el default `default-secret-change-me` **no puede llegar a prod**. Alternativa descartada: firmar JWT reales en el backend (no agrega seguridad real para un servicio único en 127.0.0.1 y sí agrega dependencia de `pyjwt` a la vía).
+
+---
+
+## [ABIERTA — default documentado] 2026-12-04 — AFRelay (afrelay-migration, D3): default de `receptor_condicion_iva` (RG 5616/2024)
+
+**Contexto**: desde el 01/12/2026 ARCA rechaza el CAE sin `CondicionIVAReceptorId` (error 10246; 10242 valor no permitido; 10243 inconsistente con la clase; RG 5616/2024 — múltiples fuentes independientes concuerdan; el manual oficial ARCA no está verificado, el smoke de homologación T5 lo confirmará). Toscana factura hoy **solo Factura C** (CbteTipo 11) a consumidor final (DocTipo 99). El catálogo oficial de `FEParamGetCondicionIvaReceptor` (homologación 2026-02-23, conservado en el repo AFRelay) da `5 = Consumidor Final` (clase C/49) — el único valor válido para DocTipo 99.
+
+**Pregunta**: ¿cuál es el default del campo nuevo `receptor_condicion_iva` en `POST /invoices` y qué valores se aceptan?
+
+**Decisión propuesta (lo que voy a hacer, fijado en el brief `a2-rg5616-condicion-iva-receptor.md`)**: **default `5` (Consumidor Final)** — el campo es opcional, así el frontend existente no cambia. Validación en el dominio: valor ∈ `{1, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16}` (catálogo ARCA); presupuesto (`doc_tipo=99`) exige `5`. Se persiste en `invoices` (migración 0023, `NOT NULL DEFAULT 5`). La norma ya está vigente (01/12/2026, vencido): **no conviene demorar T1** — se implementa con este default; si Gaspar quiere otro default (p. ej. forzar la selección en el frontend), se veta antes del PR y se ajusta el brief.
+
+---
+
+## [ABIERTA — bloqueante Fase 2] 2026-12-04 — AFRelay (afrelay-migration, D4): dónde corre AFRelay
+
+**Contexto**: Toscana hoy **no tiene** `docker-compose.yml` ni Dockerfile en el repo (el backend corre en el host, Postgres afuera). AFRelay necesita: container `python:3.11-slim` (gunicorn -w 2), volúmenes `host_certs` (cert ARCA, read-only) y `host_xml` (TA persistido), y acceso de red del backend. El backend y Postgres viven en el mini-PC.
+
+**Pregunta**: ¿dónde y cómo corre AFRelay?
+
+**Decisión propuesta (lo que voy a hacer)**: `docker-compose.yml` **único en la raíz** del repo con los servicios `db` (Postgres, config equivalente a la actual) + `afrelay` (build `infra/afrelay/`, imagen tagged `toscana/afrelay:f9869d8`). AFRelay **sin puertos públicos**: solo `127.0.0.1:8110:8000` (el backend corre en el host y lo llama por loopback; la LAN no lo ve). Un solo CUIT (alcanza para Toscana; los paths de AFRelay son single-file). Alternativa descartada: compose separado `compose.afrelay.yml` (dos archivos para el mismo entorno, más fácil de desincronizar).
+
+---
+
+## [ABIERTA — no bloqueante] 2026-12-04 — AFRelay (afrelay-migration, D5): host de AFRelay a futuro
+
+**Contexto**: con D4, AFRelay corre en el mini-PC (mismo host que el backend) → `AFRELAY_URL=http://127.0.0.1:8110`. El diseño no asume nada sobre el host: el client del backend solo conoce `AFRELAY_URL` + el secreto.
+
+**Pregunta**: ¿qué pasa si AFRelay se muda a otra máquina (p. ej. TrueNAS)?
+
+**Decisión propuesta (lo que voy a hacer)**: no hace nada ahora — es una decisión de infraestructura futura. Si se muda: cambia el env (`AFRELAY_URL`) y se revisa el binding del puerto en el compose (hoy `127.0.0.1` por diseño). Sin impacto en código del backend. Se documenta en el PR como nota de despliegue.

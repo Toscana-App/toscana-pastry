@@ -15,10 +15,14 @@ from decimal import Decimal
 
 from domain.invoicing import (
     CONCEPTO_PRODUCTOS,
+    CONDICION_IVA_CONSUMIDOR_FINAL,
     DOC_TIPO_CONSUMIDOR_FINAL,
     ESTADO_APROBADO,
+    ESTADO_RECHAZADO,
     TIPO_CBTE_FACTURA_C,
+    AfipCaeResult,
     AfipClient,
+    AfipUnavailableError,
     AfipWsfeError,
     Invoice,
     InvoiceItem,
@@ -32,6 +36,7 @@ from domain.invoicing import (
     validate_concepto_periodo,
     validate_doc_receptor,
     validate_importe,
+    validate_receptor_condicion_iva,
 )
 
 AR_TZ = datetime.timezone(datetime.timedelta(hours=-3))
@@ -54,6 +59,7 @@ class IssueInvoiceRequest:
     doc_tipo: int = DOC_TIPO_CONSUMIDOR_FINAL
     doc_nro: int = 0
     receptor_nombre: str = ""
+    receptor_condicion_iva: int = CONDICION_IVA_CONSUMIDOR_FINAL
     fch_serv_desde: datetime.date | None = None
     fch_serv_hasta: datetime.date | None = None
     items: tuple[InvoiceItem, ...] = field(default_factory=tuple)
@@ -92,6 +98,9 @@ class IssueInvoice:
             request.concepto, request.fch_serv_desde, request.fch_serv_hasta
         )
         validate_doc_receptor(request.doc_tipo, request.doc_nro)
+        validate_receptor_condicion_iva(
+            request.doc_tipo, request.receptor_condicion_iva
+        )
 
         neto = order.total - (order.discount_amount or Decimal(0))
         total = validate_importe(neto)
@@ -122,9 +131,35 @@ class IssueInvoice:
             fecha=fecha,
             fch_serv_desde=request.fch_serv_desde,
             fch_serv_hasta=request.fch_serv_hasta,
+            receptor_condicion_iva=request.receptor_condicion_iva,
         )
 
-        result = await self._afip.request_cae(cuit=settings.cuit, request=payload)
+        try:
+            result = await self._afip.request_cae(cuit=settings.cuit, request=payload)
+        except AfipUnavailableError:
+            consultado = await self._afip.consult(
+                cuit=settings.cuit,
+                punto_venta=settings.punto_venta,
+                tipo_cbte=TIPO_CBTE_FACTURA_C,
+                numero=numero,
+            )
+            if consultado.estado == ESTADO_RECHAZADO:
+                raise AfipWsfeError(
+                    "comprobante_rechazado",
+                    sanitize_arca_observaciones(consultado.observaciones),
+                ) from None
+            if (
+                consultado.estado != ESTADO_APROBADO
+                or not consultado.cae
+                or consultado.cae_vto is None
+            ):
+                raise
+            result = AfipCaeResult(
+                resultado=ESTADO_APROBADO,
+                cae=consultado.cae,
+                cae_vto=consultado.cae_vto,
+                observaciones=tuple(consultado.observaciones),
+            )
         observaciones = sanitize_arca_observaciones(result.observaciones)
         cae_vto = result.cae_vto
         if result.resultado != ESTADO_APROBADO or not result.cae or cae_vto is None:
@@ -142,6 +177,7 @@ class IssueInvoice:
             receptor_doc_tipo=request.doc_tipo,
             receptor_doc_nro=request.doc_nro,
             receptor_nombre=request.receptor_nombre,
+            receptor_condicion_iva=request.receptor_condicion_iva,
             condicion_iva=settings.condicion_iva,
             estado=ESTADO_APROBADO,
             obs=tuple(observaciones),
