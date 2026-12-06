@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
+  getMyProfile: vi.fn(),
 }));
 
 vi.mock("@/lib/api", async (importActual) => {
@@ -25,6 +26,7 @@ vi.mock("@/lib/api", async (importActual) => {
   return {
     ...actual,
     getTenant: h.getTenant,
+    getMyProfile: h.getMyProfile,
   };
 });
 
@@ -149,11 +151,11 @@ describe("LoginForm", () => {
     await waitFor(() => expect(h.routerReplace).toHaveBeenCalledWith("/admin"));
   });
 
-  it("on credential with no tenant (404): redirects to /onboarding/tenant", async () => {
+  it("on credential with no tenant (404, role negocio): redirects to /onboarding/tenant", async () => {
     h.login.mockResolvedValue({
       user_id: "u1",
       email: "u@gmail.com",
-      role: "admin",
+      role: "negocio",
       state: "signed_in",
     });
     h.getTenant.mockRejectedValue(new ApiError(404, "Tenant not found"));
@@ -167,14 +169,15 @@ describe("LoginForm", () => {
     await waitFor(() =>
       expect(h.routerReplace).toHaveBeenCalledWith("/onboarding/tenant"),
     );
-    expect(h.routerReplace).not.toHaveBeenCalledWith("/admin");
+    expect(h.routerReplace).not.toHaveBeenCalledWith("/products");
+    expect(h.getMyProfile).not.toHaveBeenCalled();
   });
 
-  it("on credential when the tenant check fails with a network error: does not block, goes to the role target", async () => {
+  it("on credential with role negocio and a tenant network error: does not block, goes to the role target", async () => {
     h.login.mockResolvedValue({
       user_id: "u1",
       email: "u@gmail.com",
-      role: "customer",
+      role: "negocio",
       state: "signed_in",
     });
     h.getTenant.mockRejectedValue(new TypeError("Failed to fetch"));
@@ -189,6 +192,60 @@ describe("LoginForm", () => {
       expect(h.routerReplace).toHaveBeenCalledWith("/products"),
     );
     expect(h.routerReplace).not.toHaveBeenCalledWith("/onboarding/tenant");
+  });
+
+  it("on credential with role customer and incomplete profile: redirects to /onboarding/personal without touching tenant", async () => {
+    h.login.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      state: "signed_in",
+    });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: null,
+      birthdate: null,
+      phone: "3574123456",
+      onboarding_complete: false,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/onboarding/personal"),
+    );
+    expect(h.getTenant).not.toHaveBeenCalled();
+  });
+
+  it("on credential with role customer and complete profile: goes to the role target", async () => {
+    h.login.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      state: "signed_in",
+    });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: "González",
+      birthdate: "1990-05-14",
+      phone: "3574123456",
+      onboarding_complete: true,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/products"),
+    );
+    expect(h.getTenant).not.toHaveBeenCalled();
   });
 
   it("409 no_account: shows the backend message in an alert", async () => {
