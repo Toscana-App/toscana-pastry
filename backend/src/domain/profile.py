@@ -1,13 +1,11 @@
 import datetime
-import re
 from dataclasses import dataclass
 
 from domain.models import User
+from domain.whatsapp_provider import normalize_e164
 
 MIN_NAME_LENGTH = 1
 MAX_NAME_LENGTH = 60
-MIN_PHONE_DIGITS = 8
-MAX_PHONE_DIGITS = 15
 MIN_BIRTHDATE_YEAR = 1900
 
 
@@ -26,34 +24,19 @@ def clean_name(value: str) -> str:
     return cleaned
 
 
-def normalize_phone(value: str) -> str:
-    """Normaliza al formato doméstico: código de área + número, sin 0 ni 15.
-
-    Acepta "3571 499595", "03571 15 499595", "+54 357 15 499595",
-    "0054 357 15 499595" y devuelve solo dígitos ("3571499595").
-    El prefijo móvil "15" se busca tras el código de área (2 a 4 dígitos).
-    """
-    digits = re.sub(r"\D", "", value)
-    if digits.startswith("0054"):
-        digits = digits[4:]
-    elif digits.startswith("54") and len(digits) > MIN_PHONE_DIGITS + 2:
-        digits = digits[2:]
-    digits = digits.removeprefix("0")
-    for area_len in (4, 3, 2):
-        if len(digits) > area_len + 2 and digits[area_len : area_len + 2] == "15":
-            candidate = digits[:area_len] + digits[area_len + 2 :]
-            if len(candidate) >= MIN_PHONE_DIGITS:
-                return candidate
-    return digits
-
-
 def clean_phone(value: str) -> str:
-    normalized = normalize_phone(value)
-    if len(normalized) < MIN_PHONE_DIGITS or len(normalized) > MAX_PHONE_DIGITS:
+    """Normaliza a E.164 reutilizando la normalización existente del dominio.
+
+    Usa `normalize_e164` (domain/whatsapp_provider, la misma del flujo de
+    checkout/WhatsApp): devuelve el número en E.164 (código de país +
+    número), el mismo formato que usa el checkout.
+    """
+    try:
+        return normalize_e164(value)
+    except ValueError:
         raise ProfileValidationError(
-            f"El teléfono debe tener entre {MIN_PHONE_DIGITS} y {MAX_PHONE_DIGITS} dígitos"
-        )
-    return normalized
+            "El teléfono no es válido (formato esperado: +54XXXXXXXXXX)"
+        ) from None
 
 
 def clean_birthdate(value: str) -> datetime.date:

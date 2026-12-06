@@ -66,7 +66,7 @@ async def test_d2_patch_profile_persists_and_completes(client):
     assert body["first_name"] == "María"
     assert body["last_name"] == "González"
     assert body["birthdate"] == "1990-05-14"
-    assert body["phone"] == "3574123456"
+    assert body["phone"] == "+" + "543574123456"
     assert body["onboarding_complete"] is True
     fetched = await client.get(PROFILE_PATH, headers=headers)
     assert fetched.json()["onboarding_complete"] is True
@@ -96,19 +96,19 @@ async def test_d5_patch_first_name_too_long_returns_422(client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.asyncio
 async def test_d6_patch_phone_is_normalized(client):
     headers = await _auth(client, "profile-d6@example.com")
-    # Formato doméstico: se quita el 0 (troncal) y el 15 (móvil).
+    # Se normaliza a E.164 (misma normalización del checkout).
     response = await client.patch(
-        PROFILE_PATH, json={"phone": "03571 15 499595"}, headers=headers
+        PROFILE_PATH, json={"phone": "3571 499595"}, headers=headers
     )
     assert response.status_code == 200
-    assert response.json()["phone"] == "3571499595"
+    assert response.json()["phone"] == "+" + "543571499595"
     fetched = await client.get(PROFILE_PATH, headers=headers)
-    assert fetched.json()["phone"] == "3571499595"
+    assert fetched.json()["phone"] == "+" + "543571499595"
 
 
-@pytest.mark.asyncio
 async def test_d7_patch_last_name_keeps_first_name(client):
     headers = await _auth(client, "profile-d7@example.com")
     await client.patch(

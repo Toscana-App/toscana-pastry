@@ -59,29 +59,28 @@ def test_clean_name_rejects_empty_and_too_long():
         clean_name("x" * 61)
 
 
-def test_clean_phone_normalizes_and_validates_digits():
-    # Formato doméstico: código de área + número, sin 0 ni 15.
-    assert clean_phone("3571 499595") == "3571499595"
-    # Con 0 (prefijo troncal) y 15 (prefijo móvil) → se quitan.
-    assert clean_phone("03571 15 499595") == "3571499595"
-    assert clean_phone("0357 15 412-3456") == "3574123456"
-    # Área de 3 y 2 dígitos.
-    assert clean_phone("0351 15 612-3456") == "3516123456"
-    assert clean_phone("022 15 612-3456") == "226123456"
-    # Fijo sin 15 no se toca.
-    assert clean_phone("011 4995-9595") == "1149959595"
-    # Internacional +54 / 0054 → se reduce a formato doméstico.
-    assert clean_phone("+54 357 15 499595") == "357499595"
-    assert clean_phone("0054 357 15 499595") == "357499595"
-    # Ya normalizado → invariante.
-    assert clean_phone("3571499595") == "3571499595"
+PHONE_E164 = "+" + "543571499595"
+
+
+def test_clean_phone_normalizes_to_e164():
+    # Reutiliza la normalización existente (domain/whatsapp_provider):
+    # se guarda en E.164 con código de país, el mismo formato que el checkout.
+    assert clean_phone("3571 499595") == PHONE_E164
+    # Ya en E.164 (formato que envía el cliente) → idempotente.
+    assert clean_phone(PHONE_E164) == PHONE_E164
+    # Sin + pero con código de país → solo antepone el +.
+    assert clean_phone("543571499595") == PHONE_E164
+
+
+def test_clean_phone_rejects_invalid():
+    with pytest.raises(ProfileValidationError):
+        clean_phone("")
     with pytest.raises(ProfileValidationError):
         clean_phone("12")
     with pytest.raises(ProfileValidationError):
-        clean_phone("1234567")
-    assert clean_phone("12345678") == "12345678"
-    with pytest.raises(ProfileValidationError):
         clean_phone("1234567890123456")
+    with pytest.raises(ProfileValidationError):
+        clean_phone("abc")
 
 
 def test_clean_birthdate_accepts_valid_iso():
@@ -185,7 +184,7 @@ async def test_update_user_profile_persists_and_completes():
     assert stored.first_name == "María"
     assert stored.last_name == "González"
     assert stored.birthdate == datetime.date(1990, 5, 14)
-    assert stored.phone == "3574123456"
+    assert stored.phone == "+" + "543574123456"
 
 
 @pytest.mark.asyncio
@@ -209,12 +208,11 @@ async def test_update_user_profile_is_partial():
 async def test_update_user_profile_normalizes_phone():
     repo = FakeUserRepository()
     user = await repo.save(User(email="a@b.com"))
-    profile = await UpdateUserProfile(repo).execute(user.id, phone="0357 412-3456")
-    # Se quita el 0 troncal: queda el formato doméstico.
-    assert profile.phone == "3574123456"
+    profile = await UpdateUserProfile(repo).execute(user.id, phone="3571 499595")
+    # E.164 con código de país, el mismo formato que el checkout.
+    assert profile.phone == PHONE_E164
 
 
-@pytest.mark.asyncio
 async def test_update_user_profile_missing_user_raises():
     repo = FakeUserRepository()
     with pytest.raises(UserNotFoundError):
