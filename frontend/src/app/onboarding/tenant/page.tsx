@@ -139,17 +139,6 @@ export default function TenantOnboardingPage() {
               />
               <Stack gap="8px">
                 <Button
-                  minH="44px"
-                  borderRadius="lg"
-                  disabled={submitting}
-                  onClick={() => void complete(null)}
-                  data-testid="tenant-skip-step"
-                  variant="ghost"
-                  color="fg.muted"
-                >
-                  Saltar este paso
-                </Button>
-                <Button
                   colorPalette="brand"
                   minH="44px"
                   borderRadius="lg"
@@ -159,10 +148,13 @@ export default function TenantOnboardingPage() {
                   Listo, empezar
                 </Button>
                 <Button
+                  variant="surface"
+                  bg="bg.panel"
+                  color="fg"
+                  shadowColor="border"
+                  _hover={{ bg: "bg.muted" }}
                   minH="44px"
                   borderRadius="lg"
-                  variant="ghost"
-                  color="fg.muted"
                   disabled={submitting}
                   onClick={() => stepper.back()}
                 >

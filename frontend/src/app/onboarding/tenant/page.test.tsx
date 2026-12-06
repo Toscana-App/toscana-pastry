@@ -144,17 +144,6 @@ describe("D9 — validación del nombre", () => {
 });
 
 describe("D10 — paso 2 (ciudad opcional)", () => {
-  it("'Saltar este paso' completa con city=null", async () => {
-    await goToStep2();
-    fireEvent.click(screen.getByTestId("tenant-skip-step"));
-    await waitFor(() =>
-      expect(h.createTenant).toHaveBeenCalledWith({
-        name: "Repostería La Flor",
-        city: null,
-      }),
-    );
-  });
-
   it("'Listo, empezar' con ciudad vacía crea con city=null", async () => {
     await goToStep2();
     fireEvent.click(screen.getByRole("button", { name: "Listo, empezar" }));
@@ -185,7 +174,7 @@ describe("D10 — paso 2 (ciudad opcional)", () => {
 describe("D11 — completar y skip global", () => {
   it("POST exitoso muestra toast y redirige a /", async () => {
     await goToStep2();
-    fireEvent.click(screen.getByTestId("tenant-skip-step"));
+    fireEvent.click(screen.getByRole("button", { name: "Listo, empezar" }));
     await waitFor(() =>
       expect(h.toastSuccess).toHaveBeenCalledWith("¡Todo listo!", {
         description: "Tu negocio quedó configurado.",
@@ -197,7 +186,7 @@ describe("D11 — completar y skip global", () => {
   it("POST 409 redirige a / sin toast de error", async () => {
     h.createTenant.mockRejectedValue(new ApiError(409, "Already exists"));
     await goToStep2();
-    fireEvent.click(screen.getByTestId("tenant-skip-step"));
+    fireEvent.click(screen.getByRole("button", { name: "Listo, empezar" }));
     await waitFor(() => expect(h.routerReplace).toHaveBeenCalledWith("/"));
     expect(h.toastError).not.toHaveBeenCalled();
   });
@@ -205,7 +194,7 @@ describe("D11 — completar y skip global", () => {
   it("POST con error muestra toast de error y sigue en el wizard", async () => {
     h.createTenant.mockRejectedValue(new ApiError(500, "Boom"));
     await goToStep2();
-    fireEvent.click(screen.getByTestId("tenant-skip-step"));
+    fireEvent.click(screen.getByRole("button", { name: "Listo, empezar" }));
     await waitFor(() =>
       expect(h.toastError).toHaveBeenCalledWith(
         "No pudimos guardar tu negocio. Probá de nuevo.",
@@ -263,7 +252,7 @@ describe("D13 — 375px", () => {
     });
     const viewport = screen.getByTestId("viewport-375");
     expect(viewport.scrollWidth).toBeLessThanOrEqual(375);
-    for (const name of ["Saltar este paso", "Listo, empezar", "Atrás"]) {
+    for (const name of ["Listo, empezar", "Atrás"]) {
       expect(screen.getByRole("button", { name })).toHaveStyle({
         minHeight: "44px",
       });
