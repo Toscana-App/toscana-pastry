@@ -113,6 +113,7 @@ export default function TenantOnboardingPage() {
                 maxLength={NAME_MAX}
               />
               <Button
+                colorPalette="brand"
                 minH="44px"
                 borderRadius="lg"
                 disabled={!stepper.canProceed || submitting}
@@ -149,6 +150,7 @@ export default function TenantOnboardingPage() {
                   Saltar este paso
                 </Button>
                 <Button
+                  colorPalette="brand"
                   minH="44px"
                   borderRadius="lg"
                   disabled={submitting}

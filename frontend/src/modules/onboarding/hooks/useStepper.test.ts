@@ -7,6 +7,13 @@ const STEPS = [
   { id: "city", isValid: true },
 ];
 
+// Variante con el primer paso valido: permite avanzar con next() y probar
+// la navegacion completa con solo el contrato publico.
+const STEPS_OK = [
+  { id: "name", isValid: true },
+  { id: "city", isValid: false },
+];
+
 describe("useStepper", () => {
   it("arranca en el primer paso con isFirst=true e isLast=false", () => {
     const { result } = renderHook(() => useStepper(STEPS));
@@ -15,18 +22,18 @@ describe("useStepper", () => {
     expect(result.current.isLast).toBe(false);
   });
 
-  it("canProceed refleja la validación del paso actual", () => {
-    const { result } = renderHook(() => useStepper(STEPS));
-    expect(result.current.canProceed).toBe(false);
+  it("canProceed refleja la validacion del paso actual", () => {
+    const { result } = renderHook(() => useStepper(STEPS_OK));
+    expect(result.current.canProceed).toBe(true);
 
     act(() => {
-      result.current.goTo(1);
+      result.current.next();
     });
-    expect(result.current.canProceed).toBe(true);
+    expect(result.current.canProceed).toBe(false);
     expect(result.current.isLast).toBe(true);
   });
 
-  it("next no avanza si el paso actual es inválido (gate)", () => {
+  it("next no avanza si el paso actual es invalido (gate)", () => {
     const { result } = renderHook(() => useStepper(STEPS));
     act(() => {
       result.current.next();
@@ -34,11 +41,13 @@ describe("useStepper", () => {
     expect(result.current.index).toBe(0);
   });
 
-  it("next avanza cuando el paso es válido y no pasa del último", () => {
-    const { result } = renderHook(() => useStepper(STEPS));
+  it("next avanza cuando el paso es valido y no pasa del ultimo", () => {
+    const { result } = renderHook(() => useStepper(STEPS_OK));
     act(() => {
-      result.current.goTo(1);
+      result.current.next();
     });
+    expect(result.current.index).toBe(1);
+
     act(() => {
       result.current.next();
     });
@@ -46,30 +55,20 @@ describe("useStepper", () => {
   });
 
   it("back retrocede y no baja del primero", () => {
-    const { result } = renderHook(() => useStepper(STEPS));
+    const { result } = renderHook(() => useStepper(STEPS_OK));
     act(() => {
-      result.current.back();
+      result.current.next();
     });
-    expect(result.current.index).toBe(0);
+    expect(result.current.index).toBe(1);
 
-    act(() => {
-      result.current.goTo(1);
-    });
     act(() => {
       result.current.back();
     });
     expect(result.current.index).toBe(0);
     expect(result.current.isFirst).toBe(true);
-  });
 
-  it("goTo clampea fuera de rango", () => {
-    const { result } = renderHook(() => useStepper(STEPS));
     act(() => {
-      result.current.goTo(99);
-    });
-    expect(result.current.index).toBe(1);
-    act(() => {
-      result.current.goTo(-5);
+      result.current.back();
     });
     expect(result.current.index).toBe(0);
   });

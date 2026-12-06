@@ -44,6 +44,7 @@ export function TenantSetupEmptyState() {
           </Text>
           <Button
             asChild
+            colorPalette="brand"
             alignSelf="flex-start"
             minH="44px"
             borderRadius="lg"
