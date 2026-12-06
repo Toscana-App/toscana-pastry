@@ -47,7 +47,7 @@ const COMPLETE = {
   first_name: "Gaspar",
   last_name: "Spalla",
   birthdate: "1990-04-12",
-  phone: "03574123456",
+  phone: "3574123456",
   onboarding_complete: true,
 };
 
@@ -89,7 +89,10 @@ async function goToStep3() {
 
 async function goToStep4() {
   await goToStep3();
-  await userEvent.type(screen.getByTestId("field-step-input"), "357 412 3456");
+  await userEvent.type(
+    screen.getByTestId("field-step-input"),
+    "03571 15 499595",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
   await screen.findByRole("heading", {
     level: 1,
@@ -221,7 +224,7 @@ describe("D17/D18 — paso 4 dirección y completar", () => {
         first_name: "Gaspar",
         last_name: "Spalla",
         birthdate: "1990-04-12",
-        phone: "3574123456",
+        phone: "3571499595",
       }),
     );
     expect(h.createMyAddress).not.toHaveBeenCalled();

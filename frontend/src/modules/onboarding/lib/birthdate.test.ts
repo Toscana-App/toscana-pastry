@@ -73,11 +73,23 @@ describe("isCalendarValid", () => {
 
 describe("normalizePhone", () => {
   it("quita espacios y guiones", () => {
-    expect(normalizePhone("0357 412-3456")).toBe("03574123456");
+    expect(normalizePhone("3571 499595")).toBe("3571499595");
   });
 
-  it("quita el + inicial y otros no dígitos", () => {
-    expect(normalizePhone("+54 357 (412) 3456")).toBe("543574123456");
+  it("quita el 0 troncal y el 15 móvil (formato doméstico)", () => {
+    expect(normalizePhone("03571 15 499595")).toBe("3571499595");
+    expect(normalizePhone("0357 15 412-3456")).toBe("3574123456");
+    expect(normalizePhone("0351 15 612-3456")).toBe("3516123456");
+    expect(normalizePhone("022 15 612-3456")).toBe("226123456");
+  });
+
+  it("no toca un fijo sin 15", () => {
+    expect(normalizePhone("011 4995-9595")).toBe("1149959595");
+  });
+
+  it("reduce +54 / 0054 a formato doméstico", () => {
+    expect(normalizePhone("+54 357 15 499595")).toBe("357499595");
+    expect(normalizePhone("0054 357 15 499595")).toBe("357499595");
   });
 
   it("devuelve cadena vacía si no hay dígitos", () => {
@@ -102,7 +114,8 @@ describe("isValidPhone", () => {
     expect(isValidPhone("1234567890123456")).toBe(false);
   });
 
-  it("normaliza antes de validar", () => {
+  it("normaliza (0 y 15) antes de validar", () => {
+    expect(isValidPhone("03571 15 499595")).toBe(true);
     expect(isValidPhone("0357 412-3456")).toBe(true);
   });
 });

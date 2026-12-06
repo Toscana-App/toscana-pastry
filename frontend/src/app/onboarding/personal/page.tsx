@@ -299,7 +299,7 @@ export default function PersonalOnboardingPage() {
                   setPhoneTouched(true);
                 }}
                 error={phoneError}
-                placeholder="Ej: 357 412 3456"
+                placeholder="Ej: 3571 499595"
                 inputMode="tel"
                 maxLength={20}
               />

@@ -28,8 +28,24 @@ export function isCalendarValid(iso: string): boolean {
   );
 }
 
+const MIN_PHONE_DIGITS = 8;
+
 export function normalizePhone(value: string): string {
-  return value.replace(/\D/g, "");
+  // Formato doméstico: código de área + número, sin 0 ni 15.
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0054")) {
+    digits = digits.slice(4);
+  } else if (digits.startsWith("54") && digits.length > MIN_PHONE_DIGITS + 2) {
+    digits = digits.slice(2);
+  }
+  digits = digits.replace(/^0/, "");
+  for (const areaLen of [4, 3, 2]) {
+    if (digits.length > areaLen + 2 && digits.slice(areaLen, areaLen + 2) === "15") {
+      const candidate = digits.slice(0, areaLen) + digits.slice(areaLen + 2);
+      if (candidate.length >= MIN_PHONE_DIGITS) return candidate;
+    }
+  }
+  return digits;
 }
 
 export function isValidPhone(value: string): boolean {
