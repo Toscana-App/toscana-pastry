@@ -98,13 +98,14 @@ async def test_d5_patch_first_name_too_long_returns_422(client):
 @pytest.mark.asyncio
 async def test_d6_patch_phone_is_normalized(client):
     headers = await _auth(client, "profile-d6@example.com")
+    # Formato doméstico: se quita el 0 (troncal) y el 15 (móvil).
     response = await client.patch(
-        PROFILE_PATH, json={"phone": "0357 412-3456"}, headers=headers
+        PROFILE_PATH, json={"phone": "03571 15 499595"}, headers=headers
     )
     assert response.status_code == 200
-    assert response.json()["phone"] == "03574123456"
+    assert response.json()["phone"] == "3571499595"
     fetched = await client.get(PROFILE_PATH, headers=headers)
-    assert fetched.json()["phone"] == "03574123456"
+    assert fetched.json()["phone"] == "3571499595"
 
 
 @pytest.mark.asyncio

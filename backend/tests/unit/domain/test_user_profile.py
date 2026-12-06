@@ -60,9 +60,21 @@ def test_clean_name_rejects_empty_and_too_long():
 
 
 def test_clean_phone_normalizes_and_validates_digits():
-    assert clean_phone("0357 412-3456") == "03574123456"
-    assert clean_phone("+54 357 412-3456") == "543574123456"
-    assert clean_phone("3574123456") == "3574123456"
+    # Formato doméstico: código de área + número, sin 0 ni 15.
+    assert clean_phone("3571 499595") == "3571499595"
+    # Con 0 (prefijo troncal) y 15 (prefijo móvil) → se quitan.
+    assert clean_phone("03571 15 499595") == "3571499595"
+    assert clean_phone("0357 15 412-3456") == "3574123456"
+    # Área de 3 y 2 dígitos.
+    assert clean_phone("0351 15 612-3456") == "3516123456"
+    assert clean_phone("022 15 612-3456") == "226123456"
+    # Fijo sin 15 no se toca.
+    assert clean_phone("011 4995-9595") == "1149959595"
+    # Internacional +54 / 0054 → se reduce a formato doméstico.
+    assert clean_phone("+54 357 15 499595") == "357499595"
+    assert clean_phone("0054 357 15 499595") == "357499595"
+    # Ya normalizado → invariante.
+    assert clean_phone("3571499595") == "3571499595"
     with pytest.raises(ProfileValidationError):
         clean_phone("12")
     with pytest.raises(ProfileValidationError):
@@ -198,7 +210,8 @@ async def test_update_user_profile_normalizes_phone():
     repo = FakeUserRepository()
     user = await repo.save(User(email="a@b.com"))
     profile = await UpdateUserProfile(repo).execute(user.id, phone="0357 412-3456")
-    assert profile.phone == "03574123456"
+    # Se quita el 0 troncal: queda el formato doméstico.
+    assert profile.phone == "3574123456"
 
 
 @pytest.mark.asyncio

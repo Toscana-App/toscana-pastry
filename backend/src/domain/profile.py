@@ -26,8 +26,29 @@ def clean_name(value: str) -> str:
     return cleaned
 
 
+def normalize_phone(value: str) -> str:
+    """Normaliza al formato doméstico: código de área + número, sin 0 ni 15.
+
+    Acepta "3571 499595", "03571 15 499595", "+54 357 15 499595",
+    "0054 357 15 499595" y devuelve solo dígitos ("3571499595").
+    El prefijo móvil "15" se busca tras el código de área (2 a 4 dígitos).
+    """
+    digits = re.sub(r"\D", "", value)
+    if digits.startswith("0054"):
+        digits = digits[4:]
+    elif digits.startswith("54") and len(digits) > MIN_PHONE_DIGITS + 2:
+        digits = digits[2:]
+    digits = digits.removeprefix("0")
+    for area_len in (4, 3, 2):
+        if len(digits) > area_len + 2 and digits[area_len : area_len + 2] == "15":
+            candidate = digits[:area_len] + digits[area_len + 2 :]
+            if len(candidate) >= MIN_PHONE_DIGITS:
+                return candidate
+    return digits
+
+
 def clean_phone(value: str) -> str:
-    normalized = re.sub(r"\D", "", value)
+    normalized = normalize_phone(value)
     if len(normalized) < MIN_PHONE_DIGITS or len(normalized) > MAX_PHONE_DIGITS:
         raise ProfileValidationError(
             f"El teléfono debe tener entre {MIN_PHONE_DIGITS} y {MAX_PHONE_DIGITS} dígitos"
