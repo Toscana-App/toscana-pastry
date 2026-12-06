@@ -1,0 +1,31 @@
+from domain.models import Tenant
+from domain.repositories import TenantRepository
+
+
+class TenantNotFoundError(Exception):
+    pass
+
+
+class UpdateTenant:
+
+    def __init__(self, repository: TenantRepository):
+        self._repository = repository
+
+    async def execute(
+        self,
+        user_id: str,
+        name: str | None = None,
+        currency: str | None = None,
+        city: str | None = None,
+    ) -> Tenant:
+        existing = await self._repository.get_by_user_id(user_id)
+        if existing is None:
+            raise TenantNotFoundError(f"El usuario {user_id} no tiene tenant")
+        tenant = Tenant(
+            id=existing.id,
+            user_id=existing.user_id,
+            name=name if name is not None else existing.name,
+            currency=currency if currency is not None else existing.currency,
+            city=city if city is not None else existing.city,
+        )
+        return await self._repository.save(tenant)
