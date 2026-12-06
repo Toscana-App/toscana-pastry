@@ -13,12 +13,8 @@ import {
   useStepper,
 } from "@/modules/onboarding";
 import { WheelPicker, type WheelOption } from "@/modules/onboarding/components/WheelPicker";
-import {
-  composeBirthdate,
-  isCalendarValid,
-  isValidPhone,
-  normalizePhone,
-} from "@/modules/onboarding/lib/birthdate";
+import { composeBirthdate, isCalendarValid } from "@/modules/onboarding/lib/birthdate";
+import { normalizePhoneE164 } from "@/lib/phone";
 import { ApiError, getMyProfile, updateMyProfile } from "@/lib/api";
 import { createMyAddress } from "@/services/ordersService";
 
@@ -27,7 +23,7 @@ const NAME_ERROR = "Ingresá tu nombre.";
 const LASTNAME_ERROR = "Ingresá tu apellido.";
 const BIRTHDATE_MISSING = "Ingresá tu fecha de nacimiento.";
 const BIRTHDATE_INVALID = "Ingresá una fecha válida.";
-const PHONE_ERROR = "Ingresá un teléfono válido (8 a 15 dígitos).";
+const PHONE_ERROR = "Ingresá un teléfono válido.";
 const STREET_ERROR = "Ingresá la calle.";
 const CITY_ERROR = "Ingresá la ciudad.";
 const SUBMIT_ERROR = "No pudimos guardar tu perfil. Probá de nuevo.";
@@ -95,7 +91,8 @@ export default function PersonalOnboardingPage() {
   const birthdateIso = composeBirthdate(day, month, year);
   const birthdateComplete = day !== null && month !== null && year !== null;
   const birthdateValid = birthdateComplete && isCalendarValid(birthdateIso ?? "");
-  const phoneDigits = normalizePhone(phone);
+  // Misma normalización que el checkout (src/lib/phone): E.164 o null.
+  const phoneE164 = normalizePhoneE164(phone);
 
   const stepper = useStepper([
     {
@@ -107,7 +104,7 @@ export default function PersonalOnboardingPage() {
         trimmedLast.length <= NAME_MAX,
     },
     { id: "birthdate", isValid: birthdateValid },
-    { id: "phone", isValid: isValidPhone(phone) },
+    { id: "phone", isValid: phoneE164 !== null },
     { id: "address", isValid: true },
   ]);
 
@@ -148,7 +145,7 @@ export default function PersonalOnboardingPage() {
       ? BIRTHDATE_INVALID
       : null;
   const phoneError =
-    phoneTouched && !isValidPhone(phone) ? PHONE_ERROR : null;
+    phoneTouched && phoneE164 === null ? PHONE_ERROR : null;
   const addressPartial =
     (street.trim().length > 0) !== (city.trim().length > 0);
   const streetError = addressPartial && street.trim().length === 0 ? STREET_ERROR : null;
@@ -156,6 +153,7 @@ export default function PersonalOnboardingPage() {
 
   const complete = async () => {
     if (submitting) return;
+    if (phoneE164 === null) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -163,7 +161,7 @@ export default function PersonalOnboardingPage() {
         first_name: trimmedFirst,
         last_name: trimmedLast,
         birthdate: birthdateIso ?? undefined,
-        phone: phoneDigits,
+        phone: phoneE164,
       });
       if (street.trim().length > 0 && city.trim().length > 0) {
         await createMyAddress({

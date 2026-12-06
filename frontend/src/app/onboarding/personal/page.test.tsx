@@ -5,6 +5,9 @@ import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
 import PersonalOnboardingPage from "./page";
 
+// E.164 con código de país (mismo formato que el checkout).
+const PHONE_E164 = "+54" + "3571499595";
+
 const h = vi.hoisted(() => ({
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
@@ -47,7 +50,7 @@ const COMPLETE = {
   first_name: "Gaspar",
   last_name: "Spalla",
   birthdate: "1990-04-12",
-  phone: "3574123456",
+  phone: PHONE_E164,
   onboarding_complete: true,
 };
 
@@ -91,7 +94,7 @@ async function goToStep4() {
   await goToStep3();
   await userEvent.type(
     screen.getByTestId("field-step-input"),
-    "03571 15 499595",
+    "3571 499595",
   );
   await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
   await screen.findByRole("heading", {
@@ -204,12 +207,12 @@ describe("D16 — paso 3 teléfono", () => {
     await goToStep3();
     await userEvent.type(screen.getByTestId("field-step-input"), "123");
     expect(screen.getByTestId("field-step-error")).toHaveTextContent(
-      "Ingresá un teléfono válido (8 a 15 dígitos).",
+      "Ingresá un teléfono válido.",
     );
     expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
   });
 
-  it("con teléfono de 8-15 dígitos avanza al paso 4", async () => {
+  it("con teléfono válido avanza al paso 4", async () => {
     await goToStep4();
     expect(screen.getByText("Paso 4 de 4")).toBeInTheDocument();
   });
@@ -224,7 +227,7 @@ describe("D17/D18 — paso 4 dirección y completar", () => {
         first_name: "Gaspar",
         last_name: "Spalla",
         birthdate: "1990-04-12",
-        phone: "3571499595",
+        phone: PHONE_E164,
       }),
     );
     expect(h.createMyAddress).not.toHaveBeenCalled();
