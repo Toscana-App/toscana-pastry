@@ -1,18 +1,59 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { SimpleGrid, Stack, Text } from "@chakra-ui/react";
-import { OnboardingHeader, OnboardingShell, OptionCard } from "@/modules/onboarding";
+import { Box, Button, RadioCard, Stack, Text } from "@chakra-ui/react";
+import { OnboardingHeader, OnboardingShell } from "@/modules/onboarding";
 import {
   BUSINESS_ONBOARDING_HREF,
   PERSONAL_ONBOARDING_HREF,
 } from "@/lib/portalRoutes";
 
+type AccountChoice = "personal" | "business";
+
+const OPTIONS: { value: AccountChoice; label: string }[] = [
+  { value: "personal", label: "Consumidor Final" },
+  { value: "business", label: "Comercio" },
+];
+
 export default function OnboardingChoicePage() {
   const router = useRouter();
+  const [choice, setChoice] = useState<AccountChoice | null>(null);
+
+  const handleContinue = () => {
+    if (choice === "personal") {
+      router.push(PERSONAL_ONBOARDING_HREF);
+    } else if (choice === "business") {
+      router.push(BUSINESS_ONBOARDING_HREF);
+    }
+  };
 
   return (
-    <OnboardingShell header={<OnboardingHeader step={1} total={1} />}>
+    <OnboardingShell
+      header={<OnboardingHeader step={1} total={1} />}
+      footer={
+        <Box
+          as="footer"
+          w="100%"
+          borderTop="1px"
+          borderColor="border"
+          px="16px"
+          pb="calc(12px + env(safe-area-inset-bottom))"
+          pt="12px"
+        >
+          <Button
+            w="100%"
+            minH="44px"
+            size="lg"
+            disabled={!choice}
+            onClick={handleContinue}
+            data-testid="choice-continue"
+          >
+            Continuar
+          </Button>
+        </Box>
+      }
+    >
       <Stack gap="24px">
         <Stack gap="8px">
           <Text
@@ -34,39 +75,30 @@ export default function OnboardingChoicePage() {
             Tu cuenta
           </Text>
           <Text as="p" fontSize="md" color="fg.muted">
-            Elegí cómo querés usar la plataforma.
+            ¿Qué tipo de cliente sos?
           </Text>
         </Stack>
-        <SimpleGrid
-          role="radiogroup"
-          aria-label="Tipo de cuenta"
-          columns={{ base: 1, sm: 2 }}
+        <RadioCard.Root
+          orientation="vertical"
+          colorPalette="brand"
+          size="lg"
+          value={choice ?? ""}
+          onValueChange={(details) => setChoice(details.value as AccountChoice)}
           gap="10px"
           w="100%"
         >
-          <OptionCard
-            selected={false}
-            onSelect={() => router.push(PERSONAL_ONBOARDING_HREF)}
-          >
-            <Stack gap="2px">
-              <Text fontWeight="semibold">Quiero comprar</Text>
-              <Text fontSize="sm" color="fg.muted">
-                Accedé a los pedidos y precios de consumidor
-              </Text>
-            </Stack>
-          </OptionCard>
-          <OptionCard
-            selected={false}
-            onSelect={() => router.push(BUSINESS_ONBOARDING_HREF)}
-          >
-            <Stack gap="2px">
-              <Text fontWeight="semibold">Quiero vender</Text>
-              <Text fontSize="sm" color="fg.muted">
-                Vendé en la plataforma y pedí como revendedor
-              </Text>
-            </Stack>
-          </OptionCard>
-        </SimpleGrid>
+          {OPTIONS.map((option) => (
+            <RadioCard.Item key={option.value} value={option.value} w="100%">
+              <RadioCard.ItemHiddenInput />
+              <RadioCard.ItemControl minH="56px" px="16px">
+                <RadioCard.ItemText fontWeight="semibold">
+                  {option.label}
+                </RadioCard.ItemText>
+                <RadioCard.ItemIndicator />
+              </RadioCard.ItemControl>
+            </RadioCard.Item>
+          ))}
+        </RadioCard.Root>
       </Stack>
     </OnboardingShell>
   );
