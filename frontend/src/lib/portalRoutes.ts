@@ -38,10 +38,14 @@ export function postLoginTarget(role: UserRole | undefined | null): string {
 
 export const TENANT_ONBOARDING_HREF = "/onboarding/tenant";
 export const PERSONAL_ONBOARDING_HREF = "/onboarding/personal";
+export const BUSINESS_CHOICE_HREF = "/onboarding/choice";
+export const BUSINESS_ONBOARDING_HREF = "/onboarding/business";
+export const BUSINESS_STATUS_HREF = "/onboarding/business/status";
 
 export interface PostLoginDeps {
   getTenant: () => Promise<unknown>;
   getMyProfile: () => Promise<{ onboarding_complete: boolean }>;
+  getMyBusinessApplication: () => Promise<{ status: string } | null>;
 }
 
 export async function resolvePostLoginRoute(
@@ -60,8 +64,16 @@ export async function resolvePostLoginRoute(
     }
   }
   try {
+    const application = await deps.getMyBusinessApplication();
+    if (
+      application &&
+      (application.status === "pending" || application.status === "rejected")
+    ) {
+      return BUSINESS_STATUS_HREF;
+    }
+    if (application && application.status === "approved") return target;
     const profile = await deps.getMyProfile();
-    return profile.onboarding_complete ? target : PERSONAL_ONBOARDING_HREF;
+    return profile.onboarding_complete ? target : BUSINESS_CHOICE_HREF;
   } catch {
     return target;
   }

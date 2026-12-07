@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
   getMyProfile: vi.fn(),
+  getMyBusinessApplication: vi.fn(),
 }));
 
 vi.mock("@/lib/api", async (importActual) => {
@@ -27,6 +28,7 @@ vi.mock("@/lib/api", async (importActual) => {
     ...actual,
     getTenant: h.getTenant,
     getMyProfile: h.getMyProfile,
+    getMyBusinessApplication: h.getMyBusinessApplication,
   };
 });
 
@@ -94,6 +96,7 @@ beforeEach(() => {
       city: null,
     },
   });
+  h.getMyBusinessApplication.mockResolvedValue(null);
   installGoogle();
 });
 
@@ -194,7 +197,7 @@ describe("LoginForm", () => {
     expect(h.routerReplace).not.toHaveBeenCalledWith("/onboarding/tenant");
   });
 
-  it("on credential with role customer and incomplete profile: redirects to /onboarding/personal without touching tenant", async () => {
+  it("on credential with role customer and incomplete profile: redirects to /onboarding/choice without touching tenant", async () => {
     h.login.mockResolvedValue({
       user_id: "u1",
       email: "u@gmail.com",
@@ -216,9 +219,40 @@ describe("LoginForm", () => {
     });
 
     await waitFor(() =>
-      expect(h.routerReplace).toHaveBeenCalledWith("/onboarding/personal"),
+      expect(h.routerReplace).toHaveBeenCalledWith("/onboarding/choice"),
     );
     expect(h.getTenant).not.toHaveBeenCalled();
+  });
+
+  it("on credential with role customer and a pending business application: redirects to the business status screen", async () => {
+    h.login.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      state: "signed_in",
+    });
+    h.getMyBusinessApplication.mockResolvedValue({ status: "pending" });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: null,
+      birthdate: null,
+      phone: "3574123456",
+      onboarding_complete: false,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith(
+        "/onboarding/business/status",
+      ),
+    );
+    expect(h.getTenant).not.toHaveBeenCalled();
+    expect(h.getMyProfile).not.toHaveBeenCalled();
   });
 
   it("on credential with role customer and complete profile: goes to the role target", async () => {

@@ -34,6 +34,7 @@ export interface UserInfo {
   email: string;
   role: UserRole;
   google_id?: string;
+  business_application_status?: "pending" | "approved" | "rejected" | null;
 }
 
 export interface LoginRequest {
