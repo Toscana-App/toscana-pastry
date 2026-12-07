@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Box, Button, Stack } from "@chakra-ui/react";
 import { gooeyToast } from "goey-toast";
@@ -61,7 +61,18 @@ function backButtonProps() {
   };
 }
 
+// El contenido va dentro de <Suspense>: Next 16 bloquea `new Date()` durante
+// el prerender de Client Components; con el boundary, el cuerpo (y el cálculo
+// del año actual) solo se evalúa en el cliente.
 export default function PersonalOnboardingPage() {
+  return (
+    <Suspense fallback={null}>
+      <PersonalOnboardingForm />
+    </Suspense>
+  );
+}
+
+function PersonalOnboardingForm() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [firstName, setFirstName] = useState("");
