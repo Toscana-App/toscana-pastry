@@ -79,6 +79,10 @@ export default function OnboardingChoicePage() {
         <Box
           as="footer"
           w="100%"
+          position="sticky"
+          bottom="0"
+          zIndex="10"
+          bg="bg"
           borderTop="1px"
           borderColor="border"
           px="16px"
@@ -89,6 +93,7 @@ export default function OnboardingChoicePage() {
             w="100%"
             minH="48px"
             size="lg"
+            colorPalette="brand"
             css={{ borderRadius: CARD_RADIUS }}
             disabled={!choice}
             onClick={handleContinue}
