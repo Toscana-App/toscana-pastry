@@ -16,6 +16,37 @@ const OPTIONS: { value: AccountChoice; label: string }[] = [
   { value: "business", label: "Comercio" },
 ];
 
+function ChoiceRadioDot({ selected }: { selected: boolean }) {
+  return (
+    <Box
+      data-testid="choice-radio"
+      data-selected={selected ? "true" : "false"}
+      flexShrink="0"
+      w="22px"
+      h="22px"
+      borderRadius="full"
+      borderWidth="2px"
+      borderColor={selected ? "brand.solid" : "border.emphasized"}
+      bg="bg.panel"
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      transition="border-color 150ms ease-out"
+      _motionReduce={{ transition: "none" }}
+    >
+      <Box
+        w="12px"
+        h="12px"
+        borderRadius="full"
+        bg="brand.solid"
+        transform={selected ? "scale(1)" : "scale(0)"}
+        transition="transform 150ms cubic-bezier(0.22, 1, 0.36, 1)"
+        _motionReduce={{ transition: "none" }}
+      />
+    </Box>
+  );
+}
+
 export default function OnboardingChoicePage() {
   const router = useRouter();
   const [choice, setChoice] = useState<AccountChoice | null>(null);
@@ -43,8 +74,9 @@ export default function OnboardingChoicePage() {
         >
           <Button
             w="100%"
-            minH="44px"
+            minH="48px"
             size="lg"
+            borderRadius="md"
             disabled={!choice}
             onClick={handleContinue}
             data-testid="choice-continue"
@@ -71,6 +103,7 @@ export default function OnboardingChoicePage() {
             fontSize={{ base: "24px", sm: "28px" }}
             fontWeight="bold"
             lineHeight="tight"
+            textWrap="balance"
           >
             Tu cuenta
           </Text>
@@ -81,23 +114,52 @@ export default function OnboardingChoicePage() {
         <RadioCard.Root
           orientation="vertical"
           colorPalette="brand"
-          size="lg"
           value={choice ?? ""}
           onValueChange={(details) => setChoice(details.value as AccountChoice)}
           gap="10px"
           w="100%"
         >
-          {OPTIONS.map((option) => (
-            <RadioCard.Item key={option.value} value={option.value} w="100%">
-              <RadioCard.ItemHiddenInput />
-              <RadioCard.ItemControl minH="56px" px="16px">
-                <RadioCard.ItemText fontWeight="semibold">
-                  {option.label}
-                </RadioCard.ItemText>
-                <RadioCard.ItemIndicator />
-              </RadioCard.ItemControl>
-            </RadioCard.Item>
-          ))}
+          {OPTIONS.map((option) => {
+            const selected = choice === option.value;
+            return (
+              <RadioCard.Item key={option.value} value={option.value} w="100%">
+                <RadioCard.ItemHiddenInput />
+                <RadioCard.ItemControl
+                  w="100%"
+                  minH="64px"
+                  px="16px"
+                  py="12px"
+                  gap="12px"
+                  alignItems="center"
+                  borderRadius="md"
+                  borderWidth="1px"
+                  borderColor={selected ? "brand.solid" : "border.muted"}
+                  bg={selected ? "bg.panel" : "bg.subtle"}
+                  transition="border-color 150ms ease-out, background-color 150ms ease-out"
+                  _hover={{
+                    borderColor: selected ? "brand.solid" : "border.emphasized",
+                  }}
+                  _focusVisible={{
+                    outline: "2px solid",
+                    outlineColor: "brand.focusRing",
+                    outlineOffset: "2px",
+                  }}
+                  _motionReduce={{ transition: "none" }}
+                >
+                  <RadioCard.ItemText
+                    fontSize="17px"
+                    fontWeight={selected ? "semibold" : "medium"}
+                    color={selected ? "fg" : "fg.muted"}
+                    transition="color 150ms ease-out"
+                    _motionReduce={{ transition: "none" }}
+                  >
+                    {option.label}
+                  </RadioCard.ItemText>
+                  <ChoiceRadioDot selected={selected} />
+                </RadioCard.ItemControl>
+              </RadioCard.Item>
+            );
+          })}
         </RadioCard.Root>
       </Stack>
     </OnboardingShell>
