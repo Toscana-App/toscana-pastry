@@ -134,6 +134,7 @@ export default function OnboardingChoicePage() {
                 <RadioCard.ItemHiddenInput />
                 <RadioCard.ItemControl
                   w="100%"
+                  flexDirection="row"
                   px="16px"
                   py="14px"
                   gap="12px"
