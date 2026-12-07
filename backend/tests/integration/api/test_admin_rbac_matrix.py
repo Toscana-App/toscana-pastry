@@ -339,6 +339,7 @@ MANAGEMENT_ENDPOINTS = [
     "/api/v1/calc/products/{calc_product_id}",
     "/api/v1/calc/products/{calc_product_id}/versions",
     "/api/v1/calc/dashboard",
+    "/api/v1/admin/business-applications",
 ]
 
 

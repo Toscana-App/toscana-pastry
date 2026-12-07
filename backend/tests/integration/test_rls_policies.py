@@ -11,10 +11,14 @@ from pg_support import URL
 
 RLS_ROLE = "toscana_app"
 RLS_PASSWORD = "toscana_app_password"
-MIGRATION_PATH = (
-    Path(__file__).resolve().parents[2] / "migrations" / "0018_rls_role_policies.sql"
+MIGRATION_PATHS = (
+    Path(__file__).resolve().parents[2] / "migrations" / "0018_rls_role_policies.sql",
+    Path(__file__).resolve().parents[2]
+    / "migrations"
+    / "0022_business_applications_rls.sql",
 )
 OWNED_TABLES = (
+    "business_applications",
     "cart",
     "cart_items",
     "customer_addresses",
@@ -51,11 +55,14 @@ async def _apply_rls(admin: asyncpg.Connection) -> None:
         await admin.execute(
             f'DROP POLICY IF EXISTS "{row["policyname"]}" ON public."{row["tablename"]}"'
         )
-    upgrade = MIGRATION_PATH.read_text().split("-- Downgrade")[0]
-    upgrade = upgrade.replace(
-        "ON DATABASE toscana_db", f'ON DATABASE "{URL.database}"'
-    )
-    await admin.execute(upgrade)
+    upgrade_paths = []
+    for migration_path in MIGRATION_PATHS:
+        upgrade = migration_path.read_text().split("-- Downgrade")[0]
+        upgrade = upgrade.replace(
+            "ON DATABASE toscana_db", f'ON DATABASE "{URL.database}"'
+        )
+        upgrade_paths.append(upgrade)
+    await admin.execute("\n".join(upgrade_paths))
 
 
 async def _seed(admin: asyncpg.Connection) -> dict:
@@ -67,12 +74,25 @@ async def _seed(admin: asyncpg.Connection) -> dict:
     order_b = f"order-b-{suffix}"
     address_a = f"address-a-{suffix}"
     address_b = f"address-b-{suffix}"
+    application_a = f"app-a-{suffix}"
+    application_b = f"app-b-{suffix}"
     await admin.execute(
         "INSERT INTO users (id, email, role) VALUES ($1, $2, 'customer'), ($3, $4, 'customer')",
         user_a,
         f"{user_a}@test.local",
         user_b,
         f"{user_b}@test.local",
+    )
+    await admin.execute(
+        "INSERT INTO business_applications (id, user_id, first_name, last_name,"
+        " dni, street_line_1, city, status, created_at) VALUES"
+        " ($1, $2, 'Rep', 'A', '11111111', 'Calle A 1', 'Ciudad A', 'pending', $5),"
+        " ($3, $4, 'Rep', 'B', '22222222', 'Calle B 1', 'Ciudad B', 'rejected', $5)",
+        application_a,
+        user_a,
+        application_b,
+        user_b,
+        now,
     )
     await admin.execute(
         "INSERT INTO cart (user_id, updated_at) VALUES ($1, $2), ($3, $2)",
@@ -137,6 +157,8 @@ async def _seed(admin: asyncpg.Connection) -> dict:
         "user_b": user_b,
         "order_a": order_a,
         "order_b": order_b,
+        "application_a": application_a,
+        "application_b": application_b,
     }
 
 
@@ -163,6 +185,10 @@ async def _count(conn: asyncpg.Connection, table: str) -> int:
 async def _cleanup(admin: asyncpg.Connection, ids: dict) -> None:
     order_ids = [ids["order_a"], ids["order_b"]]
     user_ids = [ids["user_a"], ids["user_b"]]
+    await admin.execute(
+        "DELETE FROM business_applications WHERE user_id = ANY($1::text[])",
+        user_ids,
+    )
     await admin.execute(
         "DELETE FROM order_events WHERE order_id = ANY($1::text[])", order_ids
     )
@@ -233,6 +259,7 @@ class TestRlsRolePolicies:
             assert await _count(conn, "orders") == 2
             assert await _count(conn, "cart") == 2
             assert await _count(conn, "customer_addresses") == 2
+            assert await _count(conn, "business_applications") == 2
         finally:
             await conn.close()
 
@@ -281,6 +308,36 @@ class TestRlsRolePolicies:
                 rls_seed["order_b"],
             )
             assert status == "UPDATE 0"
+        finally:
+            await conn.close()
+
+    async def test_customer_update_foreign_application_affects_no_rows(
+        self, rls_seed
+    ):
+        conn = await _app_connect()
+        try:
+            await _set_ctx(conn, role="customer", user_id=rls_seed["user_a"])
+            status = await conn.execute(
+                "UPDATE business_applications SET status = 'approved'"
+                " WHERE user_id = $1",
+                rls_seed["user_b"],
+            )
+            assert status == "UPDATE 0"
+        finally:
+            await conn.close()
+
+    async def test_customer_insert_foreign_application_is_denied(self, rls_seed):
+        conn = await _app_connect()
+        try:
+            await _set_ctx(conn, role="customer", user_id=rls_seed["user_a"])
+            with pytest.raises(asyncpg.exceptions.InsufficientPrivilegeError):
+                await conn.execute(
+                    "INSERT INTO business_applications (id, user_id, first_name,"
+                    " last_name, dni, street_line_1, city, status, created_at)"
+                    " VALUES ('intruder', $1, 'Rep', 'X', '33333333', 'Calle X 1',"
+                    " 'Ciudad X', 'pending', now())",
+                    rls_seed["user_b"],
+                )
         finally:
             await conn.close()
 

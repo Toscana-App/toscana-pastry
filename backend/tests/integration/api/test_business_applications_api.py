@@ -87,6 +87,15 @@ async def test_d2_post_invalid_dni_returns_422(client):
 
 
 @pytest.mark.asyncio
+async def test_post_with_extra_field_returns_422(client):
+    headers = await _auth(client, "ba-extra@example.com")
+    payload = _payload()
+    payload["status"] = "approved"
+    response = await client.post(BA_PATH, json=payload, headers=headers)
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_d3_post_with_pending_application_returns_409(client):
     headers = await _auth(client, "ba-d3@example.com")
     first = await client.post(BA_PATH, json=_payload(), headers=headers)

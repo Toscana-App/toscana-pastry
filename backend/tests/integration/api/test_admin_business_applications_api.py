@@ -252,3 +252,9 @@ async def test_admin_endpoints_forbid_customer(client, db_session):
     customer_headers = await _auth(client, "ba-customer-403@example.com")
     response = await client.get(ADMIN_LIST_PATH, headers=customer_headers)
     assert response.status_code == 403
+    for action in ("approve", "reject"):
+        response = await client.post(
+            f"{ADMIN_LIST_PATH}/{uuid.uuid4()}/{action}",
+            headers=customer_headers,
+        )
+        assert response.status_code == 403, action
