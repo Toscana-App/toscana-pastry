@@ -11,9 +11,22 @@ import {
 
 type AccountChoice = "personal" | "business";
 
-const OPTIONS: { value: AccountChoice; label: string }[] = [
-  { value: "personal", label: "Consumidor Final" },
-  { value: "business", label: "Comercio" },
+// Un solo radio para todos los strokes de la pantalla (cards, botón).
+const CARD_RADIUS = "8px";
+
+const OPTIONS: { value: AccountChoice; label: string; description: string }[] = [
+  {
+    value: "personal",
+    label: "Consumidor Final",
+    description:
+      "Orientado a particulares que realizan un pedido. Sin monto mínimo.",
+  },
+  {
+    value: "business",
+    label: "Comercio",
+    description:
+      "Para negocios que incorporan los productos de Toscana. Con monto mínimo de pedido; la verificación final queda sujeta a autorización de la administración de la pastelería.",
+  },
 ];
 
 function ChoiceRadioDot({ selected }: { selected: boolean }) {
@@ -76,7 +89,7 @@ export default function OnboardingChoicePage() {
             w="100%"
             minH="48px"
             size="lg"
-            borderRadius="md"
+            css={{ borderRadius: CARD_RADIUS }}
             disabled={!choice}
             onClick={handleContinue}
             data-testid="choice-continue"
@@ -126,12 +139,10 @@ export default function OnboardingChoicePage() {
                 <RadioCard.ItemHiddenInput />
                 <RadioCard.ItemControl
                   w="100%"
-                  minH="64px"
                   px="16px"
-                  py="12px"
+                  py="14px"
                   gap="12px"
                   alignItems="center"
-                  borderRadius="md"
                   borderWidth="1px"
                   borderColor={selected ? "brand.solid" : "border.muted"}
                   bg={selected ? "bg.panel" : "bg.subtle"}
@@ -145,16 +156,27 @@ export default function OnboardingChoicePage() {
                     outlineOffset: "2px",
                   }}
                   _motionReduce={{ transition: "none" }}
+                  css={{ borderRadius: CARD_RADIUS }}
                 >
-                  <RadioCard.ItemText
-                    fontSize="17px"
-                    fontWeight={selected ? "semibold" : "medium"}
-                    color={selected ? "fg" : "fg.muted"}
-                    transition="color 150ms ease-out"
-                    _motionReduce={{ transition: "none" }}
-                  >
-                    {option.label}
-                  </RadioCard.ItemText>
+                  <RadioCard.ItemContent w="100%">
+                    <RadioCard.ItemText
+                      fontSize="17px"
+                      fontWeight={selected ? "semibold" : "medium"}
+                      color={selected ? "fg" : "fg.muted"}
+                      transition="color 150ms ease-out"
+                      _motionReduce={{ transition: "none" }}
+                    >
+                      {option.label}
+                    </RadioCard.ItemText>
+                    <RadioCard.ItemDescription
+                      fontSize="0.875rem"
+                      lineHeight="1.45"
+                      color="fg.muted"
+                      textWrap="pretty"
+                    >
+                      {option.description}
+                    </RadioCard.ItemDescription>
+                  </RadioCard.ItemContent>
                   <ChoiceRadioDot selected={selected} />
                 </RadioCard.ItemControl>
               </RadioCard.Item>

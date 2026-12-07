@@ -30,15 +30,19 @@ describe("OnboardingChoicePage", () => {
     ).toBeTruthy();
   });
 
-  it("muestra dos tarjetas radio: Consumidor Final y Comercio, sin texto adicional", () => {
+  it("muestra dos tarjetas radio con label y descripción, sin el wording viejo", () => {
     renderWithProviders(<OnboardingChoicePage />);
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(2);
+    expect(screen.getByRole("radio", { name: /Consumidor Final/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Comercio/ })).toBeTruthy();
     expect(
-      screen.getByRole("radio", { name: "Consumidor Final" })
+      screen.getByText(/particulares que realizan un pedido/i)
     ).toBeTruthy();
+    expect(screen.getByText(/Sin monto mínimo/i)).toBeTruthy();
+    expect(screen.getByText(/monto mínimo de pedido/i)).toBeTruthy();
     expect(
-      screen.getByRole("radio", { name: "Comercio" })
+      screen.getByText(/autorización de la administración de la pastelería/i)
     ).toBeTruthy();
     expect(screen.queryByText(/Quiero comprar/i)).toBeNull();
     expect(screen.queryByText(/Quiero vender/i)).toBeNull();
@@ -53,7 +57,7 @@ describe("OnboardingChoicePage", () => {
   it("selecciona Consumidor Final, habilita Continuar y navega al onboarding personal", async () => {
     const user = userEvent.setup();
     renderWithProviders(<OnboardingChoicePage />);
-    await user.click(screen.getByRole("radio", { name: "Consumidor Final" }));
+    await user.click(screen.getByRole("radio", { name: /Consumidor Final/ }));
     const continueButton = screen.getByTestId("choice-continue");
     expect(continueButton).toBeEnabled();
     await user.click(continueButton);
@@ -63,7 +67,7 @@ describe("OnboardingChoicePage", () => {
   it("selecciona Comercio, habilita Continuar y navega al onboarding de negocio", async () => {
     const user = userEvent.setup();
     renderWithProviders(<OnboardingChoicePage />);
-    await user.click(screen.getByRole("radio", { name: "Comercio" }));
+    await user.click(screen.getByRole("radio", { name: /Comercio/ }));
     const continueButton = screen.getByTestId("choice-continue");
     expect(continueButton).toBeEnabled();
     await user.click(continueButton);
