@@ -102,16 +102,6 @@ export default function OnboardingChoicePage() {
       <Stack gap="24px">
         <Stack gap="8px">
           <Text
-            as="p"
-            fontSize="0.875rem"
-            fontWeight="bold"
-            textTransform="uppercase"
-            letterSpacing="0.12em"
-            color="brand.fg"
-          >
-            Onboarding
-          </Text>
-          <Text
             as="h1"
             fontSize={{ base: "24px", sm: "28px" }}
             fontWeight="bold"
@@ -135,7 +125,12 @@ export default function OnboardingChoicePage() {
           {OPTIONS.map((option) => {
             const selected = choice === option.value;
             return (
-              <RadioCard.Item key={option.value} value={option.value} w="100%">
+              <RadioCard.Item
+                key={option.value}
+                value={option.value}
+                w="100%"
+                css={{ borderWidth: "0", boxShadow: "none" }}
+              >
                 <RadioCard.ItemHiddenInput />
                 <RadioCard.ItemControl
                   w="100%"
@@ -158,6 +153,7 @@ export default function OnboardingChoicePage() {
                   _motionReduce={{ transition: "none" }}
                   css={{ borderRadius: CARD_RADIUS }}
                 >
+                  <ChoiceRadioDot selected={selected} />
                   <RadioCard.ItemContent w="100%">
                     <RadioCard.ItemText
                       fontSize="17px"
@@ -177,7 +173,6 @@ export default function OnboardingChoicePage() {
                       {option.description}
                     </RadioCard.ItemDescription>
                   </RadioCard.ItemContent>
-                  <ChoiceRadioDot selected={selected} />
                 </RadioCard.ItemControl>
               </RadioCard.Item>
             );
