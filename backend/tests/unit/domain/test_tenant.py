@@ -92,6 +92,24 @@ async def test_update_tenant_requires_existing():
         await UpdateTenant(repo).execute("u1", city="X")
 
 
+async def test_update_tenant_explicit_null_city_clears():
+    repo = FakeTenantRepository()
+    await CreateTenant(repo).execute("u1", "Repostería La Flor", city="Río Tercero")
+    updated = await UpdateTenant(repo).execute("u1", city=None)
+    assert updated.city is None
+    stored = await repo.get_by_user_id("u1")
+    assert stored is not None
+    assert stored.city is None
+
+
+async def test_update_tenant_omitted_city_keeps():
+    repo = FakeTenantRepository()
+    await CreateTenant(repo).execute("u1", "Repostería La Flor", city="Río Tercero")
+    updated = await UpdateTenant(repo).execute("u1", name="Otro nombre")
+    assert updated.city == "Río Tercero"
+    assert updated.name == "Otro nombre"
+
+
 async def test_update_tenant_validates():
     repo = FakeTenantRepository()
     await CreateTenant(repo).execute("u1", "Uno")

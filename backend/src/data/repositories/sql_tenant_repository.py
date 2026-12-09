@@ -1,9 +1,11 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import TenantORM
 from domain.models import Tenant
 from domain.repositories import TenantRepository
+from domain.use_cases.create_tenant import TenantAlreadyExistsError
 
 
 def _to_domain(orm: TenantORM) -> Tenant:
@@ -45,5 +47,13 @@ class SQLTenantRepository(TenantRepository):
             orm.name = tenant.name
             orm.currency = tenant.currency
             orm.city = tenant.city
-        await self.session.commit()
+        try:
+            await self.session.commit()
+        except IntegrityError:
+            # Carrera de check-then-insert: el unique de user_id agarra el
+            # segundo insert concurrente; el dominio ya espera 409, no 500.
+            await self.session.rollback()
+            raise TenantAlreadyExistsError(
+                f"El usuario {tenant.user_id} ya tiene un tenant"
+            ) from None
         return tenant

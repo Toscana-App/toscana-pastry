@@ -6,6 +6,24 @@ class TenantNotFoundError(Exception):
     pass
 
 
+class _Unset:
+    """Sentinel para updates parciales: distingue "campo no pasado" de
+    `None` explicito (que en `city` significa limpiar el valor)."""
+
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __repr__(self):
+        return "<unset>"
+
+
+UNSET = _Unset()
+
+
 class UpdateTenant:
 
     def __init__(self, repository: TenantRepository):
@@ -16,7 +34,7 @@ class UpdateTenant:
         user_id: str,
         name: str | None = None,
         currency: str | None = None,
-        city: str | None = None,
+        city: str | None | _Unset = UNSET,
     ) -> Tenant:
         existing = await self._repository.get_by_user_id(user_id)
         if existing is None:
@@ -26,6 +44,6 @@ class UpdateTenant:
             user_id=existing.user_id,
             name=name if name is not None else existing.name,
             currency=currency if currency is not None else existing.currency,
-            city=city if city is not None else existing.city,
+            city=existing.city if isinstance(city, _Unset) else city,
         )
         return await self._repository.save(tenant)

@@ -100,6 +100,24 @@ async def test_put_tenant_partial_update(client):
 
 
 @pytest.mark.asyncio
+async def test_put_tenant_explicit_null_city_clears(client):
+    headers = await _auth(client, "owner@example.com")
+    await client.post(
+        TENANT_PATH,
+        json={"name": "Repostería La Flor", "city": "Río Tercero"},
+        headers=headers,
+    )
+    response = await client.put(
+        TENANT_PATH, json={"city": None}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["tenant"]["city"] is None
+    fetched = await client.get(TENANT_PATH, headers=headers)
+    assert fetched.json()["tenant"]["city"] is None
+    assert fetched.json()["tenant"]["name"] == "Repostería La Flor"
+
+
+@pytest.mark.asyncio
 async def test_tenant_endpoints_require_session(client):
     assert (await client.get(TENANT_PATH)).status_code == 401
     assert (await client.post(TENANT_PATH, json={"name": "X"})).status_code == 401
