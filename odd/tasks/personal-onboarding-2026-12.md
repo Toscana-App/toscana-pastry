@@ -123,10 +123,11 @@ toast "¡Todo listo!" / "No pudimos guardar tu perfil. Probá de nuevo." →
 
 ## Specs
 
-- **S1 — Data**: migración `backend/migrations/0020_user_profile.sql`
-  (`first_name VARCHAR(60) NULL, last_name VARCHAR(60) NULL, phone
+- **S1 — Data**: migración `backend/migrations/0024_user_profile.sql`
+  (renumerada de 0020: ese número lo ocupa `feat/order-prep-states`, PR #85
+  abierto) (`first_name VARCHAR(60) NULL, last_name VARCHAR(60) NULL, phone
   VARCHAR(20) NULL` en `users`) con secciones portable/postgres + test
-  `tests/integration/data/test_migration_0020.py` (patrón
+  `tests/integration/data/test_migration_0024.py` (patrón
   `test_migration_0012.py`: estado previo `CREATE TABLE users(...)` en
   SQLite, aplica la sección portable, aserta columnas).
 - **S2 — Dominio**: `User` + 3 campos (`Optional[str] = None`, dataclass
