@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/authService";
-import { ApiError } from "@/lib/api";
+import { ApiError, getTenant } from "@/lib/api";
 import { gooeyToast } from "goey-toast";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { postLoginTarget, safeRedirectTarget } from "@/lib/portalRoutes";
@@ -103,12 +103,20 @@ export default function LoginForm({
         );
         gooeyToast.success("¡Sesión iniciada!");
         await refresh();
-        router.replace(
-          safeRedirectTarget(
-            searchParams.get("from"),
-            postLoginTarget(data.role),
-          ),
+        const target = safeRedirectTarget(
+          searchParams.get("from"),
+          postLoginTarget(data.role),
         );
+        try {
+          await getTenant();
+          router.replace(target);
+        } catch (tenantError) {
+          if (tenantError instanceof ApiError && tenantError.status === 404) {
+            router.replace("/onboarding/tenant");
+            return;
+          }
+          router.replace(target);
+        }
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
           const detail = (
