@@ -22,6 +22,7 @@ import { formatPct, centsToPesos } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { invoicesService } from "@/modules/invoicing/service";
 import { InvoiceDialog } from "@/modules/invoicing/components/InvoiceDialog";
+import { DeliveryQrSection } from "./delivery_qr_section";
 import { InvoiceResult } from "@/modules/invoicing/components/InvoiceResult";
 import {
   isFacturable,
@@ -30,7 +31,7 @@ import {
   type InvoiceCreatePayload,
   type InvoiceItemPayload,
 } from "@/modules/invoicing/types";
-import { ordersService } from "../service";
+import { ordersService, receiptUrl } from "../service";
 import {
   ALLOWED_TRANSITIONS,
   ORDER_STATUS_LABELS,
@@ -39,11 +40,13 @@ import {
   type WhatsAppLink,
 } from "../types";
 
-const STATUS_COLORS: Record<OrderStatus, "blue" | "green" | "gray" | "red"> = {
-  nuevo: "blue",
-  confirmado: "green",
-  entregado: "gray",
-  cancelado: "red",
+const STATUS_COLORS: Record<OrderStatus, "blue" | "green" | "gray" | "red" | "orange"> = {
+  new: "blue",
+  confirmed: "green",
+  preparing: "orange",
+  pending_delivery: "blue",
+  delivered: "gray",
+  cancelled: "red",
 };
 
 /** Mensajes amigables para los errores de emisión de factura (sin stack traces). */
@@ -77,6 +80,8 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
   const [issuing, setIssuing] = useState(false);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [pendingReceipt, setPendingReceipt] = useState<"reject" | "delete" | null>(null);
 
   useEffect(() => {
     if (!orderId) return;
@@ -148,6 +153,45 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
       setActionLoading(false);
     }
   }, [order]);
+
+  const confirmReceipt = useCallback(async () => {
+    if (!order) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      setOrder(await ordersService.confirmReceipt(order.id));
+    } catch (e) {
+      setActionError(
+        e instanceof Error
+          ? e.message
+          : "No se pudo confirmar el comprobante",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  }, [order]);
+
+  const runReceiptAction = useCallback(
+    async (action: "reject" | "delete") => {
+      if (!order) return;
+      setReceiptBusy(true);
+      setActionError(null);
+      try {
+        if (action === "reject") {
+          setOrder(await ordersService.rejectReceipt(order.id));
+        } else {
+          await ordersService.deleteReceipt(order.id);
+          setOrder(await ordersService.getDetail(order.id));
+        }
+        setPendingReceipt(null);
+      } catch (e) {
+        setActionError(e instanceof Error ? e.message : "La operación falló");
+      } finally {
+        setReceiptBusy(false);
+      }
+    },
+    [order],
+  );
 
   const comprobante = useMemo<InvoiceComprobante | null>(() => {
     if (issued != null) {
@@ -246,6 +290,19 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
 
   const nextStatuses = isAdmin ? ALLOWED_TRANSITIONS[order.status] : [];
 
+  // O5/S7 — Comprobante de transferencia pendiente de verificación.
+  const isTransfer = order.payment_method === "transfer";
+  const receiptPending =
+    isTransfer &&
+    order.receipt_uploaded &&
+    !order.paid &&
+    (order.status === "new" || order.status === "confirmed" || order.status === "preparing");
+  const canConfirmReceipt =
+    receiptPending && (order.status === "new" || order.status === "confirmed");
+  const canDeleteReceipt =
+    isTransfer && order.receipt_uploaded && order.status === "delivered";
+  const transferSinComprobante = isTransfer && !order.receipt_uploaded;
+
   return (
     <Flex direction="column" gap={5}>
       <Flex align="center" justify="space-between" gap={3} flexWrap="wrap">
@@ -282,6 +339,65 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
           </HStack>
         </VStack>
       </Box>
+
+      {isAdmin && receiptPending ? (
+        <Box borderWidth="2px" borderColor="orange.solid" bg="warning.subtle" rounded="md" p={4}>
+          <VStack align="start" gap={3}>
+            <HStack gap={2} align="center">
+              <Text fontWeight="700">Comprobante de transferencia cargado</Text>
+              {order.receipt_viewed_at == null ? (
+                <Badge colorPalette="orange" variant="solid">
+                  Sin ver
+                </Badge>
+              ) : null}
+            </HStack>
+            {order.receipt_content_type?.startsWith("image/") ? (
+              <img
+                src={receiptUrl(order.id)}
+                alt="Comprobante de la transferencia"
+                loading="lazy"
+                style={{
+                  maxWidth: "280px",
+                  maxHeight: "280px",
+                  objectFit: "contain",
+                  borderRadius: "4px",
+                }}
+              />
+            ) : (
+              <HStack gap={3} align="center">
+                <Button size="sm" variant="outline" asChild>
+                  <a href={receiptUrl(order.id)} target="_blank" rel="noreferrer">
+                    Ver comprobante (PDF)
+                  </a>
+                </Button>
+                <Text fontSize="sm" color="fg.muted">
+                  {order.receipt_content_type ?? "archivo"}
+                </Text>
+              </HStack>
+            )}
+            <HStack gap={2} wrap="wrap">
+              {canConfirmReceipt ? (
+                <Button
+                  colorPalette="green"
+                  loading={actionLoading}
+                  onClick={() => {
+                    void confirmReceipt();
+                  }}
+                >
+                  Confirmar comprobante
+                </Button>
+              ) : null}
+              <Button
+                colorPalette="red"
+                variant="outline"
+                onClick={() => setPendingReceipt("reject")}
+              >
+                Rechazar comprobante
+              </Button>
+            </HStack>
+          </VStack>
+        </Box>
+      ) : null}
 
       {}
       <Box borderWidth="1px" borderColor="border" rounded="md" overflowX="auto">
@@ -385,7 +501,7 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
       {}
       {isAdmin ? (
         <HStack gap={3} wrap="wrap">
-          {order.status === "nuevo" ? (
+          {order.status === "new" ? (
             <Button variant="outline" asChild>
               <NextLink href={`/pedidos/${order.id}/editar`}>Editar</NextLink>
             </Button>
@@ -394,11 +510,17 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
             <Text fontSize="sm" color="fg.muted" alignSelf="center">
               Pago registrado
             </Text>
-          ) : (
+          ) : receiptPending ? null : (
             <Button
               variant="outline"
               colorPalette="green"
               loading={actionLoading}
+              disabled={transferSinComprobante}
+              title={
+                transferSinComprobante
+                  ? "El cliente aún no cargó el comprobante de la transferencia"
+                  : undefined
+              }
               onClick={() => {
                 void markPaid();
               }}
@@ -409,8 +531,8 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
           {nextStatuses.map((s) => (
             <Button
               key={s}
-              colorPalette={s === "cancelado" ? "red" : "brand"}
-              variant={s === "cancelado" ? "outline" : "solid"}
+              colorPalette={s === "cancelled" ? "red" : "brand"}
+              variant={s === "cancelled" ? "outline" : "solid"}
               loading={actionLoading && pendingTransition === s}
               onClick={() => setPendingTransition(s)}
             >
@@ -429,6 +551,15 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
           {canInvoice ? (
             <Button variant="outline" onClick={() => setInvoiceOpen(true)}>
               Facturar
+            </Button>
+          ) : null}
+          {canDeleteReceipt ? (
+            <Button
+              variant="ghost"
+              colorPalette="red"
+              onClick={() => setPendingReceipt("delete")}
+            >
+              Borrar comprobante
             </Button>
           ) : null}
         </HStack>
@@ -471,6 +602,10 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
         </Alert.Root>
       ) : null}
 
+      {isAdmin ? (
+        <DeliveryQrSection orderId={order.id} orderStatus={order.status} />
+      ) : null}
+
       {}
       <Dialog.Root
         open={pendingTransition !== null}
@@ -489,10 +624,10 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
             </Dialog.Header>
             <Dialog.Body>
               <Text>
-                {pendingTransition === "confirmado"
+                {pendingTransition === "confirmed"
                   ? "Al confirmar se descuenta stock de los insumos. Si no alcanza, el pedido queda sin cambios."
-                  : pendingTransition === "cancelado"
-                    ? "Al cancelar desde confirmado se devuelve el stock que se había descontado."
+                  : pendingTransition === "cancelled"
+                    ? "Al cancelar se devuelve el stock que se había descontado."
                     : "Esta acción no se puede deshacer desde la interfaz."}
               </Text>
             </Dialog.Body>
@@ -501,13 +636,55 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
                 Cancelar
               </Button>
               <Button
-                colorPalette={pendingTransition === "cancelado" ? "red" : "brand"}
+                colorPalette={pendingTransition === "cancelled" ? "red" : "brand"}
                 loading={actionLoading}
                 onClick={() => {
                   if (pendingTransition) void runTransition(pendingTransition);
                 }}
               >
                 Confirmar
+              </Button>
+            </Dialog.Footer>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>
+
+      <Dialog.Root
+        open={pendingReceipt !== null}
+        onOpenChange={(e) => {
+          if (!e.open) setPendingReceipt(null);
+        }}
+        role="alertdialog"
+      >
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content overscrollBehavior="contain">
+            <Dialog.Header>
+              <Dialog.Title>
+                {pendingReceipt === "reject"
+                  ? "¿Rechazar el comprobante?"
+                  : "¿Borrar el comprobante?"}
+              </Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Text>
+                {pendingReceipt === "reject"
+                  ? "El rechazo cancela el pedido y el comprobante queda irrevocable: no se puede volver a cargar en este pedido. El cliente deberá crear un nuevo pedido para retomar la compra. Esta acción no se puede deshacer desde la interfaz."
+                  : "Se pierde el archivo del comprobante. El medio de pago queda registrado en el pedido."}
+              </Text>
+            </Dialog.Body>
+            <Dialog.Footer>
+              <Button variant="ghost" onClick={() => setPendingReceipt(null)}>
+                Cancelar
+              </Button>
+              <Button
+                colorPalette="red"
+                loading={receiptBusy}
+                onClick={() => {
+                  if (pendingReceipt) void runReceiptAction(pendingReceipt);
+                }}
+              >
+                {pendingReceipt === "reject" ? "Rechazar" : "Borrar"}
               </Button>
             </Dialog.Footer>
           </Dialog.Content>

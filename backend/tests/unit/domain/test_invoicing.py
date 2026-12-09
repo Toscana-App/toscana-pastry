@@ -427,6 +427,35 @@ class TestInvoice:
         with pytest.raises(InvoiceValidationError):
             self._invoice(imp_total="0.00")
 
+    def test_receptor_condicion_iva_default_y_valor(self):
+        assert self._invoice().receptor_condicion_iva == 5
+        assert self._invoice(
+            receptor_doc_tipo=DOC_TIPO_CUIT,
+            receptor_doc_nro=30123456789,
+            receptor_condicion_iva=6,
+        ).receptor_condicion_iva == 6
+
+    def test_presupuesto_solo_admite_consumidor_final(self):
+        with pytest.raises(InvoiceValidationError):
+            self._invoice(receptor_condicion_iva=6)
+
+    def test_condicion_iva_fuera_de_catalogo(self):
+        catalogo = {1, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16}
+        for valor in catalogo:
+            inv = self._invoice(
+                receptor_doc_tipo=DOC_TIPO_CUIT,
+                receptor_doc_nro=30123456789,
+                receptor_condicion_iva=valor,
+            )
+            assert inv.receptor_condicion_iva == valor
+        for invalido in (0, 99):
+            with pytest.raises(InvoiceValidationError):
+                self._invoice(
+                    receptor_doc_tipo=DOC_TIPO_CUIT,
+                    receptor_doc_nro=30123456789,
+                    receptor_condicion_iva=invalido,
+                )
+
 
 class TestBuildFeCaeRequest:
     def test_productos(self):
@@ -488,6 +517,35 @@ class TestBuildFeCaeRequest:
                 fecha=HOY,
             )
         assert exc.value.code == "periodo_servicio_requerido"
+
+    def test_condicion_iva_receptor_default_consumidor_final(self):
+        req = build_fe_cae_request(
+            punto_venta=1,
+            tipo_cbte=TIPO_CBTE_FACTURA_C,
+            numero=8,
+            imp_total=Decimal("5200.00"),
+            concepto=CONCEPTO_PRODUCTOS,
+            doc_tipo=DOC_TIPO_CONSUMIDOR_FINAL,
+            doc_nro=0,
+            fecha=HOY,
+        )
+        det = req["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 5
+
+    def test_condicion_iva_receptor_passthrough(self):
+        req = build_fe_cae_request(
+            punto_venta=1,
+            tipo_cbte=TIPO_CBTE_FACTURA_C,
+            numero=8,
+            imp_total=Decimal("5200.00"),
+            concepto=CONCEPTO_PRODUCTOS,
+            doc_tipo=DOC_TIPO_CUIT,
+            doc_nro=30123456789,
+            fecha=HOY,
+            receptor_condicion_iva=6,
+        )
+        det = req["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 6
 
 
 class TestAfipErrors:

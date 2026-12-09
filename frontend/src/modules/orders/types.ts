@@ -1,19 +1,30 @@
 
-export const ORDER_STATUSES = ["nuevo", "confirmado", "entregado", "cancelado"] as const;
+export const ORDER_STATUSES = [
+  "new",
+  "confirmed",
+  "preparing",
+  "pending_delivery",
+  "delivered",
+  "cancelled",
+] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  nuevo: "Nuevo",
-  confirmado: "Confirmado",
-  entregado: "Entregado",
-  cancelado: "Cancelado",
+  new: "Nuevo",
+  confirmed: "Confirmado",
+  preparing: "Pendiente preparación",
+  pending_delivery: "Pendiente entrega",
+  delivered: "Entregado",
+  cancelled: "Cancelado",
 };
 
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  nuevo: ["confirmado"],
-  confirmado: ["entregado", "cancelado"],
-  entregado: [],
-  cancelado: [],
+  new: ["confirmed"],
+  confirmed: ["preparing", "cancelled"],
+  preparing: ["pending_delivery", "cancelled"],
+  pending_delivery: ["delivered"],
+  delivered: [],
+  cancelled: [],
 };
 
 export interface OrderItemInput {
@@ -37,13 +48,18 @@ export type OrderUpdatePayload = Partial<Omit<OrderCreatePayload, "date">> & {
 export interface OrderListItem {
   id: string;
   customer_name: string;
-  customer_phone: string;
+  customer_phone: string | null;
   date: string;
   status: OrderStatus;
   item_count: number;
   total: number;
   paid: boolean;
   created_at: string;
+  payment_method: string;
+  receipt_uploaded: boolean;
+  receipt_content_type: string | null;
+  receipt_uploaded_at: string | null;
+  receipt_viewed_at: string | null;
 }
 
 export interface WeeklyRange {
@@ -166,6 +182,11 @@ export interface OrderDetail {
   updated_at: string;
   /** Comprobante de facturación, si el pedido ya fue facturado. */
   invoice: OrderInvoice | null;
+  payment_method: string;
+  receipt_uploaded: boolean;
+  receipt_content_type: string | null;
+  receipt_uploaded_at: string | null;
+  receipt_viewed_at: string | null;
 }
 
 export interface OrderPreviewItem {

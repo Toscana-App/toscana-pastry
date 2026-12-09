@@ -54,7 +54,38 @@ class UserORM(Base):
         default="customer",
         nullable=False,
     )
+    first_name = Column(String(60), nullable=True)
+    last_name = Column(String(60), nullable=True)
+    birthdate = Column(Date, nullable=True)
+    phone = Column(String(20), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+
+
+class TenantORM(Base):
+
+    __tablename__ = "tenants"
+    id = Column(String, primary_key=True)
+    user_id = Column(
+        String,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    name = Column(String, nullable=False)
+    currency = Column(String, default="ARS", nullable=False)
+    city = Column(String, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        nullable=False,
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        onupdate=lambda: datetime.datetime.now(datetime.UTC),
+        nullable=False,
+    )
 
 
 class RefreshTokenORM(Base):
@@ -667,7 +698,7 @@ class OrderORM(Base):
     id = Column(String, primary_key=True)
     customer_id = Column(String, nullable=False, index=True)
     code = Column(String, nullable=False, unique=True, index=True)
-    status = Column(_OrderStatusColumn(), default="nuevo", nullable=False)
+    status = Column(_OrderStatusColumn(), default="new", nullable=False)
     date = Column(DateTime(timezone=True), nullable=False)
     payment_method = Column(_PaymentMethodColumn(), default="cash", nullable=False)
     delivery_mode = Column(String, default="delivery", nullable=False)
@@ -687,6 +718,12 @@ class OrderORM(Base):
     margin_pct = Column(String, nullable=True)
     whatsapp_sent_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=True)
+    receipt_file = Column(String, nullable=True)
+    receipt_content_type = Column(String, nullable=True)
+    receipt_size_bytes = Column(Integer, nullable=True)
+    receipt_uploaded_at = Column(DateTime(timezone=True), nullable=True)
+    receipt_viewed_at = Column(DateTime(timezone=True), nullable=True)
+    receipt_deleted_at = Column(DateTime(timezone=True), nullable=True)
     order_items = relationship("OrderItemORM", back_populates="order", cascade="all, delete-orphan")
 
     __table_args__ = (Index("ix_orders_date_status", "date", "status"),)
@@ -773,6 +810,36 @@ class OrderIdempotencyKeyORM(Base):
         String, ForeignKey("orders.id"), nullable=False, index=True
     )
     expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class OrderDeliveryLinkORM(Base):
+
+    __tablename__ = "order_delivery_links"
+
+    token = Column(String(36), primary_key=True)
+    order_id = Column(
+        String,
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        nullable=False,
+    )
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_reason = Column(String(20), nullable=True)
+
+    __table_args__ = (
+        Index(
+            "ux_order_delivery_links_active",
+            "order_id",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+            sqlite_where=text("revoked_at IS NULL"),
+        ),
+    )
 
 
 class LeadORM(Base):
@@ -912,6 +979,7 @@ class InvoiceORM(Base):
     receptor_doc_tipo = Column(Integer, nullable=False)
     receptor_doc_nro = Column(Integer, nullable=False)
     receptor_nombre = Column(String, nullable=False)
+    receptor_condicion_iva = Column(Integer, nullable=False, default=5, server_default=text("5"))
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.datetime.now(datetime.UTC),
@@ -939,3 +1007,23 @@ class InvoiceItemORM(Base):
     precio_unit = Column(String, nullable=False)
     position = Column(Integer, default=0, nullable=False)
     invoice = relationship("InvoiceORM", back_populates="invoice_items")
+
+
+class BusinessApplicationORM(Base):
+
+    __tablename__ = "business_applications"
+
+    id = Column(String, primary_key=True)
+    user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
+    first_name = Column(String(60), nullable=False)
+    last_name = Column(String(80), nullable=False)
+    dni = Column(String(8), nullable=False)
+    street_line_1 = Column(String(120), nullable=False)
+    city = Column(String(80), nullable=False)
+    status = Column(String(16), nullable=False, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        nullable=False,
+    )
+    decided_at = Column(DateTime(timezone=True), nullable=True)

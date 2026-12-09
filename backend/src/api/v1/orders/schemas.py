@@ -17,9 +17,12 @@ class PaymentInitResponse(BaseModel):
     checkout_url: str
 
 
+PaymentStatus = Literal["pending", "approved", "rejected", "failed"]
+
+
 class PaymentStatusResponse(BaseModel):
 
-    status: str | None
+    status: PaymentStatus | None
     paid: bool
     payment_reference: str | None = None
     updated_at: dt.datetime | None = None
@@ -66,10 +69,14 @@ class OrderDetailSchema(BaseModel):
     coupon_code: str | None = None
     discount_amount: Decimal | None = None
     paid: bool
-    payment_status: str | None = None
+    payment_status: PaymentStatus | None = None
     total: Decimal
     items: list[OrderItemSchema]
     created_at: dt.datetime
+    receipt_uploaded: bool = False
+    receipt_content_type: str | None = None
+    receipt_uploaded_at: dt.datetime | None = None
+    receipt_viewed_at: dt.datetime | None = None
 
 
 class OrderListSchema(BaseModel):
@@ -91,6 +98,7 @@ class PortalOrderCreateRequest(BaseModel):
 
     items: list[PortalOrderItemRequest] = Field(..., min_length=1)
     date: dt.datetime
+    phone: str = Field(..., min_length=1, max_length=30, pattern=r"^\+?\d{10,15}$")
     delivery_mode: str = "delivery"
     delivery_address: str | None = None
     payment_method: str = "cash"
@@ -106,8 +114,9 @@ class OrderWindowResponse(BaseModel):
 
 from api.v1.money import Money, Pct, Qty
 
-OrderStatus = Literal["nuevo", "confirmado", "entregado", "cancelado"]
-
+OrderStatus = Literal[
+    "new", "confirmed", "preparing", "pending_delivery", "delivered", "cancelled"
+]
 
 class OrderItemInput(BaseModel):
 
@@ -196,7 +205,7 @@ class OrderCustomerResponse(BaseModel):
 class OrderListItem(BaseModel):
     id: str
     customer_name: str
-    customer_phone: str
+    customer_phone: str | None
     date: dt.date
     status: OrderStatus
     item_count: int
@@ -204,6 +213,10 @@ class OrderListItem(BaseModel):
     paid: bool = False
     payment_method: str = "cash"
     created_at: str
+    receipt_uploaded: bool = False
+    receipt_content_type: Optional[str] = None
+    receipt_uploaded_at: Optional[str] = None
+    receipt_viewed_at: Optional[str] = None
 
 
 class OrderListResponse(BaseModel):
@@ -228,10 +241,16 @@ class OrderDetailResponse(BaseModel):
     margin_pct: Optional[Pct] = None
     items: List[OrderItemResponse]
     total: Money
+    paid: bool = False
+    payment_method: str = "cash"
     whatsapp_sent_at: Optional[str] = None
     created_at: str
     updated_at: str
     invoice: OrderInvoiceSummary | None = None
+    receipt_uploaded: bool = False
+    receipt_content_type: Optional[str] = None
+    receipt_uploaded_at: Optional[str] = None
+    receipt_viewed_at: Optional[str] = None
 
 
 class OrderPreviewItemResponse(BaseModel):

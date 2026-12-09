@@ -357,3 +357,6 @@ commit por task (los archivos compartidos se integran antes de commitear).
   desacoplado, variables de entorno y datos sensibles fuera de cualquier
   archivo. Output: (1) tasks en odd/tasks, (2) implementación por delegation
   sobre una misma branch, commit, push y PR.
+- **L2** (2026-12-05): módulo migrado al cliente AFRelay (task file
+  `odd/tasks/afrelay-migration.md`, rama `feature/afrelay-migration`); el T8
+  (smoke homologación) queda reabierto como T5 de esa tarea.

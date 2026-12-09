@@ -12,6 +12,8 @@ def _settings(env: str, key: str, mp: str = "") -> Settings:
     s.AFIP_ENV = "prod"
     s.AFIP_PRIVATE_KEY_PATH = "/run/secrets/afip_key.pem"
     s.AFIP_CERT_PATH = "/run/secrets/afip_cert.pem"
+    s.AFRELAY_URL = "http://afrelay.internal:8110"
+    s.AFRELAY_JWT_SECRET = "jwt-secret"
     return s
 
 

@@ -45,6 +45,7 @@ def _to_invoice(orm: InvoiceORM) -> Invoice:
         receptor_doc_tipo=orm.receptor_doc_tipo,
         receptor_doc_nro=orm.receptor_doc_nro,
         receptor_nombre=orm.receptor_nombre,
+        receptor_condicion_iva=orm.receptor_condicion_iva,
         created_at=orm.created_at,
         items=items,
     )
@@ -75,6 +76,7 @@ class SQLInvoiceRepository:
                 receptor_doc_tipo=invoice.receptor_doc_tipo,
                 receptor_doc_nro=invoice.receptor_doc_nro,
                 receptor_nombre=invoice.receptor_nombre,
+                receptor_condicion_iva=invoice.receptor_condicion_iva,
                 created_at=invoice.created_at,
             )
         )

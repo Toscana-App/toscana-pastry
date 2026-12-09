@@ -192,6 +192,7 @@ async def create_invoice(
         doc_tipo=payload.doc_tipo,
         doc_nro=payload.doc_nro,
         receptor_nombre=payload.receptor_nombre,
+        receptor_condicion_iva=payload.receptor_condicion_iva,
         fch_serv_desde=payload.fch_serv_desde,
         fch_serv_hasta=payload.fch_serv_hasta,
         items=_item_request(payload.items),

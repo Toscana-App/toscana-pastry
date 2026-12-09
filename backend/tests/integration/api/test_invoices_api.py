@@ -25,6 +25,7 @@ from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.invoicing import (
     AfipCaeResult,
+    AfipConsultResult,
     AfipCredentialMissingError,
     AfipUnavailableError,
 )
@@ -54,6 +55,9 @@ class FakeAfipClient:
         self.error: Exception | None = None
         self.last_authorized_calls: list[tuple[str, int, int]] = []
         self.cae_requests: list[dict] = []
+        self.request_cae_error: Exception | None = None
+        self.consult_results: dict[int, AfipConsultResult] = {}
+        self.consult_calls: list[dict] = []
 
     async def last_authorized(
         self, *, cuit: str, punto_venta: int, tipo_cbte: int
@@ -65,6 +69,8 @@ class FakeAfipClient:
 
     async def request_cae(self, *, cuit: str, request: dict) -> AfipCaeResult:
         self.cae_requests.append({"cuit": cuit, "request": request})
+        if self.request_cae_error is not None:
+            raise self.request_cae_error
         if self.error is not None:
             raise self.error
         if self.resultado == "A":
@@ -75,6 +81,22 @@ class FakeAfipClient:
             cae_vto=self.cae_vto,
             observaciones=self.observaciones,
         )
+
+    async def consult(
+        self, *, cuit: str, punto_venta: int, tipo_cbte: int, numero: int
+    ) -> AfipConsultResult:
+        self.consult_calls.append(
+            {
+                "cuit": cuit,
+                "punto_venta": punto_venta,
+                "tipo_cbte": tipo_cbte,
+                "numero": numero,
+            }
+        )
+        try:
+            return self.consult_results[numero]
+        except KeyError:
+            raise AssertionError(f"consult inesperado para nro {numero}") from None
 
 
 @pytest_asyncio.fixture
@@ -169,7 +191,7 @@ async def _seed_order(
             id=order_id,
             customer_id="cust-1",
             code=code,
-            status="entregado",
+            status="delivered",
             date=datetime.datetime(2026, 11, 11, 12, 0, tzinfo=datetime.UTC),
             payment_method="cash",
             delivery_mode="pickup",
@@ -381,6 +403,38 @@ class TestEmision:
         response = await _emit(client, order_id, doc_tipo=97)
         assert response.status_code == 422
 
+    async def test_condicion_iva_receptor_default_5_en_payload(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id)
+        assert response.status_code == 201, response.text
+        det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 5
+
+    async def test_condicion_iva_receptor_explicita_en_payload(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(
+            client, order_id, doc_tipo=86, doc_nro=30123456, receptor_condicion_iva=7
+        )
+        assert response.status_code == 201, response.text
+        det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
+        assert det["CondicionIVAReceptorId"] == 7
+
+    async def test_condicion_iva_fuera_de_catalogo_422(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id, receptor_condicion_iva=0)
+        assert response.status_code == 422
+        assert fake_afip.cae_requests == []
+
+    async def test_presupuesto_con_condicion_iva_distinta_422(self, client, db_session, fake_afip):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        response = await _emit(client, order_id, receptor_condicion_iva=7)
+        assert response.status_code == 422
+        assert fake_afip.cae_requests == []
+
     async def test_campo_extra_422(self, client, db_session, fake_afip):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
@@ -433,6 +487,87 @@ class TestEmision:
         body = response.json()
         assert body["detail"] == "comprobante_rechazado"
         assert body["observaciones"] == ["10015: Fecha fuera de rango"]
+        token = await _token(client)
+        listed = await client.get("/api/v1/invoices", headers=_auth(token))
+        assert listed.json()["total"] == 0
+
+
+CONSULTADO = "30000000000001"
+CONSULT_CALL = {
+    "cuit": "30123456789",
+    "punto_venta": 3,
+    "tipo_cbte": 11,
+    "numero": 7,
+}
+
+
+class TestReconciliacion:
+    async def test_timeout_consult_aprobado_persiste_201(
+        self, client, db_session, fake_afip
+    ):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        fake_afip.request_cae_error = AfipUnavailableError("afip_unavailable")
+        fake_afip.consult_results[7] = AfipConsultResult(
+            estado="A",
+            cae=CONSULTADO,
+            cae_vto=datetime.date(2026, 12, 31),
+            observaciones=[],
+        )
+
+        response = await _emit(client, order_id)
+
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["numero"] == 7
+        assert body["cae"] == CONSULTADO
+        assert fake_afip.consult_calls == [CONSULT_CALL]
+        token = await _token(client)
+        detail = await client.get(
+            f"/api/v1/invoices/{body['id']}", headers=_auth(token)
+        )
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["invoice"]["cae"] == CONSULTADO
+        assert detail.json()["invoice"]["cae_vto"] == "2026-12-31"
+
+    async def test_timeout_consult_no_encontrado_503_sin_persistir(
+        self, client, db_session, fake_afip
+    ):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        fake_afip.request_cae_error = AfipUnavailableError("afip_unavailable")
+        fake_afip.consult_results[7] = AfipConsultResult(estado="N")
+
+        response = await _emit(client, order_id)
+
+        assert response.status_code == 503
+        assert response.json()["detail"] == "afip_unavailable"
+        assert fake_afip.consult_calls == [CONSULT_CALL]
+        token = await _token(client)
+        listed = await client.get("/api/v1/invoices", headers=_auth(token))
+        assert listed.json()["total"] == 0
+
+    async def test_timeout_consult_rechazado_400_obs_saneadas(
+        self, client, db_session, fake_afip
+    ):
+        order_id = await _seed_order(db_session)
+        await _put_settings(client)
+        fake_afip.request_cae_error = AfipUnavailableError("afip_unavailable")
+        fake_afip.consult_results[7] = AfipConsultResult(
+            estado="R",
+            observaciones=[
+                "10015: Fecha fuera de rango",
+                "Traceback (most recent call last): /run/secrets/afip_key.pem",
+            ],
+        )
+
+        response = await _emit(client, order_id)
+
+        assert response.status_code == 400
+        body = response.json()
+        assert body["detail"] == "comprobante_rechazado"
+        assert body["observaciones"] == ["10015: Fecha fuera de rango"]
+        assert fake_afip.consult_calls == [CONSULT_CALL]
         token = await _token(client)
         listed = await client.get("/api/v1/invoices", headers=_auth(token))
         assert listed.json()["total"] == 0

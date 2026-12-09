@@ -74,6 +74,10 @@ export interface OrderDetail {
   total: string;
   items: OrderItemOut[];
   created_at: string;
+  receipt_uploaded: boolean;
+  receipt_content_type: string | null;
+  receipt_uploaded_at: string | null;
+  receipt_viewed_at: string | null;
 }
 
 export interface PortalOrderPayload {
@@ -83,6 +87,7 @@ export interface PortalOrderPayload {
     portion_note: string;
   }[];
   date: string;
+  phone: string;
   delivery_mode: DeliveryMode;
   delivery_address: string | null;
   payment_method: PaymentMethod;

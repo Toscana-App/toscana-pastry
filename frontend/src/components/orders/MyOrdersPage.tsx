@@ -18,6 +18,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { OrderListSkeleton } from "@/components/ui/skeleton";
+import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -52,12 +53,14 @@ function canPayNow(order: OrderDetail): boolean {
 
 const STATUS_BADGES: Record<
   string,
-  { label: string; palette: "gray" | "brand" | "green" | "red" }
+  { label: string; palette: "gray" | "brand" | "green" | "red" | "orange" }
 > = {
-  nuevo: { label: "Nuevo", palette: "gray" },
-  confirmado: { label: "Confirmado", palette: "brand" },
-  entregado: { label: "Entregado", palette: "green" },
-  cancelado: { label: "Cancelado", palette: "red" },
+  new: { label: "Nuevo", palette: "gray" },
+  confirmed: { label: "Confirmado", palette: "brand" },
+  preparing: { label: "Pendiente preparación", palette: "orange" },
+  pending_delivery: { label: "Pendiente entrega", palette: "brand" },
+  delivered: { label: "Entregado", palette: "green" },
+  cancelled: { label: "Cancelado", palette: "red" },
 };
 
 function PaymentBadge({ order }: { order: OrderDetail }) {
@@ -192,7 +195,7 @@ function OrderCard({
     }
   }, [expanded, detail, order.code]);
 
-  const statusBadge = STATUS_BADGES[order.status] ?? STATUS_BADGES.nuevo;
+  const statusBadge = STATUS_BADGES[order.status] ?? STATUS_BADGES.new;
 
   return (
     <Card.Root h="full">
@@ -214,6 +217,7 @@ function OrderCard({
           <Flex gap={2} align="center" flexWrap="wrap">
             <PaymentBadge order={order} />
           </Flex>
+          <ReceiptUploadSection order={order} onUpdated={() => onPaidChange()} />
           <Money value={order.total} fontWeight="bold" />
 
           {expanded && !detail && loadingDetail && (

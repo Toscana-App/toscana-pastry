@@ -27,7 +27,9 @@ from domain.whatsapp_provider import MockBusinessApiProvider
 from domain.whatsapp_send import WhatsAppSend
 from main import app
 
-NOW = datetime.datetime(2026, 10, 26, 12, 0, 0, tzinfo=datetime.UTC)
+# Ancla relativa, no fija: las stats ventanean contra el reloj real (ver
+# tests/integration/data/test_whatsapp_send_repository.py).
+NOW = datetime.datetime.now(datetime.UTC)
 
 
 
@@ -243,15 +245,18 @@ async def test_stats_empty(client):
 
 @pytest.mark.asyncio
 async def test_stats_counts_and_read_rate(client, db_session):
-    await _seed(db_session, _make_send(reference_id="o1"))
+    # stats() calcula la ventana contra el now real del reloj; la data debe
+    # anclarse a ese now (no a NOW fija) o el test expira a los 30 dias.
+    now = datetime.datetime.now(datetime.UTC)
+    await _seed(db_session, _make_send(reference_id="o1", sent_at=now))
     await _seed(
         db_session,
-        _make_send(status="delivered", reference_id="o2"),
+        _make_send(status="delivered", reference_id="o2", sent_at=now),
     )
-    await _seed(db_session, _make_send(status="read", reference_id="o3"))
+    await _seed(db_session, _make_send(status="read", reference_id="o3", sent_at=now))
     await _seed(
         db_session,
-        _make_send(status="failed", reference_id="o4", failed_reason="x"),
+        _make_send(status="failed", reference_id="o4", failed_reason="x", sent_at=now),
     )
 
     response = await client.get("/api/v1/whatsapp/sends/stats")

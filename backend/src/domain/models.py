@@ -23,6 +23,27 @@ class StockStatus(str, Enum):
 DIFFICULTIES = ("simple", "intermedio", "complejo")
 STOCK_UNITS = ("kg", "g", "L", "ml", "unidad")
 STOCK_REASONS = ("compra", "merma", "ajuste", "pedido", "anulacion")
+TENANT_CURRENCIES = ("ARS", "USD", "EUR", "UYU")
+
+
+@dataclass
+class Tenant:
+
+    user_id: str
+    name: str
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    currency: str = "ARS"
+    city: Optional[str] = None
+
+    def __post_init__(self):
+        if not self.name or not self.name.strip():
+            raise ValueError("El nombre del negocio es requerido")
+        if len(self.name) > 120:
+            raise ValueError("El nombre del negocio debe tener 120 caracteres o menos")
+        if self.currency not in TENANT_CURRENCIES:
+            raise ValueError(f"currency invalida: {self.currency!r}")
+        if self.city is not None and len(self.city) > 120:
+            raise ValueError("La ciudad debe tener 120 caracteres o menos")
 
 
 @dataclass(frozen=True)
@@ -32,6 +53,10 @@ class User:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     role: UserRole = UserRole.CUSTOMER
     google_id: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    birthdate: Optional[datetime.date] = None
+    phone: Optional[str] = None
 
 
 @dataclass

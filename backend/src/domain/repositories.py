@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from datetime import datetime, date
 from decimal import Decimal
 from domain.customer_address import CustomerAddress
-from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus
+from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
 from domain.orders import Customer, Order
 from domain.budgets import Budget
 from domain.dashboard import (
@@ -16,6 +16,7 @@ from domain.dashboard import (
     TopProduct,
 )
 from domain.imports import ImportRow, ImportSession
+from domain.delivery import DeliveryLink
 
 class UserRepository(ABC):
     @abstractmethod
@@ -24,6 +25,10 @@ class UserRepository(ABC):
 
     @abstractmethod
     async def get_by_google_id(self, google_id: str) -> Optional[User]:
+        pass
+
+    @abstractmethod
+    async def get_by_id(self, user_id: str) -> Optional[User]:
         pass
 
     @abstractmethod
@@ -74,6 +79,17 @@ class SettingsRepository(ABC):
 
     @abstractmethod
     async def save(self, settings: BusinessSettings) -> BusinessSettings:
+        pass
+
+
+class TenantRepository(ABC):
+
+    @abstractmethod
+    async def get_by_user_id(self, user_id: str) -> Tenant | None:
+        pass
+
+    @abstractmethod
+    async def save(self, tenant: Tenant) -> Tenant:
         pass
 
 
@@ -354,6 +370,137 @@ class OrderTransitionStore(ABC):
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
+        pass
+
+
+class DeliveryLinkRepository(ABC):
+
+    @abstractmethod
+    async def active_for_order(self, order_id: str) -> Optional["DeliveryLink"]:
+        pass
+
+    @abstractmethod
+    async def find_by_token(self, token: str) -> Optional["DeliveryLink"]:
+        pass
+
+    @abstractmethod
+    async def create(self, order_id: str, token: str) -> bool:
+        pass
+
+    @abstractmethod
+    async def revoke_active(self, order_id: str, reason: str) -> int:
+        pass
+
+
+class PaymentEventStore(ABC):
+    """Persistencia de eventos de pago.
+
+    La decision de transicion NO vive aqui: la decide el use case
+    ApplyPaymentEvent con la maquina de estados de pago. El store solo
+    persiste lo decidido (dedup por event_id + guard de estado esperado).
+    """
+
+    @abstractmethod
+    async def get_payment_event(self, event_id: str) -> bool:
+        pass
+
+    @abstractmethod
+    async def get(self, order_id: str) -> Any:
+        pass
+
+    @abstractmethod
+    async def record_payment_event(
+        self,
+        event_id: str,
+        order_id: str,
+        provider_payment_id: str,
+        status: str,
+    ) -> bool:
+        pass
+
+    @abstractmethod
+    async def apply_payment_event(
+        self,
+        event_id: str,
+        order_id: str,
+        provider_payment_id: str,
+        current: str | None,
+        status: str,
+        paid_at: datetime,
+    ) -> bool:
+        pass
+
+
+class ReceiptVerificationStore(ABC):
+    """O5/S4 — persistencia de ConfirmReceipt/RejectReceipt.
+
+    La decision (transicion de pago, cadena de estados del pedido,
+    efecto de stock y auditoria) vive en el use case; el store solo
+    persiste lo decidido en una transaccion unica.
+
+    lock_order devuelve el Order del portal (domain/order.py), que
+    lleva el estado de pago (O2) y los campos de comprobante (O5/S2).
+    """
+
+    @abstractmethod
+    async def lock_order(self, order_id: str) -> Any:
+        pass
+
+    @abstractmethod
+    async def lock_ingredients(self, ingredient_ids: List[str]) -> Dict[str, Ingredient]:
+        pass
+
+    @abstractmethod
+    async def apply_movements(self, changes: List[Tuple[Ingredient, StockMovement]]) -> None:
+        pass
+
+    @abstractmethod
+    async def save_receipt(
+        self,
+        order_id: str,
+        *,
+        file: str,
+        content_type: str,
+        size_bytes: int,
+        uploaded_at: datetime,
+    ) -> bool:
+        pass
+
+    @abstractmethod
+    async def clear_receipt(self, order_id: str, deleted_at: datetime) -> None:
+        pass
+
+    @abstractmethod
+    async def set_status(self, order_id: str, status: str) -> None:
+        pass
+
+    @abstractmethod
+    async def set_payment(
+        self,
+        order_id: str,
+        *,
+        reference: Optional[str],
+        status: str,
+        paid_at: Optional[datetime],
+    ) -> None:
+        pass
+
+    @abstractmethod
+    async def record_payment_event(
+        self,
+        event_id: str,
+        order_id: str,
+        provider_payment_id: str,
+        status: str,
+    ) -> None:
+        pass
+
+    @abstractmethod
+    async def commit(self) -> None:
+        pass
+
+    @abstractmethod
+    async def rollback(self) -> None:
         pass
 
 

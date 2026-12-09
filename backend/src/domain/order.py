@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 
+from domain.order_states import OrderStatus, is_known_status
+from domain.payment_states import (
+    PaymentStatus,
+    is_known_payment_status,
+    transition,
+)
+
 
 class PaymentMethod(StrEnum):
     MERCADOPAGO = "mercadopago"
@@ -19,29 +26,6 @@ class DeliveryMode(StrEnum):
     PICKUP = "pickup"
 
 
-class PaymentStatus(StrEnum):
-    PENDING = "pending"
-    APPROVED = "approved"
-    REJECTED = "rejected"
-    FAILED = "failed"
-
-
-_PAYMENT_STATUS_RANK: dict[PaymentStatus, int] = {
-    PaymentStatus.PENDING: 0,
-    PaymentStatus.REJECTED: 1,
-    PaymentStatus.FAILED: 1,
-    PaymentStatus.APPROVED: 2,
-}
-
-
-def overridable_payment_statuses(new: PaymentStatus) -> frozenset[PaymentStatus]:
-    return frozenset(
-        current
-        for current, rank in _PAYMENT_STATUS_RANK.items()
-        if rank < _PAYMENT_STATUS_RANK[new]
-    )
-
-
 PAYMENT_EXPIRY = datetime.timedelta(hours=24)
 
 
@@ -50,13 +34,6 @@ class OrderValidationError(ValueError):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
-
-
-class OrderStatus(StrEnum):
-    NUEVO = "nuevo"
-    CONFIRMADO = "confirmado"
-    ENTREGADO = "entregado"
-    CANCELADO = "cancelado"
 
 
 @dataclass(frozen=True)
@@ -93,7 +70,7 @@ class Order:
     customer_phone: str = ""
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     code: str = field(default_factory=_generate_code)
-    status: OrderStatus = OrderStatus.NUEVO
+    status: OrderStatus = OrderStatus.NEW
     payment_method: PaymentMethod = PaymentMethod.CASH
     delivery_mode: DeliveryMode = DeliveryMode.DELIVERY
     delivery_address: str = ""
@@ -102,14 +79,39 @@ class Order:
     payment_reference: str | None = None
     paid_at: datetime.datetime | None = None
     payment_status: PaymentStatus | None = None
+    receipt_file: str | None = None
+    receipt_content_type: str | None = None
+    receipt_size_bytes: int | None = None
+    receipt_uploaded_at: datetime.datetime | None = None
+    receipt_viewed_at: datetime.datetime | None = None
+    receipt_deleted_at: datetime.datetime | None = None
     created_at: datetime.datetime = field(
         default_factory=lambda: datetime.datetime.now(datetime.UTC)
     )
     snapshots: dict = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
+        if not is_known_status(self.status):
+            raise ValueError(f"Estado de pedido desconocido: {self.status}")
+        if self.payment_status is not None and not is_known_payment_status(
+            self.payment_status
+        ):
+            raise ValueError(f"Estado de pago desconocido: {self.payment_status}")
         if self.delivery_mode == DeliveryMode.PICKUP:
             object.__setattr__(self, "delivery_address", None)
+        if self.payment_method is not PaymentMethod.TRANSFER and any(
+            (
+                self.receipt_file is not None,
+                self.receipt_content_type is not None,
+                self.receipt_size_bytes is not None,
+                self.receipt_uploaded_at is not None,
+                self.receipt_viewed_at is not None,
+                self.receipt_deleted_at is not None,
+            )
+        ):
+            raise ValueError(
+                "El comprobante solo existe para pedidos con pago por transferencia"
+            )
 
     @property
     def paid(self) -> bool:
@@ -145,6 +147,10 @@ class Order:
         today = now.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
         if order_date < today:
             raise OrderValidationError("date_must_be_today_or_later")
+        offline_payment = payment_method in (
+            PaymentMethod.CASH,
+            PaymentMethod.TRANSFER,
+        )
         return cls(
             customer_id=customer_id,
             date=order_date,
@@ -155,6 +161,7 @@ class Order:
             delivery_mode=delivery_mode,
             delivery_address=delivery_address or "",
             coupon_code=coupon_code,
+            payment_status=PaymentStatus.PENDING if offline_payment else None,
             created_at=now,
         )
 
@@ -171,10 +178,13 @@ class Order:
         """
         if self.paid:
             raise ValueError("Order is already paid; paid is monotonic")
-        if self.payment_method == PaymentMethod.CASH:
-            raise ValueError("Cash orders cannot be auto-paid")
+        if self.payment_method is not PaymentMethod.MERCADOPAGO:
+            raise ValueError(
+                "confirm_payment only applies to MercadoPago orders"
+            )
         if status is not PaymentStatus.APPROVED:
             raise ValueError("confirm_payment only applies to approved payments")
+        transition(self.payment_status, status)
         self.paid_at = datetime.datetime.now(datetime.UTC)
         self.payment_reference = reference
         self.payment_status = status
@@ -183,21 +193,35 @@ class Order:
         """Record a non-approved provider event: payment_status only."""
         if self.paid:
             raise ValueError("Order is already paid; paid is monotonic")
-        if self.payment_method == PaymentMethod.CASH:
-            raise ValueError("Cash orders have no provider payment status")
+        if self.payment_method in (
+            PaymentMethod.CASH,
+            PaymentMethod.TRANSFER,
+        ):
+            raise ValueError(
+                "Cash and transfer orders have no provider payment status"
+            )
         if status is PaymentStatus.APPROVED:
             raise ValueError("Use confirm_payment to register approved payments")
+        transition(self.payment_status, status)
         self.payment_status = status
 
-    def mark_cash_payment(self) -> None:
+    def mark_manual_payment(self, reference: str) -> None:
         if self.paid:
             raise ValueError("Order is already paid")
-        if self.payment_method != PaymentMethod.CASH:
-            raise ValueError("mark_cash_payment is only for cash orders")
+        if self.payment_method not in (
+            PaymentMethod.CASH,
+            PaymentMethod.TRANSFER,
+        ):
+            raise ValueError(
+                "mark_manual_payment is only for cash and transfer orders"
+            )
+        transition(self.payment_status, PaymentStatus.APPROVED)
         self.paid_at = datetime.datetime.now(datetime.UTC)
+        self.payment_reference = reference
+        self.payment_status = PaymentStatus.APPROVED
 
     def init_mercadopago(self) -> None:
-        if self.status != OrderStatus.NUEVO:
+        if self.status != OrderStatus.NEW:
             raise ValueError("payment_method is immutable after order confirmation")
         self.payment_method = PaymentMethod.MERCADOPAGO
 
@@ -205,7 +229,7 @@ class Order:
 def is_payment_expired(order: Order, now: datetime.datetime) -> bool:
     if (
         order.payment_method != PaymentMethod.MERCADOPAGO
-        or order.status != OrderStatus.NUEVO
+        or order.status != OrderStatus.NEW
         or order.paid
         or order.payment_status != PaymentStatus.PENDING
     ):

@@ -24,6 +24,7 @@
 | Login Google | Flujo GIS **ID token** (no authorization-code): `sub` → `google_id` (identidad, nunca email); nonce server-issued de un solo uso; `email_verified`; **link solo tras re-auth** (`magic-link` → `verify` con `purpose=google_link`); Google no crea cuentas. `GOOGLE_CLIENT_ID` público; client secret inexistente en la app. (skill `google-signin`) |
 | Dinero | El dominio opera con `Decimal` + `ROUND_HALF_UP` al paso configurado. En la API el dinero viaja como **entero de centavos** (310050 = $3.100,50); se rechaza con 422 cualquier string, float o bool. Cantidades (`Qty`) y porcentajes (`Pct`) viajan como string decimal. |
 | OpenAPI | `GET /openapi.json` + docs `/docs` (FastAPI) — **fuente** de los tipos TS de `web/lib`. En producción: cerrados o detrás de auth (security #12). |
+| Links públicos | Dos familias: PDF de presupuesto (HMAC sin estado, `PUBLIC_BASE_URL`) y QR de entrega de pedido (token `uuid4` en base, `PUBLIC_APP_URL`, revocado al entregar). Ambos con rate limit por IP, `no-store` y mensaje genérico ante token inválido. El QR no expone PII: sólo código y estado, y muere como link de seguimiento al entregar. |
 | RLS | Postgres **Row-Level Security** en toda tabla de tenant; `set_config('app.tenant_id')` por transacción. Objeto de otro tenant → 404 (security #4, #7). |
 | Queries | Solo SQLAlchemy con **bind parameters**; prohibido SQL concatenado (security #13). |
 | Validación | Pydantic v2 estricto: allow-lists (`unit`, `status`, `reason`), longitudes máximas, bordes de montos; `extra="forbid"` en todos los esquemas (security #8, #14). |
@@ -213,16 +214,34 @@ api/presentation/routers/
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|
 | GET | `/api/v1/orders` | Lista con filtros. | `?customer,status,paid,from,to,q,page,page_size` → `{items,total,...}` | 200 | Item: `id,customer,status,paid,final_price,date`. |
-| POST | `/api/v1/orders/` | Crea pedido (dueña o portal). | Header `Idempotency-Key` (obligatorio, RF-P11-02) + `{customer_id*, date?, margin_pct?(override), items:[{product_id,qty,portion_note?}], payment_method*(portal; admin: default cash), delivery_address?, pickup?, coupon_code?}` → `{order, breakdown}` | 201 / 409 / 422 | **No descuenta stock** (descuenta al confirmar). `payment_method` es **requerido** desde el portal (422 si falta); `default cash` aplica solo al rol admin (RF-P6-12). Snapshot de precios. Si `order_window_open=false` → 409 `order_window_closed` + mensaje (RF-P6-09). `coupon_code` → valida y snapshotea `discount_amount` (RF-P11-14). Idempotencia: misma key + mismo body (mismo user) → mismo pedido (replay); misma key con body distinto → 422; TTL 24h. (RF-P11-02) |
+| POST | `/api/v1/orders/` | Crea pedido (dueña o portal). | Header `Idempotency-Key` (obligatorio, RF-P11-02) + `{customer_id*, date?, margin_pct?(override), items:[{product_id,qty,portion_note?}], phone*(portal: tel. del cliente), payment_method*(portal; admin: default cash), delivery_address?, pickup?, coupon_code?}` → `{order, breakdown}` | 201 / 409 / 422 | **No descuenta stock** (descuenta al confirmar). `payment_method` es **requerido** desde el portal (422 si falta); `default cash` aplica solo al rol admin (RF-P6-12). Snapshot de precios. Si `order_window_open=false` → 409 `order_window_closed` + mensaje (RF-P6-09). `coupon_code` → valida y snapshotea `discount_amount` (RF-P11-14). Idempotencia: misma key + mismo body (mismo user) → mismo pedido (replay); misma key con body distinto → 422; TTL 24h. (RF-P11-02) |
 | GET | `/api/v1/orders/{id}` | Detalle con desglose. | — → `{order, items, breakdown}` | 200 / 404 | `breakdown`: materiales (por insumo), labor, gas, margin_pct, gain, final, rounded. Inmutable (snapshot). |
 | PATCH | `/api/v1/orders/{id}` | Edita ítems / margen override. | `{items?, margin_pct?}` → `{order, breakdown}` | 200 | Solo si `status=nuevo`. Recalcula. |
 | PATCH | `/api/v1/orders/{id}/status` | Transición de estado. | `{status}` → `{order}` | 200 / 409 | `nuevo→confirmado` = **descuento atómico** de stock (`SELECT…FOR UPDATE`); si falta → 409 + insumo faltante, sin cambios. `→entregado`. `→cancelado` (desde confirmado) = re-pozo de stock. Header `Idempotency-Key` en confirmar. |
 | DELETE | `/api/v1/orders/{id}` | Elimina. | — → `204` | 204 / 409 | Solo `nuevo` (o `cancelado`). |
 | POST | `/api/v1/orders/{id}/whatsapp-link` | Genera + registra `wa.me`. | — → `{url, sent_at}` | 200 | Template: saludo + ítems con precios + total. (CTA "Le paso $X"). |
 | PATCH | `/api/v1/orders/{id}/paid` | Marca pago (independiente del estado). | `{paid: bool}` → `{order}` | 200 / 404 | Campo server-managed; no toca estado ni stock. (RF-P6-10) |
-| GET | `/api/v1/orders/weekly` | Resumen de la semana. | `?week?` → `{week:{from,to}, items, totals:{amount,paid,unpaid}}` | 200 | Semana natural Lun–Dom; pedidos `confirmado`/`entregado`. (RF-P6-11) |
+| GET | `/api/v1/orders/weekly` | Resumen de la semana. | `?week?` → `{week:{from,to}, items, totals:{amount,paid,unpaid}}` | 200 | Semana natural Lun–Dom; pedidos `confirmed`/`preparing`/`pending_delivery`/`delivered`. (RF-P6-11) |
 | GET | `/api/v1/orders/export` | Export CSV. | `?from,to,status,paid` → `text/csv` | 200 | Columnas: id, cliente, fecha, ítems, total, estado, pago. Streaming. (RF-P6-11) |
 | GET | `/api/v1/orders/{id}/quote` | (opcional) preview/recalcula cotización. | — → `{breakdown}` | 200 | |
+
+### Comprobantes de transferencia (O5, 2026-11-25 — `odd/tasks/transfer_receipt_verification.md`)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| POST | `/api/v1/orders/{id}/receipt` | Sube comprobante (multipart, campo `file`). | `file` (PDF/JPEG/PNG por **magic bytes** — el `Content-Type` no cuenta; ≤5 MiB) → `{order}` (detalle con `receipt_*`) | 201 / 404 / 409 / 422 | Solo `payment_method=transfer`. 404 anti-sondeo (pedido ajeno). 409 (orden de checks en `UploadReceipt`): `receipt_method_not_transfer` → `receipt_already_uploaded` (el rechazo **conserva** el comprobante, así que un reenvío tras rechazo cae acá, no en terminal — e2e R16) → `receipt_payment_not_pending` → `receipt_order_terminal` (pedido terminal **sin** comprobante, ej. `delivered` tras borrado). 422: `receipt_invalid_type` / `receipt_too_large`. `receipt_file` guarda la extensión derivada (nunca el nombre enviado). 1 comprobante por pedido, inmutable (re-carga → 409). Auditoría en `payment_event` (`status=uploaded`). |
+| GET | `/api/v1/orders/{id}/receipt` | Descarga el comprobante. | — → binario (`Content-Type` real + `Content-Disposition: inline`) | 200 / 404 | Owner **o** admin. 404 anti-sondeo (pedido ajeno o sin comprobante — mismo código, sin revelar existencia). El primer GET **de admin** setea `receipt_viewed_at` (owner no lo setea). |
+| POST | `/api/v1/orders/{id}/receipt/confirm` | Confirma el comprobante (paga). | — → `{order}` (detalle actualizado) | 200 / 404 / 409 | **Admin only**. Pago `pending → approved` (`payment_reference=manual`, `paid_at`) + pedido `new → confirmed → preparing` (descuento de stock una sola vez) o `confirmed → preparing`. 404 sin comprobante. 409: `receipt_payment_not_pending` (check de pago **precede** al de estado) / `receipt_order_not_receivable` (pedido no new/confirmed). |
+| POST | `/api/v1/orders/{id}/receipt/reject` | Rechaza el comprobante. | — → `{order}` (detalle actualizado) | 200 / 404 / 409 | **Admin only**. Pago `pending → rejected` + pedido → `cancelled` (re-pozo de stock si venía de `preparing`; desde `new` no hubo descuento). El comprobante se **conserva** (no se borra). 409: `receipt_payment_not_pending` / `receipt_order_not_cancellable`. |
+| DELETE | `/api/v1/orders/{id}/receipt` | Borra el comprobante (físico + lógico). | — → `204` | 204 / 404 / 409 | **Admin only**, solo `status=delivered` (409 `receipt_not_deletable` antes). `payment_method=transfer` queda intacto; `deleted_at` set; auditoría `payment_event` (`status=deleted`). |
+
+### QR de entrega (O6, 2026-11-26 — `odd/tasks/order-delivery-qr.md`)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| GET | `/api/v1/orders/{id}/delivery-link` | Link público de entrega (URL del QR). | — → `{token, url, state, created_at}` | 200 / 403 / 404 / 409 | **Admin only**. Idempotente: un solo link activo por pedido (índice único parcial); pedirlo dos veces devuelve el mismo token, así el QR ya impreso sigue válido. 409 `order_not_deliverable` con pedido terminal (`delivered`/`cancelled`). |
+| GET | `/api/v1/orders/{id}/delivery-qr.svg` | SVG del QR de entrega. | — → `image/svg+xml` (`segno`, `error=q`, borde 4, escala 8) | 200 / 403 / 404 / 409 / 503 | **Admin only**. Generado al vuelo desde `PUBLIC_APP_URL` + token, sin storage. `Cache-Control: no-store`, `nosniff`, CSP `default-src 'none'`. 503 `qr_unavailable` si falta `segno`. **Deploy:** el env `PUBLIC_APP_URL` (default `http://localhost:3000`) debe setearse en producción; el QR codifica esa base URL y sin ella apunta a localhost. |
+| GET | `/api/v1/public/orders/{token}` | Estado público del pedido por token de entrega. | — → `{state, order_code, status, status_label, message, items}` | 200 / 404 / 429 | **Público, sin auth**. Rate limit 60/min por IP. Sin PII ni importes: `items` expone solo `name` y `quantity` por ítem (descripción del contenido del pedido, para verificar la entrega). El estado se deriva del pedido: `delivered` responde `Su pedido ha sido entregado` aunque la revocación no esté materializada. Token no-UUID o inexistente → 404 con el mismo mensaje (anti-enumeración). `no-store`, `no-referrer`, `noindex`. |
+
+**Gate de marcar pagado (S5, modificación de contrato O4):** `PATCH /orders/{id}/paid` sobre `transfer` sin comprobante → 409 `receipt_required`; con comprobante, el marcado manual **delega en confirm** (mismo efecto que `POST .../receipt/confirm`, `payment_reference=manual`). Cash: contrato O4 sin cambios.
 
 **Criterio de salida F2**: pedido → stock descuenta, precio cuadra con la fórmula, no se permite stock negativo (concurrency: 2 confirmaciones simultáneas → 1 gana, 1 → 409).
 
@@ -362,12 +381,12 @@ api/presentation/routers/
 |---|---|---|
 | F0 Fundaciones | 12 | system, auth, auth-google, tenant |
 | F1 Motor + catálogo | 20 | tenant(settings+order-window), ingredients, products(+imagen P12) |
-| F2 Pedidos y stock | 16 | customers, orders |
+| F2 Pedidos y stock | 21 | customers, orders |
 | F3 Presupuestos + PDF + WhatsApp | 15 | budgets, pdf, webhooks |
 | F4 Endurecimiento | 0 nuevos (+1 opcional contacto) | cross-cutting |
 | F5 Portal + checkout e2e (P11) | 25 | orders(mine), cart, payments+webhook, customers(addresses), coupons, leads, whatsapp(sends) |
 | F6 Facturación ARCA (P13) | 6 | invoicing (comprobantes + settings) |
-| **Total** | **~94** | 15 routers |
+| **Total** | **~99** | 15 routers |
 
 ### Endpoints aún por confirmar con Gaspar
 1. `/tenant/settings/recalculate` (F1): ¿recálculo global síncrono o task asíncrona? (impacta UX si catálogo grande).
