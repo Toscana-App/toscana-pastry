@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "migrations" / "0020_user_profile.sql"
+SCRIPT = Path(__file__).resolve().parents[3] / "migrations" / "0024_user_profile.sql"
 
 
 def _portable_section() -> str:

@@ -1,7 +1,7 @@
--- 0020_user_profile: perfil de persona física (nombre, apellido, fecha de nacimiento, teléfono).
+-- 0024_user_profile: perfil de persona física (nombre, apellido, fecha de nacimiento, teléfono).
 -- Target: PostgreSQL. Run once per database.
 -- (Tests run the portable section below against SQLite; see
---  tests/integration/data/test_migration_0020.py.)
+--  tests/integration/data/test_migration_0024.py.)
 
 -- === upgrade (portable) ===
 ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(60);
