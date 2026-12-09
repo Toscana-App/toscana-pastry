@@ -182,7 +182,11 @@ async def mark_order_paid(
 
     reference = order.payment_reference
     payment_status = order.payment_status
-    assert reference is not None and payment_status is not None
+    if reference is None or payment_status is None:
+        raise HTTPException(
+            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="payment_state_inconsistent",
+        )
     result = await repo.update_payment_status(
         order_id=order.id,
         reference=reference,
@@ -1014,7 +1018,7 @@ async def weekly_summary(
 ):
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
-    for st in ("confirmed", "delivered"):
+    for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(
             await _fetch_all_orders(repo, st, monday, sunday, None)
         )
@@ -1053,7 +1057,7 @@ async def weekly_summary_pdf(
 ):
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
-    for st in ("confirmed", "delivered"):
+    for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
     orders.sort(key=lambda o: (o.date, o.customer_name))
 

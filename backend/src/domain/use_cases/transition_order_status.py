@@ -22,21 +22,18 @@ class TransitionOrderStatus:
             order = await store.lock_order(order_id)
             if order is None:
                 raise InvalidStatusTransitionError("inexistente", target)
-            transition(order.status, target)
+            resolved = transition(order.status, target)
 
-            if target == OrderStatus.CONFIRMED:
+            if resolved == OrderStatus.CONFIRMED:
                 await deduct_order_stock(order, store)
-            elif (
-                target == OrderStatus.CANCELLED
-                and order.status
-                in (OrderStatus.CONFIRMED, OrderStatus.PREPARING)
-            ):
-                # new -> cancelled no tuvo efecto de stock (O5/S4).
+            elif resolved == OrderStatus.CANCELLED and order.status != OrderStatus.NEW:
+                # new -> cancelled no tuvo efecto de stock (O5/S4): el stock
+                # se descuenta recien al confirmar.
                 await restore_order_stock(order, store)
 
-            await store.set_status(order.id, target)
+            await store.set_status(order.id, resolved)
             await store.commit()
-            return dataclasses.replace(order, status=target)
+            return dataclasses.replace(order, status=resolved)
         except (InsufficientOrderStockError, InvalidStatusTransitionError):
             await store.rollback()
             raise

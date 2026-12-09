@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from datetime import datetime, date
 from decimal import Decimal
 from domain.customer_address import CustomerAddress
-from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus
+from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
 from domain.orders import Customer, Order
 from domain.budgets import Budget
 from domain.dashboard import (
@@ -24,6 +24,10 @@ class UserRepository(ABC):
 
     @abstractmethod
     async def get_by_google_id(self, google_id: str) -> Optional[User]:
+        pass
+
+    @abstractmethod
+    async def get_by_id(self, user_id: str) -> Optional[User]:
         pass
 
     @abstractmethod
@@ -74,6 +78,17 @@ class SettingsRepository(ABC):
 
     @abstractmethod
     async def save(self, settings: BusinessSettings) -> BusinessSettings:
+        pass
+
+
+class TenantRepository(ABC):
+
+    @abstractmethod
+    async def get_by_user_id(self, user_id: str) -> Tenant | None:
+        pass
+
+    @abstractmethod
+    async def save(self, tenant: Tenant) -> Tenant:
         pass
 
 

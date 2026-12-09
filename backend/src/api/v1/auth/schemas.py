@@ -17,6 +17,7 @@ class UserInfo(BaseModel):
     email: str
     role: UserRole
     google_id: Optional[str] = None
+    business_application_status: str | None = None
 
 class GoogleNonceResponse(BaseModel):
     nonce: str

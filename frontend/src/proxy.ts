@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   '/profile',
   '/admin',
   '/products',
+  '/onboarding',
 ]
 
 export function proxy(request: NextRequest) {
@@ -49,5 +50,7 @@ export const config = {
     '/admin/:path*',
     '/products',
     '/products/:path*',
+    '/onboarding',
+    '/onboarding/:path*',
   ],
 }

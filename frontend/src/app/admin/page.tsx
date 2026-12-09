@@ -5,7 +5,9 @@ import { Badge, Card, Flex, Heading, Stack, Table, Text } from "@chakra-ui/react
 import { AdminUsersSkeleton } from "@/components/ui/skeleton";
 
 import CouponsAdmin from "@/components/admin/CouponsAdmin";
+import BusinessApplicationsAdmin from "@/components/admin/BusinessApplicationsAdmin";
 import LeadAdmin from "@/components/admin/LeadAdmin";
+import { TenantSetupEmptyState } from "@/components/admin/TenantSetupEmptyState";
 import { apiFetch } from "@/lib/api";
 import { toaster } from "@/lib/toaster";
 import type { UserRole } from "@/types/auth";
@@ -111,7 +113,9 @@ export default function AdminPage() {
   return (
     <Flex direction="column" gap={6}>
       <Heading as="h1" fontSize="2xl" textWrap="balance">Usuarios</Heading>
+      <TenantSetupEmptyState />
       <AdminUsers />
+      <BusinessApplicationsAdmin />
       <CouponsAdmin />
       <LeadAdmin />
     </Flex>
