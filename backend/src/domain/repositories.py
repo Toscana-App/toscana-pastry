@@ -27,6 +27,10 @@ class UserRepository(ABC):
         pass
 
     @abstractmethod
+    async def get_by_id(self, user_id: str) -> Optional[User]:
+        pass
+
+    @abstractmethod
     async def save(self, user: User) -> User:
         pass
 

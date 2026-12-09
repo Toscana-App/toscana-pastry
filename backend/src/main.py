@@ -9,6 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from api.v1.admin.router import router as admin_router
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
+from api.v1.business_applications.router import (
+    router as business_applications_router,
+)
 from api.v1.budgets.router import router as budgets_router
 from api.v1.calc.router import router as calc_router
 from api.v1.cart.router import router as cart_router
@@ -23,6 +26,7 @@ from api.v1.orders.router import router as orders_router
 from api.v1.order_window.router import router as order_window_router
 from api.v1.pdf.router import router as pdf_router
 from api.v1.pricing.router import router as pricing_router
+from api.v1.profile.router import router as profile_router
 from api.v1.products.router import router as products_router
 from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
@@ -58,6 +62,8 @@ app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(tenant_router, prefix="/api/v1")
+app.include_router(profile_router, prefix="/api/v1")
+app.include_router(business_applications_router, prefix="/api/v1")
 app.include_router(pricing_router, prefix="/api/v1")
 app.include_router(ingredients_router, prefix="/api/v1")
 app.include_router(products_router, prefix="/api/v1")

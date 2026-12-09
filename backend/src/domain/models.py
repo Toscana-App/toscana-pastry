@@ -53,6 +53,10 @@ class User:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     role: UserRole = UserRole.CUSTOMER
     google_id: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    birthdate: Optional[datetime.date] = None
+    phone: Optional[str] = None
 
 
 @dataclass
