@@ -7,6 +7,21 @@ export interface User {
   googleId?: string;
 }
 
+export interface UserProfile {
+  first_name: string | null;
+  last_name: string | null;
+  birthdate: string | null;
+  phone: string | null;
+  onboarding_complete: boolean;
+}
+
+export interface UpdateProfileInput {
+  first_name?: string;
+  last_name?: string;
+  birthdate?: string;
+  phone?: string;
+}
+
 export interface AuthResponse {
   user_id: string;
   email: string;

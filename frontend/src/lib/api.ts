@@ -1,3 +1,5 @@
+import type { UpdateProfileInput, UserProfile } from "@/types/auth";
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 export const AUTH_SESSION_CLEARED_EVENT = "auth:session-cleared";
@@ -157,6 +159,19 @@ export async function createTenant(
   return apiFetch<TenantResponse>("/tenant", {
     method: "POST",
     body: JSON.stringify({ name: input.name, city: input.city ?? null }),
+  });
+}
+
+export async function getMyProfile(): Promise<UserProfile> {
+  return apiFetch<UserProfile>("/profile");
+}
+
+export async function updateMyProfile(
+  input: UpdateProfileInput,
+): Promise<UserProfile> {
+  return apiFetch<UserProfile>("/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
   });
 }
 

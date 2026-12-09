@@ -11,10 +11,14 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/authService";
-import { ApiError, getTenant } from "@/lib/api";
+import { ApiError, getMyProfile, getTenant } from "@/lib/api";
 import { gooeyToast } from "goey-toast";
 import { GoogleIcon } from "@/components/ui/google-icon";
-import { postLoginTarget, safeRedirectTarget } from "@/lib/portalRoutes";
+import {
+  postLoginTarget,
+  resolvePostLoginRoute,
+  safeRedirectTarget,
+} from "@/lib/portalRoutes";
 import { useAuth } from "@/contexts/AuthContext";
 import type { GoogleGsiCredentialResponse } from "@/types/google";
 
@@ -107,16 +111,11 @@ export default function LoginForm({
           searchParams.get("from"),
           postLoginTarget(data.role),
         );
-        try {
-          await getTenant();
-          router.replace(target);
-        } catch (tenantError) {
-          if (tenantError instanceof ApiError && tenantError.status === 404) {
-            router.replace("/onboarding/tenant");
-            return;
-          }
-          router.replace(target);
-        }
+        const route = await resolvePostLoginRoute(data.role, target, {
+          getTenant,
+          getMyProfile,
+        });
+        router.replace(route);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
           const detail = (
