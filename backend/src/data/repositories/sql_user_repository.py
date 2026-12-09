@@ -19,6 +19,18 @@ def _to_domain(orm_user: UserORM) -> User:
         phone=orm_user.phone,
     )
 
+def user_to_orm(user: User) -> UserORM:
+    return UserORM(
+        id=str(user.id),
+        email=user.email,
+        role=user.role,
+        google_id=user.google_id,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        birthdate=user.birthdate,
+        phone=user.phone,
+    )
+
 class SQLUserRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -39,17 +51,7 @@ class SQLUserRepository:
         return _to_domain(orm_user) if orm_user else None
 
     async def save(self, user: User) -> User:
-        user_orm = UserORM(
-            id=str(user.id),
-            email=user.email,
-            role=user.role,
-            google_id=user.google_id,
-            first_name=user.first_name,
-            last_name=user.last_name,
-            birthdate=user.birthdate,
-            phone=user.phone,
-        )
-        await self.session.merge(user_orm)
+        await self.session.merge(user_to_orm(user))
         await self.session.commit()
         return user
 

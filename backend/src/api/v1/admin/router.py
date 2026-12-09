@@ -1,11 +1,32 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi import status as http_status
 
+from domain.business_application import (
+    ApplicationAlreadyDecided,
+    ApplicationNotFoundError,
+    BusinessApplicationRepository,
+    BusinessApplicationStatus,
+)
 from domain.models import User
 from domain.repositories import UserRepository
-from domain.use_cases import ListUsers
+from domain.use_cases import (
+    BusinessApplicationItem,
+    DecideBusinessApplication,
+    ListUsers,
+    ListBusinessApplications,
+)
 from api.v1.dependencies import require_admin
-from api.v1.auth.dependencies import get_user_repository
-from api.v1.admin.schemas import AdminUserItem, UserListResponse
+from api.v1.auth.dependencies import (
+    get_business_application_repository,
+    get_user_repository,
+)
+from api.v1.admin.schemas import (
+    AdminUserItem,
+    BusinessApplicationDecisionResponse,
+    BusinessApplicationItem as BusinessApplicationItemSchema,
+    BusinessApplicationListResponse,
+    UserListResponse,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -26,3 +47,104 @@ async def list_users(
         for user in users
     ]
     return UserListResponse(total=len(items), users=items)
+
+
+def _item_schema(item: BusinessApplicationItem) -> BusinessApplicationItemSchema:
+    return BusinessApplicationItemSchema(
+        id=item.id,
+        user_id=item.user_id,
+        email=item.email,
+        first_name=item.first_name,
+        last_name=item.last_name,
+        dni=item.dni,
+        street_line_1=item.street_line_1,
+        city=item.city,
+        status=item.status.value,
+        created_at=item.created_at,
+    )
+
+
+@router.get(
+    "/business-applications", response_model=BusinessApplicationListResponse
+)
+async def list_business_applications(
+    status: str = "pending",
+    _admin: User = Depends(require_admin),
+    application_repo: BusinessApplicationRepository = Depends(
+        get_business_application_repository
+    ),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    try:
+        application_status = BusinessApplicationStatus(status)
+    except ValueError:
+        raise HTTPException(
+            status_code=http_status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Estado inválido: {status}",
+        )
+    items = await ListBusinessApplications(application_repo, user_repo).execute(
+        application_status
+    )
+    return BusinessApplicationListResponse(
+        total=len(items),
+        applications=[_item_schema(item) for item in items],
+    )
+
+
+async def _decide(
+    application_id: str,
+    decision: str,
+    application_repo: BusinessApplicationRepository,
+    user_repo: UserRepository,
+) -> BusinessApplicationDecisionResponse:
+    try:
+        application = await DecideBusinessApplication(
+            application_repo, user_repo
+        ).execute(application_id, decision)
+    except ApplicationNotFoundError:
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail="La solicitud de negocio no existe.",
+        )
+    except ApplicationAlreadyDecided as e:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail=str(e),
+        )
+    return BusinessApplicationDecisionResponse(
+        id=application.id, status=application.status.value
+    )
+
+
+@router.post(
+    "/business-applications/{application_id}/approve",
+    response_model=BusinessApplicationDecisionResponse,
+)
+async def approve_business_application(
+    application_id: str,
+    _admin: User = Depends(require_admin),
+    application_repo: BusinessApplicationRepository = Depends(
+        get_business_application_repository
+    ),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    return await _decide(
+        application_id, "approve", application_repo, user_repo
+    )
+
+
+@router.post(
+    "/business-applications/{application_id}/reject",
+    response_model=BusinessApplicationDecisionResponse,
+)
+async def reject_business_application(
+    application_id: str,
+    _admin: User = Depends(require_admin),
+    application_repo: BusinessApplicationRepository = Depends(
+        get_business_application_repository
+    ),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    return await _decide(
+        application_id, "reject", application_repo, user_repo
+    )

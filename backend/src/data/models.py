@@ -970,3 +970,23 @@ class InvoiceItemORM(Base):
     precio_unit = Column(String, nullable=False)
     position = Column(Integer, default=0, nullable=False)
     invoice = relationship("InvoiceORM", back_populates="invoice_items")
+
+
+class BusinessApplicationORM(Base):
+
+    __tablename__ = "business_applications"
+
+    id = Column(String, primary_key=True)
+    user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
+    first_name = Column(String(60), nullable=False)
+    last_name = Column(String(80), nullable=False)
+    dni = Column(String(8), nullable=False)
+    street_line_1 = Column(String(120), nullable=False)
+    city = Column(String(80), nullable=False)
+    status = Column(String(16), nullable=False, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        nullable=False,
+    )
+    decided_at = Column(DateTime(timezone=True), nullable=True)
