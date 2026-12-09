@@ -463,15 +463,20 @@ class SQLOrderRepository:
             OrderORM.id == order_id,
             OrderORM.payment_method == PaymentMethod.MERCADOPAGO.value,
         ]
-        if current is None:
-            conditions.append(OrderORM.payment_status.is_(None))
-        else:
-            conditions.append(OrderORM.payment_status == current.value)
         values: dict[str, object] = {"payment_status": status.value}
         if status == PaymentStatus.APPROVED:
+            conditions.append(
+                OrderORM.payment_status.is_distinct_from(
+                    PaymentStatus.APPROVED.value
+                )
+            )
             conditions.append(OrderORM.paid_at.is_(None))
             values["payment_reference"] = provider_payment_id
             values["paid_at"] = paid_at
+        elif current is None:
+            conditions.append(OrderORM.payment_status.is_(None))
+        else:
+            conditions.append(OrderORM.payment_status == current.value)
         await self.session.execute(update(OrderORM).where(*conditions).values(**values))
         await self.session.commit()
         return True

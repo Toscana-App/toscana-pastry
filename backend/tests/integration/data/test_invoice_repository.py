@@ -15,6 +15,7 @@ from data.models import InvoicingSettingsORM, OrderORM
 from data.repositories.sql_invoice_repository import SQLInvoiceRepository
 from domain.invoicing import (
     DOC_TIPO_CONSUMIDOR_FINAL,
+    DOC_TIPO_DNI,
     TIPO_CBTE_FACTURA_C,
     Invoice,
     InvoiceItem,
@@ -84,6 +85,22 @@ class TestSaveInvoice:
         assert got.receptor_doc_tipo == DOC_TIPO_CONSUMIDOR_FINAL
         assert got.receptor_doc_nro == 0
         assert got.receptor_nombre == "Maria"
+        assert got.receptor_condicion_iva == 5
+
+    async def test_roundtrip_receptor_condicion_iva(self, db_session):
+        repo = SQLInvoiceRepository(db_session)
+        order_id = await _seed_order(db_session, code="TPCOND1")
+        saved = await repo.save_invoice(
+            _invoice(
+                order_id=order_id,
+                receptor_doc_tipo=DOC_TIPO_DNI,
+                receptor_doc_nro=30123456,
+                receptor_condicion_iva=6,
+            )
+        )
+        got = await repo.get(saved.id)
+        assert got is not None
+        assert got.receptor_condicion_iva == 6
 
     async def test_save_with_items_and_obs(self, db_session):
         repo = SQLInvoiceRepository(db_session)

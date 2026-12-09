@@ -1018,7 +1018,7 @@ async def weekly_summary(
 ):
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
-    for st in ("confirmed", "delivered"):
+    for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(
             await _fetch_all_orders(repo, st, monday, sunday, None)
         )
@@ -1057,7 +1057,7 @@ async def weekly_summary_pdf(
 ):
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
-    for st in ("confirmed", "delivered"):
+    for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
     orders.sort(key=lambda o: (o.date, o.customer_name))
 

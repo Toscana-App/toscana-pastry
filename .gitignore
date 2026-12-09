@@ -26,3 +26,9 @@ CLAUDE.local.md
 # worktrees locales y byproducts de uv/pip install -e
 .worktrees/
 *.egg-info/
+
+# Contenido de certificados ARCA y TA de AFRelay (los .gitkeep quedan)
+infra/afrelay/certs/*
+!infra/afrelay/certs/.gitkeep
+infra/afrelay/xml/*
+!infra/afrelay/xml/.gitkeep
