@@ -1,0 +1,411 @@
+{
+  "kanvas": 1,
+  "title": "toscana-pastry",
+  "groups": [
+    {
+      "id": "CP",
+      "name": "Cadena pedidos"
+    },
+    {
+      "id": "ON",
+      "name": "Onboarding"
+    },
+    {
+      "id": "AF",
+      "name": "AFIP"
+    },
+    {
+      "id": "WH",
+      "name": "WhatsApp"
+    },
+    {
+      "id": "GS",
+      "name": "Gaps spec"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "CP-01",
+      "title": "O1: order prep states (PR #85)",
+      "state": "proposed",
+      "group": "CP",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Agrega preparing y pending_delivery a los pedidos (6 estados) con la maquina GoF compartida. PR abierta sobre main, base de la cadena. Terminado = revisado y mergeado a main con suite verde (backend pytest, frontend tsc+eslint+vitest+build).",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:14Z",
+          "by": "hermes",
+          "text": "Review PR #85: APPROVE publicada. Maquina 6x6 completa, rename es->en sin restos, migracion 0020 idempotente. CI rojo solo por 2 fallos preexistentes de main (whatsapp stats, los fixea #90)."
+        },
+        {
+          "at": "2026-12-09T01:09:47Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "CP-02",
+      "title": "O2: payment states machine (PR #86)",
+      "state": "proposed",
+      "group": "CP",
+      "deps": [
+        "CP-01"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Maquina de estados GoF para PaymentStatus, sin migracion de datos ni cambios de frontend. Terminado = mergeado sobre O1 con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:15Z",
+          "by": "hermes",
+          "text": "Review PR #86: APPROVE publicada. Maquina de pagos 5x4, guard de monotonicidad (un pago aprobado no se pierde en race), dedupe por event_id con audit de eventos rechazados."
+        },
+        {
+          "at": "2026-12-09T01:09:47Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "CP-03",
+      "title": "E2E: order lifecycle (PR #87)",
+      "state": "proposed",
+      "group": "CP",
+      "deps": [
+        "CP-02"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "26 tests GIVEN-WHEN-THEN del ciclo de vida de pedido + maquina de pago. Terminado = mergeado con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:15Z",
+          "by": "hermes",
+          "text": "Review PR #87: APPROVE publicada. Suite e2e corrida local: 26/26 PASS (uvicorn + Postgres real + mock MP). MP_API_URL restringida a loopback = mejora de seguridad."
+        },
+        {
+          "at": "2026-12-09T01:09:47Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "CP-04",
+      "title": "O4: payment methods (PR #88)",
+      "state": "proposed",
+      "group": "CP",
+      "deps": [
+        "CP-03"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Pagos cash y transferencia dentro de la maquina de estados de pago. Terminado = mergeado con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:15Z",
+          "by": "hermes",
+          "text": "Review PR #88: APPROVE publicada. E2E local 30/30. Cash/transfer pagan por la maquina de estados; un webhook MP valido sobre pedido offline NO lo marca pagado (guard payment_method en el UPDATE del repository)."
+        }
+      ]
+    },
+    {
+      "id": "CP-05",
+      "title": "O5: transfer receipts (PR #89)",
+      "state": "proposed",
+      "group": "CP",
+      "deps": [
+        "CP-04"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Comprobante de transferencia: diseno aprobado + ODD + receipt_service. Terminado = mergeado con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:15Z",
+          "by": "hermes",
+          "text": "Review PR #89: APPROVE publicada (PR sigue en draft). E2E local 46/46. Validacion por magic bytes, 5MB con lectura por chunks, stock deducido una sola vez. Nit: colision de numero de migracion 0021 con la cadena de onboarding."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "CP-06",
+      "title": "O6: delivery QR (PR #90)",
+      "state": "done",
+      "group": "CP",
+      "deps": [
+        "CP-05"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Link temporal de entrega por pedido (UUID) + pagina publica con QR (segno). Terminado = mergeado con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:23Z",
+          "by": "hermes",
+          "text": "Review PR #90: EN CURSO. Fixea los 2 fallos de main (ancla NOW hardcodeada en stats whatsapp). Link de entrega: token uuid4, 1 activo por pedido, rate limit publico 60/min, anti-sondeo en expired. Veredicto pendiente."
+        },
+        {
+          "at": "2026-12-08T22:40:27Z",
+          "by": "hermes",
+          "text": "Review #90 finalizada: APPROVE publicada (review 6250829135). CI verde TOTAL: 2332 passed, 0 failed (fixea los 2 fallos de main). E2E local 46/46. Pendiente: gh pr ready (sigue en draft) + merge en orden de cola."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-09T03:56:55Z",
+          "by": "hermes",
+          "text": "Merged a main (2026-12-09T03:56:55Z): gh pr merge 90 --merge con mergeStateStatus=CLEAN (CI run 48223890045 verde, sin reruns). Verificado state=MERGED base=main y origin/feat/order-delivery-qr ancestro de origin/main. Merge commit af3400b."
+        }
+      ]
+    },
+    {
+      "id": "CP-07",
+      "title": "Fix: portal phone required (PR #91)",
+      "state": "done",
+      "group": "CP",
+      "deps": [
+        "CP-06"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Phone obligatorio en pedidos del portal; listado admin tolera NULL legacy. Cierra la cadena. Terminado = mergeado con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T22:42:37Z",
+          "by": "hermes",
+          "text": "Review #91 finalizada: APPROVE publicada. CI 2333 passed, 0 failed; e2e local 48/48 (nuevos A7 phone 422 + L1 legacy NULL). Nit: rama 2 commits atras de delivery-qr -> sync con merge al mergear."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-09T03:56:55Z",
+          "by": "hermes",
+          "text": "Merged a main (2026-12-09T03:56:55Z): retarget base feat/order-delivery-qr -> main via API, merge-tree sin conflictos, checks verdes, gh pr merge 91 --merge. Verificado state=MERGED base=main y origin/fix/orders-portal-phone ancestro de origin/main. Merge commit 00fe315."
+        }
+      ]
+    },
+    {
+      "id": "ON-01",
+      "title": "Tenant onboarding (PR #95)",
+      "state": "proposed",
+      "group": "ON",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Onboarding de tenant al primer login (RF-P1-05): API /api/v1/tenant + wizard de 2 pasos. Base de la pila de onboarding. Terminado = revisado y mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T22:59:50Z",
+          "by": "hermes",
+          "text": "Review #95 finalizada: APPROVE publicada. CI 3/3 verde (2063 passed, 0 failed). Backend /tenant clean (use cases, 404/409/422), frontend wizard + empty state + proxy /onboarding, kit a11y OK. Nits: race check-then-insert (500 vs 409 bajo), city no limpiable, 3a copia del fix whatsapp."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "ON-02",
+      "title": "Personal onboarding backend (PR #96)",
+      "state": "proposed",
+      "group": "ON",
+      "deps": [
+        "ON-01"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "API de perfil de persona fisica + telefono E.164. Terminado = mergeado sobre tenant con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T23:01:22Z",
+          "by": "hermes",
+          "text": "Review #96 finalizada: APPROVE publicada. CI 3/3 verde (2094 passed, 0 failed). /profile GET/PATCH clean, E.164 reutilizado del dominio, mig 0020_user_profile idempotente + test SQLite. NOTA ALTA: 0020 colisiona con 0020_orders_status_english de #85 -> renumear cadena onboarding a 0024+ antes de merge en lote."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "ON-03",
+      "title": "Personal onboarding frontend (PR #97)",
+      "state": "proposed",
+      "group": "ON",
+      "deps": [
+        "ON-01"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Wizard de persona fisica en 4 pasos + post-login por rol. Terminado = mergeado sobre tenant con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T23:03:39Z",
+          "by": "hermes",
+          "text": "Review #97: REQUEST CHANGES posteados (review formal). BUG BLOQUEANTE: new Date() en useMemo (page.tsx:81-87) rompe next build en prerender (CI 47713989125, Lighthouse en cascada). Fix: currentYear en useState(0)+useEffect. El resto del wizard OK (4 pasos, E.164, resolvePostLoginRoute). Re-verificar y aprobar tras el fix."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "ON-04",
+      "title": "Business onboarding backend (PR #98)",
+      "state": "proposed",
+      "group": "ON",
+      "deps": [
+        "ON-02"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Solicitudes de negocio en pending con aprobacion de admin. Terminado = mergeado sobre personal BE con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T21:56:23Z",
+          "by": "hermes",
+          "text": "Atencion merge: la migracion 0021_business_applications de esta cadena colisiona en numero con 0021_orders_receipt (PR #89, cadena pedidos). Quien se mergee despues debe renumerar (mismo problema en 0020 y 0022)."
+        },
+        {
+          "at": "2026-12-08T23:20:02Z",
+          "by": "hermes",
+          "text": "Review #98 finalizada: APPROVE publicada. CI 3/3 verde (2133 passed, 0 failed). RLS+RBAC+ADR OK. NOTA ALTA: ADR 0001 promete transaccion unica pero DecideBusinessApplication hace 2 commits (user save commita solo) -> crash entre commits deja user NEGOCIO con app pending (recuperable). Fix: 1 commit o corregir ADR. Colisiones 0021/0022 confirmadas -> renumerar cadena a 0024+."
+        },
+        {
+          "at": "2026-12-09T01:09:48Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "ON-05",
+      "title": "Business onboarding frontend (PR #99)",
+      "state": "proposed",
+      "group": "ON",
+      "deps": [
+        "ON-03"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Selector de cuenta, solicitud de negocio y aprobacion en admin. Cierra la pila. Terminado = mergeado sobre personal FE con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T23:38:40Z",
+          "by": "hermes",
+          "text": "Review #99 finalizada: APPROVE publicada (review 6251482961). CI 3/3 verde (Backend 2063 passed, 0 failed; build+Lighthouse OK). INCLUYE EL FIX DEL BUG DE #97 (commit 3d9c7a0, Suspense) -> al mergear #99 el REQUEST CHANGES de #97 queda satisfecho. Cola 85-99 COMPLETA: 12 APPROVE, 1 REQUEST CHANGES (#97, ya corregido en rama #99), 1 APPROVE con nota (atomicidad #98). Pendiente merge: renumerar migraciones onboarding a 0024+ y gh pr ready en drafts (#89, #90)."
+        },
+        {
+          "at": "2026-12-09T01:09:49Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "AF-01",
+      "title": "AFRelay migration (PR #92)",
+      "state": "proposed",
+      "group": "AF",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Facturacion AFIP via AFRelay + CondicionIVAReceptorId (RG 5616/2024). PR abierta sobre main, independiente de las cadenas. Terminado = revisado y mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-08T22:55:11Z",
+          "by": "hermes",
+          "text": "Review #92 finalizada: APPROVE publicada. CI 2020 passed, 0 failed (trae fix whatsapp date-bomb). AFRelay pinned f9869d8 + patch auditable, compose fail-fast secrets, loopback 127.0.0.1:8110. Nits: mig 0023 no idempotente (convexion existente) y mergear DESPUES de #85-91 (numeracion 0020→0023 + conflicto trivial en tests whatsapp)."
+        },
+        {
+          "at": "2026-12-09T01:09:49Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        }
+      ]
+    },
+    {
+      "id": "WH-01",
+      "title": "WhatsApp inbound ODD (PR #93)",
+      "state": "done",
+      "group": "WH",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Spec de inbound (P10): conexion, webhook, inbox y auto-reply. Solo docs. Terminado = mergeado a main.",
+      "notes": [
+        {
+          "at": "2026-12-08T22:56:31Z",
+          "by": "hermes",
+          "text": "Review #93 (draft, spec solo) finalizada: APPROVE publicada. Nota alta: T2 mig 0021 colisiona con #89 (0021_orders_receipt) -> renumear 0024+ antes de implementar. CI backend rojo = preexistente de main (2 date-bombs whatsapp), PR docs-only."
+        },
+        {
+          "at": "2026-12-09T01:09:49Z",
+          "by": "hermes",
+          "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main.",
+          "at": "2026-12-09T21:29:10Z",
+          "by": "hermes"
+        }
+      ]
+    },
+    {
+      "id": "WH-02",
+      "title": "WhatsApp inbound implementation (T11)",
+      "state": "proposed",
+      "group": "WH",
+      "deps": [
+        "WH-01"
+      ],
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
+    },
+    {
+      "id": "GS-01",
+      "title": "GA4 e-commerce events (T10)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde."
+    },
+    {
+      "id": "GS-02",
+      "title": "Tags snapshot in budgets + wizard chips (T5/T6)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde."
+    },
+    {
+      "id": "GS-03",
+      "title": "Magic link + purchase token (T8)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-07T15:40:55Z",
+      "by": "hermes",
+      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
+    }
+  ]
+}
