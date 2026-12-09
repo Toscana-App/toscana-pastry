@@ -246,6 +246,33 @@ async def test_weekly_default_week_aggregates(client, db_session):
 
 
 @pytest.mark.asyncio
+async def test_weekly_includes_active_prep_states(client, db_session):
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-w1", "w1", "En Preparación",
+                      "+54 9 11 5555-0021", monday, "preparing", 100000,
+                      paid=False, method="cash")
+    await _seed_order(db_session, "ord-w2", "w2", "Pendiente Entrega",
+                      "+54 9 11 5555-0022", monday + datetime.timedelta(days=1),
+                      "pending_delivery", 50000, paid=True, method="mp")
+    await _seed_order(db_session, "ord-w3", "w3", "Cancelado",
+                      "+54 9 11 5555-0023", monday, "cancelled", 999999)
+    await _seed_order(db_session, "ord-w4", "w4", "Sin Confirmar",
+                      "+54 9 11 5555-0024", monday, "new", 888888)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/weekly", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    names = {i["customer"] for i in body["items"]}
+    assert names == {"En Preparación", "Pendiente Entrega"}
+    assert body["totals"]["amount"] == 150000
+    assert body["totals"]["paid"] == 50000
+    assert body["totals"]["unpaid"] == 100000
+
+
+@pytest.mark.asyncio
 async def test_weekly_iso_week_param(client, db_session):
     anchor = datetime.date(2026, 11, 2)
     iso = f"{anchor.isocalendar().year}-W{anchor.isocalendar().week:02d}"

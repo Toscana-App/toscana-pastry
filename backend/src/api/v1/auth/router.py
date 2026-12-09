@@ -15,8 +15,13 @@ from api.v1.auth.cookies import (
     clear_session_cookies,
     set_session_cookies,
 )
-from api.v1.auth.dependencies import get_refresh_token_repository, get_user_repository
+from api.v1.auth.dependencies import (
+    get_business_application_repository,
+    get_refresh_token_repository,
+    get_user_repository,
+)
 from api.v1.auth.schemas import AuthRequest, AuthResponse, UserInfo
+from domain.business_application import BusinessApplicationRepository
 
 auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
 
@@ -51,12 +56,21 @@ async def login(
     )
 
 @router.get("/me", response_model=UserInfo)
-async def get_me(current_user: User = Depends(get_current_user)):
+async def get_me(
+    current_user: User = Depends(get_current_user),
+    application_repo: BusinessApplicationRepository = Depends(
+        get_business_application_repository
+    ),
+):
+    application = await application_repo.get_by_user_id(current_user.id)
     return UserInfo(
         user_id=str(current_user.id),
         email=current_user.email,
         role=current_user.role,
         google_id=current_user.google_id,
+        business_application_status=(
+            application.status.value if application else None
+        ),
     )
 
 @router.post("/refresh", status_code=status.HTTP_204_NO_CONTENT)

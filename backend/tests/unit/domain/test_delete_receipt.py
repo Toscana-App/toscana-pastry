@@ -119,3 +119,36 @@ async def test_delete_already_deleted_receipt_raises_not_found():
         await uc.execute(_order(deleted_at=fixed_now))
     assert store.cleared is None
     assert store.committed is False
+
+
+async def test_delete_file_removed_only_after_commit():
+    calls = []
+    store = FakeStorageStore()
+    original_commit = store.commit
+
+    async def commit():
+        await original_commit()
+        calls.append("commit")
+
+    store.commit = commit
+
+    def delete(order_id, ext):
+        calls.append("deleted")
+
+    uc = DeleteReceipt(store, delete_file=delete, now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC))
+    await uc.execute(_order())
+    assert calls == ["commit", "deleted"]
+
+
+async def test_delete_commit_failure_keeps_file_and_rolls_back():
+    class FailingStore(FakeStorageStore):
+        async def commit(self):
+            raise RuntimeError("commit failed")
+
+    store = FailingStore()
+    deleted = []
+    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: deleted.append((order_id, ext)), now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC))
+    with pytest.raises(RuntimeError):
+        await uc.execute(_order())
+    assert deleted == []
+    assert store.rolled_back

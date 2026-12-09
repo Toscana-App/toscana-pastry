@@ -1,0 +1,39 @@
+From c630d56e32368af500053c4fb3d96522fe67d0fb Mon Sep 17 00:00:00 2001
+From: Toscana <infra@toscana.local>
+Date: Sat, 5 Dec 2026 02:14:38 -0300
+Subject: [PATCH] Select WSFE/WSAA environment via AFRELAY_ENV
+
+---
+ src/wsaa/soap_client/url_manager.py   | 3 ++-
+ src/wsfev1/soap_client/url_manager.py | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/wsaa/soap_client/url_manager.py b/src/wsaa/soap_client/url_manager.py
+index 6cafc26..24abf3e 100644
+--- a/src/wsaa/soap_client/url_manager.py
++++ b/src/wsaa/soap_client/url_manager.py
+@@ -1,7 +1,8 @@
++import os
+ 
+ # Flag to select WSAA environment:
+ # True = production, False = testing (homologation)
+-IS_WSAA_PRODUCTION = False
++IS_WSAA_PRODUCTION = os.environ.get("AFRELAY_ENV", "homo") == "prod"
+ 
+ def get_wsaa_url() -> str:
+     if IS_WSAA_PRODUCTION:
+diff --git a/src/wsfev1/soap_client/url_manager.py b/src/wsfev1/soap_client/url_manager.py
+index ce53481..425b8fe 100644
+--- a/src/wsfev1/soap_client/url_manager.py
++++ b/src/wsfev1/soap_client/url_manager.py
+@@ -2,7 +2,7 @@ import os
+ 
+ # Flag to select WSFE environment:
+ # True = production, False = testing (homologation)
+-IS_WSFE_PRODUCTION = False
++IS_WSFE_PRODUCTION = os.environ.get("AFRELAY_ENV", "homo") == "prod"
+ 
+ def get_wsfe_url() -> str:
+     if IS_WSFE_PRODUCTION:
+-- 
+2.43.0

@@ -38,23 +38,27 @@ class UploadReceipt:
             raise ReceiptOrderTerminalError()
 
         ext = None
+        wrote_file = False
         try:
             ext = self._validate(data)
-            self._write_file(order.id, data, ext)
             uploaded_at = self._now()
-            await self._store.save_receipt(
+            applied = await self._store.save_receipt(
                 order.id,
                 file=ext,
                 content_type=_CONTENT_TYPES[ext],
                 size_bytes=len(data),
                 uploaded_at=uploaded_at,
             )
+            if not applied:
+                raise ReceiptAlreadyUploadedError()
+            wrote_file = True
+            self._write_file(order.id, data, ext)
             await self._store.record_payment_event(
                 str(uuid.uuid4()), order.id, "receipt", "uploaded"
             )
             await self._store.commit()
         except Exception:
-            if ext is not None:
+            if wrote_file:
                 self._delete_file(order.id, ext)
             await self._store.rollback()
             raise

@@ -21,7 +21,6 @@ class DeleteReceipt:
 
         deleted_at = self._now()
         try:
-            self._delete_file(order.id, order.receipt_file)
             await self._store.clear_receipt(order.id, deleted_at)
             await self._store.record_payment_event(
                 str(uuid.uuid4()), order.id, "receipt", "deleted"
@@ -30,6 +29,7 @@ class DeleteReceipt:
         except Exception:
             await self._store.rollback()
             raise
+        self._delete_file(order.id, order.receipt_file)
         return dataclasses.replace(
             order,
             receipt_file=None,

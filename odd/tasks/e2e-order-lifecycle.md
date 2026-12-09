@@ -110,7 +110,7 @@ re-ejecucion completa hasta todo verde.
 
 ## Log
 
-- **L1** (T1): 20 casos; 6 de creacion/RBAC, 7 de maquina de pedido, 12 de pagos
+- **L1** (T1): 25 casos; 6 de creacion/RBAC, 7 de maquina de pedido, 12 de pagos
   (4 happy-path de maquina, 3 bordes de webhook, 4 de pago manual). Hallazgo de
   scope: `get_payment` del provider usa `MP_API_URL` hardcodeado — sin env no es
   posible apuntarlo al mock; se levanta como tarea T4 (cambio de testabilidad).

@@ -474,15 +474,20 @@ class SQLOrderRepository:
             OrderORM.id == order_id,
             OrderORM.payment_method == PaymentMethod.MERCADOPAGO.value,
         ]
-        if current is None:
-            conditions.append(OrderORM.payment_status.is_(None))
-        else:
-            conditions.append(OrderORM.payment_status == current.value)
         values: dict[str, object] = {"payment_status": status.value}
         if status == PaymentStatus.APPROVED:
+            conditions.append(
+                OrderORM.payment_status.is_distinct_from(
+                    PaymentStatus.APPROVED.value
+                )
+            )
             conditions.append(OrderORM.paid_at.is_(None))
             values["payment_reference"] = provider_payment_id
             values["paid_at"] = paid_at
+        elif current is None:
+            conditions.append(OrderORM.payment_status.is_(None))
+        else:
+            conditions.append(OrderORM.payment_status == current.value)
         await self.session.execute(update(OrderORM).where(*conditions).values(**values))
         await self.session.commit()
         return True
@@ -911,13 +916,22 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
         content_type: str,
         size_bytes: int,
         uploaded_at: datetime.datetime,
-    ) -> None:
-        orm = await self.session.get(OrderORM, order_id)
-        orm.receipt_file = file
-        orm.receipt_content_type = content_type
-        orm.receipt_size_bytes = size_bytes
-        orm.receipt_uploaded_at = uploaded_at
-        orm.updated_at = datetime.datetime.now(datetime.UTC)
+    ) -> bool:
+        result = await self.session.execute(
+            update(OrderORM)
+            .where(
+                OrderORM.id == order_id,
+                OrderORM.receipt_file.is_(None),
+            )
+            .values(
+                receipt_file=file,
+                receipt_content_type=content_type,
+                receipt_size_bytes=size_bytes,
+                receipt_uploaded_at=uploaded_at,
+                updated_at=datetime.datetime.now(datetime.UTC),
+            )
+        )
+        return result.rowcount > 0
 
     async def clear_receipt(
         self, order_id: str, deleted_at: datetime.datetime

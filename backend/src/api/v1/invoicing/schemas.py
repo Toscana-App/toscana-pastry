@@ -28,6 +28,7 @@ class InvoiceCreate(BaseModel):
     doc_tipo: DocTipo = 99
     doc_nro: int = Field(default=0, ge=0)
     receptor_nombre: str = Field(default="", max_length=120)
+    receptor_condicion_iva: int = 5
     items: list[InvoiceItemInput] | None = None
 
 
