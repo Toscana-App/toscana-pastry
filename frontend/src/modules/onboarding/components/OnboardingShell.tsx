@@ -19,7 +19,8 @@ export function OnboardingShell({ header, footer, children }: OnboardingShellPro
         alignItems="flex-start"
         w="100%"
         px="16px"
-        py="24px"
+        pt="12px"
+        pb="24px"
       >
         <Box w="100%" maxW="440px">
           {children}

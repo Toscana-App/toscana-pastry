@@ -11,7 +11,12 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/authService";
-import { ApiError, getMyProfile, getTenant } from "@/lib/api";
+import {
+  ApiError,
+  getMyBusinessApplication,
+  getMyProfile,
+  getTenant,
+} from "@/lib/api";
 import { gooeyToast } from "goey-toast";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import {
@@ -114,6 +119,7 @@ export default function LoginForm({
         const route = await resolvePostLoginRoute(data.role, target, {
           getTenant,
           getMyProfile,
+          getMyBusinessApplication,
         });
         router.replace(route);
       } catch (error) {
