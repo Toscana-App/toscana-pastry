@@ -11,6 +11,7 @@ from .convert_budget_to_order import BudgetNotFoundError, ConversionResult, Conv
 from .product_assembly import ProductPublishBlockedError, ProductValidationError
 from .create_product import CreateProduct
 from .update_product import UpdateProduct
+from .user_profile import GetUserProfile, UpdateUserProfile, UserNotFoundError
 
 __all__ = [
     "AuthenticateUser",
@@ -32,4 +33,7 @@ __all__ = [
     "ProductValidationError",
     "CreateProduct",
     "UpdateProduct",
+    "GetUserProfile",
+    "UpdateUserProfile",
+    "UserNotFoundError",
 ]

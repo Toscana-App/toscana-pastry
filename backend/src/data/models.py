@@ -54,6 +54,10 @@ class UserORM(Base):
         default="customer",
         nullable=False,
     )
+    first_name = Column(String(60), nullable=True)
+    last_name = Column(String(60), nullable=True)
+    birthdate = Column(Date, nullable=True)
+    phone = Column(String(20), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
 
 

@@ -13,6 +13,10 @@ def _to_domain(orm_user: UserORM) -> User:
         email=orm_user.email,
         role=UserRole(raw_role),
         google_id=orm_user.google_id,
+        first_name=orm_user.first_name,
+        last_name=orm_user.last_name,
+        birthdate=orm_user.birthdate,
+        phone=orm_user.phone,
     )
 
 class SQLUserRepository:
@@ -40,8 +44,12 @@ class SQLUserRepository:
             email=user.email,
             role=user.role,
             google_id=user.google_id,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            birthdate=user.birthdate,
+            phone=user.phone,
         )
-        self.session.add(user_orm)
+        await self.session.merge(user_orm)
         await self.session.commit()
         return user
 
