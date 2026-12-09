@@ -1,7 +1,8 @@
--- 0021_business_applications: solicitudes de onboarding de negocio (pending).
+-- 0025_business_applications: solicitudes de onboarding de negocio (pending).
 -- Target: PostgreSQL. Run once per database.
 -- (Fresh databases get it from Base.metadata.create_all; this script is for
 --  existing databases.)
+-- Renumbrado de 0021: ese numero lo ocupa la cadena de pedidos (#89 orders_receipt).
 
 -- === upgrade (portable) ===
 CREATE TABLE IF NOT EXISTS business_applications (

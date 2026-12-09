@@ -168,7 +168,11 @@ class DecideBusinessApplication:
             )
             user = await self._user_repo.get_by_id(application.user_id)
             if user is not None:
-                await self._user_repo.save(replace(user, role=UserRole.NEGOCIO))
+                user = replace(user, role=UserRole.NEGOCIO)
+            # Rol + aplicacion en una sola transaccion (ADR 0001).
+            return await self._application_repo.apply_decision(
+                application, user
+            )
         elif decision == "reject":
             application = replace(
                 application,

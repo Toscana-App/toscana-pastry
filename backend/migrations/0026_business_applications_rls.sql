@@ -1,5 +1,5 @@
--- 0022_business_applications_rls
--- Row Level Security para business_applications (creada en 0021).
+-- 0026_business_applications_rls
+-- Row Level Security para business_applications (creada en 0025).
 -- La tabla guarda datos privados del cliente (PII del representante), así que
 -- la policy a nivel de DB complementa el filtro por user_id del repositorio
 -- (defense in depth, no solo el repositorio — security.md §4).

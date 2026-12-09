@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
 
+from domain.models import User
+
 MIN_DNI_LENGTH = 7
 MAX_DNI_LENGTH = 8
 MAX_FIRST_NAME_LENGTH = 60
@@ -114,4 +116,14 @@ class BusinessApplicationRepository(ABC):
 
     @abstractmethod
     async def save(self, application: BusinessApplication) -> BusinessApplication:
+        pass
+
+    @abstractmethod
+    async def apply_decision(
+        self,
+        application: BusinessApplication,
+        user: User | None = None,
+    ) -> BusinessApplication:
+        """Persiste la decision de la aplicacion (y el rol del usuario si se
+        pasa) en una sola transaccion (ADR 0001)."""
         pass

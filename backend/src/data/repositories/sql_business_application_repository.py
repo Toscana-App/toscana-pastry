@@ -3,11 +3,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import BusinessApplicationORM
+from data.repositories.sql_user_repository import user_to_orm
 from domain.business_application import (
     BusinessApplication,
     BusinessApplicationRepository,
     BusinessApplicationStatus,
 )
+from domain.models import User
 
 
 def _to_domain(orm_app: BusinessApplicationORM) -> BusinessApplication:
@@ -72,4 +74,21 @@ class SQLBusinessApplicationRepository(BusinessApplicationRepository):
     async def save(self, application: BusinessApplication) -> BusinessApplication:
         await self.session.merge(_to_orm(application))
         await self.session.commit()
+        return application
+
+    async def apply_decision(
+        self,
+        application: BusinessApplication,
+        user: User | None = None,
+    ) -> BusinessApplication:
+        await self.session.merge(_to_orm(application))
+        if user is not None:
+            await self.session.merge(user_to_orm(user))
+        try:
+            await self.session.commit()
+        except Exception:
+            # Sesion invalida tras un commit fallido: rollback para que el
+            # request no siga usando una conexion en estado roto.
+            await self.session.rollback()
+            raise
         return application

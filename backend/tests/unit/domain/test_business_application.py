@@ -27,6 +27,7 @@ DNI_DOTTED = "351.612." + "345"
 class FakeApplicationRepository(BusinessApplicationRepository):
     def __init__(self):
         self.applications: dict[str, BusinessApplication] = {}
+        self.decisions: list[tuple[BusinessApplication, User | None]] = []
 
     async def get_by_user_id(self, user_id: str):
         for application in self.applications.values():
@@ -45,6 +46,15 @@ class FakeApplicationRepository(BusinessApplicationRepository):
 
     async def save(self, application: BusinessApplication) -> BusinessApplication:
         self.applications[application.id] = application
+        return application
+
+    async def apply_decision(
+        self,
+        application: BusinessApplication,
+        user: User | None = None,
+    ) -> BusinessApplication:
+        await self.save(application)
+        self.decisions.append((application, user))
         return application
 
 
@@ -327,7 +337,13 @@ async def test_decide_approve_sets_negocio_role():
 
     assert application.status == BusinessApplicationStatus.APPROVED
     assert application.decided_at is not None
-    assert user_repo.users["u1"].role == UserRole.NEGOCIO
+    # El rol viaja con la aplicacion en un unico primitiva de persistencia
+    # (una sola transaccion, ADR 0001); no por user_repo.save por separado.
+    assert len(app_repo.decisions) == 1
+    _, user = app_repo.decisions[0]
+    assert user is not None and user.id == "u1"
+    assert user.role == UserRole.NEGOCIO
+    assert user_repo.users["u1"].role == UserRole.CUSTOMER
 
 
 @pytest.mark.asyncio
@@ -343,6 +359,8 @@ async def test_decide_reject_keeps_user_intact():
     assert application.status == BusinessApplicationStatus.REJECTED
     assert application.decided_at is not None
     assert user_repo.users["u1"].role == UserRole.CUSTOMER
+    # Reject no toca el usuario: sin primitiva de decision.
+    assert app_repo.decisions == []
 
 
 @pytest.mark.asyncio

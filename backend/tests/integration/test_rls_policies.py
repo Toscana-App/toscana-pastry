@@ -15,7 +15,7 @@ MIGRATION_PATHS = (
     Path(__file__).resolve().parents[2] / "migrations" / "0018_rls_role_policies.sql",
     Path(__file__).resolve().parents[2]
     / "migrations"
-    / "0022_business_applications_rls.sql",
+    / "0026_business_applications_rls.sql",
 )
 OWNED_TABLES = (
     "business_applications",

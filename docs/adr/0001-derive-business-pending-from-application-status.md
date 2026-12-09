@@ -9,7 +9,7 @@
 Un customer nuevo que elige vender completa una solicitud de negocio (datos
 del representante) que un admin debe aprobar manualmente. Hasta la aprobación,
 la cuenta no debe operar como negocio. Había que decidir dónde vive el estado
-"pending" de esa cuenta. La tabla `business_applications` (migration 0021) ya
+"pending" de esa cuenta. La tabla `business_applications` (migration 0025) ya
 existe para llevar la solicitud y su decisión.
 
 ## Decisión
