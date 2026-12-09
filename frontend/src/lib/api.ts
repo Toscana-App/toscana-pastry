@@ -1,3 +1,5 @@
+import type { UpdateProfileInput, UserProfile } from "@/types/auth";
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 export const AUTH_SESSION_CLEARED_EVENT = "auth:session-cleared";
@@ -158,6 +160,104 @@ export async function createTenant(
     method: "POST",
     body: JSON.stringify({ name: input.name, city: input.city ?? null }),
   });
+}
+
+export async function getMyProfile(): Promise<UserProfile> {
+  return apiFetch<UserProfile>("/profile");
+}
+
+export async function updateMyProfile(
+  input: UpdateProfileInput,
+): Promise<UserProfile> {
+  return apiFetch<UserProfile>("/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export interface BusinessApplication {
+  id: string;
+  user_id: string;
+  status: "pending" | "approved" | "rejected";
+  first_name: string;
+  last_name: string;
+  dni: string;
+  street_line_1: string;
+  city: string;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface BusinessApplicationItem {
+  id: string;
+  user_id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  dni: string;
+  street_line_1: string;
+  city: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+
+export interface BusinessApplicationListResponse {
+  total: number;
+  applications: BusinessApplicationItem[];
+}
+
+export interface ApplyBusinessInput {
+  first_name: string;
+  last_name: string;
+  dni: string;
+  street_line_1: string;
+  city: string;
+}
+
+export async function getMyBusinessApplication(): Promise<
+  BusinessApplication | null
+> {
+  try {
+    return await apiFetch<BusinessApplication>("/business-applications/mine");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function applyForBusiness(
+  input: ApplyBusinessInput,
+): Promise<BusinessApplication> {
+  return apiFetch<BusinessApplication>("/business-applications", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getAdminBusinessApplications(
+  status = "pending",
+): Promise<BusinessApplicationListResponse> {
+  return apiFetch<BusinessApplicationListResponse>(
+    `/admin/business-applications?status=${status}`,
+  );
+}
+
+export async function approveBusinessApplication(
+  id: string,
+): Promise<{ id: string; status: string }> {
+  return apiFetch<{ id: string; status: string }>(
+    `/admin/business-applications/${id}/approve`,
+    { method: "POST" },
+  );
+}
+
+export async function rejectBusinessApplication(
+  id: string,
+): Promise<{ id: string; status: string }> {
+  return apiFetch<{ id: string; status: string }>(
+    `/admin/business-applications/${id}/reject`,
+    { method: "POST" },
+  );
 }
 
 export function clearSession() {
