@@ -27,7 +27,7 @@ from domain.whatsapp_provider import MockBusinessApiProvider
 from domain.whatsapp_send import WhatsAppSend
 from main import app
 
-NOW = datetime.datetime(2026, 10, 26, 12, 0, 0, tzinfo=datetime.UTC)
+NOW = datetime.datetime.now(datetime.UTC)
 
 
 

@@ -939,6 +939,7 @@ class InvoiceORM(Base):
     receptor_doc_tipo = Column(Integer, nullable=False)
     receptor_doc_nro = Column(Integer, nullable=False)
     receptor_nombre = Column(String, nullable=False)
+    receptor_condicion_iva = Column(Integer, nullable=False, default=5, server_default=text("5"))
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.datetime.now(datetime.UTC),
