@@ -18,8 +18,9 @@ Completar el bloque inbound de `docs/specs/p10_whatsapp.md` (UC-03/04/05), el
 
 - Baseline: `origin/main` @ `0a20630` (2026-12-05)
 - Rama única para todo el trabajo: `feature/whatsapp-inbound`
-- Migración: `0021_whatsapp_inbound.sql` (`0020` reservado para
-  `feat/order-prep-states`, PR #85 abierto)
+- Migración: `0024_whatsapp_inbound.sql` (renumerado de 0021: 0020–0022 los
+  ocupan onboarding #96/#98 y 0023 AFIP #92; si se mergea después de #98
+  renumerar a 0025)
 - Patrón de referencia en el repo: webhook `/webhooks/mercadopago`
   (`api/v1/webhooks/router.py`), settings singleton `/tenant/settings`,
   máquina de estados idempotente `domain/whatsapp_send.py` (`apply_status`)
@@ -141,7 +142,7 @@ Falta (este ODD): todo lo inbound + conexión + provider real.
 
 - T1 [backend, S1] Domain `WhatsAppConnection` (frozen dataclass: campos de
   conexión, validaciones, `connected` derivado, máscaras) + tests unitarios
-- T2 [backend, S1/S3/S4] Migración `0021_whatsapp_inbound.sql`
+- T2 [backend, S1/S3/S4] Migración `0024_whatsapp_inbound.sql`
   (`whatsapp_settings` singleton; `whatsapp_inbox_message` con unique
   `wa_message_id`; `whatsapp_webhook_events` con unique de dedupe; índices) +
   ORM + repositories + tests
