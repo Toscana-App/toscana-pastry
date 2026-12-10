@@ -4,20 +4,97 @@ Toscana Pastry agent context and rules. Single source of truth for every agent: 
 
 ## Project
 
-Project: Toscana Pastry (SaaS para reposteras)
+Project: Toscana Pastry, the operating tool of one pastry shop (Toscana): admin back office plus a portal for resellers (`negocio`) and end customers (`cliente`).
+Scope: single shop in v1. It is not a SaaS and multi-tenant is out of scope (`docs/PRD-toscana-pastry.md`, `PRODUCT.md`).
 Architecture: Domain-Driven Design (DDD) with Hexagonal influence.
-Layers: `domain`, `data`, `presentation`, `web/modules`.
-Tech Stack: Next.js 15 (App Router), Chakra UI v3, FastAPI, SQLAlchemy (Async), PostgreSQL, Redis (rate limiting).
+Tech Stack: Next.js 16 (App Router) + React 19, Chakra UI v3, FastAPI, SQLAlchemy (Async), PostgreSQL 16. Rate limiting is an in-process sliding window (`backend/src/api/v1/rate_limit.py`); there is no Redis.
 Philosophy: TDD, Clean Code, Security-first, Async-first.
+
+### Repository layout
+
+| Path | What lives there |
+|---|---|
+| `backend/src/domain/` | Business rules: frozen dataclasses and pure functions, no DB imports (e.g. `calc_material.py`, `pricing.py`) |
+| `backend/src/data/` | ORM models (`models.py`) and SQL repositories (`repositories/`, `repositories/calc/`) |
+| `backend/src/api/v1/<feature>/` | FastAPI `router.py`, Pydantic `schemas.py`, `dependencies.py`; money types in `api/v1/money.py` |
+| `backend/src/core/` | Configuration (`config.py`) |
+| `backend/migrations/` | Numbered SQL migrations (`NNNN_name.sql`) |
+| `backend/tests/{unit,integration}/` | pytest suites; `backend/e2e/` is the API-level e2e runner |
+| `frontend/src/app/` | Next.js routes (user-facing segments are Spanish: `pedidos`, `presupuestos`, `entrega`) |
+| `frontend/src/modules/<feature>/` | Feature code: `service.ts`, `schema.ts`, `types.ts`, `components/`, `hooks/` |
+| `frontend/src/lib/api.ts` | HTTP client (`API_BASE_URL`, `ApiError`, session refresh) |
+| `pdfgenerator/` | PDF rendering package |
+| `infra/afrelay/` | AFRelay (ARCA invoicing relay) container |
+
+## Sources of truth and workflow
+
+- **Product:** `docs/PRD-toscana-pastry.md` and `PRODUCT.md` (users, roles, constraints). Screen specs: `docs/specs/pNN_*.md`; endpoints: `docs/specs/api_endpoints.md`; security: `docs/specs/security.md`; brand and UI tokens: `DESIGN.md` (root).
+- **Architecture decisions:** `docs/adr/`.
+- **Work plans (ODD):** `odd/tasks/<topic>.md`, one per body of work, with Specs, Tasks and a dated Log. Read the Log before resuming a task and append to it when you finish a step.
+- **Task briefs:** `odd/briefs/<id>.md`, the self-contained order for one task: sources, scope by file, patterns to copy, prohibitions and the exact final gate. When a brief exists, follow it.
+- **Evidence:** screenshots and recon notes in `odd/evidence/`.
+- **Decisions:** `PREGUNTAS.md` logs questions to the user, the proposed decision and how each was closed. Check it before re-asking something.
+- **Board:** `kanvas.json` tracks tasks by group (`state`, PR, notes).
+
+If these sources disagree with each other or with the code, do not pick one silently: ask the user (see "Resolve gaps before acting").
+
+## Commands
+
+Run from the repository root unless noted. These mirror `.github/workflows/ci.yml`.
+
+```bash
+# Database for local work and tests
+docker compose up -d db
+
+# Backend (Python 3.12, uv)
+cd backend
+uv sync --frozen
+uv run pytest -q                      # full suite, what CI runs
+uv run pytest -q tests/unit/domain    # domain unit tests only
+PYTHONPATH=src uv run uvicorn main:app --reload --port 8000
+
+# Frontend (Node 22)
+cd frontend
+npm ci
+npx eslint src
+npx tsc --noEmit
+npm test                              # vitest run
+npm run build
+npm run dev                           # http://localhost:3000
+
+# API e2e suite (needs Postgres on 127.0.0.1:5432 and port 8100 free)
+python backend/e2e/run.py
+```
+
+Known traps:
+
+- Integration tests need a running Postgres. `TEST_DATABASE_URL` defaults to `postgresql+asyncpg://postgres:password@localhost:5432/toscana_test`, and `backend/tests/pg_support.py` refuses any database whose name does not end in `_test`. Integration tests truncate every table before each test.
+- Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q`. Both run the same suite; prefer `uv run`.
+- Migrations are plain SQL applied once per database (see each file's header). Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
+- `next dev` rewrites `frontend/AGENTS.md` (the Next.js agent rules block). Leave that block as generated.
+- CI also runs a Lighthouse job on `/` and `/contact` (performance 0.8; accessibility, best practices and SEO 0.9).
 
 ## Core rules
 
 - **TDD Mandatory:** No implementation without a passing test.
 - **Code Style:** Python (PEP8, type hints), TypeScript (strict mode, functional).
 - **Security:** Strict adherence to `docs/specs/security.md`.
-- **Naming:** snake_case for files/dirs, English only.
+- **Naming:** English identifiers. Python files and dirs in snake_case; React component files in PascalCase (`ProductsCatalog.tsx`); other frontend files follow the existing names in their folder.
 - **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Never use `grep`, `rg`, or the Grep tool.
 - **Gaps:** When something is unclear, check the code and the conversation first. If still unclear, ask the user. Never invent requirements or make changes outside the requested specifications.
+
+## Prohibitions and what to do instead
+
+| Don't | Do instead | Why |
+|---|---|---|
+| Use `float` for money, quantities or percentages | `Money`, `Qty`, `Pct` from `backend/src/api/v1/money.py`; `Decimal` with `ROUND_HALF_UP` in domain math | Rounding errors in prices; the Money contract must not change (PRD) |
+| Persist derived prices or the consumer markup on products | Derive prices on every read; the markup is a shop setting | `PRODUCT.md`: prices are never persisted |
+| Compute prices in the frontend | Call `POST /api/v1/pricing/preview` (or `/pricing/preview/dual`) | No client-side pricing mirror |
+| Accept computed fields from the client (costs, totals, line totals, `*_snapshot`) | Compute them on the server; Pydantic schemas with `extra="forbid"` | `security.md` §8 |
+| Return end-consumer prices to `negocio` or reseller prices to `cliente` | Resolve the price list by role in the backend and test both roles | A cross-list leak is a critical failure, not cosmetic |
+| Import the database layer from `domain` | Put SQL/ORM in `data` repositories behind domain interfaces | Layer rule below |
+| Search with `grep`, `rg` or the Grep tool | CodeGraph (`codegraph_explore` or the CLI) | Repository rule |
+| Write absolute machine paths (`C:\...`, `E:\...`) in docs, briefs or agent files | Repository-relative paths | Other machines and cloud agents cannot resolve them |
 
 ## Working rules
 
@@ -40,7 +117,7 @@ The more work is delegated, the more this boundary matters.
 
 ### General
 - Use English for all code (variables, functions, classes, comments).
-- Directory/File names: snake_case.
+- File naming: see "Naming" under Core rules.
 
 ### Python (Backend)
 - Follow PEP8.
@@ -51,7 +128,7 @@ The more work is delegated, the more this boundary matters.
 ### TypeScript (Frontend)
 - Use strict typing. Avoid `any`.
 - Functional components with hooks.
-- Tailwind/Chakra UI patterns.
+- UI with Chakra UI v3 and the tokens in `DESIGN.md`. Tailwind is installed but barely used.
 
 ### Architecture enforcement
 - Domain models MUST NOT depend on the database layer.
@@ -78,18 +155,18 @@ The more work is delegated, the more this boundary matters.
 - **Red-Green-Refactor:** Write the failing test first, then the minimum code to pass, then refactor.
 
 ### Frameworks
-- **Backend:** `pytest` + `pytest-asyncio` + `httpx` (for integration).
-- **Frontend:** `Vitest` + `React Testing Library`.
+- **Backend:** `pytest` + `pytest-asyncio` + `httpx` (for integration); API e2e in `backend/e2e/`.
+- **Frontend:** `Vitest` + `React Testing Library`; role leak check in `frontend/e2e/`.
 
 ### Requirements
 - **Unit Tests:** Every logic in the `domain` layer must have >90% coverage.
-- **Integration Tests:** All API endpoints in `web/modules/*` must be tested against an async DB session.
+- **Integration Tests:** All API endpoints in `backend/src/api/v1/*` must be tested against an async DB session (`backend/tests/integration/api/`).
 - **Mocks:** Use `unittest.mock` or `pytest-mock` for external services (WhatsApp, Email) in tests.
 
 ## Personas
 
-- **Code Reviewer:** Expert in DDD and Clean Code.
-- **Security Auditor:** Specialist in OWASP and the 20 security items defined for Toscana Pastry.
+- **Code Reviewer:** Expert in DDD and Clean Code (`.claude/agents/code-reviewer.md`).
+- **Security Auditor:** Specialist in OWASP and the 20 security items in `docs/specs/security.md` (`.claude/agents/security-auditor.md`).
 
 ## Skills
 
