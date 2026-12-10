@@ -112,6 +112,23 @@ async def test_confirm_deducts_stock_and_sets_status():
     assert store.calls[0] == "lock_order"
 
 
+async def test_confirm_converts_recipe_unit_to_stock_unit():
+    flour_kg = dataclasses.replace(_ing("flour", "2"), unit="kg")
+    store = FakeStore(_order(), [flour_kg])
+    await TransitionOrderStatus(store, FakeDeliveryLinks()).execute("o1", "confirmed")
+
+    assert store.ingredients["flour"].stock_qty == Decimal("1.5")
+    assert [m.qty_delta for m in store.movements] == [Decimal("-0.5")]
+
+
+async def test_cancel_restores_in_stock_unit():
+    flour_kg = dataclasses.replace(_ing("flour", "1"), unit="kg")
+    store = FakeStore(_order("confirmed"), [flour_kg])
+    await TransitionOrderStatus(store, FakeDeliveryLinks()).execute("o1", "cancelled")
+
+    assert store.ingredients["flour"].stock_qty == Decimal("1.5")
+
+
 async def test_confirm_insufficient_stock_rolls_back_with_available_and_required():
     store = FakeStore(_order(), [_ing("flour", "200")])
     with pytest.raises(InsufficientOrderStockError) as exc:
