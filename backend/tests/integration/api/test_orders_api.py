@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -594,7 +596,7 @@ class TestOrderStatus:
         )
         assert response.status_code == 200
         assert response.json()["status"] == "confirmed"
-        assert await _stock_qty(client, token, flour_id) == "9500"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("9999.5")
         reasons = [m["reason"] for m in await _movements(client, token, flour_id)]
         assert "pedido" in reasons
 
@@ -611,7 +613,7 @@ class TestOrderStatus:
         self, client: AsyncClient
     ):
         token, flour_id, torta_id, customer_id = await _setup(client)
-        await _set_stock(client, token, flour_id, "-9600")
+        await _set_stock(client, token, flour_id, "-9999.6")
         order = await _create_order(
             client, token, customer_id, torta_id, qty=1, portions=12
         )
@@ -627,15 +629,15 @@ class TestOrderStatus:
         assert body["error"] == "Stock insuficiente para confirmar el pedido"
         assert len(body["insufficient_stock"]) == 1
         assert body["insufficient_stock"][0]["ingredient_name"] == "Harina"
-        assert body["insufficient_stock"][0]["available"] == "400"
-        assert body["insufficient_stock"][0]["required"] == "500"
+        assert Decimal(body["insufficient_stock"][0]["available"]) == Decimal("0.4")
+        assert Decimal(body["insufficient_stock"][0]["required"]) == Decimal("0.5")
 
         detail = await client.get(
             f"/api/v1/orders/{order_id}",
             headers={"Authorization": f"Bearer {token}"},
         )
         assert detail.json()["status"] == "new"
-        assert await _stock_qty(client, token, flour_id) == "400"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("0.4")
 
     async def test_cancelar_desde_confirmado_repone_stock(self, client):
         token, flour_id, torta_id, customer_id = await _setup(client)
@@ -646,7 +648,7 @@ class TestOrderStatus:
             json={"status": "confirmed"},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert await _stock_qty(client, token, flour_id) == "9500"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("9999.5")
 
         response = await client.patch(
             f"/api/v1/orders/{order_id}/status",
@@ -655,7 +657,7 @@ class TestOrderStatus:
         )
         assert response.status_code == 200
         assert response.json()["status"] == "cancelled"
-        assert await _stock_qty(client, token, flour_id) == "10000"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("10000")
         reasons = [m["reason"] for m in await _movements(client, token, flour_id)]
         assert "anulacion" in reasons
 
@@ -672,7 +674,7 @@ class TestOrderStatus:
         with pytest.raises(InvalidStatusTransitionError):
             await repo.confirm(stale)
 
-        assert await _stock_qty(client, token, flour_id) == "9500"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("9999.5")
         movements = await _movements(client, token, flour_id)
         assert [m["reason"] for m in movements].count("pedido") == 1
 
@@ -690,7 +692,7 @@ class TestOrderStatus:
         with pytest.raises(InvalidStatusTransitionError):
             await repo.mark_delivered(confirmed)
 
-        assert await _stock_qty(client, token, flour_id) == "10000"
+        assert Decimal(await _stock_qty(client, token, flour_id)) == Decimal("10000")
         movements = await _movements(client, token, flour_id)
         assert [m["reason"] for m in movements].count("anulacion") == 1
 
