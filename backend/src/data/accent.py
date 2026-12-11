@@ -34,6 +34,13 @@ def escape_like(s: str) -> str:
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def contains_pattern(term: str) -> str:
+    """Patron LIKE "contiene" con % y _ del termino tomados literalmente.
+
+    Usar con ``.like(..., escape="\\")``.
+    """
+    return f"%{escape_like(term)}%"
+
+
 def build_search_pattern(q: str) -> str:
-    folded = accent_fold(validate_search_term(q))
-    return f"%{escape_like(folded)}%"
+    return contains_pattern(accent_fold(validate_search_term(q)))

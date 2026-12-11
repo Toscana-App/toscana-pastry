@@ -667,3 +667,28 @@ async def test_db_rejects_duplicate_code_key(db_session):
     with pytest.raises(IntegrityError):
         await db_session.commit()
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_list_search_treats_like_wildcards_as_literals(client):
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    await _create(client, token, code="VERANO_10")
+    await _create(client, token, code="VERANOX10")
+
+    underscore = await client.get(PATH, params={"q": "o_1"}, headers=headers)
+    percent = await client.get(PATH, params={"q": "%"}, headers=headers)
+
+    assert [c["code"] for c in underscore.json()["items"]] == ["VERANO_10"]
+    assert percent.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_list_search_ignores_surrounding_spaces(client):
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    await _create(client, token, code="VERANO10")
+
+    response = await client.get(PATH, params={"q": "  verano "}, headers=headers)
+
+    assert response.json()["total"] == 1
