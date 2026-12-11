@@ -99,7 +99,7 @@ En la app de origen, la configuración de la calculadora (SettingsPage) tiene 5 
 ## UI (Chakra v3 + DESIGN.md, rol admin)
 - Componentes: `Tabs.Root` (5 pestañas), `Field.Root`, `Input`, `Select.Root` (rounding_mode), `Table`, `Dialog` (confirmar borrado), `Button`, `EmptyState`.
 - Layout: encabezado "Configuración de la calculadora" + tabs; lista de cards en cada ABM con acciones inline (editar/eliminar).
-- Tokens de `.claude/design/DESIGN.md`: cards `surface` con outline 1px (sin shadow), pill buttons, estados success (toast al guardar), danger para borrados.
+- Tokens de `DESIGN.md`: cards `surface` con outline 1px (sin shadow), pill buttons, estados success (toast al guardar), danger para borrados.
 
 ## Tareas
 - [ ] Ver `odd/tasks/cost-calculator.md` (tareas atómicas B1–B6 para backend, F1 para frontend).
