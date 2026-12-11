@@ -34,7 +34,7 @@ from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import init_db
+from data.db import DatabaseQueryTimeoutError, init_db
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
@@ -103,6 +103,20 @@ async def pdf_service_error_handler(request: Request, exc: PdfServiceError):
             "title": "El servicio de PDF no está disponible",
             "status": 503,
             "detail": "El render de PDF está temporalmente caído. Reintentá en unos minutos.",
+        },
+    )
+
+
+@app.exception_handler(DatabaseQueryTimeoutError)
+async def database_timeout_handler(request: Request, exc: DatabaseQueryTimeoutError):
+    return JSONResponse(
+        status_code=503,
+        media_type="application/problem+json",
+        content={
+            "type": "https://toscana.app/problems/database-timeout",
+            "title": "La base de datos tardó demasiado en responder",
+            "status": 503,
+            "detail": "La consulta superó el tiempo máximo permitido. Reintentá en unos minutos.",
         },
     )
 
