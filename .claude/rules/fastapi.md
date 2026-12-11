@@ -95,7 +95,7 @@ Moving to `problem+json` (RFC 7807) with a global exception handler only makes s
 | Name a new table in singular | Plural snake_case like the existing tables (`orders`, `budget_items`); `_at` for timestamps | Consistency with `data/models.py` |
 | Change the schema only in `models.py` | Model change plus a numbered SQL script in `backend/migrations/` (see Known traps in `AGENTS.md`) | `create_all` never alters existing tables |
 
-Pagination, rate limiting, authentication and the error format are in "API conventions" in `AGENTS.md`.
+Pagination, rate limiting and authentication are in "API conventions" in `AGENTS.md`; URLs, methods and caching in `.claude/rules/api-design.md`.
 
 ## Tests
 
