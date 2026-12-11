@@ -103,6 +103,9 @@ async def _build_cart(
         ingredient.id: ingredient.stock_qty
         for ingredient in ingredients_by_id.values()
     }
+    stock_units = {
+        ingredient.id: ingredient.unit for ingredient in ingredients_by_id.values()
+    }
 
     items: list[CartItemOut] = []
     cart_lines: list[CartLine] = []
@@ -123,7 +126,8 @@ async def _build_cart(
             portions=product.servings,
         )
         shortage = check_stock(
-            plan_order_deductions({product.id: snapshot}), stock_by_id
+            plan_order_deductions({product.id: snapshot}, stock_units),
+            stock_by_id,
         )
         if shortage:
             items.append(

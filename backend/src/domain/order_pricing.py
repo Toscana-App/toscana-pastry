@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Dict, Optional, Tuple
+from typing import Dict, Mapping, Optional, Tuple
 
 from domain.models import BusinessSettings, Ingredient, Product, PricingSettings
 from domain.orders import OrderItemSnapshot, OrderItemSnapshotLine
@@ -11,6 +11,8 @@ from domain.pricing import (
     calculate_price,
     cost_of_quantity,
     round_to_step,
+    to_base_units,
+    unit_family,
 )
 
 
@@ -103,16 +105,36 @@ def price_order_item(
     )
 
 
+def _to_stock_unit(qty: Decimal, unit: str, stock_unit: Optional[str]) -> Decimal:
+    if stock_unit is None or unit.casefold() == stock_unit.casefold():
+        return qty
+    if unit_family(unit) != unit_family(stock_unit):
+        raise UnitConversionError(
+            f"No se puede descontar {unit} (familia {unit_family(unit)}) "
+            f"de un stock en {stock_unit} (familia {unit_family(stock_unit)})"
+        )
+    return to_base_units(qty, unit) / to_base_units(Decimal("1"), stock_unit)
+
+
 def plan_order_deductions(
     snapshots: Dict[str, OrderItemSnapshot],
+    stock_units: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Decimal]:
+    """Suma lo que el pedido consume de cada insumo.
+
+    Con ``stock_units`` (insumo -> unidad del stock) cada linea se
+    convierte a esa unidad antes de sumar; sin ella queda en la unidad
+    de la receta.
+    """
+    units = stock_units or {}
     deductions: Dict[str, Decimal] = {}
     for snapshot in snapshots.values():
         for line in snapshot.lines:
             if line.is_missing or line.qty <= 0:
                 continue
+            qty = _to_stock_unit(line.qty, line.unit, units.get(line.ingredient_id))
             deductions[line.ingredient_id] = (
-                deductions.get(line.ingredient_id, Decimal("0")) + line.qty
+                deductions.get(line.ingredient_id, Decimal("0")) + qty
             )
     return deductions
 
