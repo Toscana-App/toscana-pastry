@@ -35,6 +35,11 @@ function parseFieldErrors(payload: unknown): SettingsFieldErrors {
   return errors;
 }
 
+/** A domain rule violation arrives as a 422 whose `detail` is a plain string. */
+function hasDomainMessage(payload: unknown): boolean {
+  return typeof (payload as { detail?: unknown } | null)?.detail === "string";
+}
+
 export function useSettings(): UseSettingsResult {
   const [settings, setSettings] = useState<SettingsFormValues | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +84,11 @@ export function useSettings(): UseSettingsResult {
         const parsed = parseFieldErrors(e.payload);
         setFieldErrors(parsed);
         if (Object.keys(parsed).length === 0) {
-          setError("La configuración tiene valores inválidos.");
+          setError(
+            hasDomainMessage(e.payload)
+              ? e.message
+              : "La configuración tiene valores inválidos.",
+          );
         }
       } else if (e instanceof ApiError && e.status === 403) {
         setError("Solo un administrador puede modificar la configuración.");

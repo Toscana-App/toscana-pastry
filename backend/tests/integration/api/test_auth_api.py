@@ -22,7 +22,7 @@ async def test_login_invalid_payload(db_session):
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.post("/api/v1/auth/login", json={})
-            assert response.status_code == 400
+            assert response.status_code == 422
     finally:
         app.dependency_overrides = {}
 

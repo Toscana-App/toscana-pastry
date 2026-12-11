@@ -333,7 +333,7 @@ class TestBudgetCreate:
         )
         assert response.status_code == 404
 
-    async def test_producto_desconocido_da_400(self, client: AsyncClient):
+    async def test_producto_desconocido_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)
         response = await client.post(
             "/api/v1/budgets",
@@ -343,7 +343,7 @@ class TestBudgetCreate:
             },
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
     async def test_items_vacios_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)

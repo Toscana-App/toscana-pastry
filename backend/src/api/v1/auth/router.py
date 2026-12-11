@@ -43,7 +43,7 @@ async def login(
     try:
         user = await user_use_case.execute(email=request.email, google_id=request.google_id)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)

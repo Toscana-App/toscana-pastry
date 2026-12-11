@@ -81,7 +81,7 @@ async def create_customer(
             delivery_address=payload.delivery_address,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     existing, created = await repo.get_or_create(customer)
     if not created:
         return JSONResponse(

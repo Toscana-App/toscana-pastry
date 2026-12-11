@@ -252,6 +252,18 @@ class TestCustomers:
         assert response.status_code == 409
         assert response.headers.get("X-Customer-Id") == first
 
+    async def test_telefono_con_pocos_digitos_da_422(self, client: AsyncClient):
+        token = await _admin_token(client)
+        response = await client.post(
+            "/api/v1/customers",
+            json={"name": "María", "phone": "+-- 1 2 3"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"] == (
+            "El telefono debe tener entre 5 y 20 digitos"
+        )
+
     async def test_busqueda_sin_acentos(self, client: AsyncClient):
         token = await _admin_token(client)
         await _make_customer(client, token, "González", "3575550001")
@@ -489,7 +501,7 @@ class TestOrderCreate:
         )
         assert response.status_code == 404
 
-    async def test_producto_desconocido_da_400(self, client: AsyncClient):
+    async def test_producto_desconocido_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)
         response = await client.post(
             "/api/v1/orders",
@@ -500,7 +512,7 @@ class TestOrderCreate:
             },
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
     async def test_preview_no_persiste(self, client: AsyncClient):
         token, _, torta_id, _ = await _setup(client)
@@ -725,7 +737,7 @@ class TestOrderStatus:
         assert response.status_code == 200
         assert await _stock_qty(client, token, flour_id) == "10000"
 
-    async def test_transiciones_invalidas_da_400(self, client: AsyncClient):
+    async def test_transiciones_invalidas_da_422(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         order = await _create_order(client, token, customer_id, torta_id)
         order_id = order["id"]
@@ -735,7 +747,7 @@ class TestOrderStatus:
             json={"status": "delivered"},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
         # new -> cancelled es valida desde O5/S4 (se cubre en
         # test_transition_order_status.py); queda new -> delivered invalida.
@@ -754,7 +766,7 @@ class TestOrderStatus:
             json={"status": "cancelled"},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
         response = await client.patch(
             f"/api/v1/orders/{order_id}/status",
@@ -776,7 +788,7 @@ class TestOrderStatus:
                 json={"status": target},
                 headers={"Authorization": f"Bearer {token}"},
             )
-            assert response.status_code == 400
+            assert response.status_code == 422
 
     async def test_editar_solo_estado_nuevo(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)

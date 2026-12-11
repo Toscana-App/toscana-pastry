@@ -468,7 +468,7 @@ class TestEmision:
         assert response.status_code == 503
         assert response.json()["detail"] == "afip_unavailable"
 
-    async def test_rechazo_arca_400_con_observaciones_saneadas(
+    async def test_rechazo_arca_422_con_observaciones_saneadas(
         self, client, db_session, fake_afip
     ):
         order_id = await _seed_order(db_session)
@@ -483,7 +483,7 @@ class TestEmision:
 
         response = await _emit(client, order_id)
 
-        assert response.status_code == 400
+        assert response.status_code == 422
         body = response.json()
         assert body["detail"] == "comprobante_rechazado"
         assert body["observaciones"] == ["10015: Fecha fuera de rango"]
@@ -547,7 +547,7 @@ class TestReconciliacion:
         listed = await client.get("/api/v1/invoices", headers=_auth(token))
         assert listed.json()["total"] == 0
 
-    async def test_timeout_consult_rechazado_400_obs_saneadas(
+    async def test_timeout_consult_rechazado_422_obs_saneadas(
         self, client, db_session, fake_afip
     ):
         order_id = await _seed_order(db_session)
@@ -563,7 +563,7 @@ class TestReconciliacion:
 
         response = await _emit(client, order_id)
 
-        assert response.status_code == 400
+        assert response.status_code == 422
         body = response.json()
         assert body["detail"] == "comprobante_rechazado"
         assert body["observaciones"] == ["10015: Fecha fuera de rango"]

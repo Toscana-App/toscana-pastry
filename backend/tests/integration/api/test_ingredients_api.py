@@ -357,7 +357,7 @@ async def test_stock_adjustment_records_movement(client):
 
 
 @pytest.mark.asyncio
-async def test_stock_adjustment_negative_result_400(client):
+async def test_stock_adjustment_negative_result_422(client):
     token = await _token_for(client)
     created = await _create_ingredient(client, token, stock="5")
     response = await client.post(
@@ -365,7 +365,7 @@ async def test_stock_adjustment_negative_result_400(client):
         json={"delta": "-10", "reason": "merma"},
         headers={"Authorization": f"Bearer {token}"},
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
     detail = (
         await client.get(
             f"/api/v1/ingredients/{created['id']}",
@@ -376,7 +376,7 @@ async def test_stock_adjustment_negative_result_400(client):
 
 
 @pytest.mark.asyncio
-async def test_stock_adjustment_zero_delta_400(client):
+async def test_stock_adjustment_zero_delta_422(client):
     token = await _token_for(client)
     created = await _create_ingredient(client, token)
     response = await client.post(
@@ -384,7 +384,7 @@ async def test_stock_adjustment_zero_delta_400(client):
         json={"delta": "0", "reason": "ajuste"},
         headers={"Authorization": f"Bearer {token}"},
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio

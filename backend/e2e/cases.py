@@ -359,7 +359,7 @@ async def _new_order(ctx: Ctx, payment_method: str = CASH) -> str:
 
 async def _expect_invalid(ctx: Ctx, order_id: str, current: str, target: str, case: str) -> None:
     resp = await patch_status(ctx.admin, order_id, target)
-    check(resp.status_code == 400, f"{case}: {resp.status_code} != 400 {resp.text[:200]}")
+    check(resp.status_code == 422, f"{case}: {resp.status_code} != 422 {resp.text[:200]}")
     check(
         resp.json().get("detail") == f"Transicion invalida: {current} -> {target}",
         f"{case}: detail {resp.json().get('detail')!r}",

@@ -123,7 +123,7 @@ api/presentation/routers/
 | PATCH | `/api/v1/ingredients/{id}` | Edita (nombre/unidad/precio/umbral). | `{...}` → `{ingredient}` | 200 | Cambia precio → marca productos "incompleto/obsoleto". |
 | DELETE | `/api/v1/ingredients/{id}` | Elimina. | — → `204` | 204 / 409 | Si participa en recetas activas → 409 + `{impacted_recipes:N}`. Sin recetas → soft delete + undo. |
 | POST | `/api/v1/ingredients/import` | Import por lista (carga rápida). | `{lines:["harina 0000, 5, 2800",...]}` → `{created:N, errors:[{line,msg}]}` | 201 | (RF-P2-07). Parsing tolerante; reporta filas en error. |
-| POST | `/api/v1/ingredients/{id}/stock` | Ajuste de stock (+/−). | `{delta, reason(compra/merma/ajuste), ref?}` → `{stock_qty, movement}` | 200 / 400 | Registra `stock_movement`. No negativo (400). |
+| POST | `/api/v1/ingredients/{id}/stock` | Ajuste de stock (+/−). | `{delta, reason(compra/merma/ajuste), ref?}` → `{stock_qty, movement}` | 200 / 422 | Registra `stock_movement`. No negativo (422). |
 | GET | `/api/v1/ingredients/{id}/movements` | Historial de movimientos. | `?page,page_size` → `{items,total,...}` | 200 | `{qty_delta, reason, ref, created_at}`. |
 
 ### Productos (P3 listado + P4 detalle)
@@ -360,7 +360,7 @@ api/presentation/routers/
 ### Emisión y registro de comprobantes
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|
-| POST | `/api/v1/invoices` | Emite Factura C (admin). | `{order_id*, concepto ∈ {1,2,3}*, fch_serv_desde?, fch_serv_hasta?, doc_tipo ∈ {99,80,86}*, doc_nro, receptor_nombre, items?[]}` → 201 `{id, order_id, punto_venta, tipo_cbte, numero, cae, cae_vto, fecha, imp_total, estado, pdf_url}` | 201 / 404 / 409 / 422 / 503 | `concepto` 2/3 exige `fch_serv_desde`/`fch_serv_hasta` (422). `imp_total` = **neto del pedido** (autoridad del backend; **int cents**, igual que `items[].precio_unit`). 409 `{existing_invoice}` si el pedido ya tiene comprobante (`unique order_id`). 404 pedido inexistente. 400 rechazo ARCA con observaciones saneadas. 503 `invoicing_not_configured` / `afip_credential_missing` / `afip_unavailable`. Acción irreversible (alert obligatorio en frontend). |
+| POST | `/api/v1/invoices` | Emite Factura C (admin). | `{order_id*, concepto ∈ {1,2,3}*, fch_serv_desde?, fch_serv_hasta?, doc_tipo ∈ {99,80,86}*, doc_nro, receptor_nombre, items?[]}` → 201 `{id, order_id, punto_venta, tipo_cbte, numero, cae, cae_vto, fecha, imp_total, estado, pdf_url}` | 201 / 404 / 409 / 422 / 503 | `concepto` 2/3 exige `fch_serv_desde`/`fch_serv_hasta` (422). `imp_total` = **neto del pedido** (autoridad del backend; **int cents**, igual que `items[].precio_unit`). 409 `{existing_invoice}` si el pedido ya tiene comprobante (`unique order_id`). 404 pedido inexistente. 422 rechazo ARCA con observaciones saneadas. 503 `invoicing_not_configured` / `afip_credential_missing` / `afip_unavailable`. Acción irreversible (alert obligatorio en frontend). |
 | GET | `/api/v1/invoices` | Lista de comprobantes (admin). | `?order_id,page,page_size(20)` → `{items,total,...}` | 200 | Item: `id, order_id, punto_venta, tipo_cbte, numero, cae, cae_vto, fecha, imp_total, estado, created_at`. |
 | GET | `/api/v1/invoices/{id}` | Detalle (admin). | — → `{invoice, items[], observaciones}` | 200 / 404 | |
 | GET | `/api/v1/invoices/{id}/pdf` | PDF oficial con QR (admin). | — → `application/pdf` | 200 / 404 / 409 / 503 | Solo `estado=A` (rechazado → 409). Render vía `pdfgenerator` `POST /render/invoice-arca`; service caído → 503. |

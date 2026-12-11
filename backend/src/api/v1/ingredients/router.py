@@ -78,7 +78,7 @@ async def create_ingredient(
         data["price_per_unit"] = cents_to_decimal(data["price_per_unit"])
         ingredient = Ingredient(**data)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     initial_movement = None
     if ingredient.stock_qty > 0:
         initial_movement = StockMovement(
@@ -173,7 +173,7 @@ async def update_ingredient(
             deleted_at=existing.deleted_at,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     saved = await repo.update(updated)
     if saved is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
@@ -213,7 +213,7 @@ async def adjust_stock(
             ingredient, payload.delta, payload.reason, payload.ref
         )
     except (InsufficientStockError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     saved = await repo.add_movement(ingredient_id, movement, updated.stock_qty)
     if saved is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
