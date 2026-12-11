@@ -1,5 +1,4 @@
 import importlib
-import json
 
 import pytest
 from sqlalchemy import event
@@ -70,14 +69,24 @@ def test_translate_leaves_other_errors_alone():
     assert translate_query_timeout(_Context(ValueError("x"))) is None
 
 
-async def test_api_answers_503_problem_json_on_query_timeout():
+async def test_api_answers_503_with_spanish_detail_on_query_timeout():
+    import httpx
+
     from main import app
 
-    handler = app.exception_handlers[DatabaseQueryTimeoutError]
-    response = await handler(None, DatabaseQueryTimeoutError("slow"))
+    async def _slow_route() -> None:
+        raise DatabaseQueryTimeoutError("canceling statement due to statement timeout")
+
+    app.add_api_route("/__test__/slow-query", _slow_route)
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/__test__/slow-query")
+    finally:
+        app.router.routes.pop()
 
     assert response.status_code == 503
-    assert response.media_type == "application/problem+json"
-    body = json.loads(response.body)
-    assert body["status"] == 503
-    assert body["type"] == "https://toscana.app/problems/database-timeout"
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "detail": "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
+    }

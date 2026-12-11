@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -48,6 +49,10 @@ async def lifespan(app: FastAPI):
     await init_db(Base)
     yield
 
+
+DATABASE_TIMEOUT_DETAIL = (
+    "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
+)
 
 app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
 
@@ -109,15 +114,12 @@ async def pdf_service_error_handler(request: Request, exc: PdfServiceError):
 
 @app.exception_handler(DatabaseQueryTimeoutError)
 async def database_timeout_handler(request: Request, exc: DatabaseQueryTimeoutError):
-    return JSONResponse(
-        status_code=503,
-        media_type="application/problem+json",
-        content={
-            "type": "https://toscana.app/problems/database-timeout",
-            "title": "La base de datos tardó demasiado en responder",
-            "status": 503,
-            "detail": "La consulta superó el tiempo máximo permitido. Reintentá en unos minutos.",
-        },
+    return await http_exception_handler(
+        request,
+        HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=DATABASE_TIMEOUT_DETAIL,
+        ),
     )
 
 
