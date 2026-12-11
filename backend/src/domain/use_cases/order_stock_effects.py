@@ -68,7 +68,12 @@ async def deduct_order_stock(
 async def restore_order_stock(
     order: "Order | P6Order", store: "OrderTransitionStore | ReceiptVerificationStore"
 ) -> None:
-    """Reintegra el plan del pedido (efecto O1 al cancelar)."""
+    """Reintegra el plan del pedido (efecto O1 al cancelar).
+
+    Convierte con la unidad que el insumo tiene al cancelar: si cambio
+    entre la confirmacion y la cancelacion, el reintegro no coincide con
+    lo descontado (el movimiento de stock no guarda la unidad).
+    """
     ingredients, deductions = await _lock_and_plan(order, store)
 
     changes: List[Tuple[Ingredient, StockMovement]] = []

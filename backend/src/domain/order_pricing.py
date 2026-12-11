@@ -106,7 +106,7 @@ def price_order_item(
 
 
 def _to_stock_unit(qty: Decimal, unit: str, stock_unit: Optional[str]) -> Decimal:
-    if stock_unit is None or unit == stock_unit:
+    if stock_unit is None or unit.casefold() == stock_unit.casefold():
         return qty
     if unit_family(unit) != unit_family(stock_unit):
         raise UnitConversionError(
