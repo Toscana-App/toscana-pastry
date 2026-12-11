@@ -180,6 +180,26 @@ async def _set_ingredient_stock(db_session, stock: str) -> None:
     await db_session.commit()
 
 
+async def _set_stock_and_recipe_units(
+    db_session, stock: str, stock_unit: str, recipe_qty: str, recipe_unit: str
+) -> None:
+    ing = (
+        await db_session.execute(
+            select(IngredientORM).where(IngredientORM.id == "ing-harina")
+        )
+    ).scalar_one()
+    ing.stock_qty = stock
+    ing.unit = stock_unit
+    item = (
+        await db_session.execute(
+            select(RecipeItemORM).where(RecipeItemORM.product_id == "prod-torta")
+        )
+    ).scalar_one()
+    item.qty = recipe_qty
+    item.unit = recipe_unit
+    await db_session.commit()
+
+
 async def _set_product_available(db_session, available: bool) -> None:
     prod = (
         await db_session.execute(
@@ -405,6 +425,65 @@ class TestCartLineAvailability:
             ORDERS,
             json=_order_body(1),
             headers={**_auth(token), "Idempotency-Key": "k-stock-1"},
+        )
+        assert res.status_code == 422
+        assert res.json()["detail"] == "out_of_stock"
+
+
+class TestStockCheckInStockUnit:
+    async def test_cart_line_available_when_recipe_unit_differs(
+        self, client, db_session
+    ):
+        await _set_stock_and_recipe_units(db_session, "2", "kg", "500", "g")
+        token = await _token_for(client, "cliente@example.com")
+        headers = _auth(token)
+        await client.post(
+            f"{CART}/items",
+            json={"product_id": "prod-torta", "qty": 1},
+            headers=headers,
+        )
+
+        cart = (await client.get(CART, headers=headers)).json()
+        item = cart["items"][0]
+        assert item["available"] is True
+        assert item["issue"] is None
+
+    async def test_cart_line_flagged_when_converted_need_exceeds_stock(
+        self, client, db_session
+    ):
+        await _set_stock_and_recipe_units(db_session, "600", "g", "1", "kg")
+        token = await _token_for(client, "cliente@example.com")
+        headers = _auth(token)
+        await client.post(
+            f"{CART}/items",
+            json={"product_id": "prod-torta", "qty": 1},
+            headers=headers,
+        )
+
+        cart = (await client.get(CART, headers=headers)).json()
+        assert cart["items"][0]["issue"] == "out_of_stock"
+
+    async def test_portal_order_accepted_when_recipe_unit_differs(
+        self, client, db_session
+    ):
+        await _set_stock_and_recipe_units(db_session, "2", "kg", "500", "g")
+        token = await _token_for(client, "cliente@example.com")
+        res = await client.post(
+            ORDERS,
+            json=_order_body(1),
+            headers={**_auth(token), "Idempotency-Key": "k-stock-unit-1"},
+        )
+        assert res.status_code in (200, 201), res.text
+
+    async def test_portal_order_rejected_when_converted_need_exceeds_stock(
+        self, client, db_session
+    ):
+        await _set_stock_and_recipe_units(db_session, "600", "g", "1", "kg")
+        token = await _token_for(client, "cliente@example.com")
+        res = await client.post(
+            ORDERS,
+            json=_order_body(1),
+            headers={**_auth(token), "Idempotency-Key": "k-stock-unit-2"},
         )
         assert res.status_code == 422
         assert res.json()["detail"] == "out_of_stock"

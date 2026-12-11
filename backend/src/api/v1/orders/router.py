@@ -482,8 +482,11 @@ async def create_order_portal(
         ingredient.id: ingredient.stock_qty
         for ingredient in all_ingredients.values()
     }
+    stock_units = {
+        ingredient.id: ingredient.unit for ingredient in all_ingredients.values()
+    }
     shortages = check_stock(
-        plan_order_deductions({k: v for k, v in snapshots.items()}),
+        plan_order_deductions(snapshots, stock_units),
         stock_by_id,
     )
     if shortages:
