@@ -141,7 +141,7 @@ The more work is delegated, the more this boundary matters.
 - **Protocol:** RESTful.
 - **Version:** `/api/v1/...`
 - **Format:** `application/json`.
-- **Error Handling:** Use `problem+json` (RFC 7807).
+- **Error Handling:** `HTTPException` with the right status code and a `detail` string in Spanish; the frontend (`lib/api.ts`) shows `detail` to the user. Do not add new error formats. `problem+json` (RFC 7807) with a global handler is only for the day a third party consumes the API. Details: `.claude/rules/fastapi.md`.
 
 ### Standards
 - **Pagination:** `?page={number}&page_size={size}` (Default 50, Max 200).
@@ -171,3 +171,15 @@ The more work is delegated, the more this boundary matters.
 ## Skills
 
 Project skills live in `.claude/skills/<name>/SKILL.md` (Claude Code reads it natively; Pi loads it through `.pi/settings.json`). Load the matching skill before starting a task it covers. Unsure which fits? Use `ask-matt`.
+
+## Stack rules
+
+Coding rules per stack, adapted from external guides to this repository, with a concrete "don't / do instead" for each. Read the file for the stack before writing or reviewing code in it. Claude Code also loads them on its own when it works on a matching file (`paths` in each file's front matter). If a rule file disagrees with this guide, this guide wins.
+
+| Stack | Rules | Applies to |
+|---|---|---|
+| FastAPI | `.claude/rules/fastapi.md` | `backend/**/*.py` |
+| REST API design | `.claude/rules/api-design.md` | `backend/src/api/`, `docs/specs/api_endpoints.md` |
+| Python backend | `.claude/rules/python-backend.md` | `backend/`, `pdfgenerator/` |
+| React and Next.js | `.claude/rules/react.md` (full guide: `vercel-react-best-practices` skill) | `frontend/src/` |
+| Chakra UI v3 | `.claude/rules/chakra-ui.md` | `frontend/src/**/*.tsx` |
