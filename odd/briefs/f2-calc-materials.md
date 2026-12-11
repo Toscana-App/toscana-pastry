@@ -3,7 +3,7 @@
 Tarea: F2 de `odd/tasks/cost-calculator.md` (T-F2). **Frontend solo** (`frontend/`); el backend (B1–B10, 528 tests) está completo y NO se toca. 1 página nueva: listado de materiales con búsqueda + 3 filtros, form de alta/edición (8 campos) y historial de costos por material.
 
 ## Source de verdad
-- `odd/tasks/cost-calculator.md` → tarea F2 + specs S4 (materiales, `docs/specs/p02_ingredients.md` §P2-CC) y S7 (UI admin Next.js 15 + Chakra v3 + `.claude/design/DESIGN.md`).
+- `odd/tasks/cost-calculator.md` → tarea F2 + specs S4 (materiales, `docs/specs/p02_ingredients.md` §P2-CC) y S7 (UI admin Next.js 15 + Chakra v3 + `DESIGN.md`).
 - `docs/specs/p02_ingredients.md` §P2-CC → RF-P2CC-01 (CRUD y campos), RF-P2CC-02 (`unit_cost` solo-escritura del servidor, nunca del cliente), RF-P2CC-03 (status derivado `incomplete` si falta precio o cantidad), RF-P2CC-04 (historial de costos paginado), RF-P2CC-05 (búsqueda `?q` nombre/código, filtros `?category_id, ?supplier_id, ?status`, paginación default 50 max 100; delete usado → 409 + `{impacted_products}`).
 - Decisión ya cerrada (B8, `PREGUNTAS.md` D1): el status es **100% derivado por el servidor** con valores `active | incomplete` (NO hay `inactive` ni setter del cliente; el spec lo mencionaba pero el payload publicado lo cerró). La UI solo **muestra** el status.
 - API: verificada en `backend/src/api/v1/calc/router.py` (commit `79245d6`, PR #31) + `backend/src/api/v1/calc/schemas.py` — ver sección "Endpoints" abajo. Montos/cantidades viajan como **str** (`api/v1/money.py`).
