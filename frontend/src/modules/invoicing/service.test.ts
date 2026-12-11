@@ -114,8 +114,8 @@ describe("invoicesService — POST /invoices", () => {
     );
   });
 
-  it("400 → error con status 400 y las observaciones de ARCA", async () => {
-    mockFetch(400, { detail: "Receptor inexistente en el dominio AFIP" });
+  it("422 → error con status 422 y las observaciones de ARCA", async () => {
+    mockFetch(422, { detail: "Receptor inexistente en el dominio AFIP" });
 
     await expect(invoicesService.create(payload())).rejects.toThrow(
       "Receptor inexistente en el dominio AFIP"

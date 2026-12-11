@@ -119,7 +119,7 @@ async def test_preview_forbidden_for_customer(client):
 
 
 @pytest.mark.asyncio
-async def test_preview_incompatible_units_returns_400(client):
+async def test_preview_incompatible_units_returns_422(client):
     token = await _admin_token(client)
     response = await client.post(
         "/api/v1/pricing/preview",
@@ -131,7 +131,23 @@ async def test_preview_incompatible_units_returns_400(client):
         },
         headers={"Authorization": f"Bearer {token}"},
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_preview_dual_incompatible_units_returns_422(client):
+    token = await _admin_token(client)
+    response = await client.post(
+        "/api/v1/pricing/preview/dual",
+        json={
+            "line_items": [
+                {"qty": "100", "unit": "g", "price_per_purchase_unit": 9000, "purchase_unit": "unidad"},
+            ],
+            "prep_minutes": 30,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio

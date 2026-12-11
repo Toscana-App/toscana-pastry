@@ -153,7 +153,7 @@ async def _derive_items(
             settings, drafts, margin_override, mode
         )
     except (UnknownProductError, UnitConversionError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
 
 
 
@@ -596,7 +596,7 @@ async def convert_to_order(
             status_code=status.HTTP_409_CONFLICT, detail="budget_not_sent"
         )
     except (UnknownProductError, UnitConversionError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     return ConvertToOrderResponse(order_id=result.order_id, seq=result.seq)
 
 
@@ -635,7 +635,7 @@ async def budget_whatsapp_link(
     try:
         e164 = normalize_e164_ar(budget.customer_phone)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
 
     now = datetime.datetime.now(datetime.timezone.utc)
     settings = await GetSettings(settings_repo).execute()

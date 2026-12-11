@@ -467,7 +467,7 @@ async def create_product(
             tags=list(payload.tags),
         )
     except ProductValidationError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     settings = await GetSettings(settings_repo).execute()
     ingredients_by_id = await _load_ingredients(ingredient_repo, [product])
     return _detail_response(
@@ -502,7 +502,7 @@ async def update_product(
             tags=provided.get("tags"),
         )
     except ProductValidationError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     except ProductPublishBlockedError as e:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,

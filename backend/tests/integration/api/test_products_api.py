@@ -269,7 +269,7 @@ async def test_recipe_over_30_lines_is_422(client):
 
 
 @pytest.mark.asyncio
-async def test_create_400_unknown_ingredient(client):
+async def test_create_422_unknown_ingredient(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     response = await client.post(
         "/api/v1/products",
@@ -280,12 +280,12 @@ async def test_create_400_unknown_ingredient(client):
         },
         headers=headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
     assert "Insumo desconocido" in response.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_create_400_incompatible_units(client):
+async def test_create_422_incompatible_units(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     huevos = await _create_ingredient(
         client, headers, "Huevos", unit="unidad", price=9000
@@ -299,11 +299,11 @@ async def test_create_400_incompatible_units(client):
         },
         headers=headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio
-async def test_create_400_duplicate_ingredient(client):
+async def test_create_422_duplicate_ingredient(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     flour = await _create_ingredient(client, headers, "Harina")
     response = await client.post(
@@ -318,7 +318,7 @@ async def test_create_400_duplicate_ingredient(client):
         },
         headers=headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
     assert "duplicado" in response.json()["detail"]
 
 
@@ -603,7 +603,7 @@ async def test_update_404(client):
 
 
 @pytest.mark.asyncio
-async def test_update_400_incompatible_units(client):
+async def test_update_422_incompatible_units(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
     huevos = await _create_ingredient(
@@ -622,7 +622,7 @@ async def test_update_400_incompatible_units(client):
         },
         headers=headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 
@@ -861,7 +861,7 @@ async def test_create_product_rejects_duplicate_tags(client):
         },
         headers=headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio

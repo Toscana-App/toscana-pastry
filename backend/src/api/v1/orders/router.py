@@ -711,7 +711,7 @@ async def _load_products(
         product = await repo.get(product_id)
         if product is None:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Producto desconocido o eliminado: {product_id}",
             )
         by_id[product_id] = product
@@ -864,7 +864,7 @@ async def create_order(
         )
     except UnitConversionError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
         )
     order = P6Order(
         customer_id=customer.id or "",
@@ -898,7 +898,7 @@ async def preview_order(
         )
     except UnitConversionError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
         )
     applied = payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
     total = sum((snapshots[item.id or ""].rounded for item in items), Decimal("0"))
@@ -1223,7 +1223,7 @@ async def update_order(
             snapshots = dict(existing.snapshots)
     except UnitConversionError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
         )
 
     order = P6Order(
@@ -1267,7 +1267,7 @@ async def patch_order_status(
     try:
         return await _apply_status(order, payload.status, order_repo, ingredient_repo)
     except InvalidStatusTransitionError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
 
 
 async def _apply_status(
