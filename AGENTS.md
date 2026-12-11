@@ -141,7 +141,7 @@ The more work is delegated, the more this boundary matters.
 - **Protocol:** RESTful.
 - **Version:** `/api/v1/...`
 - **Format:** `application/json`.
-- **Error Handling:** Use `problem+json` (RFC 7807).
+- **Error Handling:** `HTTPException` with the right status code and a `detail` string in Spanish; the frontend (`lib/api.ts`) shows `detail` to the user. Do not add new error formats. `problem+json` (RFC 7807) with a global handler is only for the day a third party consumes the API. Details: `.claude/rules/fastapi.md`.
 
 ### Standards
 - **Pagination:** `?page={number}&page_size={size}` (Default 50, Max 200).

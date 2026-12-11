@@ -39,13 +39,36 @@ Every request body schema is validated once on input; every response is validate
 
 ## Errors
 
+API errors use `HTTPException` with one shape: the right status code and a `detail` string in Spanish. `frontend/src/lib/api.ts` reads `detail` and turns it into `ApiError.message`, which the UI shows as is.
+
+```python
+order = await repository.get_by_id(order_id)
+if order is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado")
+
+try:
+    updated = apply_change(order, payload)
+except OrderValidationError as exc:
+    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+```
+
+When `detail=str(exc)`, the domain error's message is what the user reads, so write it in Spanish.
+
 | Don't | Do instead | Why |
 |---|---|---|
 | Raise `HTTPException` from `domain/` | Raise a domain error (`OrderValidationError`, `InvalidTransitionError`) and map it in the router with `raise ... from exc` | The domain knows nothing about HTTP |
-| Catch `Exception` in a route to return a generic 500 or 400 | Catch the specific domain error and pick its status (404, 409, 422) | A broad catch hides bugs and returns the wrong status |
-| Write error messages in English or leak internals (SQL, stack traces, provider payloads) | Short Spanish message for the user (`"Pedido no encontrado"`) | User-facing text is Spanish (`AGENTS.md`) |
+| Catch `Exception` in a route to return a generic 500 or 400 | Catch the specific domain error and pick its status | A broad catch hides bugs and returns the wrong status |
+| Put a dict or list in `detail` | A string. When the client needs data to act (the duplicate in `customers/router.py`), return `JSONResponse(status_code=..., content={"detail": "<Spanish message>", "<field>": ...})` | `lib/api.ts` turns a non-string `detail` into raw JSON for the user |
+| Use another key for the message (`error`, `message`) | Always `detail` | `lib/api.ts` reads `detail`, then `message`; with neither the user sees "An error occurred" |
+| Build custom 422 bodies for schema validation | Let Pydantic and FastAPI return their default 422 (`detail` is a list of `{loc, msg}`) | `lib/api.ts` shows the first `msg`, and forms map `loc` to fields (`modules/settings/hooks/useSettings.ts`) |
+| Add `problem+json` responses or a new error format | `HTTPException` with `detail` | One format for one client. The few `problem+json` handlers in `main.py` still carry `detail`, so they work; do not add more |
+| Write error messages in English or leak internals (SQL, stack traces, provider payloads) | Short Spanish message (`"Pedido no encontrado"`) | User-facing text is Spanish |
 
-`AGENTS.md` sets `problem+json` (RFC 7807) as the error format, while most routers raise `HTTPException(detail="...")` and only a few handlers in `main.py` return `problem+json`. Until that is settled, use the shape the router you are editing already uses and do not convert other routes in passing.
+Status codes: 401 not signed in, 403 wrong role, 404 not found, 409 conflict with existing data or state (duplicate, already has a receipt, insufficient stock), 429 rate limit, 503 an external service (PDF, Mercado Pago, AFRelay) is down. For rejected input or a broken business rule the code uses both 400 and 422: in an existing router, use the code it already uses for the same kind of error; in a new router, use 422.
+
+Older routes that put an object in `detail` (`auth/google.py`, `whatsapp/router.py`, `imports/dependencies.py`) or use `error` (insufficient stock in `orders/router.py`) may have callers that depend on that shape; leave them as they are unless the task changes them together with their callers.
+
+Moving to `problem+json` (RFC 7807) with a global exception handler only makes sense if a third party starts consuming the API (an integration or a separate app). That is a separate decision, not something to do in passing.
 
 ## Dependencies
 
