@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import CustomerORM
 from domain.orders import Customer
 
@@ -31,11 +31,15 @@ class SQLCustomerRepository:
     ) -> Tuple[List[Customer], int]:
         filters = []
         if q and q.strip():
-            folded = accent_fold(q) or q
+            folded = accent_fold(q.strip())
             filters.append(
                 or_(
-                    func.accent_fold(CustomerORM.name).like(f"%{folded}%"),
-                    CustomerORM.phone_norm.like(f"%{folded.replace(' ', '')}%"),
+                    func.accent_fold(CustomerORM.name).like(
+                        contains_pattern(folded), escape="\\"
+                    ),
+                    CustomerORM.phone_norm.like(
+                        contains_pattern(folded.replace(" ", "")), escape="\\"
+                    ),
                 )
             )
         total = (
