@@ -30,6 +30,13 @@ from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order_window import OrderWindow
+from api.v1.orders.schemas import (
+    MAX_COUPON_CODE_LENGTH,
+    MAX_DELIVERY_ADDRESS_LENGTH,
+    MAX_ITEM_QUANTITY,
+    MAX_PORTAL_ORDER_ITEMS,
+    MAX_PORTION_NOTE_LENGTH,
+)
 from main import app
 
 ORDERS = "/api/v1/orders/"
@@ -139,7 +146,6 @@ def _h(key: str | None = None) -> dict[str, str]:
 class TestPortalOrderPricing:
     async def test_prices_and_names_come_from_the_catalog(self, client, product_id):
         body = _body(product_id)
-        body["items"][0].update(unit_price="0", product_name="Gratis")
         response = await client.post(ORDERS, json=body, headers=_h())
         assert response.status_code == 200, response.text
         data = response.json()
@@ -178,7 +184,7 @@ class TestPortalOrderDomainRules:
     async def test_invalid_payment_method_is_rejected(self, client, product_id):
         response = await client.post(ORDERS, json=_body(product_id, payment_method="bitcoin"), headers=_h())
         assert response.status_code == 422
-        assert response.json()["detail"] == "invalid_payment_method"
+        assert response.json()["detail"][0]["loc"] == ["body", "payment_method"]
 
     @pytest.mark.parametrize(
         "phone",
@@ -281,3 +287,187 @@ class TestPortalOrderIdempotency:
         second = await client.post(ORDERS, json=body, headers=_h(key))
         assert second.status_code == 200, second.text
         assert second.json()["id"] != first.json()["id"]
+
+
+def _item(product_id: str, **overrides) -> dict:
+    item = {"product_id": product_id, "quantity": 1}
+    item.update(overrides)
+    return item
+
+
+class TestPortalOrderInputLimits:
+    """US-SEC-06 T2: caps and extra="forbid" on the portal order."""
+
+    async def test_computed_fields_from_the_client_are_rejected(
+        self, client, product_id
+    ):
+        body = _body(product_id)
+        body["items"][0].update(unit_price="0", product_name="Gratis")
+        response = await client.post(ORDERS, json=body, headers=_h())
+        assert response.status_code == 422
+
+    async def test_unknown_top_level_field_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS, json=_body(product_id, total="1"), headers=_h()
+        )
+        assert response.status_code == 422
+
+    async def test_items_at_the_cap_are_accepted(self, client, product_id):
+        items = [_item(product_id) for _ in range(MAX_PORTAL_ORDER_ITEMS)]
+        response = await client.post(
+            ORDERS, json=_body(product_id, items=items), headers=_h()
+        )
+        assert MAX_PORTAL_ORDER_ITEMS == 50
+        assert response.status_code == 200, response.text
+
+    async def test_items_over_the_cap_are_rejected(self, client, product_id):
+        items = [_item(product_id) for _ in range(MAX_PORTAL_ORDER_ITEMS + 1)]
+        response = await client.post(
+            ORDERS, json=_body(product_id, items=items), headers=_h()
+        )
+        assert response.status_code == 422
+
+    async def test_quantity_at_the_cap_is_accepted(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(product_id, items=[_item(product_id, quantity=MAX_ITEM_QUANTITY)]),
+            headers=_h(),
+        )
+        assert MAX_ITEM_QUANTITY == 999
+        assert response.status_code == 200, response.text
+
+    async def test_quantity_over_the_cap_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(
+                product_id, items=[_item(product_id, quantity=MAX_ITEM_QUANTITY + 1)]
+            ),
+            headers=_h(),
+        )
+        assert response.status_code == 422
+
+    async def test_portion_note_at_the_cap_is_accepted(self, client, product_id):
+        note = "n" * MAX_PORTION_NOTE_LENGTH
+        response = await client.post(
+            ORDERS,
+            json=_body(product_id, items=[_item(product_id, portion_note=note)]),
+            headers=_h(),
+        )
+        assert MAX_PORTION_NOTE_LENGTH == 200
+        assert response.status_code == 200, response.text
+
+    async def test_portion_note_over_the_cap_is_rejected(self, client, product_id):
+        note = "n" * (MAX_PORTION_NOTE_LENGTH + 1)
+        response = await client.post(
+            ORDERS,
+            json=_body(product_id, items=[_item(product_id, portion_note=note)]),
+            headers=_h(),
+        )
+        assert response.status_code == 422
+
+    async def test_product_id_over_36_chars_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(product_id, items=[_item("p" * 37)]),
+            headers=_h(),
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"][-1] == "product_id"
+
+    async def test_delivery_address_at_the_cap_is_accepted(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(
+                product_id,
+                delivery_mode="delivery",
+                delivery_address="a" * MAX_DELIVERY_ADDRESS_LENGTH,
+            ),
+            headers=_h(),
+        )
+        assert MAX_DELIVERY_ADDRESS_LENGTH == 300
+        assert response.status_code == 200, response.text
+
+    async def test_delivery_address_over_the_cap_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(
+                product_id,
+                delivery_mode="delivery",
+                delivery_address="a" * (MAX_DELIVERY_ADDRESS_LENGTH + 1),
+            ),
+            headers=_h(),
+        )
+        assert response.status_code == 422
+
+    async def test_coupon_code_over_the_cap_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS,
+            json=_body(product_id, coupon_code="C" * (MAX_COUPON_CODE_LENGTH + 1)),
+            headers=_h(),
+        )
+        assert MAX_COUPON_CODE_LENGTH == 50
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", "coupon_code"]
+
+    async def test_unknown_delivery_mode_is_rejected(self, client, product_id):
+        response = await client.post(
+            ORDERS, json=_body(product_id, delivery_mode="drone"), headers=_h()
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", "delivery_mode"]
+
+    @pytest.mark.parametrize("payment_method", ["cash", "transfer", "mercadopago"])
+    async def test_known_payment_methods_pass_validation(
+        self, client, product_id, payment_method
+    ):
+        response = await client.post(
+            ORDERS, json=_body(product_id, payment_method=payment_method), headers=_h()
+        )
+        assert response.status_code != 422, response.text
+
+
+class TestPortalOrderFrontendContract:
+    """US-SEC-06 T3: the payload the checkout builds still validates.
+
+    Mirrors `PortalOrderPayload` (frontend/src/types/orders.ts) as filled by
+    `StepReview.confirm` (frontend/src/components/checkout/StepReview.tsx).
+    """
+
+    @staticmethod
+    def _frontend_payload(product_id: str, **overrides) -> dict:
+        payload = {
+            "items": [
+                {"product_id": product_id, "quantity": 3, "portion_note": ""},
+            ],
+            "date": (
+                datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=2)
+            ).isoformat(),
+            "phone": "+5493541000001",
+            "delivery_mode": "delivery",
+            "delivery_address": "Calle 14 450, Rio Tercero",
+            "payment_method": "transfer",
+            "coupon_code": None,
+        }
+        payload.update(overrides)
+        return payload
+
+    async def test_delivery_payload_is_accepted(self, client, product_id):
+        response = await client.post(
+            ORDERS, json=self._frontend_payload(product_id), headers=_h()
+        )
+        assert response.status_code == 200, response.text
+
+    async def test_pickup_payload_with_null_address_is_accepted(
+        self, client, product_id
+    ):
+        response = await client.post(
+            ORDERS,
+            json=self._frontend_payload(
+                product_id,
+                delivery_mode="pickup",
+                delivery_address=None,
+                payment_method="cash",
+            ),
+            headers=_h(),
+        )
+        assert response.status_code == 200, response.text
