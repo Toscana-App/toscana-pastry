@@ -21,10 +21,10 @@
 - **Control**: cero secretos en el working tree y en el historial.
 - **Implementación**:
   - `.gitignore`: `.env*`, `*.pem`, `*.key`, `secrets/`, `*.p12`.
-  - `gitleaks` en **pre-commit** y en CI (scan completo del historial en push/PR).
+  - `gitleaks` en CI (scan completo del historial en cada PR, push a `main` y semanal), con `--redact`. Pre-commit: pendiente de decisión (P14 del backlog de seguridad).
   - Compose y configs con interpolación de variables, sin valores hardcoded.
   - Runbook de incidente: rotación inmediata del secreto → `git filter-repo` → force push → auditoría de acceso.
-- **Dónde**: root del repo, CI step `secret-scan-repo` · F0.
+- **Dónde**: root del repo, `.github/workflows/security.yml` job `secret-scan-repo` · F0.
 - **Verificación**: `gitleaks detect` verde en cada PR; check en CI sobre la rama principal.
 
 ## 3. Key pública para DB
@@ -207,12 +207,12 @@
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.
 - **Implementación**:
-  - CI (cada PR + schedule semanal): `pip-audit` (API) y `pnpm audit --audit-level=high` (web).
-  - Dependabot: actualizaciones semanales de dependencias npm y de GitHub Actions (`dependabot.yml`).
-  - Lockfiles comprometidos (`uv.lock`/`requirements.txt` + `pnpm-lock.yaml`); CI instala **desde lockfile** (reproducibilidad).
-  - Política: CI **falla** con critical/high explotables; imágenes base actualizadas trimestralmente (opcional: `docker scout`).
-- **Dónde**: `.github/workflows/ci.yml`, `.github/dependabot.yml` · F0 (desde el primer PR).
-- **Verificación**: step de CI rojo ante CVE high; reportes de `pip-audit`/`pnpm audit` archivados como artifacts.
+  - CI (cada PR, push a `main` y schedule semanal): `pip-audit` sobre el `uv.lock` exportado de `backend/` y `pdfgenerator/` (API) y `npm audit --audit-level=high --omit=dev` (web).
+  - Dependabot: actualizaciones semanales de dependencias uv (`backend/`, `pdfgenerator/`), npm (`frontend/`) y GitHub Actions (`dependabot.yml`).
+  - Lockfiles comprometidos (`uv.lock` + `package-lock.json`); CI instala **desde lockfile** (reproducibilidad).
+  - Política: `npm audit` **falla** con high/critical; `pip-audit` no filtra por severidad, así que **falla** con cualquier vulnerabilidad conocida del lockfile. Imágenes base actualizadas trimestralmente (opcional: `docker scout`).
+- **Dónde**: `.github/workflows/security.yml` (job `dependency-audit`), `.github/workflows/ci.yml` (`npm audit` en el job `frontend`), `.github/dependabot.yml` · F0 (desde el primer PR).
+- **Verificación**: job de CI rojo ante una vulnerabilidad conocida; el reporte de `pip-audit` queda como artifact (`pip-audit-backend`, `pip-audit-pdfgenerator`).
 
 ---
 
