@@ -58,7 +58,7 @@ def google_app(db_session, google_config):
         async with db_session as session:
             yield SQLUserRepository(session)
 
-    from api.v1.auth.router import get_user_repository
+    from api.v1.auth.dependencies import get_user_repository
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = get_user_repo_for_test
