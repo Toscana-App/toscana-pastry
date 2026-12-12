@@ -38,6 +38,7 @@ from data.db import init_db
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
+from api.v1.pdf.dependencies import close_pdf_http_client
 from core.config import settings as app_settings
 from data.models import Base
 
@@ -47,6 +48,7 @@ async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
     await init_db(Base)
     yield
+    await close_pdf_http_client()
 
 
 app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)

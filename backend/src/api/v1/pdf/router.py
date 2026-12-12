@@ -1,4 +1,3 @@
-import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -44,7 +43,7 @@ async def _pdf_for_budget(
     cached = await document_repo.get(budget_id, content_hash)
     if cached is not None:
         return cached, content_hash, budget
-    pdf = await asyncio.to_thread(renderer.render, budget, business, footer)
+    pdf = await renderer.render(budget, business, footer)
     await document_repo.save(budget_id, content_hash, pdf)
     return pdf, content_hash, budget
 
