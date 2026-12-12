@@ -24,6 +24,9 @@ sys.path.insert(0, str(BACKEND / "src"))
 
 # IMPORTANTE: el env debe existir ANTES de importar e2e.seed: ese import crea
 # el engine de data.db, que lee DATABASE_URL en el momento del import.
+# ENVIRONMENT=dev explícito: la API arranca como prod si falta (fail-closed), y
+# el subproceso de uvicorn hereda este env.
+os.environ["ENVIRONMENT"] = "dev"
 os.environ["DATABASE_URL"] = (
     "postgresql+asyncpg://postgres:password@127.0.0.1:5432/toscana_e2e_db"
 )
@@ -51,8 +54,8 @@ def _silence_sqlalchemy() -> None:
 
     from data.db import engine as app_engine
 
-    # El engine de la app nace con echo=True: lo apago directamente (el logger
-    # solo a veces respeta el nivel) para no anegar el reporte de casos.
+    # Por si el entorno trae DB_ECHO=true: apago el echo directamente (el
+    # logger solo a veces respeta el nivel) para no anegar el reporte de casos.
     app_engine.echo = False
     logging.getLogger("sqlalchemy.engine.Engine").setLevel(logging.WARNING)
 
