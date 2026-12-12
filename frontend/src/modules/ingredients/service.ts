@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import type {
   ImportResponse,
   Ingredient,
@@ -30,13 +30,13 @@ export const ingredientsService = {
     includeMovements = true,
   ): Promise<IngredientDetailResponse> {
     return apiFetch<IngredientDetailResponse>(
-      `${BASE}/${id}?include_movements=${includeMovements ? "true" : "false"}`,
+      BASE + apiPath`/${id}?include_movements=${includeMovements ? "true" : "false"}`,
     );
   },
 
   listMovements(id: string, page = 1, pageSize = 50): Promise<Paginated<StockMovement>> {
     return apiFetch<Paginated<StockMovement>>(
-      `${BASE}/${id}/movements?page=${page}&page_size=${pageSize}`,
+      BASE + apiPath`/${id}/movements?page=${page}&page_size=${pageSize}`,
     );
   },
 
@@ -48,18 +48,18 @@ export const ingredientsService = {
   },
 
   update(id: string, input: IngredientUpdateInput): Promise<Ingredient> {
-    return apiFetch<Ingredient>(`${BASE}/${id}`, {
+    return apiFetch<Ingredient>(BASE + apiPath`/${id}`, {
       method: "PATCH",
       body: JSON.stringify(input),
     });
   },
 
   remove(id: string): Promise<void> {
-    return apiFetch<void>(`${BASE}/${id}`, { method: "DELETE" });
+    return apiFetch<void>(BASE + apiPath`/${id}`, { method: "DELETE" });
   },
 
   adjustStock(id: string, input: StockAdjustInput): Promise<StockAdjustmentResponse> {
-    return apiFetch<StockAdjustmentResponse>(`${BASE}/${id}/stock`, {
+    return apiFetch<StockAdjustmentResponse>(BASE + apiPath`/${id}/stock`, {
       method: "POST",
       body: JSON.stringify(input),
     });

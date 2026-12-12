@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import { pesosToCents } from "@/lib/format";
 import type {
   CalcSettingsPayload,
@@ -82,7 +82,7 @@ export const calcSettingsService = {
     query: ListQuery = {}
   ): Promise<CategoryListResponse> {
     return apiFetch<CategoryListResponse>(
-      `/calc/${kind}${buildQuery({ ...query })}`
+      apiPath`/calc/${kind}` + buildQuery({ ...query })
     );
   },
 
@@ -91,7 +91,7 @@ export const calcSettingsService = {
     payload: CategoryCreatePayload
   ): Promise<Category> {
     return apiFetch<Category>(
-      `/calc/${kind}`,
+      apiPath`/calc/${kind}`,
       jsonOptions("POST", payload)
     );
   },
@@ -102,13 +102,13 @@ export const calcSettingsService = {
     payload: CategoryUpdatePayload
   ): Promise<Category> {
     return apiFetch<Category>(
-      `/calc/${kind}/${id}`,
+      apiPath`/calc/${kind}/${id}`,
       jsonOptions("PATCH", payload)
     );
   },
 
   deleteCategory(kind: CategoryKind, id: string): Promise<void> {
-    return deleteViaApiFetch(`/calc/${kind}/${id}`);
+    return deleteViaApiFetch(apiPath`/calc/${kind}/${id}`);
   },
 
   listSuppliers(query: ListQuery = {}): Promise<SupplierListResponse> {
@@ -126,13 +126,13 @@ export const calcSettingsService = {
 
   updateSupplier(id: string, payload: SupplierUpdatePayload): Promise<Supplier> {
     return apiFetch<Supplier>(
-      `/calc/suppliers/${id}`,
+      apiPath`/calc/suppliers/${id}`,
       jsonOptions("PATCH", payload)
     );
   },
 
   deleteSupplier(id: string): Promise<void> {
-    return deleteViaApiFetch(`/calc/suppliers/${id}`);
+    return deleteViaApiFetch(apiPath`/calc/suppliers/${id}`);
   },
 
   async listDefaultCosts(
@@ -159,13 +159,13 @@ export const calcSettingsService = {
   ): Promise<DefaultCost> {
     return defaultCostFromApi(
       await apiFetch<DefaultCost>(
-        `/calc/default-costs/${id}`,
+        apiPath`/calc/default-costs/${id}`,
         jsonOptions("PATCH", defaultCostToApi(payload))
       )
     );
   },
 
   deleteDefaultCost(id: string): Promise<void> {
-    return deleteViaApiFetch(`/calc/default-costs/${id}`);
+    return deleteViaApiFetch(apiPath`/calc/default-costs/${id}`);
   },
 };
