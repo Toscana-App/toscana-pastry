@@ -71,7 +71,7 @@ class FakeInvoicePdfRenderer:
         self.payloads: list[dict] = []
         self.error: Exception | None = None
 
-    def render_invoice_arca(self, payload: dict) -> bytes:
+    async def render_invoice_arca(self, payload: dict) -> bytes:
         self.payloads.append(payload)
         if self.error is not None:
             raise self.error
