@@ -417,18 +417,9 @@ async def create_order_portal(
             headers=_retry_after_header(window.reopens_at),
         )
 
-    try:
-        payment_method = PaymentMethod(body.payment_method)
-    except ValueError:
-        raise HTTPException(
-            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="invalid_payment_method",
-        )
-
-    try:
-        delivery_mode = DeliveryMode(body.delivery_mode)
-    except ValueError:
-        delivery_mode = DeliveryMode.DELIVERY
+    # The schema already restricts both to the enum values.
+    payment_method = PaymentMethod(body.payment_method)
+    delivery_mode = DeliveryMode(body.delivery_mode)
 
     audience = resolve_audience(user.role, None)
     business = await GetSettings(settings_repo).execute()

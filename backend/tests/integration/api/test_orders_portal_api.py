@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event
+from sqlalchemy import event, update
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -295,6 +295,16 @@ def _item(product_id: str, **overrides) -> dict:
     return item
 
 
+@pytest_asyncio.fixture
+async def stocked_product_id(db_session, product_id):
+    """Same product with enough stock for the largest order the schema allows."""
+    await db_session.execute(
+        update(IngredientORM).values(stock_qty=str(MAX_PORTAL_ORDER_ITEMS * MAX_ITEM_QUANTITY))
+    )
+    await db_session.commit()
+    return product_id
+
+
 class TestPortalOrderInputLimits:
     """US-SEC-06 T2: caps and extra="forbid" on the portal order."""
 
@@ -312,7 +322,8 @@ class TestPortalOrderInputLimits:
         )
         assert response.status_code == 422
 
-    async def test_items_at_the_cap_are_accepted(self, client, product_id):
+    async def test_items_at_the_cap_are_accepted(self, client, stocked_product_id):
+        product_id = stocked_product_id
         items = [_item(product_id) for _ in range(MAX_PORTAL_ORDER_ITEMS)]
         response = await client.post(
             ORDERS, json=_body(product_id, items=items), headers=_h()
@@ -327,7 +338,8 @@ class TestPortalOrderInputLimits:
         )
         assert response.status_code == 422
 
-    async def test_quantity_at_the_cap_is_accepted(self, client, product_id):
+    async def test_quantity_at_the_cap_is_accepted(self, client, stocked_product_id):
+        product_id = stocked_product_id
         response = await client.post(
             ORDERS,
             json=_body(product_id, items=[_item(product_id, quantity=MAX_ITEM_QUANTITY)]),
