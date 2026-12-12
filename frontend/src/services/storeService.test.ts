@@ -3,7 +3,10 @@ import { fetchStoreDetail, fetchStoreList } from "./storeService";
 
 const fetchMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/api", () => ({ apiFetch: fetchMock }));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { apiFetch: fetchMock, apiPath: actual.apiPath };
+});
 
 describe("storeService (contrato T3)", () => {
   it("fetchStoreList pide /products?audience= sin búsqueda", async () => {
@@ -58,5 +61,15 @@ describe("storeService (contrato T3)", () => {
       "/products/p1?audience=consumidor_final",
     );
     expect(result).toBe(detail);
+  });
+
+  it("fetchStoreDetail encodes the id so it cannot change the route (US-SEC-08)", async () => {
+    fetchMock.mockResolvedValueOnce({});
+
+    await fetchStoreDetail("../admin?x=1#y", "consumidor_final");
+
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe(
+      "/products/..%2Fadmin%3Fx%3D1%23y?audience=consumidor_final",
+    );
   });
 });

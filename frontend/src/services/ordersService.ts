@@ -1,5 +1,5 @@
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import {
   AddressEnvelope,
   AddressListResponse,
@@ -11,7 +11,7 @@ export async function initOrderPayment(
   orderId: string,
   idempotencyKey: string
 ): Promise<{ reference: string; checkout_url: string }> {
-  return apiFetch("/orders" + `/${orderId}/payment`, {
+  return apiFetch(apiPath`/orders/${orderId}/payment`, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
   });
@@ -25,7 +25,7 @@ export async function fetchOrderPaymentStatus(
   payment_reference: string | null;
   updated_at: string | null;
 }> {
-  return apiFetch(`/orders/${orderId}/payment`);
+  return apiFetch(apiPath`/orders/${orderId}/payment`);
 }
 
 function makeIdempotencyKey(): string {
@@ -56,11 +56,11 @@ export async function fetchMyOrders(
   page: number;
   page_size: number;
 }> {
-  return apiFetch(`/orders/mine?page=${page}&page_size=${pageSize}`);
+  return apiFetch(apiPath`/orders/mine?page=${page}&page_size=${pageSize}`);
 }
 
 export async function fetchMyOrderByCode(code: string): Promise<OrderDetail> {
-  return apiFetch<OrderDetail>(`/orders/mine/${code}`);
+  return apiFetch<OrderDetail>(apiPath`/orders/mine/${code}`);
 }
 
 export async function uploadOrderReceipt(
@@ -69,7 +69,7 @@ export async function uploadOrderReceipt(
 ): Promise<OrderDetail> {
   const form = new FormData();
   form.append("file", file);
-  return apiFetch<OrderDetail>(`/orders/${orderId}/receipt`, {
+  return apiFetch<OrderDetail>(apiPath`/orders/${orderId}/receipt`, {
     method: "POST",
     body: form,
   });
@@ -105,14 +105,14 @@ export async function updateMyAddress(
     is_default?: boolean;
   }
 ): Promise<AddressEnvelope> {
-  return apiFetch<AddressEnvelope>(`/customers/me/addresses/${addressId}`, {
+  return apiFetch<AddressEnvelope>(apiPath`/customers/me/addresses/${addressId}`, {
     method: "PATCH",
     body: JSON.stringify(data),
   });
 }
 
 export async function deleteMyAddress(addressId: string): Promise<void> {
-  await apiFetch(`/customers/me/addresses/${addressId}`, {
+  await apiFetch(apiPath`/customers/me/addresses/${addressId}`, {
     method: "DELETE",
   });
 }
