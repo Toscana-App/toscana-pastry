@@ -374,10 +374,13 @@ class SQLBudgetRepository:
     ) -> Optional[datetime]:
         try:
             # Serializes concurrent sends: without the lock, two READ COMMITTED
-            # transactions both count below the limit and both insert.
-            await self.session.execute(
-                select(func.pg_advisory_xact_lock(WHATSAPP_DAILY_LIMIT_LOCK_KEY))
-            )
+            # transactions both count below the limit and both insert. SQLite
+            # (used by some API tests) already serializes writers and has no
+            # advisory locks.
+            if self.session.get_bind().dialect.name == "postgresql":
+                await self.session.execute(
+                    select(func.pg_advisory_xact_lock(WHATSAPP_DAILY_LIMIT_LOCK_KEY))
+                )
             now = datetime.now(timezone.utc)
             sent_count = (
                 select(func.count())
