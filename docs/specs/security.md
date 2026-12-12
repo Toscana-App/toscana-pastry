@@ -16,6 +16,7 @@
   - CI: escaneo del build de producción (`.next/static`, bundle) con `gitleaks` + patrón de claves (`sk-`, `AIza`, `xoxb`, `Bearer`, connection strings).
 - **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (step `secret-scan-build`) · F0.
 - **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle; PR bloqueado.
+- **Estado (2026-12-12, US-SEC-11)**: el step `secret-scan-build` todavía no existe en `ci.yml`. Hoy gitleaks escanea el historial de Git en `.github/workflows/security.yml` (§2), no el bundle.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
@@ -195,6 +196,7 @@
   - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: script en CI: `curl -sI` sobre `/` y `/api/v1/health` asertando cada header; falta de uno = CI roja.
+- **Estado (2026-12-12, US-SEC-11)**: `frontend/next.config.ts` manda HSTS, `nosniff`, `DENY`, `Referrer-Policy` y `Permissions-Policy` en todas las rutas, verificado por `frontend/src/next-config.test.ts`. La CSP va en una US propia (D8, P17). `infra/Caddyfile` y el script `curl -sI` de CI todavía no existen.
 
 ## 19. Forzar HTTPS
 - **Control**: solo TLS en producción.
@@ -309,4 +311,4 @@
 - [x] 17. Devolver datos necesarios — §17 (schemas Response explícitos; costos solo al tenant)
 - [x] 18. Security headers — §18 (Caddy: HSTS/CSP + origins GSI/nosniff/DENY/Referrer/Permissions)
 - [x] 19. Forzar HTTPS — §19 (TLS automático, 301, HSTS preload)
-- [x] 20. Escanear dependencias — §20 (pip-audit + pnpm audit + Dependabot, fail on high)
+- [x] 20. Escanear dependencias — §20 (pip-audit + npm audit + Dependabot, fail on high)
