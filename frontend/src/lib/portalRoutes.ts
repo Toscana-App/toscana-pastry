@@ -21,14 +21,31 @@ export const PORTAL_TABS: readonly PortalTab[] = [
 
 export const NEW_ORDER_HREF = "/checkout";
 
+// Fixed, non-routable origin used only to resolve redirect targets. It does not
+// depend on `window`, so the check gives the same answer during SSR.
+const REDIRECT_BASE = "https://toscana.invalid";
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Returns `raw` as a same-origin path (`pathname + search + hash`) or
+ * `fallback` when it could leave the site: other origins, schemes such as
+ * `javascript:`, `//` and `/\` prefixes, control characters, or dot segments
+ * that collapse into `//`.
+ */
 export function safeRedirectTarget(
   raw: string | null | undefined,
   fallback: string,
 ): string {
-  if (raw !== null && raw !== undefined && raw.startsWith("/") && !raw.startsWith("//")) {
-    return raw;
+  if (!raw || !raw.startsWith("/") || CONTROL_CHARS.test(raw)) return fallback;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw, REDIRECT_BASE);
+  } catch {
+    return fallback;
   }
-  return fallback;
+  if (parsed.origin !== REDIRECT_BASE) return fallback;
+  if (parsed.pathname.startsWith("//")) return fallback;
+  return parsed.pathname + parsed.search + parsed.hash;
 }
 
 export function postLoginTarget(role: UserRole | undefined | null): string {
