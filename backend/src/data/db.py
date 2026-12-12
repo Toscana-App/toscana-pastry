@@ -82,6 +82,11 @@ async def get_db():
     async with AsyncSessionLocal() as session:
         try:
             yield session
+        except Exception:
+            # A failed request must not commit its partial writes; the RLS
+            # reset below runs (and commits) in its own transaction.
+            await session.rollback()
+            raise
         finally:
             bind = getattr(session, "bind", None)
             if bind is not None and bind.dialect.name == "postgresql":
