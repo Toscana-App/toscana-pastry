@@ -143,6 +143,14 @@ DEFAULT_BUSINESS_SETTINGS = BusinessSettings(
 )
 
 
+class IngredientInUseError(Exception):
+    """The ingredient is used by active product recipes and can't be deleted."""
+
+    def __init__(self, impacted_recipes: int):
+        self.impacted_recipes = impacted_recipes
+        super().__init__(f"ingredient used by {impacted_recipes} active recipes")
+
+
 @dataclass(frozen=True)
 class Ingredient:
 

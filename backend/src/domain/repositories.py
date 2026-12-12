@@ -127,7 +127,11 @@ class IngredientRepository(ABC):
 
     @abstractmethod
     async def soft_delete(self, ingredient_id: str) -> Optional[Ingredient]:
-        pass
+        """Soft-delete the ingredient in one transaction, only if unused.
+
+        Returns None when it doesn't exist or is already deleted. Raises
+        IngredientInUseError when an active product recipe uses it.
+        """
 
     @abstractmethod
     async def count_active_recipes(self, ingredient_id: str) -> int:
