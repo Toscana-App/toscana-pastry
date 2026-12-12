@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from domain.models import User
-from domain.repositories import RefreshTokenRepository, UserRepository
-from domain.use_cases import AuthenticateUser
+from domain.repositories import RefreshTokenRepository
 from domain.auth.sessions import (
     InvalidRefreshToken,
     end_session,
     rotate_session,
-    start_session,
 )
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter
@@ -18,9 +16,8 @@ from api.v1.auth.cookies import (
 from api.v1.auth.dependencies import (
     get_business_application_repository,
     get_refresh_token_repository,
-    get_user_repository,
 )
-from api.v1.auth.schemas import AuthRequest, AuthResponse, UserInfo
+from api.v1.auth.schemas import UserInfo
 from domain.business_application import BusinessApplicationRepository
 
 auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
@@ -31,29 +28,6 @@ router = APIRouter(
     dependencies=[Depends(auth_limiter.dependency())],
 )
 
-
-@router.post("/login", response_model=AuthResponse)
-async def login(
-    request: AuthRequest,
-    response: Response,
-    user_repo: UserRepository = Depends(get_user_repository),
-    token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
-):
-    user_use_case = AuthenticateUser(user_repo)
-    try:
-        user = await user_use_case.execute(email=request.email, google_id=request.google_id)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
-
-    tokens = await start_session(token_repo, str(user.id))
-    set_session_cookies(response, tokens.access_token, tokens.refresh_token)
-
-    return AuthResponse(
-        user_id=str(user.id),
-        email=user.email,
-        role=user.role,
-        google_id=user.google_id
-    )
 
 @router.get("/me", response_model=UserInfo)
 async def get_me(
