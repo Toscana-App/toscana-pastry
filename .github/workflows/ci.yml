@@ -177,6 +177,8 @@ jobs:
           fi
 
       - name: db is published only on loopback
+        # Runs even if the previous step failed, so both rules are reported.
+        if: ${{ !cancelled() }}
         env:
           POSTGRES_PASSWORD: ci-placeholder
           AFRELAY_JWT_SECRET: ci-placeholder
