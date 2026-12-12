@@ -7,7 +7,6 @@ from domain.auth.sessions import (
     rotate_session,
 )
 from api.v1.dependencies import get_current_user
-from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.auth.cookies import (
     REFRESH_COOKIE,
     clear_session_cookies,
@@ -20,13 +19,9 @@ from api.v1.auth.dependencies import (
 from api.v1.auth.schemas import UserInfo
 from domain.business_application import BusinessApplicationRepository
 
-auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
-
-router = APIRouter(
-    prefix="/auth",
-    tags=["auth"],
-    dependencies=[Depends(auth_limiter.dependency())],
-)
+# No router-wide limiter: /me and /refresh run on every page load and must not
+# spend the sign-in budget. The Google routes carry their own (US-SEC-04).
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.get("/me", response_model=UserInfo)
