@@ -5,9 +5,17 @@ DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
 DEV_SECRET_KEY = DEFAULT_DEV_SECRET_KEY
 # Postgres cancels any single statement that runs longer than this.
 DEFAULT_DB_STATEMENT_TIMEOUT_MS = 15_000
+# Local database used outside prod when DATABASE_URL is not set.
+DEFAULT_DEV_DATABASE_URL = (
+    "postgresql+asyncpg://postgres:password@localhost:5432/toscana_db"
+)
+# Shortest JWT signing secret accepted in prod (HS256 wants >= 256 bits).
+MIN_SECRET_BYTES = 32
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
+# uvicorn trusts X-Forwarded-* from every peer with this value.
+_FORWARDED_ALLOW_ANY = "*"
 
 
 def _parse_google_auto_create(value: "str | None") -> "bool | None":
@@ -23,10 +31,24 @@ def _parse_google_auto_create(value: "str | None") -> "bool | None":
     return None
 
 
+def _parse_flag(value: "str | None") -> bool:
+    """Read an on/off environment flag; anything unrecognised is off."""
+    return _parse_google_auto_create(value) is True
+
+
+def _is_short_secret(secret: str) -> bool:
+    return len(secret.encode("utf-8")) < MIN_SECRET_BYTES
+
+
 
 class Settings:
     PROJECT_NAME: str = "Toscana Pastry"
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "dev").strip().lower()
+    # Fail-closed: without an explicit ENVIRONMENT=dev the API runs as prod.
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "prod").strip().lower()
+    # Raw value; outside prod an empty one falls back to the local database.
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "").strip()
+    DB_ECHO: bool = _parse_flag(os.getenv("DB_ECHO"))
+    FORWARDED_ALLOW_IPS: str = os.getenv("FORWARDED_ALLOW_IPS", "")
     SECRET_KEY: str = os.getenv("SECRET_KEY", DEFAULT_DEV_SECRET_KEY)
     REFRESH_SECRET_KEY: str = os.getenv(
         "REFRESH_SECRET_KEY", DEFAULT_DEV_REFRESH_SECRET_KEY
@@ -64,6 +86,10 @@ class Settings:
     )
 
     @property
+    def database_url(self) -> str:
+        return self.DATABASE_URL or DEFAULT_DEV_DATABASE_URL
+
+    @property
     def google_auto_create(self) -> bool:
         if self.GOOGLE_AUTO_CREATE is not None:
             return self.GOOGLE_AUTO_CREATE
@@ -84,10 +110,21 @@ class Settings:
         problems = []
         if self.SECRET_KEY == DEFAULT_DEV_SECRET_KEY:
             problems.append("SECRET_KEY is the dev default")
+        elif _is_short_secret(self.SECRET_KEY):
+            problems.append(f"SECRET_KEY must be at least {MIN_SECRET_BYTES} bytes")
         if self.REFRESH_SECRET_KEY == DEFAULT_DEV_REFRESH_SECRET_KEY:
             problems.append("REFRESH_SECRET_KEY is the dev default")
         elif self.REFRESH_SECRET_KEY == self.SECRET_KEY:
             problems.append("REFRESH_SECRET_KEY must differ from SECRET_KEY")
+        elif _is_short_secret(self.REFRESH_SECRET_KEY):
+            problems.append(
+                f"REFRESH_SECRET_KEY must be at least {MIN_SECRET_BYTES} bytes"
+            )
+        if not self.DATABASE_URL:
+            problems.append("DATABASE_URL is missing")
+        forwarded = [ip.strip() for ip in self.FORWARDED_ALLOW_IPS.split(",")]
+        if _FORWARDED_ALLOW_ANY in forwarded:
+            problems.append("FORWARDED_ALLOW_IPS must not be '*'")
         if not self.MP_WEBHOOK_SECRET:
             problems.append("MP_WEBHOOK_SECRET is missing")
         if not self.AFRELAY_URL:
