@@ -338,7 +338,7 @@ api/presentation/routers/
 ### Leads (contacto público + admin)
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|
-| POST | `/api/v1/leads` | Crea lead (público, hCaptcha + rate limit). | `{name*, email*, phone?, customer_type ∈ {consumer,business}*, business_name?, location?, message*}` → `{id}` | 202 / 429 / 403 | 403 si falla hCaptcha. (RF-P11-13) |
+| POST | `/api/v1/leads` | Crea lead (público, honeypot + rate limit). | `{name*, email*, phone?, customer_type ∈ {consumer,business}*, business_name?, location?, message*, website?}` → `{id}` | 202 / 422 / 429 | Rate: 5/h por IP (sin headers de cuota). `website` es el honeypot: con valor responde 202 y no guarda. Campos de más o email inválido → 422. hCaptcha diferido (US-SEC-04, P4). (RF-P11-13) |
 | GET | `/api/v1/leads` | Lista (admin). | `?q,read,customer_type,page,page_size` → `{items,total,...}` | 200 | Item: `id,name,customer_type,business_name?,location?,message,read,created_at`. |
 | PATCH | `/api/v1/leads/{id}/read` | Marca leído/no leído (admin). | `{read}` → `{lead}` | 200 / 404 | |
 | POST | `/api/v1/leads/read-all` | Marca todos leídos (admin). | — → `{updated:N}` | 200 | |
