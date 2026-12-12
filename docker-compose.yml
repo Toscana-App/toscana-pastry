@@ -4,9 +4,11 @@ services:
     environment:
       POSTGRES_DB: toscana_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD es obligatoria, sin default (ver .env.example)}"
+    # Solo loopback: el backend corre en el host y llega por 127.0.0.1.
+    # El check `compose` de CI falla si `db` publica en otra interfaz.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +16,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      - toscana
 
   afrelay:
     build:
