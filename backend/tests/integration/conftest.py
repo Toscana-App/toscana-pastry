@@ -10,6 +10,7 @@ from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from data.pdf.client import budget_pdf_payload
 from api.v1.auth.google import google_nonce_limiter, google_signin_limiter
 from api.v1.leads.router import public_lead_limiter
+from api.v1.leads.router import public_lead_limiter
 
 _PER_IP_LIMITERS = (google_nonce_limiter, google_signin_limiter, public_lead_limiter)
 
