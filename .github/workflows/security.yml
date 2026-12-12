@@ -39,9 +39,12 @@ jobs:
           tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" gitleaks
 
       - name: Scan git history
-        # --redact keeps any finding's value out of the job log.
+        # --redact keeps every finding's value out of the log and the report;
+        # only the rule, file, line and commit are printed.
         run: |
-          "${RUNNER_TEMP}/gitleaks" git . --redact --no-banner --exit-code 1
+          "${RUNNER_TEMP}/gitleaks" git . --redact --no-banner --exit-code 1 \
+            --report-format json --report-path "${RUNNER_TEMP}/gitleaks.json" \
+          || { jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)\t\(.Commit[0:12])"' "${RUNNER_TEMP}/gitleaks.json"; exit 1; }
 
   dependency-audit:
     name: Dependencies (pip-audit, ${{ matrix.project }})
