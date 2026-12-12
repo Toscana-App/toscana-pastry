@@ -181,5 +181,7 @@ Coding rules per stack, adapted from external guides to this repository, with a 
 | FastAPI | `.claude/rules/fastapi.md` | `backend/**/*.py` |
 | REST API design | `.claude/rules/api-design.md` | `backend/src/api/`, `docs/specs/api_endpoints.md` |
 | Python backend | `.claude/rules/python-backend.md` | `backend/`, `pdfgenerator/` |
+| Database (transactions, races, SQL, migrations) | `.claude/rules/database.md` | `backend/src/data/`, `backend/src/api/`, `backend/migrations/` |
 | React and Next.js | `.claude/rules/react.md` (full guide: `vercel-react-best-practices` skill) | `frontend/src/` |
 | Chakra UI v3 | `.claude/rules/chakra-ui.md` | `frontend/src/**/*.tsx` |
+| Pull requests | `.claude/rules/pull-requests.md` | Every PR |
