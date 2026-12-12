@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi import status as http_status
 
 from api.v1.coupons.dependencies import get_coupon_repository
+from api.v1.csv_export import csv_safe
 from api.v1.dependencies import require_admin, get_current_user
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.orders.dependencies import (
@@ -989,14 +990,14 @@ def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
     for o in orders:
         rows.append(
             [
-                o.id or "",
-                o.customer_name,
+                csv_safe(o.id or ""),
+                csv_safe(o.customer_name),
                 o.date.isoformat(),
                 str(len(o.items)),
                 format_money_cents(decimal_to_cents(o.total)),
-                o.status,
+                csv_safe(o.status),
                 "si" if o.paid else "no",
-                o.payment_method,
+                csv_safe(o.payment_method),
             ]
         )
     return rows

@@ -1,5 +1,7 @@
+import csv
 import datetime
 import json
+from io import StringIO
 
 import pytest
 import pytest_asyncio
@@ -427,3 +429,49 @@ async def test_budgets_export_pdf(client, db_session):
 @pytest.mark.asyncio
 async def test_budgets_export_requires_authentication(client, db_session):
     assert (await client.get("/api/v1/budgets/export")).status_code == 401
+
+
+_EVIL_NAME = '=HYPERLINK("http://evil","x")'
+
+
+def _csv_rows(text: str) -> list[list[str]]:
+    return list(csv.reader(StringIO(text)))
+
+
+@pytest.mark.asyncio
+async def test_orders_export_csv_neutralizes_formulas(client, db_session):
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-1", "c1", _EVIL_NAME, "+54 9 11 5555-0001",
+                      monday, "confirmed", -50000, paid=True, method="@cash")
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["metodo"] == "'@cash"
+    assert by_column["total"] == "-$500,00"
+    assert by_column["items"] == "1"
+
+
+@pytest.mark.asyncio
+async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
+    created = datetime.date(2026, 11, 1)
+    await _seed_budget(db_session, "bud-1", "00042", "c1", _EVIL_NAME,
+                       "+5491155550100", created, "enviado", 452000)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/budgets/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["telefono"] == "'+5491155550100"
+    assert by_column["seq"] == "#00042"
+    assert by_column["total_venta"] == "$4.520,00"
+    assert by_column["iva"] == "$949,20"
