@@ -567,6 +567,21 @@ class ImportRepository(ABC):
         pass
 
     @abstractmethod
+    async def claim_status(
+        self,
+        import_id: str,
+        tenant_id: str,
+        allowed_from: Sequence[str],
+        status: str,
+        confirmed_at: Optional[datetime] = None,
+    ) -> bool:
+        """Move the import to `status` only if it is still in `allowed_from`.
+
+        A single conditional update, without commit: of two concurrent callers
+        only one gets True, and a rollback puts the import back as it was.
+        """
+
+    @abstractmethod
     async def delete_staging_rows(self, import_id: str) -> int:
         pass
 
