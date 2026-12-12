@@ -8,14 +8,18 @@ from main import app
 from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from data.pdf.client import budget_pdf_payload
-from api.v1.auth.router import auth_limiter
+from api.v1.auth.google import google_nonce_limiter, google_signin_limiter
+
+_PER_IP_LIMITERS = (google_nonce_limiter, google_signin_limiter)
 
 
 @pytest.fixture(autouse=True)
-def _reset_auth_limiter():
-    auth_limiter.reset()
+def _reset_rate_limiters():
+    for limiter in _PER_IP_LIMITERS:
+        limiter.reset()
     yield
-    auth_limiter.reset()
+    for limiter in _PER_IP_LIMITERS:
+        limiter.reset()
 
 
 @pytest_asyncio.fixture(autouse=True)
