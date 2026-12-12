@@ -202,12 +202,16 @@ class ProductRepository(ABC):
         pass
 
     @abstractmethod
-    async def tag_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def tag_counts(
+        self, published_only: bool = False
+    ) -> List[Tuple[str, int]]:
+        """Count products per tag; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
-    async def category_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def category_counts(
+        self, published_only: bool = False
+    ) -> List[Tuple[str, int]]:
+        """Count products per category; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
     async def get(self, product_id: str) -> Optional[Product]:

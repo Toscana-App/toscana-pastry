@@ -59,6 +59,13 @@ def _not_deleted():
     return [ProductORM.deleted_at.is_(None)]
 
 
+def _listed(published_only: bool) -> list:
+    filters: list = _not_deleted()
+    if published_only:
+        filters.append(ProductORM.available.is_(True))
+    return filters
+
+
 class SQLProductRepository(ProductRepository):
 
     def __init__(self, session: AsyncSession):
@@ -197,22 +204,26 @@ class SQLProductRepository(ProductRepository):
         )
         return [row[0] for row in result.all()]
 
-    async def category_counts(self) -> list[tuple[str, int]]:
+    async def category_counts(
+        self, published_only: bool = False
+    ) -> list[tuple[str, int]]:
         result = await self.session.execute(
             select(ProductORM.category, func.count())
-            .where(*_not_deleted())
+            .where(*_listed(published_only))
             .group_by(ProductORM.category)
             .order_by(func.lower(ProductORM.category))
         )
         return [(row[0], row[1]) for row in result.all()]
 
-    async def tag_counts(self) -> list[tuple[str, int]]:
+    async def tag_counts(
+        self, published_only: bool = False
+    ) -> list[tuple[str, int]]:
         column = _tags_from()
         result = await self.session.execute(
             select(column.c.value, func.count())
             .select_from(ProductORM)
             .join(column, true())
-            .where(*_not_deleted())
+            .where(*_listed(published_only))
             .group_by(column.c.value)
         )
         return [(row[0], row[1]) for row in result.all()]
