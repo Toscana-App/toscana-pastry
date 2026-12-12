@@ -35,7 +35,12 @@ from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import DatabaseQueryTimeoutError, init_db
+from data.db import (
+    DatabaseQueryTimeoutError,
+    assert_restricted_role,
+    engine,
+    init_db,
+)
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
@@ -46,15 +51,30 @@ from data.models import Base
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
-    await init_db(Base)
+    if app_settings.ENVIRONMENT == "prod":
+        # In prod the schema comes from the migrations, applied by hand.
+        await assert_restricted_role(engine)
+    else:
+        await init_db(Base)
     yield
+
+
+def _api_docs_urls(environment: str) -> dict[str, "str | None"]:
+    """Interactive docs and the OpenAPI schema are dev-only."""
+    if environment == "prod":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
 
 
 DATABASE_TIMEOUT_DETAIL = (
     "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
 )
 
-app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
+app = FastAPI(
+    title="Toscana Pastry API",
+    lifespan=lifespan,
+    **_api_docs_urls(app_settings.ENVIRONMENT),
+)
 
 app.add_middleware(
     CORSMiddleware,

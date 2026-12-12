@@ -1,4 +1,3 @@
-import os
 from typing import Any
 
 from sqlalchemy import event, text
@@ -10,12 +9,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from core.config import settings
-
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+asyncpg://postgres:password@localhost:5432/toscana_db",
-)
+from core.config import Settings, settings
 
 # SQLSTATE Postgres raises when it cancels a statement (statement_timeout).
 _QUERY_CANCELED_SQLSTATE = "57014"
@@ -23,6 +17,16 @@ _QUERY_CANCELED_SQLSTATE = "57014"
 
 class DatabaseQueryTimeoutError(Exception):
     """A database statement ran longer than the configured statement timeout."""
+
+
+class UnsafeDatabaseRoleError(RuntimeError):
+    """The API is connected with a role that skips Row Level Security."""
+
+
+_CURRENT_ROLE_ATTRIBUTES = text(
+    "SELECT current_user, rolsuper, rolbypassrls FROM pg_roles"
+    " WHERE rolname = current_user"
+)
 
 
 def db_connect_args(statement_timeout_ms: int) -> dict[str, Any]:
@@ -51,7 +55,27 @@ def build_engine(
     return new_engine
 
 
-engine = build_engine(DATABASE_URL, echo=True)
+def build_app_engine(current: Settings = settings) -> AsyncEngine:
+    """The API's engine: URL and SQL echo come from Settings (echo off by default)."""
+    return build_engine(current.database_url, echo=current.DB_ECHO)
+
+
+engine = build_app_engine()
+
+async def assert_restricted_role(bind: AsyncEngine) -> None:
+    """Refuse to run as a superuser or BYPASSRLS role: RLS would not apply."""
+    async with bind.connect() as conn:
+        row = (await conn.execute(_CURRENT_ROLE_ATTRIBUTES)).one()
+    role, is_superuser, bypasses_rls = row
+    if is_superuser:
+        raise UnsafeDatabaseRoleError(
+            f"Database role {role!r} is a superuser; connect as toscana_app"
+        )
+    if bypasses_rls:
+        raise UnsafeDatabaseRoleError(
+            f"Database role {role!r} has BYPASSRLS; connect as toscana_app"
+        )
+
 
 _ACCENT_FOLD_DDL = (
     "CREATE EXTENSION IF NOT EXISTS unaccent",
