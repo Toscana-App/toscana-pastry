@@ -1,6 +1,6 @@
 # US-SEC-04 — Rate limiting correcto y formulario de contacto
 
-Estado: **backend hecho** (T1-T6, rama `fix/us-sec-04-rate-limit-contacto`); T7 (frontend) pendiente en la misma rama; T8 espera D1.
+Estado: **hecho salvo T8** (rama `fix/us-sec-04-rate-limit-contacto`, PR #117): backend T1-T6 y frontend T7; T8 espera D1.
 
 Objetivo: que el límite de pedidos no bloquee a todos los usuarios detrás de un proxy, que `/auth/me` no gaste el balde del login y que el formulario de contacto funcione y tenga freno anti-bot.
 Branch: sugerida `fix/us-sec-04-rate-limit-contacto`, sobre `main` con PR #111 mergeado. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `npm test`, `npx tsc --noEmit`, `npx eslint src`.
@@ -48,7 +48,7 @@ PARA no quedar bloqueado por el tráfico de otros, mientras los bots siguen fren
 | T4 | backend | `Depends(get_db)` en leads (S4) | `api/v1/leads/dependencies.py` | — | Integración sin override de `get_lead_repository`: `POST /leads` → 202 y la fila existe (regresión de #18) | done |
 | T5 | backend | `POST /leads` con límite, honeypot, `extra="forbid"`, `EmailStr`; detail en español (S5) | `api/v1/leads/router.py`, `api/v1/leads/schemas.py` | T4 | 6.º POST en una hora → 429; honeypot con valor → 202 sin fila; campo extra → 422; email inválido → 422 | done |
 | T6 | backend | Headers de 429 (S6) | `api/v1/rate_limit.py` | P5 = sí | 429 trae `Retry-After` y `X-RateLimit-Limit`/`-Remaining` | done (P5 = no: sin headers) |
-| T7 | frontend | Honeypot en el formulario (S7) | `src/components/contact/LeadForm.tsx`, `src/types/leads.ts` | T5 | Vitest: el campo no es accesible por teclado ni lector de pantalla y se envía vacío | pending |
+| T7 | frontend | Honeypot en el formulario (S7) | `src/components/contact/LeadForm.tsx`, `src/types/leads.ts` | T5 | Vitest: el campo no es accesible por teclado ni lector de pantalla y se envía vacío | done |
 | T8 | docs | Arranque detrás del proxy, §11, ADR 0006 y `PREGUNTAS.md` (S8) | `docs/specs/security.md`, `docs/adr/0006-*.md`, `PREGUNTAS.md`, README de deploy | P1 (solo el comando de arranque), P4 | Docs coinciden con el código | blocked (D1) |
 
 ## DoD
@@ -86,4 +86,5 @@ PARA no quedar bloqueado por el tráfico de otros, mientras los bots siguen fren
   - T5: `POST /leads` 5/h por IP (`public_lead_limiter`), `extra="forbid"`, `EmailStr`, honeypot `website` (con valor → 202 con id nuevo y sin guardar), 404 "Consulta no encontrada". Mensaje de 429: "Demasiadas solicitudes. Intentá de nuevo más tarde." (antes decía "en un minuto", falso para límites por hora).
   - `docs/specs/api_endpoints.md`: fila de `POST /leads`. La tabla general de §0 y `security.md` §11 quedan para T8.
   - Visto al pasar, fuera de alcance: `GET /leads` arma `LeadResponse` sin `created_at` (campo obligatorio); con datos el listado admin daría 500. No se tocó.
-  - Pendiente: T7 (frontend, misma rama), T8 (D1).
+  - T7: hecho por frontend en la misma rama (d6f70b0), mergeado acá.
+  - Pendiente: T8 (D1).
