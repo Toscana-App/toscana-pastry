@@ -24,6 +24,7 @@ export type BudgetClientValue = z.infer<typeof budgetClientSchema>;
 
 export const budgetItemInputSchema = z.object({
   product_id: z.string().min(1, "Elegí un producto"),
+  variant_id: z.string().min(1).max(36).nullable().optional(),
   qty: z
     .number({ message: "Cantidad inválida" })
     .int("Debe ser un entero")
@@ -49,3 +50,21 @@ export const budgetItemsSchema = z.object({
 });
 
 export type BudgetItemsValue = z.infer<typeof budgetItemsSchema>;
+
+/**
+ * Budget items schema that also requires a flavor on every line whose product
+ * has flavors (`variantProductIds`). The API rejects those lines with a 422 too.
+ */
+export function budgetItemsSchemaFor(variantProductIds: ReadonlySet<string>) {
+  return budgetItemsSchema.superRefine((value, ctx) => {
+    value.items.forEach((item, idx) => {
+      if (variantProductIds.has(item.product_id) && !item.variant_id) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", idx, "variant_id"],
+          message: "Elegí un sabor",
+        });
+      }
+    });
+  });
+}
