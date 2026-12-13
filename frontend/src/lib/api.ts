@@ -4,7 +4,29 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost
 
 export const AUTH_SESSION_CLEARED_EVENT = "auth:session-cleared";
 
+/** Shown for a 5xx with no usable detail. */
+export const GENERIC_SERVER_ERROR_MESSAGE = "Ocurrió un error. Intentá de nuevo.";
+
+const SERVER_ERROR_MIN_STATUS = 500;
+// The API sends a uuid4; anything else is ignored rather than shown.
+const ERROR_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+
+/** Message for an unhandled server error that carries a support code. */
+export function serverErrorMessage(errorId: string): string {
+  return `Ocurrió un error. Código: ${errorId}`;
+}
+
+function errorIdFrom(payload: unknown): string | null {
+  const candidate = (payload as { error_id?: unknown } | null)?.error_id;
+  return typeof candidate === "string" && ERROR_ID_PATTERN.test(candidate)
+    ? candidate
+    : null;
+}
+
 export class ApiError extends Error {
+  /** Support code of an unhandled server error (`error_id`), if any. */
+  public readonly errorId: string | null;
+
   constructor(
     public readonly status: number,
     message: string,
@@ -12,7 +34,32 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+    this.errorId = errorIdFrom(payload);
   }
+}
+
+function errorMessageFrom(status: number, body: unknown): string {
+  if (status >= SERVER_ERROR_MIN_STATUS) {
+    const errorId = errorIdFrom(body);
+    if (errorId) return serverErrorMessage(errorId);
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    return typeof detail === "string" && detail
+      ? detail
+      : GENERIC_SERVER_ERROR_MESSAGE;
+  }
+
+  const candidate =
+    (body as { detail?: unknown } | null)?.detail ??
+    (body as { message?: unknown } | null)?.message ??
+    "An error occurred";
+  if (typeof candidate === "string") return candidate;
+  if (Array.isArray(candidate)) {
+    const firstMsg = (candidate as Array<{ msg?: unknown }>)
+      .map((issue) => issue?.msg)
+      .find((m): m is string => typeof m === "string");
+    return firstMsg ?? "Solicitud inválida";
+  }
+  return JSON.stringify(candidate);
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
@@ -82,22 +129,7 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const candidate =
-      (body as { detail?: unknown } | null)?.detail ??
-      (body as { message?: unknown } | null)?.message ??
-      "An error occurred";
-    let message: string;
-    if (typeof candidate === "string") {
-      message = candidate;
-    } else if (Array.isArray(candidate)) {
-      const firstMsg = (candidate as Array<{ msg?: unknown }>).map(
-        (issue) => issue?.msg
-      ).find((m): m is string => typeof m === "string");
-      message = firstMsg ?? "Solicitud inválida";
-    } else {
-      message = JSON.stringify(candidate);
-    }
-    throw new ApiError(response.status, message, body);
+    throw new ApiError(response.status, errorMessageFrom(response.status, body), body);
   }
 
   if (response.status === 204) return undefined as T;
@@ -114,19 +146,7 @@ export async function apiFetchText(
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const candidate =
-      (body as { detail?: unknown } | null)?.detail ??
-      (body as { message?: unknown } | null)?.message ??
-      "An error occurred";
-    const message =
-      typeof candidate === "string"
-        ? candidate
-        : Array.isArray(candidate)
-          ? ((candidate as Array<{ msg?: unknown }>)
-              .map((i) => i?.msg)
-              .find((m): m is string => typeof m === "string") ?? "Solicitud inválida")
-          : JSON.stringify(candidate);
-    throw new ApiError(response.status, message, body);
+    throw new ApiError(response.status, errorMessageFrom(response.status, body), body);
   }
 
   return response.text();
