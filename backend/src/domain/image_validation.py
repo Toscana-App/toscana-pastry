@@ -114,7 +114,11 @@ def validate_image(data: bytes) -> str:
         or dimensions[0] < MIN_IMAGE_DIMENSION
         or dimensions[1] < MIN_IMAGE_DIMENSION
     ):
-        raise ImageValidationError(
-            "image_too_small", "La imagen debe medir al menos 200×200 px"
-        )
+        raise image_too_small_error()
     return image_type
+
+
+def image_too_small_error() -> ImageValidationError:
+    return ImageValidationError(
+        "image_too_small", "La imagen debe medir al menos 200×200 px"
+    )

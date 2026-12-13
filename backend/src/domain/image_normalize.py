@@ -10,8 +10,10 @@ from dataclasses import dataclass
 from PIL import Image, ImageCms, ImageOps
 
 from domain.image_validation import (
+    MIN_IMAGE_DIMENSION,
     ImageValidationError,
     image_dimensions,
+    image_too_small_error,
     validate_image,
 )
 
@@ -26,6 +28,8 @@ WEBP_EXTENSION = "webp"
 
 # Pillow refuses anything bigger than twice this while decoding; the header
 # check below rejects past 1x before Pillow ever opens the file.
+# Image.MAX_IMAGE_PIXELS is process-wide: importing this module sets the limit
+# for every Pillow use in the backend, which today is only this module.
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 _ALPHA_MODES = ("RGBA", "LA", "PA")
@@ -62,6 +66,10 @@ def normalize_image(data: bytes) -> NormalizedImage:
         ) from error
 
     image = _fit_long_side(image)
+    # The 200 px minimum holds for the stored photo, not only the upload:
+    # a very elongated picture (say 4000x200) would shrink below it.
+    if min(image.size) < MIN_IMAGE_DIMENSION:
+        raise image_too_small_error()
     buffer = io.BytesIO()
     # Only the pixels are written: no EXIF, XMP or ICC from the upload.
     image.save(buffer, format="WEBP", quality=WEBP_QUALITY, exif=b"", xmp=b"")
