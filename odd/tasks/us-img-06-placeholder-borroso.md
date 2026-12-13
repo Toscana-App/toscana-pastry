@@ -1,6 +1,6 @@
 # US-IMG-06 — Placeholder borroso mientras carga la foto
 
-Objetivo: que mientras carga una foto de producto se vea una versión borrosa de 16 px en vez de un hueco. Es lo que da la sensación de "carga async" que pidió Gaspar. **Solo se hace si DI5 = sí.**
+Objetivo: que mientras carga una foto de producto se vea una versión borrosa de 16 px en vez de un hueco. Es lo que da la sensación de "carga async" que pidió Gaspar. DI5 confirmada por Gaspar (2026-12-13): entra en el backlog.
 Branch: sugerida `feat/us-img-06-placeholder-borroso`. Delivery: ask-on-risk. Runners: `uv run pytest -q` (backend); `npx eslint src`, `npx tsc --noEmit`, `npm test`, `npm run build` (frontend).
 Capas: backend, frontend, docs (un PR con las dos capas). Esfuerzo: S/M.
 
@@ -46,14 +46,15 @@ PARA no sentir que la página está vacía o rota.
 
 ## Dependencias
 
-- DI5. US-IMG-02 y US-IMG-03 mergeadas; US-IMG-05 para T5.
+- US-IMG-02 y US-IMG-03 mergeadas; US-IMG-05 para T5.
 - Choques: los mismos de US-IMG-01 (router, modelos, repositorio) y de US-IMG-03 (pantallas, tipos).
 
 ## Preguntas abiertas
 
-- DI5 (a confirmar por Gaspar): ¿placeholder borroso? Recomendación del diseño: sí, es barato y es lo que se siente como "carga async".
+- DI5 (cerrada 2026-12-13, Gaspar: "si"): placeholder borroso, sí.
 - DI13 (a confirmar por Gaspar): ¿las fotos ya cargadas también tienen placeholder? El diseño no lo dice. Recomendación: sí, que el script de US-IMG-05 lo complete (T5); si no, esas fotos se ven sin blur hasta que se vuelvan a subir.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 7 tareas en un PR de backend y frontend; DI5 y DI13 con recomendación aplicada.
+- L2 (2026-12-13): Gaspar confirmó DI5. La US ya no está condicionada: arranca cuando US-IMG-02 y US-IMG-03 estén mergeadas.
