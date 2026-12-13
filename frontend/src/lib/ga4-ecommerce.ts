@@ -51,6 +51,7 @@ export function cartItems(cart: CartResponse): Ga4Item[] {
     .map((item) => ({
       item_id: item.product_id,
       item_name: item.name,
+      ...(item.variant_name ? { item_variant: item.variant_name } : {}),
       price: Number(item.unit_price),
       quantity: item.qty,
       currency: "ARS",

@@ -21,8 +21,8 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/services/cartService', () => ({
   fetchCart: vi.fn(),
-  addCartItem: vi.fn(),
-  removeCartItem: vi.fn(),
+  setCartItemQty: vi.fn(),
+  removeCartLine: vi.fn(),
   applyCoupon: vi.fn(),
   removeCoupon: vi.fn(),
 }));
@@ -30,12 +30,13 @@ vi.mock('@/lib/toaster', () => ({
   toaster: { create: vi.fn() },
 }));
 
-import { fetchCart, addCartItem, removeCartItem, applyCoupon, removeCoupon } from '@/services/cartService';
+import { fetchCart, setCartItemQty, removeCartLine, applyCoupon, removeCoupon } from '@/services/cartService';
 
 const mockCart: CartResponse = {
   audience: 'customer',
   items: [
     {
+      line_id: 'line-prod-1',
       product_id: 'prod-1',
       name: 'Torta',
       unit_price: '1000.00',
@@ -43,6 +44,7 @@ const mockCart: CartResponse = {
       total: '2000.00',
     },
     {
+      line_id: 'line-prod-2',
       product_id: 'prod-2',
       name: 'Alfajor',
       unit_price: '200.00',
@@ -59,8 +61,8 @@ const mockCart: CartResponse = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchCart).mockResolvedValue(mockCart);
-  vi.mocked(addCartItem).mockResolvedValue(mockCart);
-  vi.mocked(removeCartItem).mockResolvedValue(mockCart);
+  vi.mocked(setCartItemQty).mockResolvedValue(mockCart);
+  vi.mocked(removeCartLine).mockResolvedValue(mockCart);
   vi.mocked(applyCoupon).mockResolvedValue(mockCart);
   vi.mocked(removeCoupon).mockResolvedValue(mockCart);
 });
@@ -216,7 +218,7 @@ describe('CartPage - Accesibilidad (WCAG 2.1 AA) - ego-browser integration', () 
     fireEvent.click(firstIncreaseButton);
     
     await waitFor(() => {
-      expect(addCartItem).toHaveBeenCalledWith('prod-1', 3);
+      expect(setCartItemQty).toHaveBeenCalledWith('prod-1', null, 3);
     });
     
     const updatedResults = await axe(container);

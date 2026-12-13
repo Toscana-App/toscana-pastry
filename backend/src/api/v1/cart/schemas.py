@@ -48,7 +48,10 @@ class CartCouponOut(BaseModel):
 
 
 class CartItemOut(BaseModel):
+    line_id: str
     product_id: str
+    variant_id: str | None = None
+    variant_name: str | None = None
     name: str
     unit_price: str
     qty: int

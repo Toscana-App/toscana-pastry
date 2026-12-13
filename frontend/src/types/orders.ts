@@ -4,7 +4,12 @@ export type DeliveryMode = "delivery" | "pickup";
 export type PaymentMethod = "mercadopago" | "cash" | "transfer";
 
 export interface CartItemOut {
+  /** One line per product + flavor (US-SAB-04): React key and DELETE target. */
+  line_id: string;
   product_id: string;
+  variant_id?: string | null;
+  /** Flavor name; `name` stays the product's. */
+  variant_name?: string | null;
   name: string;
   unit_price: string;
   qty: number;
@@ -78,6 +83,10 @@ export interface AddressEnvelope {
 export interface OrderItemOut {
   product_id: string;
   product_name: string;
+  variant_id?: string | null;
+  variant_name?: string | null;
+  /** "Producto · Sabor", or the product name for an item without flavor. */
+  display_name?: string;
   quantity: number;
   unit_price: string;
   portion_note: string;
@@ -109,6 +118,8 @@ export interface OrderDetail {
 export interface PortalOrderPayload {
   items: {
     product_id: string;
+    /** Only on lines with a flavor; left out otherwise. */
+    variant_id?: string;
     quantity: number;
     portion_note: string;
   }[];
@@ -118,6 +129,16 @@ export interface PortalOrderPayload {
   delivery_address: string | null;
   payment_method: PaymentMethod;
   coupon_code: string | null;
+}
+
+/** Name of a cart line as the cart shows it: "Producto · Sabor" with a flavor. */
+export function cartLineName(item: Pick<CartItemOut, "name" | "variant_name">): string {
+  return item.variant_name ? `${item.name} · ${item.variant_name}` : item.name;
+}
+
+/** Name of an order item: the backend's display_name, the product name for old orders. */
+export function orderItemName(item: Pick<OrderItemOut, "product_name" | "display_name">): string {
+  return item.display_name || item.product_name;
 }
 
 export function addressToLine(a: Address): string {

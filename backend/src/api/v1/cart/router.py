@@ -17,7 +17,7 @@ from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.money import money_str
 from api.v1.products.dependencies import get_product_repository
 from api.v1.settings.dependencies import get_settings_repository
-from data.repositories.sql_cart_repository import SQLCartRepository
+from data.repositories.sql_cart_repository import CartLineRow, SQLCartRepository
 from data.repositories.sql_coupon_repository import SQLCouponRepository
 from domain.cart import (
     MAX_CART_LINES,
@@ -28,6 +28,7 @@ from domain.cart import (
 )
 from domain.coupon import Coupon
 from domain.models import Product, User, UserRole
+from domain.orders import OrderItemSnapshot
 from domain.order_pricing import (
     check_stock,
     plan_order_deductions,
@@ -45,17 +46,28 @@ _CART_GUARD = require_role(UserRole.CUSTOMER, UserRole.NEGOCIO)
 
 
 def _flagged_item(
-    product_id: str, name: str, qty: int, issue: str
+    line: CartLineRow, name: str, variant_name: str | None, issue: str
 ) -> CartItemOut:
-    """Linea mostrada pero no cobrable: disponible=False, total 0."""
+    """Line shown but not chargeable: available=False, total 0."""
     return CartItemOut(
-        product_id=product_id,
+        line_id=line.line_id,
+        product_id=line.product_id,
+        variant_id=line.variant_id,
+        variant_name=variant_name,
         name=name,
         unit_price="0",
-        qty=qty,
+        qty=line.qty,
         total="0",
         available=False,
         issue=issue,
+    )
+
+
+def _variant_name(product: Product, variant_id: str | None) -> str | None:
+    """Name of the line's flavor, also when it is turned off; None if deleted."""
+    return next(
+        (variant.name for variant in product.variants if variant.id == variant_id),
+        None,
     )
 
 
@@ -112,61 +124,62 @@ async def _build_cart(
 
     items: list[CartItemOut] = []
     cart_lines: list[CartLine] = []
+    # Stock is checked for all lines together, in cart order: a line that
+    # would exceed what the earlier lines leave is marked out_of_stock.
+    reserved: dict[str, OrderItemSnapshot] = {}
     for listed, line in products:
-        qty = line.qty
+        variant_name = _variant_name(listed, line.variant_id)
         try:
             variant = resolve_variant(listed, line.variant_id)
         except VariantError:
-            # Flavor removed or turned off, or a flavor-less line of a product
-            # that now has flavors: shown, not chargeable.
+            # Flavor deleted or turned off, or a flavor-less line of a product
+            # that now has flavors: kept and shown, not chargeable (PS10).
             items.append(
-                _flagged_item(listed.id, listed.name, qty, "product_not_available")
+                _flagged_item(line, listed.name, variant_name, "variant_not_available")
             )
             continue
         product = with_variant(listed, variant)
         price = derive_product_price(product, ingredients_by_id, settings)
         if not product.available or not price.complete or price.breakdown is None:
-            items.append(
-                _flagged_item(
-                    product.id, product.name, qty, "product_not_available"
-                )
-            )
+            issue = "variant_not_available" if variant else "product_not_available"
+            items.append(_flagged_item(line, listed.name, variant_name, issue))
             continue
         snapshot = price_order_item(
             product,
             ingredients_by_id,
             settings,
-            qty=qty,
+            qty=line.qty,
             portions=product.servings,
         )
-        shortage = check_stock(
-            plan_order_deductions({product.id: snapshot}, stock_units),
-            stock_by_id,
-        )
-        if shortage:
+        with_line = {**reserved, line.line_id: snapshot}
+        if check_stock(plan_order_deductions(with_line, stock_units), stock_by_id):
             items.append(
-                _flagged_item(product.id, product.name, qty, "out_of_stock")
+                _flagged_item(line, listed.name, variant_name, "out_of_stock")
             )
             continue
+        reserved = with_line
         unit_price = derive_audience_price(
             price.breakdown.rounded,
             settings.consumer_markup_pct,
             audience,
         )
-        line = CartLine(
-            product_id=product.id,
-            product_name=product.name,
+        cart_line = CartLine(
+            product_id=listed.id,
+            product_name=listed.name,
             unit_price=unit_price,
-            qty=qty,
+            qty=line.qty,
         )
-        cart_lines.append(line)
+        cart_lines.append(cart_line)
         items.append(
             CartItemOut(
-                product_id=product.id,
-                name=product.name,
+                line_id=line.line_id,
+                product_id=listed.id,
+                variant_id=line.variant_id,
+                variant_name=variant_name,
+                name=listed.name,
                 unit_price=money_str(unit_price),
-                qty=qty,
-                total=money_str(line.total),
+                qty=line.qty,
+                total=money_str(cart_line.total),
             )
         )
 
@@ -340,9 +353,9 @@ async def add_cart_items_batch(
     )
 
 
-@router.delete("/items/{product_id}", response_model=CartResponse)
+@router.delete("/items/{line_id}", response_model=CartResponse)
 async def remove_cart_item(
-    product_id: str,
+    line_id: str,
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
     ingredient_repo: IngredientRepository = Depends(
@@ -352,8 +365,8 @@ async def remove_cart_item(
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
-    line = await cart_repo.get_line(current_user.id, product_id, None)
-    if line is None or not await cart_repo.remove_line(current_user.id, line.line_id):
+    """Removes one line (product + flavor). Another user's line is a 404."""
+    if not await cart_repo.remove_line(current_user.id, line_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Linea no encontrada en el carrito",

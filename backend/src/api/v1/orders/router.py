@@ -134,6 +134,7 @@ from domain.use_cases.reject_receipt import RejectReceipt
 from domain.use_cases.upload_receipt import UploadReceipt
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 from domain.use_cases import GetSettings
+from domain.variants import VariantError, resolve_variant, with_variant
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -341,6 +342,14 @@ def _retry_after_header(reopens_at: datetime.datetime | None) -> dict[str, str] 
 
 
 
+def _variant_http_error(code: str, variant_id: str | None) -> HTTPException:
+    """Portal flavor error: the frontend shows which flavor failed."""
+    return HTTPException(
+        status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={"code": code, "variant_id": variant_id},
+    )
+
+
 def _order_detail_schema(order: Order) -> OrderDetailSchema:
     return OrderDetailSchema(
         id=order.id,
@@ -360,6 +369,9 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
             OrderItemSchema(
                 product_id=item.product_id,
                 product_name=item.product_name,
+                variant_id=item.variant_id,
+                variant_name=item.variant_name,
+                display_name=item.display_name,
                 quantity=item.quantity,
                 unit_price=item.unit_price,
                 portion_note=item.portion_note,
@@ -443,11 +455,28 @@ async def create_order_portal(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="product_not_found",
             )
+        if not product.available:
+            raise HTTPException(
+                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="product_not_available",
+            )
+        try:
+            variant = resolve_variant(product, item_data.variant_id)
+        except VariantError as error:
+            raise _variant_http_error(error.code, item_data.variant_id) from error
+        listed_name = product.name
+        # The snapshot keeps the effective recipe (base + extras), so stock
+        # deduction and give-back work unchanged.
+        product = with_variant(product, variant)
         ingredients_by_id = await _load_recipe_ingredients(
             ingredient_repo, [product]
         )
         price = derive_product_price(product, ingredients_by_id, business)
-        if not product.available or not price.complete or price.breakdown is None:
+        if not price.complete or price.breakdown is None:
+            if variant is not None:
+                raise _variant_http_error(
+                    "variant_not_available", item_data.variant_id
+                )
             raise HTTPException(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="product_not_available",
@@ -457,11 +486,13 @@ async def create_order_portal(
         )
         item = OrderItem(
             product_id=product.id,
-            product_name=product.name,
+            product_name=listed_name,
             quantity=item_data.quantity,
             unit_price=unit_price,
             portion_note=item_data.portion_note,
             portions=product.servings,
+            variant_id=variant.id if variant else None,
+            variant_name=variant.name if variant else None,
         )
         items.append(item)
         line_total = (unit_price * item_data.quantity).quantize(

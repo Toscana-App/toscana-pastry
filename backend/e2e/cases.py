@@ -998,6 +998,76 @@ async def case_l1(ctx: Ctx) -> None:
 
 
 # --------------------------------------------------------------------------
+# S — compra con sabores (US-SAB-03 / US-SAB-04)
+# --------------------------------------------------------------------------
+
+
+async def _add_flavors(client: httpx.AsyncClient, *lines: tuple[str, int]) -> httpx.Response:
+    from e2e.seed import FLAVORED_PRODUCT_ID
+
+    return await client.post(
+        "/api/v1/cart/items/batch",
+        json={
+            "product_id": FLAVORED_PRODUCT_ID,
+            "lines": [{"variant_id": variant_id, "qty": qty} for variant_id, qty in lines],
+        },
+    )
+
+
+async def case_s1(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_CHOCO_ID, FLAVOR_VAINILLA_ID, FLAVORED_PRODUCT_ID
+
+    client = ctx.cust_b
+    # GIVEN el cliente agrega 2 Chocolate y 1 Vainilla, y despues 1 Chocolate mas
+    first = await _add_flavors(client, (FLAVOR_CHOCO_ID, 2), (FLAVOR_VAINILLA_ID, 1))
+    check(first.status_code == 200, f"S1: batch {first.status_code} {first.text[:200]}")
+    second = await _add_flavors(client, (FLAVOR_CHOCO_ID, 1))
+    check(second.status_code == 200, f"S1: batch 2 {second.status_code} {second.text[:200]}")
+    # THEN el carrito tiene una linea por sabor y Chocolate suma 3
+    lines = {
+        item["variant_id"]: item
+        for item in second.json()["items"]
+        if item["product_id"] == FLAVORED_PRODUCT_ID
+    }
+    check(set(lines) == {FLAVOR_CHOCO_ID, FLAVOR_VAINILLA_ID}, f"S1: lineas {set(lines)}")
+    check(lines[FLAVOR_CHOCO_ID]["qty"] == 3, f"S1: Chocolate qty {lines[FLAVOR_CHOCO_ID]['qty']}")
+    check(
+        Decimal(lines[FLAVOR_CHOCO_ID]["unit_price"]) > Decimal(lines[FLAVOR_VAINILLA_ID]["unit_price"]),
+        "S1: Chocolate (con extra) no es mas caro que Vainilla",
+    )
+    # WHEN borra la linea de Vainilla por line_id
+    removed = await client.delete(f"/api/v1/cart/items/{lines[FLAVOR_VAINILLA_ID]['line_id']}")
+    check(removed.status_code == 200, f"S1: delete {removed.status_code}")
+    left = [item["variant_id"] for item in removed.json()["items"]]
+    check(left == [FLAVOR_CHOCO_ID], f"S1: quedan {left}")
+    # AND confirma el pedido con los dos sabores
+    body = _order_body(FLAVORED_PRODUCT_ID, 3, CASH)
+    body["items"] = [
+        {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_CHOCO_ID, "quantity": 3},
+        {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_VAINILLA_ID, "quantity": 1},
+    ]
+    created = await client.post(
+        "/api/v1/orders/", json=body, headers={"Idempotency-Key": str(uuid.uuid4())}
+    )
+    check(created.status_code == 200, f"S1: pedido {created.status_code} {created.text[:200]}")
+    # THEN Mis pedidos muestra cada item con su sabor
+    order = await client.get(f"/api/v1/orders/mine/{created.json()['code']}")
+    check(order.status_code == 200, f"S1: mis pedidos {order.status_code}")
+    names = sorted(item["display_name"] for item in order.json()["items"])
+    check(
+        names == ["Budin e2e · Chocolate", "Budin e2e · Vainilla"],
+        f"S1: items {names}",
+    )
+    # AND sin sabor el pedido del producto con sabores se rechaza
+    plain = await create_order(client, FLAVORED_PRODUCT_ID)
+    check(plain.status_code == 422, f"S1: sin sabor {plain.status_code}")
+    check(
+        plain.json()["detail"] == {"code": "variant_required", "variant_id": None},
+        f"S1: detail {plain.json()['detail']!r}",
+    )
+
+
+# --------------------------------------------------------------------------
 # registro
 # --------------------------------------------------------------------------
 
@@ -1052,4 +1122,5 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R14", "download sin comprobante: 404 not_found", case_r14),
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
+    ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
 ]

@@ -58,6 +58,7 @@ describe("ga4-ecommerce (helpers)", () => {
         cart(
           [
             {
+              line_id: "line-p1",
               product_id: "p1",
               name: "Torta de chocolate",
               unit_price: "17500",
@@ -65,6 +66,7 @@ describe("ga4-ecommerce (helpers)", () => {
               total: "17500",
             },
             {
+              line_id: "line-p2",
               product_id: "p2",
               name: "Cheesecake",
               unit_price: "12000.50",
@@ -122,6 +124,37 @@ describe("ga4-ecommerce (helpers)", () => {
         item_variant: "Vainilla",
         price: 16500.5,
         quantity: 3,
+        currency: "ARS",
+      },
+    ]);
+  });
+
+  it("cartItems agrega item_variant en las líneas con sabor (US-SAB-04)", () => {
+    expect(
+      cartItems(
+        cart(
+          [
+            {
+              line_id: "l1",
+              product_id: "p1",
+              variant_id: "v1",
+              variant_name: "Chocolate",
+              name: "Budín",
+              unit_price: "9000",
+              qty: 2,
+              total: "18000",
+            },
+          ],
+          "18000",
+        ),
+      ),
+    ).toEqual([
+      {
+        item_id: "p1",
+        item_name: "Budín",
+        item_variant: "Chocolate",
+        price: 9000,
+        quantity: 2,
         currency: "ARS",
       },
     ]);

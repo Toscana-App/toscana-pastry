@@ -50,6 +50,9 @@ class OrderItemSchema(BaseModel):
 
     product_id: str
     product_name: str
+    variant_id: str | None = None
+    variant_name: str | None = None
+    display_name: str
     quantity: int
     unit_price: Decimal
     portion_note: str = ""
@@ -90,6 +93,9 @@ class OrderListSchema(BaseModel):
 class PortalOrderItemRequest(BaseModel):
 
     product_id: str = Field(..., min_length=1)
+    # Left out of the dump when null so the idempotency hash of a body without
+    # flavors stays the same as before US-SAB-04.
+    variant_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     quantity: int = Field(..., gt=0)
     portion_note: str = ""
 

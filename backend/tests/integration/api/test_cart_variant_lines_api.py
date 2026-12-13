@@ -210,7 +210,7 @@ async def test_line_with_unavailable_variant_is_not_chargeable(client, db_sessio
     response = await client.get(CART)
     item = _items_by_product(response.json())["budin"]
     assert item["available"] is False
-    assert item["issue"] == "product_not_available"
+    assert item["issue"] == "variant_not_available"
     assert response.json()["total"] == "0"
 
 
@@ -219,18 +219,20 @@ async def test_line_without_variant_of_a_product_that_now_has_variants(client, d
     response = await client.get(CART)
     item = _items_by_product(response.json())["budin"]
     assert item["available"] is False
-    assert item["issue"] == "product_not_available"
+    assert item["issue"] == "variant_not_available"
 
 
-async def test_delete_by_product_removes_only_the_line_without_variant(client, db_session):
+async def test_delete_by_line_removes_only_that_line(client, db_session):
     await _store_line(db_session, "plain", None)
     await _store_line(db_session, "budin", "v-choco")
-    response = await client.delete(f"{CART}/items/plain")
+    cart = (await client.get(CART)).json()
+    line_id = _items_by_product(cart)["plain"]["line_id"]
+    response = await client.delete(f"{CART}/items/{line_id}")
     assert response.status_code == 200, response.text
     assert set(_items_by_product(response.json())) == {"budin"}
 
 
-async def test_delete_of_a_product_only_in_a_variant_line_is_404(client, db_session):
-    await _store_line(db_session, "budin", "v-choco")
-    response = await client.delete(f"{CART}/items/budin")
+async def test_delete_by_product_id_is_404_since_lines_have_their_own_id(client, db_session):
+    await _store_line(db_session, "plain", None)
+    response = await client.delete(f"{CART}/items/plain")
     assert response.status_code == 404
