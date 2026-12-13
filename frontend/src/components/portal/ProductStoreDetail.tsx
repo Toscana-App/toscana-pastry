@@ -17,15 +17,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { isPortalRole } from "@/lib/portalRoutes";
 import { roleDefaultDisplayAudience } from "@/lib/roleAudience";
 import { trackEvent } from "@/lib/analytics";
-import type { Ga4Item } from "@/lib/ga4-ecommerce";
-import { addCartItem } from "@/services/cartService";
+import { variantCartItems } from "@/lib/ga4-ecommerce";
+import type { Ga4Item, VariantQty } from "@/lib/ga4-ecommerce";
+import { addCartItem, addCartItems } from "@/services/cartService";
 import { fetchStoreDetail } from "@/services/storeService";
 import type { StoreProductDetail, StoreVariant } from "@/types/pricing";
+import { VariantQtyPicker } from "./VariantQtyPicker";
 
 /**
  * Flavors ("sabores") with the price the backend gives for this audience.
  * An unavailable one stays listed, marked "Sin stock" in text, not only by
- * color (PS6). Picking quantities comes with US-SAB-03.
+ * color (PS6). Read-only: who can buy gets the VariantQtyPicker instead.
  */
 function VariantList({ variants }: { variants: StoreVariant[] }) {
   const headingId = useId();
@@ -136,6 +138,19 @@ export function ProductStoreDetail({ id }: { id: string }) {
     }
   };
 
+  // Throws on failure: the picker shows the error next to the flavors.
+  const addVariants = async (lines: VariantQty[]) => {
+    if (!detail) return;
+    await addCartItems(
+      detail.id,
+      lines.map(({ variant, qty }) => ({ variant_id: variant.id, qty })),
+    );
+    const items = variantCartItems(detail, lines);
+    trackEvent("select_item", { items });
+    trackEvent("add_to_cart", { items });
+    gooeyToast.success("¡Agregado al carrito!", { description: detail.name });
+  };
+
   if (loading) {
     return (
       <Box py={12} textAlign="center" role="status" aria-live="polite">
@@ -157,8 +172,8 @@ export function ProductStoreDetail({ id }: { id: string }) {
     );
   }
 
-  // With flavors, adding waits for a flavor picker (US-SAB-03): never send a
-  // cart line without a flavor.
+  // With flavors, the cart line always carries one: adding goes through the
+  // VariantQtyPicker, never the product-level button.
   const variants = detail.variants ?? [];
   const hasVariants = variants.length > 0;
 
@@ -229,7 +244,12 @@ export function ProductStoreDetail({ id }: { id: string }) {
           </Box>
         </Flex>
 
-        {hasVariants && <VariantList variants={variants} />}
+        {hasVariants &&
+          (canBuy ? (
+            <VariantQtyPicker variants={variants} onAdd={addVariants} />
+          ) : (
+            <VariantList variants={variants} />
+          ))}
 
         <Flex
           align="center"
@@ -249,10 +269,10 @@ export function ProductStoreDetail({ id }: { id: string }) {
               <FormatNumber value={Number(detail.price)} style="currency" currency="ARS" />
             </Text>
           </Box>
-          {canBuy && (
+          {canBuy && !hasVariants && (
             <Button
               colorPalette="brand"
-              disabled={adding || hasVariants}
+              disabled={adding}
               onClick={() => void addToCart()}
               aria-label={`Agregar ${detail.name} al carrito`}
             >

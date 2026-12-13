@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from api.v1.cart.dependencies import get_cart_repository
 from api.v1.cart.schemas import (
+    CartBatchCreate,
     CartCouponOut,
     CartItemCreate,
     CartItemOut,
@@ -20,12 +21,13 @@ from data.repositories.sql_cart_repository import SQLCartRepository
 from data.repositories.sql_coupon_repository import SQLCouponRepository
 from domain.cart import (
     MAX_CART_LINES,
+    MAX_QTY,
     CartLine,
     cart_totals,
     validate_coupon_for_cart,
 )
 from domain.coupon import Coupon
-from domain.models import User, UserRole
+from domain.models import Product, User, UserRole
 from domain.order_pricing import (
     check_stock,
     plan_order_deductions,
@@ -208,6 +210,60 @@ async def get_cart(
     )
 
 
+def _line_error(code: str, variant_id: str | None) -> HTTPException:
+    """Portal error for one cart line: the frontend shows which flavor failed."""
+    return HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={"code": code, "variant_id": variant_id},
+    )
+
+
+async def _checked_product(product_repo: ProductRepository, product_id: str) -> Product:
+    product = await product_repo.get(product_id)
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado",
+        )
+    if not product.available:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="product_not_available",
+        )
+    return product
+
+
+def _check_sellable(
+    product: Product, variant_id: str | None, ingredients_by_id: dict, settings
+) -> None:
+    """Raises 422 unless this product + flavor can be charged today."""
+    try:
+        variant = resolve_variant(product, variant_id)
+    except VariantError as error:
+        raise _line_error(error.code, variant_id) from error
+    price = derive_product_price(
+        with_variant(product, variant), ingredients_by_id, settings
+    )
+    if not price.complete or price.breakdown is None:
+        if variant is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="product_not_available",
+            )
+        raise _line_error("variant_not_available", variant_id)
+
+
+async def _check_line_limit(
+    cart_repo: SQLCartRepository, user_id: str, new_lines: int
+) -> None:
+    """MAX_CART_LINES counts lines (product + flavor), not products (PS7)."""
+    if new_lines and await cart_repo.count_items(user_id) + new_lines > MAX_CART_LINES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Maximo {MAX_CART_LINES} lineas en el carrito",
+        )
+
+
 @router.post("/items", response_model=CartResponse)
 async def add_cart_item(
     payload: CartItemCreate,
@@ -220,42 +276,64 @@ async def add_cart_item(
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
-    product = await product_repo.get(payload.product_id)
-    if product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Producto no encontrado",
-        )
+    """Sets the quantity of one line (replaces it, does not add)."""
+    product = await _checked_product(product_repo, payload.product_id)
     settings = await GetSettings(settings_repo).execute()
     ingredients_by_id = await _ingredients_of(ingredient_repo, [product])
-    price = derive_product_price(product, ingredients_by_id, settings)
-    if not product.available or not price.complete or price.breakdown is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="product_not_available",
-        )
+    _check_sellable(product, payload.variant_id, ingredients_by_id, settings)
 
-    try:
-        # Lines with a flavor arrive with US-SAB-03; until then a product
-        # with flavors cannot be added without choosing one.
-        resolve_variant(product, None)
-    except VariantError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=error.code,
-        ) from error
-
-    if await cart_repo.get_line(current_user.id, payload.product_id, None) is None:
-        count = await cart_repo.count_items(current_user.id)
-        if count >= MAX_CART_LINES:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Maximo {MAX_CART_LINES} lineas en el carrito",
-            )
+    existing = await cart_repo.get_line(
+        current_user.id, payload.product_id, payload.variant_id
+    )
+    await _check_line_limit(cart_repo, current_user.id, 0 if existing else 1)
 
     await cart_repo.set_qty(
-        current_user.id, payload.product_id, None, payload.qty
+        current_user.id, payload.product_id, payload.variant_id, payload.qty
     )
+    await cart_repo.commit()
+    return await _build_cart(
+        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+    )
+
+
+@router.post("/items/batch", response_model=CartResponse)
+async def add_cart_items_batch(
+    payload: CartBatchCreate,
+    cart_repo: SQLCartRepository = Depends(get_cart_repository),
+    product_repo: ProductRepository = Depends(get_product_repository),
+    ingredient_repo: IngredientRepository = Depends(
+        get_ingredient_repository
+    ),
+    settings_repo = Depends(get_settings_repository),
+    coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
+    current_user: User = Depends(_CART_GUARD),
+):
+    """Adds quantities per flavor of one product (US-SAB-03).
+
+    Same product and flavor adds up; another flavor is another line (PS1).
+    All or nothing: every line is checked before anything is written.
+    """
+    product = await _checked_product(product_repo, payload.product_id)
+    settings = await GetSettings(settings_repo).execute()
+    ingredients_by_id = await _ingredients_of(ingredient_repo, [product])
+
+    new_lines = 0
+    for line in payload.lines:
+        _check_sellable(product, line.variant_id, ingredients_by_id, settings)
+        existing = await cart_repo.get_line(
+            current_user.id, product.id, line.variant_id
+        )
+        current = existing.qty if existing is not None else 0
+        if current + line.qty > MAX_QTY:
+            raise _line_error("qty_limit_exceeded", line.variant_id)
+        if existing is None:
+            new_lines += 1
+    await _check_line_limit(cart_repo, current_user.id, new_lines)
+
+    for line in payload.lines:
+        await cart_repo.add_qty(
+            current_user.id, product.id, line.variant_id, line.qty
+        )
     await cart_repo.commit()
     return await _build_cart(
         cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
@@ -301,7 +379,7 @@ async def apply_coupon(
     coupon = await coupon_repo.get_by_code(payload.code)
     if coupon is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="coupon_not_found",
         )
     error_code = validate_coupon_for_cart(
@@ -309,7 +387,7 @@ async def apply_coupon(
     )
     if error_code is not None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=error_code,
         )
     await cart_repo.set_coupon_code(current_user.id, coupon.code)
