@@ -1,8 +1,8 @@
-# US-SAB-01 — Sabores en el admin de productos
+# US-SAB-01 — Sabores en el producto (admin)
 
-Objetivo: que la dueña cargue hasta 10 sabores por producto, cada uno con sus insumos extra sobre la receta base, y vea el costo y el precio de cada sabor en vivo.
-Branch: sugerida `feat/us-sab-01-admin-sabores`. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `npm test`, `npx tsc --noEmit`, `npx eslint src`.
-Capas: DB, backend, frontend. Esfuerzo: L. Prioridad: 1 (fundación de todo el backlog).
+Objetivo: que la dueña cargue hasta 10 sabores por producto, cada uno con sus insumos extra sobre la receta base, y vea el costo y el precio de cada sabor en vivo. Deja la tabla de sabores y el dominio que calcula la receta efectiva, que usan todas las demás historias.
+Branch: sugerida `feat/us-sab-01-admin-sabores`. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, `npx tsc --noEmit`, `npx eslint src`.
+Capas: DB, backend, frontend. Esfuerzo: L. Prioridad: 1 (primer PR, va solo).
 
 ## Historia
 
@@ -10,72 +10,84 @@ COMO dueña
 QUIERO cargar los sabores de un producto con sus insumos extra
 PARA venderlo como un solo producto con su costo real por sabor.
 
+## Nombres
+
+En el código el concepto se llama `Variant` (tablas, columnas, clases, componentes y códigos de error). En pantalla sigue diciendo "sabor", y los insumos agregados se llaman "extras". Decisión de Gaspar vía principal-engineer (2026-12-13).
+
 ## Fuente de verdad
 
-- Propuesta "Sabores por producto en toscana-pastry" (Claude Doc), secciones Propuesta, Modelo de datos, Cambios de API, Carga de sabores en el admin y US-SAB-01. Decisiones D1 (precio por sabor), D2 (base más extras), D4 (sabor opcional), D6 (tope 10), D8 (nombre "sabor").
+- **Arquitectura (manda sobre este ODD):** Claude Doc "Arquitectura sabores por producto toscana-pastry" de principal-engineer, https://claude.ai/artifact/YLREJ53Zg2Mdk7jpGEjcbr, secciones Diseño transversal y US-SAB-01.
+- Propuesta "Sabores por producto en toscana-pastry" (Claude Doc), decisiones D1 (precio por sabor), D2 (base más extras), D4 (sabor opcional), D6 (tope 10).
 - `AGENTS.md`: precios derivados en cada lectura, `Decimal` con `ROUND_HALF_UP`, `extra="forbid"`, dominio sin imports de `data`.
-- Código verificado en `main` (c6f2c36), rutas bajo `backend/src/` salvo que se indique:
+- Código verificado en `main` (c6f2c36), bajo `backend/src/`:
   - `data/models.py:162` `ProductORM` y `:189` `RecipeItemORM`. No hay tablas de sabores.
-  - `domain/models.py:211` `Product`: receta 1..30 líneas (`MAX_RECIPE_LINES`), insumo duplicado en la receta → `ValueError`; tags con el mismo patrón de tope y duplicado sin mayúsculas (`MAX_PRODUCT_TAGS = 10`).
-  - `domain/product_price.py:27` `derive_product_price` y `domain/order_pricing.py:27` `price_order_item` recorren `product.recipe`.
-  - `api/v1/products/schemas.py:22,36` `ProductCreate`/`ProductUpdate` con `extra="forbid"`; `:99` `ProductDetailResponse`.
-  - `api/v1/products/router.py:394` `GET /products/tags` está declarado antes de `GET /{product_id}` (patrón para `GET /products/flavors`).
-  - `api/v1/pricing/schemas.py:11-21`: `POST /pricing/preview` ya recibe `line_items` con precio por unidad. El formulario puede mandar base más extras sin cambiar la API (`frontend/src/modules/products/hooks/useCostPreview.ts`).
-  - Frontend: `modules/products/components/ProductFormPage.tsx` (622 líneas), `TagsInput.tsx` (patrón de pills, 116 líneas), `RecipeEditor.tsx`, `hooks/useProductDraft.ts` (borrador local), `schema.ts`, `types.ts`, `service.ts`.
-  - Migraciones: `main` llega a `0026`; el PR #118 usa `0027`. Tomar el número libre al implementar.
+  - `domain/models.py:211` `Product`: receta 1..30 líneas (`MAX_RECIPE_LINES`), insumo duplicado → `ValueError`; tags con tope 10 sin repetidos sin mayúsculas.
+  - `api/v1/products/router.py:394` `GET /products/tags` declarado antes de `GET /{product_id}` (patrón para `GET /products/variants`). `_load_ingredients`, `_detail_response` y `_list_item` juntan insumos solo de `product.recipe` (hueco que cierra `ingredient_ids()`).
+  - `api/v1/pricing/schemas.py:11-21`: `POST /pricing/preview` ya recibe líneas sueltas; el formulario manda base más extras sin cambiar la API.
+  - Frontend: `modules/products/components/ProductFormPage.tsx`, `TagsInput.tsx` (patrón de pills), `RecipeEditor.tsx`, `ProductDetailPage.tsx`, `hooks/useProductDraft.ts`, `hooks/useCostPreview.ts`, `frontend/src/types/pricing.ts`.
+  - Migraciones: `main` llega a `0026`, #118 agrega `0027`. Esta historia usa `0028` (revisar al mergear).
 
 ## Specs
 
-- S1. Tablas `product_flavors` (id, product_id FK, name 2..40, position, available bool, deleted_at; único por `product_id` + `lower(name)` entre no borrados) y `flavor_recipe_items` (id, flavor_id FK, ingredient_id, qty, unit, position).
-- S2. Dominio: `Flavor` (frozen) y `Product.flavors: tuple[Flavor, ...]`, máximo 10, nombre 2..40, sin repetidos sin importar mayúsculas. Función pura `recipe_for(product, flavor_id)` = base + extras. Producto sin sabores: `recipe_for(product, None)` = receta base, sin cambios.
-- S3. `derive_product_price` y `price_order_item` reciben el sabor y usan `recipe_for`. Sin sabor, el resultado es idéntico al de hoy.
-- S4. Admin: `ProductCreate`/`ProductUpdate` aceptan `flavors: [{id?, name, available, recipe_extra: [RecipeItemInput]}]`, máximo 10, `extra="forbid"`. `ProductDetailResponse` devuelve cada sabor con su desglose de costo. Nuevo `GET /products/flavors` con los nombres ya usados (solo admin).
-- S5. Quitar un sabor que tiene pedidos o presupuestos lo marca borrado (`deleted_at`); esos registros siguen mostrando el nombre copiado.
-- S6. Formulario: sección "Sabores" con pills (input "Agregar sabor" con sugerencias; Enter, coma o "Agregar" crean la pill; cruz quita; tocar abre panel con switch "Disponible" e insumos extra con `RecipeEditor`; costo por sabor en vivo con `POST /pricing/preview` mandando base más extras). Con 10 sabores el input se deshabilita con "Máximo alcanzado". Nada se guarda hasta "Guardar".
+- S1. Migración `0028_product_variants.sql` con la cabecera del repo: tablas `product_variants` (id, product_id FK, name 2..40, position, available, timestamps, `deleted_at`; único `(product_id, id)`; índice único parcial `(product_id, lower(name)) WHERE deleted_at IS NULL`) y `variant_recipe_items` (misma forma que `recipe_items`, FK a `product_variants` con `ON DELETE CASCADE`). Sin RLS (catálogo, como `products`). Grants a `toscana_app`. SQL completo en la arquitectura.
+- S2. ORM: `ProductVariantORM`, `VariantRecipeItemORM`; `ProductORM.variants` con `selectin`, sin borrados, ordenada por `position`.
+- S3. Dominio (`domain/variants.py` nuevo y `domain/models.py`): `Variant` (frozen: `id`, `name`, `available`, `position`, `extras: tuple[RecipeItem, ...]`); `Product.variants: tuple[Variant, ...] = ()`. Invariantes en `Product.__post_init__`: máximo 10 sabores, nombre 2..40 sin espacios sobrantes, nombres únicos sin distinguir mayúsculas, receta efectiva válida por sabor (extra que repite un insumo de la base → `ValueError`; base + extras ≤ 30 líneas). Mensajes en español.
+- S4. Dominio: `Product.ingredient_ids()` (base + extras de todos los sabores) reemplaza las recolecciones a mano; `resolve_variant(product, variant_id)` con `VariantError(code, message)` y 4 códigos (`variant_required`, `variant_not_allowed`, `variant_not_found`, `variant_not_available`); `with_variant(product, variant)` devuelve un `Product` con receta = base + extras y `variants=()`. `derive_product_price`, `price_order_item`, `plan_order_deductions` y `unit_product_cost` no cambian.
+- S5. Repositorio: en `create`/`update`, upsert de sabores por `id`; los que faltan en el payload quedan con `deleted_at` (borrado lógico siempre); los extras se reemplazan como hoy la receta; un solo commit.
+- S6. Use cases `product_assembly` y `update_product` cargan insumos con `ingredient_ids()`. Publicar queda bloqueado (`ProductPublishBlockedError`) si el precio de la base o de algún sabor disponible está incompleto.
+- S7. Si #123 está mergeado: `_lock_live_ingredients` y `_active_recipe_exists` también miran `variant_recipe_items` de sabores y productos no borrados.
+- S8. API admin: `ProductCreate`/`ProductUpdate` con `variants: list[VariantInput] = []`, `VariantInput(id: str | None, name, available, extras: list[RecipeItemInput])`, `extra="forbid"`, máximo 10. `ProductDetailResponse.variants[]` con costo y precio por audiencia de cada sabor (derivados). `ProductListItem.variant_count`. Errores de admin con `detail` en español y 422.
+- S9. `GET /products/variants`: nombres de sabores ya usados en otros productos (sin borrados), para sugerir. Solo admin; declarado antes de `GET /{product_id}`.
+- S10. Frontend: `VariantsEditor` en `modules/products/components` (pills con sugerencias siguiendo `TagsInput`; por sabor, switch "Disponible" y extras reutilizando `RecipeEditor`), integrado en `ProductFormPage` y `useProductDraft`. `useCostPreview` muestra costo por sabor vía `POST /pricing/preview`. `ProductDetailPage` lista los sabores. Nada se guarda hasta "Guardar".
 
 ## Tasks
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | DB | Migración de `product_flavors` y `flavor_recipe_items` (S1) con su test | `backend/migrations/00NN_product_flavors.sql`, `data/models.py`, `tests/integration/data/test_migration_00NN.py` | — | El test aplica la migración en Postgres: tablas creadas, índice único parcial por nombre en minúsculas, grants y RLS coherentes con `0018` y el `0027` del PR #118 | pending |
-| T2 | backend (dominio) | `Flavor`, `Product.flavors` y validaciones (S2) | `domain/models.py` | — | Unit: 11 sabores, nombre de 1 o 41 caracteres y "chocolate" con "Chocolate" → `ValueError`; 0 sabores válido | pending |
-| T3 | backend (dominio) | `recipe_for` y precio por sabor (S2, S3) | `domain/product_price.py`, `domain/order_pricing.py` (o módulo nuevo en `domain/`) | T2, PS5 | Unit: base $1.000 + cacao $200 → costo del sabor $1.200 antes de margen; sin sabor el resultado es igual al de hoy (tests actuales verdes); cobertura de dominio > 90 % | pending |
-| T4 | backend (data) | Repositorio de productos lee y escribe sabores y extras, con borrado lógico (S5) | `data/repositories/sql_product_repository.py` | T1, T2 | Integración: crear, editar (alta, baja, renombre) y leer; quitar un sabor referenciado deja `deleted_at` y no lo devuelve en la tienda | pending |
-| T5 | backend (API) | Esquemas y rutas de admin con sabores (S4) | `api/v1/products/schemas.py`, `api/v1/products/router.py`, `domain/use_cases/product_assembly.py`, `create_product.py`, `update_product.py` | T3, T4 | Integración: alta con 3 sabores → 201 con desglose por sabor; sabor 11, nombre repetido o campo extra → 422 con `detail` en español; `negocio` y `cliente` → 403 | pending |
-| T6 | backend (API) | `GET /products/flavors` con nombres usados (S4) | `api/v1/products/router.py` (antes de `/{product_id}`), repositorio | T4 | Integración: devuelve nombres únicos sin borrados; 403 para `negocio` y `cliente`; ruta no capturada por `/{product_id}` | pending |
-| T7 | frontend | Tipos, esquema zod y service con `flavors` | `modules/products/types.ts`, `schema.ts`, `service.ts` (+ tests) | T5 (contrato) | Vitest: el esquema rechaza 11 sabores, vacíos, repetidos sin mayúsculas y > 40 caracteres | pending |
-| T8 | frontend | Componente `FlavorsInput` de pills con sugerencias, a partir del patrón de `TagsInput` (S6) | `modules/products/components/FlavorsInput.tsx` (+ test) | T7, T6 | RTL: Enter y coma agregan; repetido muestra "Ese sabor ya está cargado"; con 10 queda deshabilitado con "Máximo alcanzado"; la cruz se usa con teclado y dice "Quitar sabor Chocolate" | pending |
-| T9 | frontend | Panel del sabor (switch "Disponible" e insumos extra con `RecipeEditor`) y costo por sabor en vivo | `ProductFormPage.tsx`, `hooks/useCostPreview.ts`, `hooks/useProductDraft.ts` | T8 | RTL: cambiar un extra recalcula el costo del sabor vía preview (sin cálculo local); el borrador local guarda los sabores; nada llega a la API antes de "Guardar" | pending |
-| T10 | frontend | Detalle de producto del admin muestra los sabores con su costo | `modules/products/components/ProductDetailPage.tsx` | T5 | RTL: un producto con 2 sabores muestra 2 filas con su precio; sin sabores se ve como hoy | pending |
-| T11 | docs | Endpoints y spec de producto | `docs/specs/api_endpoints.md`, `docs/specs/p04_product_detail.md` | T5, T6 | Rutas y campos nuevos documentados | pending |
+| T1 | DB | Migración 0028 y ORM de sabores (S1, S2) | `backend/migrations/0028_product_variants.sql`, `data/models.py`, `tests/integration/data/test_migration_0028.py` | — | El test aplica la migración en Postgres: tablas, único `(product_id, id)`, índice único parcial por `lower(name)`, cascade de extras, grants | pending |
+| T2 | backend (dominio) | `Variant`, `Product.variants` e invariantes (S3) | `domain/variants.py` (nuevo), `domain/models.py` | — | Unit: 11 sabores, nombre de 1 o 41 caracteres, "chocolate" con "Chocolate", extra que repite insumo de la base y base + extras > 30 → `ValueError`; 0 sabores válido | pending |
+| T3 | backend (dominio) | `ingredient_ids`, `resolve_variant`, `VariantError` y `with_variant` (S4) | `domain/variants.py`, `domain/models.py` | T2 | Unit: receta fusionada; los 4 códigos; `ingredient_ids` incluye un insumo que solo está en un extra; precio de base $1.000 + cacao $200 con `derive_product_price(with_variant(...))`; sin sabor, resultados idénticos a hoy; cobertura de dominio > 90 % | pending |
+| T4 | backend (data) | Repositorio de productos con sabores, extras y borrado lógico (S5) | `data/repositories/sql_product_repository.py` | T1, T2 | Integración: crear, editar (alta, baja, renombre), leer; el sabor quitado queda con `deleted_at`; borrar uno y crear otro con el mismo nombre funciona; intercambiar nombres de dos sabores en un guardado no choca con el índice (o queda documentado como limitación) | pending |
+| T5 | backend | Use cases con `ingredient_ids()` y bloqueo de publicación (S6) | `domain/use_cases/product_assembly.py`, `update_product.py` | T3, T4 | Integración: publicar con un sabor disponible de precio incompleto → bloqueado; insumo usado solo por un extra se carga y el precio queda completo | pending |
+| T6 | backend | Guard de borrado de insumos con sabores (S7), solo si #123 ya está en `main` | `_lock_live_ingredients`, `_active_recipe_exists` (archivos de #123) | T4 | Integración: no se puede borrar un insumo usado solo por un sabor vivo; sí si el sabor está borrado | pending |
+| T7 | backend (API) | Esquemas y rutas de admin con `variants` (S8) | `api/v1/products/schemas.py`, `api/v1/products/router.py` (`_load_ingredients`, `_detail_response`, `_list_item`) | T5 | Integración: alta con 3 sabores → 201 y detalle con costo y precio por sabor; sabor 11, nombre repetido o campo extra → 422 en español; `negocio` y `cliente` → 403; producto sin sabores responde igual que hoy más `variant_count: 0` | pending |
+| T8 | backend (API) | `GET /products/variants` (S9) | `api/v1/products/router.py`, repositorio | T4 | Integración: nombres únicos sin borrados; 403 para `negocio` y `cliente`; no lo captura `/{product_id}` | pending |
+| T9 | frontend | Tipos, esquema y service con `variants` | `frontend/src/types/pricing.ts`, `modules/products/schema.ts`, `service.ts` (+ tests) | T7 (contrato) | Vitest: el esquema rechaza 11 sabores, vacíos, repetidos sin mayúsculas y > 40 caracteres | pending |
+| T10 | frontend | `VariantsEditor` con pills, sugerencias, switch "Disponible" y extras (S10) | `modules/products/components/VariantsEditor.tsx` (nuevo, + test) | T9, T8 | RTL: Enter y coma agregan; repetido avisa; con 10 se deshabilita con "Máximo alcanzado"; quitar se usa con teclado ("Quitar sabor Chocolate") | pending |
+| T11 | frontend | Integración en el formulario y costo por sabor en vivo (S10) | `ProductFormPage.tsx`, `hooks/useProductDraft.ts`, `hooks/useCostPreview.ts` (+ tests) | T10 | RTL: cambiar un extra recalcula el costo del sabor vía preview (sin cálculo local); el borrador guarda los sabores; nada llega a la API antes de "Guardar" | pending |
+| T12 | frontend | Detalle de producto del admin con sabores | `modules/products/components/ProductDetailPage.tsx` (+ test) | T7 | RTL: 2 sabores → 2 filas con su precio; sin sabores igual que hoy | pending |
+| T13 | e2e | Admin crea un producto con 2 sabores y lo ve en el detalle | `backend/e2e/` | T7 | El e2e pasa | pending |
+| T14 | docs | Endpoints y spec de producto | `docs/specs/api_endpoints.md`, `docs/specs/p04_product_detail.md` | T7, T8 | Rutas y campos nuevos documentados | pending |
 
 ## DoD
 
 - [ ] TDD por tarea: test rojo antes de cada cambio.
-- [ ] `uv run pytest -q`, `npm test`, `npx tsc --noEmit` y `npx eslint src` verdes.
+- [ ] `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, `npx tsc --noEmit` y `npx eslint src` verdes.
 - [ ] Ningún precio se guarda ni se calcula en el frontend.
-- [ ] Topes (10 sabores, 40 caracteres) como constantes con nombre, iguales en backend y frontend; mensajes en español.
+- [ ] Nombres de código con `Variant`; textos de pantalla con "sabor".
+- [ ] Topes (10 sabores, 40 caracteres, 30 líneas) como constantes con nombre, iguales en backend y frontend; mensajes en español.
 - [ ] Producto sin sabores: mismas respuestas que hoy (tests actuales sin cambios).
-- [ ] Test de migración en Postgres.
+- [ ] Test de la migración 0028 en Postgres.
 - [ ] Un PR con CI verde. El merge lo hace Gaspar.
 - [ ] Log actualizado.
 
 ## Dependencias
 
-- Primera del backlog: US-SAB-02, 03, 04, 05, 06 y 07 dependen de T1 a T4.
-- Comparte `api/v1/products/router.py` con los PRs abiertos #115 (US-SEC-07), #119 (US-SEC-06) y #120 (US-SEC-10), y `domain/models.py` con #123 (US-SEC-09). Empezar después de esos merges o rebasear.
+- Antes de empezar: mergear #118 → #121 → #123, y #115, #119 y #120 (tocan los mismos archivos).
+- Primera del backlog. US-SAB-06 y US-SAB-02 arrancan sobre esta.
 
 ## Preguntas abiertas
 
-- PS5 (Gaspar): si un sabor suma un insumo que ya está en la base (más azúcar), ¿se suma a la cantidad de la base o se rechaza como hoy se rechazan los insumos repetidos? ¿Cuántas líneas extra puede tener un sabor?
-- PS10 (Gaspar): si se quitan todas las pills de un producto que está en carritos con sabor, ¿esas líneas se borran del carrito (como hoy un producto borrado) o quedan marcadas "No disponible"?
-- Para arquitectura: borrado lógico siempre o solo si el sabor tiene pedidos o presupuestos; una o dos migraciones para el backlog (ver US-SAB-06 T1).
+- PS5 (Gaspar): un extra que repite un insumo de la base, ¿se suma o se rechaza? ¿Cuántas líneas extra por sabor? La arquitectura recomienda rechazarlo (422) con tope base + extras = 30 líneas, y así está en T2. Si Gaspar elige sumar, cambian T2 y T3.
+- Alcance de `Variant` (Gaspar, no frena): hoy un sabor solo suma extras a la base. Variantes que cambian cantidades de la base (por ejemplo, tamaños) necesitarían otro modelo; la arquitectura no lo agrega ahora.
 
 ## Preguntas resueltas
 
-- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T7 a T10) las toma frontend-developer; las de backend, backend-developer.
+- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T9 a T12) las toma frontend-developer; las de backend, DB y e2e, backend-developer.
+- Arquitectura (2026-12-13): borrado lógico siempre; dos migraciones (0028 en esta historia, 0029 en US-SAB-06).
 
 ## Log
 
-- L1 (2026-12-13): backlog creado por el Scrum Master desde la propuesta. Diferencia con la propuesta: el preview de precio ya acepta líneas sueltas, así que no hace falta cambiar `POST /pricing/preview`; el formulario manda base más extras.
-- L2 (2026-12-13): Gaspar respondió PS9: frontend-developer toma las tareas de frontend.
+- L1 (2026-12-13): backlog creado por el Scrum Master desde la propuesta.
+- L2 (2026-12-13): Gaspar respondió PS9.
+- L3 (2026-12-13): alineado con la arquitectura de principal-engineer: nombres `Variant`, migración 0028, `ingredient_ids()`, `resolve_variant`/`with_variant`, bloqueo de publicación, guard de #123, endpoint de sugerencias `GET /products/variants`, componente `VariantsEditor` y e2e. PS10 pasó a US-SAB-04.

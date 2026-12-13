@@ -1,8 +1,8 @@
-# US-SAB-07 — Sabores en presupuestos
+# US-SAB-07 — Presupuestos con sabor
 
-Objetivo: que cada línea de un presupuesto tenga su sabor y su precio, que el PDF y el WhatsApp lo muestren y que al convertir a pedido cada línea conserve el sabor.
-Branch: sugerida `feat/us-sab-07-presupuestos`. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, tests de `pdfgenerator/`.
-Capas: backend, frontend. Esfuerzo: M. Prioridad: 4 (carril admin, después de US-SAB-05).
+Objetivo: que cada ítem de un presupuesto pueda llevar sabor, con su costo y precio, que el PDF, el WhatsApp y el exporte lo muestren, y que al convertir a pedido el sabor pase al pedido.
+Branch: sugerida `feat/us-sab-07-presupuestos`. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, `npx tsc --noEmit`, `npx eslint src`.
+Capas: backend, frontend. Esfuerzo: M. Prioridad: 4 (carril admin, después de 05).
 
 ## Historia
 
@@ -10,60 +10,69 @@ COMO dueña
 QUIERO elegir el sabor y la cantidad de cada línea del presupuesto
 PARA mandarle al cliente un presupuesto exacto y convertirlo en pedido sin volver a cargarlo.
 
+## Nombres
+
+Código con `Variant` (`variant_id`, `VariantSelect`); en pantalla "sabor". Ver US-SAB-01.
+
 ## Fuente de verdad
 
-- Propuesta, Modelo de datos (`budget_items`), Cambios de API (Presupuestos) y US-SAB-07. Decisión D5.
+- **Arquitectura (manda sobre este ODD):** https://claude.ai/artifact/YLREJ53Zg2Mdk7jpGEjcbr, sección US-SAB-07.
 - Código verificado en `main` (c6f2c36), bajo `backend/src/`:
-  - `api/v1/budgets/schemas.py:11` `BudgetItemInput` (`product_id`, `qty`, `price_override`), `extra="forbid"`; usado por `BudgetCreate`, `BudgetUpdate` y `BudgetItemsPatch`.
-  - `domain/use_cases/derive_budget_items.py`: `BudgetItemDraft` y `DeriveBudgetItems` cotizan con `unit_product_cost` (`domain/budget_pricing.py`).
-  - `domain/use_cases/convert_budget_to_order.py`: arma `OrderItem` y snapshot con `price_order_item` por línea.
-  - `data/pdf/client.py:13` `budget_pdf_payload` (ítems con `product_name`); `domain/pdf.py:23` `budget_content_hash` decide si el PDF guardado se regenera.
+  - `api/v1/budgets/schemas.py:11` `BudgetItemInput` (`product_id`, `qty`, `price_override`), `extra="forbid"`.
+  - `domain/use_cases/derive_budget_items.py`: `BudgetItemDraft` y una tupla interna `raw`; cotiza con `unit_product_cost`.
+  - `domain/use_cases/convert_budget_to_order.py` (o `create_full_from_budget` si #121 ya está en `main`).
   - `api/v1/budgets/router.py`: `create_budget`, `update_budget`, `patch_budget_items`, `recalculate_budget`, `convert_to_order`, `budget_whatsapp_link`, `export_budgets`.
-  - `data/models.py:283` `BudgetVersionORM.snapshot` (versiones del presupuesto en texto).
+  - `budget_items` no tiene unicidad por producto: dos sabores del mismo producto no necesitan migración.
   - Frontend: `modules/budgets/components/BudgetWizard.tsx`, `BudgetEditPage.tsx`, `BudgetDetailPage.tsx`, `modules/budgets/types.ts`, `schema.ts`, `service.ts`.
 
 ## Specs
 
-- S1. `BudgetItemInput` acepta `flavor_id`; la línea guarda `flavor_id` y `flavor_name`; se permiten varias líneas del mismo producto con sabores distintos; mismos errores 422 que US-SAB-03.
-- S2. El costo y precio de cada línea salen de la receta del sabor (también al recalcular).
-- S3. PDF, WhatsApp y respuestas muestran "Budín mediano · Chocolate".
-- S4. La conversión a pedido conserva sabor y nombre en cada línea.
-- S5. Presupuestos anteriores sin sabor se ven, recalculan y convierten igual que hoy.
+- S1. `BudgetItemInput` y `BudgetItemDraft` suman `variant_id`. `derive_budget_items` usa `resolve_variant` + `with_variant` y `unit_product_cost` sobre la receta efectiva, también al recalcular. La tupla `raw` pasa a una dataclass con nombre.
+- S2. Se permite el mismo producto con dos sabores en un presupuesto.
+- S3. Versiones: el snapshot JSON ya incluye `variant_id`/`variant_name` desde US-SAB-06; la vista de versión los muestra.
+- S4. PDF y hash usan `display_name` (US-SAB-06); la plantilla del PDF no cambia. `budget_whatsapp_link` y `export_budgets` usan `display_name` y `csv_safe`.
+- S5. Conversión a pedido: copia `variant_id` y `variant_name` al ítem del pedido y su snapshot con la receta efectiva. Si el sabor ya no existe o no está disponible → 422 en español y no se convierte nada.
+- S6. Errores de admin en español con 422. Override de precio sobre un ítem con sabor se respeta como hoy.
+- S7. Frontend: `BudgetWizard` y `BudgetEditPage` con `VariantSelect` (de US-SAB-05) por ítem; `BudgetDetailPage` y la vista de versión muestran el sabor.
 
 ## Tasks
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | backend (dominio) | Borrador y cotización de línea con sabor (S1, S2) | `domain/use_cases/derive_budget_items.py`, `domain/budget_pricing.py`, `domain/budgets.py` | US-SAB-01 T3 | Unit: 2 chocolate y 1 frambuesa → dos líneas con su precio y total correcto | pending |
-| T2 | backend (API) | Alta, edición, patch y recálculo con `flavor_id` (S1, S2) | `api/v1/budgets/schemas.py`, `api/v1/budgets/router.py` | T1, US-SAB-06 T3 | Integración: línea de producto con sabores sin `flavor_id` → 422 `flavor_required`; recalcular usa la receta del sabor | pending |
-| T3 | backend | PDF y hash con sabor (S3) | `data/pdf/client.py`, `domain/pdf.py`, plantilla en `pdfgenerator/` si hace falta | T2 | Integración: el PDF lleva el sabor por línea; cambiar el sabor de una línea cambia `budget_content_hash` | pending |
-| T4 | backend | WhatsApp y exportación con sabor (S3) | `api/v1/budgets/router.py` (`budget_whatsapp_link`, `export_budgets`) | T2 | Integración: el mensaje dice "Budín mediano · Chocolate"; texto con `csv_safe` | pending |
-| T5 | backend | Conversión a pedido con sabor (S4) | `domain/use_cases/convert_budget_to_order.py` | T2, US-SAB-05 T1 y T2 | Integración: el pedido tiene las mismas dos líneas con sus sabores y snapshot de la receta del sabor; presupuesto viejo convierte igual que hoy | pending |
-| T6 | frontend | Tipos, esquema y service con sabor | `modules/budgets/types.ts`, `schema.ts`, `service.ts` (+ tests) | T2 (contrato) | Vitest: el esquema exige sabor cuando el producto tiene sabores | pending |
-| T7 | frontend | Selector de sabor por línea en wizard y edición; sabor en el detalle | `BudgetWizard.tsx`, `BudgetEditPage.tsx`, `BudgetDetailPage.tsx` (+ tests) | T6 | RTL: producto con sabores pide sabor por línea; dos líneas del mismo producto con sabores distintos; presupuesto viejo se ve igual | pending |
+| T1 | backend (dominio) | Cotización por sabor y `raw` como dataclass (S1, S2) | `domain/use_cases/derive_budget_items.py` | US-SAB-01 T3, US-SAB-06 T2 | Unit: 2 chocolate y 1 vainilla del mismo producto → dos ítems con su costo; sin sabor igual que hoy | pending |
+| T2 | backend (API) | Alta, edición, patch y recálculo con `variant_id` (S1, S6) | `api/v1/budgets/schemas.py`, `router.py` | T1, US-SAB-06 T4 | Integración: producto con sabores sin `variant_id` → 422 en español; recalcular usa la receta efectiva; override respetado; versión guarda el sabor | pending |
+| T3 | backend | WhatsApp y exporte con `display_name` (S4) | `api/v1/budgets/router.py` (`budget_whatsapp_link`, `export_budgets`) | T2 | Integración: el mensaje y el exporte dicen "Budín mediano · Chocolate"; textos con `csv_safe`; PDF con `display_name` y hash estable sin sabor | pending |
+| T4 | backend | Conversión a pedido con sabor (S5) | `domain/use_cases/convert_budget_to_order.py` o `create_full_from_budget` | T2 | Integración: el pedido tiene los ítems con sus sabores, snapshot con extras y stock correcto; sabor borrado → 422 y nada convertido; presupuesto viejo convierte igual que hoy | pending |
+| T5 | frontend | Tipos, esquema y service de presupuestos con `variant_id` | `modules/budgets/types.ts`, `schema.ts`, `service.ts` (+ tests) | T2 (contrato) | Vitest: el esquema exige sabor cuando el producto tiene sabores | pending |
+| T6 | frontend | `VariantSelect` por ítem en wizard y edición (S7) | `BudgetWizard.tsx`, `BudgetEditPage.tsx` (+ tests) | T5, US-SAB-05 T8 | RTL: producto con sabores pide sabor; dos ítems del mismo producto con sabores distintos; presupuesto viejo igual que hoy | pending |
+| T7 | frontend | Sabor en el detalle y en la vista de versión (S3, S7) | `BudgetDetailPage.tsx` (+ test) | T5 | RTL: el detalle y la versión dicen "Budín mediano · Chocolate" | pending |
+| T8 | e2e | Presupuesto con sabor convertido en pedido | `backend/e2e/` | T4 | El e2e pasa | pending |
 
 ## DoD
 
 - [ ] TDD por tarea.
-- [ ] `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, `npx tsc --noEmit`, `npx eslint src` y tests de `pdfgenerator/` verdes.
-- [ ] Presupuestos anteriores sin cambios visibles.
+- [ ] `uv run pytest -q`, `python backend/e2e/run.py`, `npm test`, `npx tsc --noEmit`, `npx eslint src` verdes.
+- [ ] Presupuestos ya enviados mantienen su hash (sin sabor, `display_name` = nombre actual).
+- [ ] Presupuestos anteriores se ven, editan, versionan y convierten igual que hoy.
 - [ ] Un PR con CI verde. El merge lo hace Gaspar.
 - [ ] Log actualizado.
 
 ## Dependencias
 
-- Depende de US-SAB-01 y US-SAB-06; T5 depende de US-SAB-05 T1 y T2.
-- `api/v1/budgets/router.py` lo tocan #115, #120, #121 y #123; #121 cambia la conversión a pedido a una sola escritura (`create_full_from_budget`). Partir de esa versión.
+- Depende de US-SAB-01 y US-SAB-06. Va después de US-SAB-05 solo para reutilizar `VariantSelect`; ya no depende técnicamente de los ítems de pedido de 05 (pasaron a 06).
+- `budgets/router.py`, la conversión y el cliente de PDF los tocan #120, #121 y #123: mergearlos antes y partir de `create_full_from_budget`.
 
 ## Preguntas abiertas
 
-- Para arquitectura: si `BudgetVersionORM.snapshot` (versiones del presupuesto) tiene que guardar el sabor de cada línea.
+- Ninguna propia.
 
 ## Preguntas resueltas
 
-- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T6 y T7) las toma frontend-developer; las de backend, backend-developer.
+- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T5 a T7) las toma frontend-developer; las de backend y e2e, backend-developer.
+- Arquitectura (2026-12-13): las versiones del presupuesto guardan `variant_id`/`variant_name` en su snapshot JSON (US-SAB-06).
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master.
-- L2 (2026-12-13): Gaspar respondió PS9: frontend-developer toma las tareas de frontend.
+- L2 (2026-12-13): Gaspar respondió PS9.
+- L3 (2026-12-13): alineado con la arquitectura: nombres `variant_*`, `raw` como dataclass, sabor en versiones, conversión con 422 si el sabor ya no está, `VariantSelect` y e2e. PDF y hash con `display_name` vienen de US-SAB-06.
