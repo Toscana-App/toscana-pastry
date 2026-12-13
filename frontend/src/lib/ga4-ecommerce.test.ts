@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartItems, cartValue, catalogItems } from "./ga4-ecommerce";
+import { cartItems, cartValue, catalogItems, variantCartItems } from "./ga4-ecommerce";
 import type { CartItemOut, CartResponse } from "@/types/orders";
 import type { Product } from "@/types/pricing";
 
@@ -99,5 +99,31 @@ describe("ga4-ecommerce (helpers)", () => {
 
   it("cartValue convierte el total string a número", () => {
     expect(cartValue(cart([], "41501.5"))).toBe(41501.5);
+  });
+
+  it("variantCartItems arma un ítem por sabor con item_variant y su precio (US-SAB-03)", () => {
+    expect(
+      variantCartItems({ id: "p1", name: "Torta" }, [
+        { variant: { id: "v1", name: "Chocolate", price: "15000", available: true }, qty: 2 },
+        { variant: { id: "v2", name: "Vainilla", price: "16500.5", available: true }, qty: 3 },
+      ]),
+    ).toEqual([
+      {
+        item_id: "p1",
+        item_name: "Torta",
+        item_variant: "Chocolate",
+        price: 15000,
+        quantity: 2,
+        currency: "ARS",
+      },
+      {
+        item_id: "p1",
+        item_name: "Torta",
+        item_variant: "Vainilla",
+        price: 16500.5,
+        quantity: 3,
+        currency: "ARS",
+      },
+    ]);
   });
 });
