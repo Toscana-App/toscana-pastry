@@ -35,7 +35,9 @@ from api.v1.products.dependencies import (
     get_media_root,
     get_product_repository,
 )
+from api.v1.uploads import read_upload_capped
 from api.v1.products.image_service import (
+    MAX_IMAGE_BYTES,
     ImageValidationError,
     validate_image,
 )
@@ -561,7 +563,7 @@ async def upload_product_image(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado"
         )
-    data = await file.read()
+    data = await read_upload_capped(file, MAX_IMAGE_BYTES)
     try:
         image_type = validate_image(data)
     except ImageValidationError as e:
