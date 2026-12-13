@@ -49,6 +49,67 @@ describe("buildImagesConfig", () => {
     ]);
   });
 
+  describe("Garage public domain (US-IMG-04)", () => {
+    it("allows only that exact host when Garage serves the bucket on its own domain", () => {
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://img.toscana.example",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        {
+          protocol: "https",
+          hostname: "img.toscana.example",
+          port: "",
+          pathname: "/products/**",
+          search: "",
+        },
+      ]);
+    });
+
+    it("keeps the bucket web endpoint host exact, with no subdomain wildcard", () => {
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://toscana-images.web.garage.example",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        expect.objectContaining({
+          hostname: "toscana-images.web.garage.example",
+          pathname: "/products/**",
+        }),
+      ]);
+    });
+
+    it("scopes the path to the bucket when Garage is reached path-style", () => {
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://garage.toscana.example:3902/toscana-images",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        {
+          protocol: "https",
+          hostname: "garage.toscana.example",
+          port: "3902",
+          pathname: "/toscana-images/products/**",
+          search: "",
+        },
+      ]);
+    });
+
+    it("never produces a wildcard host", () => {
+      const bases = [
+        "https://img.toscana.example",
+        "https://toscana-images.web.garage.example",
+        "https://garage.toscana.example:3902/toscana-images",
+      ];
+
+      for (const base of bases) {
+        const [pattern] = buildImagesConfig({ NEXT_PUBLIC_MEDIA_BASE_URL: base })
+          .remotePatterns as Array<{ hostname: string }>;
+        expect(pattern.hostname).not.toContain("*");
+      }
+    });
+  });
+
   it("falls back to the local API media URL when the variable is missing", () => {
     const config = buildImagesConfig({});
 
