@@ -117,6 +117,10 @@ describe("useProductDraft", () => {
     ];
     const first = setup();
 
+    // Same as the name test: the first dirty change only arms the draft.
+    act(() => {
+      first.result.current.form.setValue("name", "Budín", { shouldDirty: true });
+    });
     act(() => {
       first.result.current.form.setValue("variants", variants, { shouldDirty: true });
     });
