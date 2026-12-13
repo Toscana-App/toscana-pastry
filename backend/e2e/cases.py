@@ -6,8 +6,9 @@ Secciones autoritativas:
 - R: ODD transfer_receipt_verification S8 (comprobante de transferencia).
 
 Cada caso: GIVEN (precondicion) / WHEN (accion HTTP) / THEN (asercion exacta).
-El harness solo hace HTTP y asierta: cero logica de negocio (ODD S4). La unica
-lectura fuera de HTTP es la auditoria de `payment_events` (ODD S6).
+El harness solo hace HTTP y asierta: cero logica de negocio (ODD S4). Fuera de
+HTTP solo lee la auditoria de `payment_events` (ODD S6) y crea las sesiones de
+los usuarios del seed con `start_session` (US-SEC-01: no hay login sin Google).
 """
 
 from __future__ import annotations
@@ -27,6 +28,9 @@ from sqlalchemy import func, select, update
 
 from data.db import AsyncSessionLocal
 from data.models import OrderORM, PaymentEventORM
+from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.auth.sessions import start_session
 
 WEBHOOK_SECRET = "e2e-webhook-secret"
 WEBHOOK_PATH = "/api/v1/webhooks/mercadopago"
@@ -51,21 +55,18 @@ def check(cond: bool, msg: str) -> None:
 
 
 async def make_client(base_url: str, email: str, google_id: str) -> httpx.AsyncClient:
-    raw = httpx.AsyncClient(base_url=base_url, timeout=15)
-    try:
-        resp = await raw.post(
-            "/api/v1/auth/login", json={"email": email, "google_id": google_id}
-        )
-    finally:
-        await raw.aclose()
-    check(resp.status_code == 200, f"login {email}: {resp.status_code} {resp.text[:200]}")
-    # La cookie auth_token se setea con secure=True (correcto en prod/TLS); la
-    # suite corre sobre http://, asi que se replaya el valor con un jar sin el
-    # flag secure (adaptacion del harness, no del producto).
-    token = resp.cookies.get("auth_token")
-    if token is None:
-        raise E2EFailure(f"login {email}: sin cookie auth_token")
-    return httpx.AsyncClient(base_url=base_url, cookies={"auth_token": token}, timeout=15)
+    # The API only signs in through Google, which the harness cannot drive.
+    # The session is minted on the throwaway database with the same
+    # start_session the API uses, and only the access cookie is replayed: the
+    # suite runs over http:// and the cookie is Secure in the product.
+    async with AsyncSessionLocal() as session:
+        user = await SQLUserRepository(session).get_by_google_id(google_id)
+        if user is None or user.email != email:
+            raise E2EFailure(f"sesion {email}: el seed no tiene ese usuario")
+        tokens = await start_session(SQLRefreshTokenRepository(session), str(user.id))
+    return httpx.AsyncClient(
+        base_url=base_url, cookies={"auth_token": tokens.access_token}, timeout=15
+    )
 
 
 def _order_body(product_id: str, qty: int, payment_method: str) -> dict[str, Any]:

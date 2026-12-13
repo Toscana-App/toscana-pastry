@@ -16,6 +16,7 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.orders.router import get_order_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 ORDER_SNAPSHOT = {
     "lines": [],
@@ -61,19 +62,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _seed_customer(session: AsyncSession, cid: str, name: str, phone: str):

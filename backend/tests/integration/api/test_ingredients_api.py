@@ -12,6 +12,7 @@ from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -45,9 +46,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _create_ingredient(
