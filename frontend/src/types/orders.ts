@@ -13,6 +13,32 @@ export interface CartItemOut {
   issue?: string | null;
 }
 
+/** One flavor line of POST /cart/items/batch (US-SAB-03). */
+export interface CartBatchLine {
+  variant_id: string | null;
+  qty: number;
+}
+
+/** Codes of the 422 `{code, variant_id}` the cart returns for one line. */
+export type CartLineErrorCode =
+  | "variant_required"
+  | "variant_not_allowed"
+  | "variant_not_found"
+  | "variant_not_available"
+  | "qty_limit_exceeded";
+
+export interface CartLineError {
+  code: CartLineErrorCode;
+  variant_id: string | null;
+}
+
+/** Most quantity one cart line accepts (backend MAX_QTY). */
+export const MAX_LINE_QTY = 999;
+/** Most lines (product + flavor) the cart accepts (PS7). */
+export const MAX_CART_LINES = 50;
+/** Most flavor lines one batch accepts. */
+export const MAX_BATCH_LINES = 10;
+
 export interface CartCouponOut {
   code: string;
   type: string;
