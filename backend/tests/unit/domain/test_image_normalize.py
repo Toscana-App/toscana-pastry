@@ -173,3 +173,41 @@ def test_existing_validation_still_runs_first(data, code):
 def test_same_input_gives_same_bytes():
     data = _encode(_photo(2500, 1500), "JPEG")
     assert normalize_image(data).data == normalize_image(data).data
+
+
+def _icc(profile_name: str) -> bytes:
+    from PIL import ImageCms
+
+    return ImageCms.ImageCmsProfile(ImageCms.createProfile(profile_name)).tobytes()
+
+
+def test_embedded_color_profile_is_converted_and_not_kept():
+    data = _encode(_photo(400, 300), "JPEG", icc_profile=_icc("sRGB"))
+    decoded = _decode(normalize_image(data))
+    assert decoded.mode == "RGB"
+    assert "icc_profile" not in decoded.info
+
+
+def test_broken_color_profile_keeps_the_pixels():
+    data = _encode(_photo(400, 300), "JPEG", icc_profile=b"not a profile")
+    result = normalize_image(data)
+    assert (result.width, result.height) == (400, 300)
+    assert "icc_profile" not in _decode(result).info
+
+
+def test_palette_png_with_transparency_keeps_alpha():
+    image = Image.new("P", (300, 300), 0)
+    image.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+    image.putpixel((10, 10), 1)
+    data = _encode(image, "PNG", transparency=0)
+    assert _decode(normalize_image(data)).mode == "RGBA"
+
+
+def test_decoder_pixel_guard_maps_to_too_large_dimensions(monkeypatch):
+    def bomb(*args, **kwargs):
+        raise Image.DecompressionBombError("too many pixels")
+
+    monkeypatch.setattr(normalize_module.Image, "open", bomb)
+    with pytest.raises(ImageValidationError) as error:
+        normalize_image(_encode(_photo(300, 300), "PNG"))
+    assert error.value.code == "image_too_large_dimensions"
