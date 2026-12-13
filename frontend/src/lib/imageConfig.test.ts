@@ -49,6 +49,70 @@ describe("buildImagesConfig", () => {
     ]);
   });
 
+  describe("Garage public domain (US-IMG-04)", () => {
+    it("allows only that exact host when Garage serves the bucket on its own domain", () => {
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://img.toscana.example",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        {
+          protocol: "https",
+          hostname: "img.toscana.example",
+          port: "",
+          pathname: "/products/**",
+          search: "",
+        },
+      ]);
+    });
+
+    it("keeps the bucket web endpoint host exact, with no subdomain wildcard", () => {
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://toscana-images.web.garage.example",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        expect.objectContaining({
+          hostname: "toscana-images.web.garage.example",
+          pathname: "/products/**",
+        }),
+      ]);
+    });
+
+    it("keeps the path prefix when a proxy serves the bucket under a path", () => {
+      // Garage's web endpoint picks the bucket by Host, never by path, so a
+      // path prefix only exists behind a reverse proxy on the site's domain.
+      const config = buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "https://www.toscana.example/media",
+      });
+
+      expect(config.remotePatterns).toEqual([
+        {
+          protocol: "https",
+          hostname: "www.toscana.example",
+          port: "",
+          pathname: "/media/products/**",
+          search: "",
+        },
+      ]);
+    });
+
+    it("never produces a wildcard host", () => {
+      const bases = [
+        "https://img.toscana.example",
+        "https://toscana-images.web.garage.example",
+        "https://www.toscana.example/media",
+      ];
+
+      for (const base of bases) {
+        const [pattern] = buildImagesConfig({
+          NEXT_PUBLIC_MEDIA_BASE_URL: base,
+        }).remotePatterns as Array<{ hostname: string }>;
+        expect(pattern.hostname).not.toContain("*");
+      }
+    });
+  });
+
   it("falls back to the local API media URL when the variable is missing", () => {
     const config = buildImagesConfig({});
 
@@ -66,8 +130,77 @@ describe("buildImagesConfig", () => {
 
   it("rejects a media base URL that is not http or https", () => {
     expect(() =>
-      buildImagesConfig({ NEXT_PUBLIC_MEDIA_BASE_URL: "ftp://img.example.com/media" }),
+      buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "ftp://img.example.com/media",
+      }),
     ).toThrow(/NEXT_PUBLIC_MEDIA_BASE_URL/);
+  });
+
+  it.each([
+    ["a whole-domain wildcard", "https://*.garage.example"],
+    ["a double wildcard", "https://**.toscana.example/media"],
+  ])("rejects %s in the media host", (_label, base) => {
+    expect(() =>
+      buildImagesConfig({ NEXT_PUBLIC_MEDIA_BASE_URL: base }),
+    ).toThrow(/NEXT_PUBLIC_MEDIA_BASE_URL must not contain a wildcard host/);
+  });
+
+  it.each([
+    ["user and password", "https://reader:s3cret@img.toscana.example"],
+    ["user only", "https://reader@img.toscana.example"],
+  ])(
+    "rejects a media base URL with %s, without echoing them",
+    (_label, base) => {
+      let message = "";
+      try {
+        buildImagesConfig({ NEXT_PUBLIC_MEDIA_BASE_URL: base });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).toMatch(
+        /NEXT_PUBLIC_MEDIA_BASE_URL must not include a user or password/,
+      );
+      expect(message).not.toContain("reader");
+      expect(message).not.toContain("s3cret");
+    },
+  );
+
+  it("requires https for the media base URL in production", () => {
+    expect(() =>
+      buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "http://img.toscana.example",
+        NODE_ENV: "production",
+      }),
+    ).toThrow(/NEXT_PUBLIC_MEDIA_BASE_URL must use https in production/);
+  });
+
+  it("accepts an https media base URL in production", () => {
+    const config = buildImagesConfig({
+      NEXT_PUBLIC_MEDIA_BASE_URL: "https://img.toscana.example",
+      NODE_ENV: "production",
+    });
+
+    expect(config.remotePatterns).toEqual([
+      expect.objectContaining({
+        protocol: "https",
+        hostname: "img.toscana.example",
+      }),
+    ]);
+  });
+
+  it("keeps the local default when the variable is missing in a production build", () => {
+    // CI builds without the variable; only a configured value must be https.
+    expect(() => buildImagesConfig({ NODE_ENV: "production" })).not.toThrow();
+  });
+
+  it("allows an http media base URL outside production", () => {
+    expect(() =>
+      buildImagesConfig({
+        NEXT_PUBLIC_MEDIA_BASE_URL: "http://192.168.1.10:3902",
+        NODE_ENV: "development",
+      }),
+    ).not.toThrow();
   });
 
   it("caches optimized images for 30 days", () => {
@@ -89,10 +222,12 @@ describe("buildImagesConfig", () => {
 
   it("allows local IPs only when NEXT_IMAGES_ALLOW_LOCAL_IP is 1", () => {
     expect(
-      buildImagesConfig({ NEXT_IMAGES_ALLOW_LOCAL_IP: "1" }).dangerouslyAllowLocalIP,
+      buildImagesConfig({ NEXT_IMAGES_ALLOW_LOCAL_IP: "1" })
+        .dangerouslyAllowLocalIP,
     ).toBe(true);
     expect(
-      buildImagesConfig({ NEXT_IMAGES_ALLOW_LOCAL_IP: "true" }).dangerouslyAllowLocalIP,
+      buildImagesConfig({ NEXT_IMAGES_ALLOW_LOCAL_IP: "true" })
+        .dangerouslyAllowLocalIP,
     ).toBe(false);
   });
 });
