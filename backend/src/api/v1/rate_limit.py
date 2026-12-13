@@ -1,23 +1,97 @@
+"""In-process sliding window rate limiter (no Redis, see AGENTS.md).
+
+Each limiter keeps the hits of every key in memory. Keys come from a key
+function: by default the signed-in user's id, or the client IP for anonymous
+requests (US-SEC-04). The client IP is the one uvicorn leaves in
+``request.client``; behind a proxy, uvicorn must run with ``--proxy-headers``.
+
+The 429 carries no ``Retry-After`` nor ``X-RateLimit-*`` headers: the repository
+documents the 429 without them (PR #107/#108, P5).
+"""
+
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
+from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, Request, status
 
+from api.v1.auth.cookies import ACCESS_COOKIE
+from domain.auth.logic import decode_access_token
+
+Clock = Callable[[], float]
+KeyFunc = Callable[[Request], str]
+
+# Upper bound on tracked keys per limiter, so memory stays flat under a flood of
+# new keys. When full, the least recently seen key is evicted; a request is
+# never rejected because the table is full.
+DEFAULT_MAX_KEYS = 10_000
+
+RATE_LIMITED_DETAIL = "Demasiadas solicitudes. Intentá de nuevo más tarde."
+
+_BEARER_PREFIX = "Bearer "
+
+
+def client_ip_key(request: Request) -> str:
+    """Key by client IP, ignoring any session."""
+    host = request.client.host if request.client else "unknown"
+    return f"ip:{host}"
+
+
+def _access_token(request: Request) -> str | None:
+    authorization = request.headers.get("authorization")
+    if authorization and authorization.startswith(_BEARER_PREFIX):
+        return authorization[len(_BEARER_PREFIX):]
+    return request.cookies.get(ACCESS_COOKIE)
+
+
+def user_or_ip_key(request: Request) -> str:
+    """Key by user id when the access token is valid, else by client IP.
+
+    The token signature is verified, so a forged token falls back to the IP.
+    There is no database read: the key only says who signed the request.
+    """
+    token = _access_token(request)
+    if token:
+        try:
+            user_id = decode_access_token(token).get("sub")
+        except ValueError:
+            user_id = None
+        if isinstance(user_id, str) and user_id:
+            return f"user:{user_id}"
+    return client_ip_key(request)
+
 
 class SlidingWindowRateLimiter:
-    def __init__(self, max_requests: int, window_seconds: float):
+    def __init__(
+        self,
+        max_requests: int,
+        window_seconds: float,
+        *,
+        key_func: KeyFunc = user_or_ip_key,
+        clock: Clock | None = None,
+        max_keys: int = DEFAULT_MAX_KEYS,
+    ):
+        if max_keys < 1:
+            raise ValueError("max_keys must be at least 1")
         self.max_requests = max_requests
         self.window_seconds = window_seconds
-        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self.max_keys = max_keys
+        self._key_func = key_func
+        self._clock = clock
+        # Ordered by last access: the first key is the least recently seen.
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
+        self._last_sweep: float | None = None
+
+    def _now(self) -> float:
+        # Resolved on every call so tests that patch time.monotonic keep working.
+        return self._clock() if self._clock is not None else time.monotonic()
 
     def allow(self, key: str) -> bool:
-        now = time.monotonic()
-        hits = self._hits[key]
+        now = self._now()
+        self._sweep_stale(now)
+        hits = self._hits_for(key)
         while hits and now - hits[0] >= self.window_seconds:
             hits.popleft()
-        if not hits:
-            self._hits.pop(key, None)
-            hits = self._hits[key]
         if len(hits) >= self.max_requests:
             return False
         hits.append(now)
@@ -25,14 +99,45 @@ class SlidingWindowRateLimiter:
 
     def reset(self) -> None:
         self._hits.clear()
+        self._last_sweep = None
 
-    def dependency(self):
+    def _hits_for(self, key: str) -> deque[float]:
+        hits = self._hits.get(key)
+        if hits is not None:
+            self._hits.move_to_end(key)
+            return hits
+        while len(self._hits) >= self.max_keys:
+            self._hits.popitem(last=False)
+        hits = deque()
+        self._hits[key] = hits
+        return hits
+
+    def _sweep_stale(self, now: float) -> None:
+        """Drop keys with no hits inside the window.
+
+        Runs at most once per window, so the cost is amortized and memory does
+        not grow with IPs that never come back.
+        """
+        if (
+            self._last_sweep is not None
+            and now - self._last_sweep < self.window_seconds
+        ):
+            return
+        self._last_sweep = now
+        stale = [
+            key
+            for key, hits in self._hits.items()
+            if not hits or now - hits[-1] >= self.window_seconds
+        ]
+        for key in stale:
+            del self._hits[key]
+
+    def dependency(self) -> Callable[[Request], Awaitable[None]]:
         async def check(request: Request) -> None:
-            ip = request.client.host if request.client else "unknown"
-            if not self.allow(ip):
+            if not self.allow(self._key_func(request)):
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="Demasiadas solicitudes. Intentá de nuevo en un minuto.",
+                    detail=RATE_LIMITED_DETAIL,
                 )
 
         return check

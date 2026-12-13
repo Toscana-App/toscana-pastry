@@ -27,6 +27,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.coupon import Coupon
 from domain.models import Ingredient, User, UserRole
 from main import app
+from session_support import login_as
 
 CART = "/api/v1/cart"
 
@@ -142,9 +143,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict[str, str]:

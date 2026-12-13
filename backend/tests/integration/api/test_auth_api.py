@@ -3,7 +3,7 @@ from httpx import AsyncClient, ASGITransport
 from main import app
 from data.repositories.sql_user_repository import SQLUserRepository
 from data.db import get_db
-import asyncio
+from session_support import login_as
 
 @pytest.mark.asyncio
 async def test_health():
@@ -13,18 +13,30 @@ async def test_health():
         assert response.json() == {"status": "healthy"}
 
 @pytest.mark.asyncio
-async def test_login_invalid_payload(db_session):
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"email": "admin@example.com"},
+        {"google_id": "any-google-id"},
+        {"email": "admin@example.com", "google_id": "any-google-id"},
+        {},
+    ],
+)
+async def test_credentialless_login_endpoint_does_not_exist(db_session, payload):
     async def override_get_db():
         async with db_session as session:
             yield session
     app.dependency_overrides[get_db] = override_get_db
-    
+
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.post("/api/v1/auth/login", json={})
-            assert response.status_code == 422
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as ac:
+            response = await ac.post("/api/v1/auth/login", json=payload)
     finally:
         app.dependency_overrides = {}
+
+    assert response.status_code in (404, 405)
+    assert "auth_token" not in response.cookies
+    assert "refresh_token" not in response.cookies
 
 @pytest.mark.asyncio
 async def test_me_unauthorized(db_session):
@@ -53,7 +65,7 @@ def auth_app(db_session):
         async with db_session as session:
             yield SQLUserRepository(session)
 
-    from api.v1.auth.router import get_user_repository
+    from api.v1.auth.dependencies import get_user_repository
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = get_user_repo_for_test
@@ -73,18 +85,17 @@ def _set_cookies(response) -> dict[str, str]:
 
 
 async def _login(ac):
-    response = await ac.post("/api/v1/auth/login", json={"email": "test@example.com"})
-    assert response.status_code == 200
-    return response
+    return await login_as(ac, email="test@example.com")
 
 
 @pytest.mark.asyncio
-async def test_login_sets_hardened_session_cookies(auth_app):
+async def test_refresh_sets_hardened_session_cookies(auth_app):
     async with _client() as ac:
-        response = await _login(ac)
+        await _login(ac)
+        response = await ac.post("/api/v1/auth/refresh")
 
-    body = response.json()
-    assert "access_token" not in body and "refresh_token" not in body
+    assert response.status_code == 204
+    assert response.content == b""
     cookies = _set_cookies(response)
     for name in ("auth_token", "refresh_token"):
         header = cookies[name].lower()
@@ -108,14 +119,12 @@ async def test_me_authenticated_with_access_cookie(auth_app):
 @pytest.mark.asyncio
 async def test_me_still_accepts_bearer_header(auth_app):
     async with _client() as ac:
-        login = await _login(ac)
-        token = ac.cookies.get("auth_token")
+        tokens = await _login(ac)
         ac.cookies.clear()
         response = await ac.get(
-            "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {tokens.access_token}"}
         )
 
-    assert login.status_code == 200
     assert response.status_code == 200
 
 

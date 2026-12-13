@@ -23,6 +23,7 @@ from api.v1.products.dependencies import get_product_repository
 from api.v1.settings.dependencies import get_settings_repository
 from domain.models import Ingredient, User, UserRole
 from domain.pricing_service import AudienceForbiddenError, resolve_audience
+from session_support import login_as
 
 SETTINGS = "/api/v1/tenant/settings"
 DUAL = "/api/v1/pricing/preview/dual"
@@ -86,8 +87,8 @@ async def client():
 
 
 async def _h(ac, email):
-    r = await ac.post("/api/v1/auth/login", json={"email": email})
-    return {"Authorization": f"Bearer {r.cookies['auth_token']}"}
+    tokens = await login_as(ac, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 async def _add(ac, name, price="100"):
