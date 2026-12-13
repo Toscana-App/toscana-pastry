@@ -320,7 +320,11 @@ async def test_orders_export_csv_default(client, db_session):
     assert "text/csv" in response.headers["content-type"]
     assert "attachment" in response.headers["content-disposition"]
     body = response.text
-    assert "id,cliente,fecha,items,total,estado,pago,metodo" in body
+    assert (
+        "id,cliente,fecha,estado,pago,metodo,producto,sabor,cantidad,"
+        "precio_unitario,subtotal,total_pedido"
+    ) in body
+    assert "Tortín de vainilla" in body
     assert "Juan Pérez" in body
     assert "confirmed" in body
     assert "$12.345,67" in body
@@ -453,8 +457,9 @@ async def test_orders_export_csv_neutralizes_formulas(client, db_session):
     by_column = dict(zip(header, row))
     assert by_column["cliente"] == "'" + _EVIL_NAME
     assert by_column["metodo"] == "'@cash"
-    assert by_column["total"] == "-$500,00"
-    assert by_column["items"] == "1"
+    assert by_column["total_pedido"] == "-$500,00"
+    assert by_column["producto"] == "Tortín de vainilla"
+    assert by_column["sabor"] == ""
 
 
 @pytest.mark.asyncio

@@ -204,3 +204,19 @@ class Order:
             (self.snapshots[item.id].rounded for item in self.items),
             Decimal("0"),
         )
+
+
+@dataclass(frozen=True)
+class WeeklyProductTotal:
+    """Units of one product + flavor to prepare in a week (US-SAB-05)."""
+
+    product_id: str
+    product_name: str
+    variant_id: Optional[str]
+    variant_name: Optional[str]
+    qty: int
+    orders: int
+
+    @property
+    def display_name(self) -> str:
+        return variant_display_name(self.product_name, self.variant_name)
