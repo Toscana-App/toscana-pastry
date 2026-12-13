@@ -775,7 +775,7 @@ def _whatsapp_message(order: P6Order) -> str:
     for item in order.items:
         snapshot = order.snapshots[item.id or ""]
         lines.append(
-            f"- {item.qty} x {item.product_name} "
+            f"- {item.qty} x {item.display_name} "
             f"({item.portions} porciones) - {_fmt_money(snapshot.rounded)}"
         )
         if item.note:

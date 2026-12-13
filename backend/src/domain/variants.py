@@ -62,3 +62,17 @@ class VariantDraft:
     extras: tuple[RecipeItem, ...] = ()
     available: bool = True
     id: str | None = None
+
+
+VARIANT_NAME_SEPARATOR = " · "
+
+
+def variant_display_name(product_name: str, variant_name: str | None) -> str:
+    """Line label: "Budín mediano · Chocolate", or the bare product name.
+
+    Lines without a flavor keep the exact name they always had, so budgets
+    already sent keep their content hash.
+    """
+    if not variant_name:
+        return product_name
+    return f"{product_name}{VARIANT_NAME_SEPARATOR}{variant_name}"
