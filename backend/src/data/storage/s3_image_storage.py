@@ -11,6 +11,8 @@ from functools import partial
 from typing import Any
 
 import anyio
+import boto3
+from botocore.config import Config
 
 from domain.image_storage import validate_storage_key
 
@@ -55,9 +57,6 @@ def build_s3_client(
     addressing_style: str,
 ) -> Any:
     """A boto3 S3 client for Garage: signature v4 and the configured addressing."""
-    import boto3  # imported here so local storage never needs boto3 loaded
-    from botocore.config import Config
-
     return boto3.client(
         "s3",
         endpoint_url=endpoint_url,
