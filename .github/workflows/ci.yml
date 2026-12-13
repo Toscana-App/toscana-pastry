@@ -20,6 +20,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+    env:
+      GITLEAKS_VERSION: 8.30.1
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -45,6 +47,55 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install gitleaks
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "${RUNNER_TEMP}/${archive}" "${base}/${archive}"
+          curl -sSfL -o "${RUNNER_TEMP}/checksums.txt" "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          (cd "${RUNNER_TEMP}" && grep " ${archive}\$" checksums.txt | sha256sum -c -)
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" gitleaks
+
+      - name: Check that the build scan catches planted keys
+        # Guards the scan itself: a Google key and a connection string with a
+        # password, generated here so no key-shaped literal lives in the repo,
+        # must each produce a finding. A config error (exit code other than 1)
+        # also fails this step.
+        run: |
+          canary_dir="${RUNNER_TEMP}/build-scan-canary"
+          report="${RUNNER_TEMP}/build-scan-canary.json"
+          random() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | cut -c1-"$1"; }
+          for canary in "AIza$(random 35)" "postgresql://toscana:$(random 24)@db.internal:5432/toscana"; do
+            rm -rf "${canary_dir}" "${report}" && mkdir -p "${canary_dir}"
+            printf 'const k="%s";\n' "${canary}" > "${canary_dir}/chunk.js"
+            status=0
+            "${RUNNER_TEMP}/gitleaks" dir "${canary_dir}" --config gitleaks-build.toml \
+              --redact --no-banner --exit-code 1 \
+              --report-format json --report-path "${report}" > /dev/null 2>&1 || status=$?
+            findings="$(jq length "${report}" 2> /dev/null || echo 0)"
+            if [ "${status}" -ne 1 ] || [ "${findings}" -lt 1 ]; then
+              echo "::error::The build scan missed a planted key (exit ${status}); check gitleaks-build.toml."
+              exit 1
+            fi
+          done
+          echo "Both planted keys were detected."
+
+      - name: Scan production build for secrets
+        id: secret-scan-build
+        # security.md §1: no key may reach the code the browser downloads.
+        # Scans the client chunks (.next/static) and the prerendered HTML.
+        # --redact keeps every value out of the log; only rule, file and line
+        # are printed.
+        run: |
+          scan_dir="${RUNNER_TEMP}/build-scan"
+          mkdir -p "${scan_dir}/html"
+          cp -R .next/static "${scan_dir}/static"
+          (cd .next/server && find . -name '*.html' -exec cp --parents {} "${scan_dir}/html" \;)
+          "${RUNNER_TEMP}/gitleaks" dir "${scan_dir}" --config gitleaks-build.toml \
+            --redact --no-banner --exit-code 1 \
+            --report-format json --report-path "${RUNNER_TEMP}/gitleaks-build.json" \
+          || { jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)"' "${RUNNER_TEMP}/gitleaks-build.json"; exit 1; }
 
   frontend-lighthouse:
     name: Frontend (Lighthouse)
