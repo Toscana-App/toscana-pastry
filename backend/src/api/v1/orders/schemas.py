@@ -5,6 +5,8 @@ from typing import List, Literal, Optional
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
+
 
 class PaidResponse(BaseModel):
 
@@ -110,7 +112,11 @@ class PortalOrderItemRequest(BaseModel):
     product_id: str = Field(..., min_length=1, max_length=MAX_PRODUCT_ID_LENGTH)
     # Left out of the dump when null so the idempotency hash of a body without
     # flavors stays the same as before US-SAB-04.
-    variant_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    variant_id: str | None = Field(
+        default=None,
+        max_length=MAX_ID_LENGTH,
+        exclude_if=lambda value: value is None,
+    )
     quantity: int = Field(..., ge=1, le=MAX_ITEM_QUANTITY)
     portion_note: str = Field(default="", max_length=MAX_PORTION_NOTE_LENGTH)
 
@@ -162,7 +168,7 @@ class OrderCreate(BaseModel):
     customer_id: str = Field(min_length=1, max_length=36)
     date: dt.date
     margin_pct: Optional[Pct] = None
-    items: List[OrderItemInput] = Field(min_length=1)
+    items: List[OrderItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
 
 
 class OrderUpdate(BaseModel):
@@ -172,7 +178,9 @@ class OrderUpdate(BaseModel):
     customer_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     date: Optional[dt.date] = None
     margin_pct: Optional[Pct] = None
-    items: Optional[List[OrderItemInput]] = Field(default=None, min_length=1)
+    items: Optional[List[OrderItemInput]] = Field(
+        default=None, min_length=1, max_length=MAX_ADMIN_LIST_ITEMS
+    )
 
 
 class OrderStatusPatch(BaseModel):
@@ -186,7 +194,7 @@ class OrderPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     margin_pct: Optional[Pct] = None
-    items: List[OrderItemInput] = Field(min_length=1)
+    items: List[OrderItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
 
 
 class SnapshotLineResponse(BaseModel):
