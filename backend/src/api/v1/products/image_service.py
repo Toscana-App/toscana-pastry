@@ -3,6 +3,12 @@ import struct
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MIN_IMAGE_DIMENSION = 200
 
+IMAGE_CONTENT_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "webp": "image/webp",
+}
+
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _JPEG_MAGIC = b"\xff\xd8\xff"
 
