@@ -140,7 +140,6 @@ def make_blur_placeholder(data: bytes) -> str:
     ``data`` is a photo already produced by ``normalize_image``.
     """
     with Image.open(io.BytesIO(data)) as source:
-        source.draft(source.mode, (PLACEHOLDER_SIDE, PLACEHOLDER_SIDE))
         image = source.convert("RGBA" if source.mode in _ALPHA_MODES else "RGB")
     scale = PLACEHOLDER_SIDE / max(image.size)
     size = (
