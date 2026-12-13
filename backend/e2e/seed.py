@@ -17,8 +17,10 @@ from data.models import (
     Base,
     IngredientORM,
     ProductORM,
+    ProductVariantORM,
     RecipeItemORM,
     UserORM,
+    VariantRecipeItemORM,
 )
 
 E2E_DB = "toscana_e2e_db"
@@ -37,6 +39,13 @@ INGREDIENT_ID = "ing-e2e-1"
 INGREDIENT_NAME = "Masa de panaderia e2e"
 PRODUCT_ID = "prod-e2e-1"
 PRODUCT_NAME = "Medialun e2e"
+
+# US-SAB-04: product with flavors (Chocolate adds an extra ingredient).
+FLAVORED_PRODUCT_ID = "prod-e2e-sabores"
+FLAVORED_PRODUCT_NAME = "Budin e2e"
+FLAVOR_EXTRA_ID = "ing-e2e-cacao"
+FLAVOR_CHOCO_ID = "var-e2e-choco"
+FLAVOR_VAINILLA_ID = "var-e2e-vainilla"
 
 
 async def drop_database(name: str = E2E_DB) -> None:
@@ -126,4 +135,66 @@ async def seed_all() -> None:
                 )
             )
         await session.commit()
+        await _seed_flavored_product(session)
     await engine.dispose()
+
+
+async def _seed_flavored_product(session) -> None:
+    exists = await session.get(ProductORM, FLAVORED_PRODUCT_ID)
+    if exists is not None:
+        return
+    session.add(
+        IngredientORM(
+            id=FLAVOR_EXTRA_ID,
+            name="Cacao e2e",
+            unit="unidad",
+            price_per_unit="100",
+            stock_qty="100",
+        )
+    )
+    session.add(
+        ProductORM(
+            id=FLAVORED_PRODUCT_ID,
+            name=FLAVORED_PRODUCT_NAME,
+            category="panaderia",
+            description="Producto e2e con sabores",
+            available=True,
+        )
+    )
+    session.add(
+        RecipeItemORM(
+            id="ri-e2e-sabores",
+            product_id=FLAVORED_PRODUCT_ID,
+            ingredient_id=INGREDIENT_ID,
+            qty="1",
+            unit="unidad",
+            position=0,
+        )
+    )
+    await session.commit()
+    session.add_all(
+        [
+            ProductVariantORM(
+                id=FLAVOR_CHOCO_ID,
+                product_id=FLAVORED_PRODUCT_ID,
+                name="Chocolate",
+                position=0,
+                extras=[
+                    VariantRecipeItemORM(
+                        id="vri-e2e-choco",
+                        ingredient_id=FLAVOR_EXTRA_ID,
+                        qty="1",
+                        unit="unidad",
+                        position=0,
+                    )
+                ],
+            ),
+            ProductVariantORM(
+                id=FLAVOR_VAINILLA_ID,
+                product_id=FLAVORED_PRODUCT_ID,
+                name="Vainilla",
+                position=1,
+            ),
+        ]
+    )
+    await session.commit()
