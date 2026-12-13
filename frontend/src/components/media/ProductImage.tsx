@@ -15,6 +15,7 @@ type StyleProps = Omit<
   | "sizes"
   | "fill"
   | "placeholder"
+  | "fetchPriority"
   | "children"
 >;
 
@@ -26,6 +27,11 @@ interface BaseProps extends StyleProps {
   sizes: string;
   /** Tiny blurred data URL from the API, shown while the photo loads. */
   placeholder?: string | null;
+  /**
+   * The page's main image (likely its LCP): load it right away with high
+   * fetch priority instead of lazily. Replaces Next 16's deprecated `priority`.
+   */
+  eager?: boolean;
   /** What each screen shows when the product has no photo. */
   fallback: ReactNode;
 }
@@ -37,15 +43,22 @@ type SizeProps =
 export type ProductImageProps = BaseProps & SizeProps;
 
 /**
- * Product photo served through the Next.js image optimizer (lazy loading,
- * srcset from `sizes`, WebP/AVIF, blur placeholder when the API sends one).
- * Chakra style props style the rendered img.
+ * Only an inline base64 WebP, PNG or JPEG is used as the blur placeholder:
+ * the value ends up inside a CSS background-image, so anything else is dropped.
+ */
+const BLUR_DATA_URL = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * Product photo served through the Next.js image optimizer (lazy loading
+ * unless `eager`, srcset from `sizes`, WebP/AVIF, blur placeholder when the
+ * API sends a valid one). Chakra style props style the rendered img.
  */
 export function ProductImage({
   src,
   alt,
   sizes,
   placeholder,
+  eager = false,
   fallback,
   width,
   height,
@@ -53,6 +66,11 @@ export function ProductImage({
   ...styleProps
 }: ProductImageProps) {
   if (!src) return <>{fallback}</>;
+
+  const blur =
+    placeholder && BLUR_DATA_URL.test(placeholder)
+      ? { placeholder: "blur" as const, blurDataURL: placeholder }
+      : {};
 
   return (
     <ChakraImage asChild {...styleProps}>
@@ -63,8 +81,9 @@ export function ProductImage({
         width={width}
         height={height}
         fill={fill}
-        loading="lazy"
-        {...(placeholder ? { placeholder: "blur", blurDataURL: placeholder } : {})}
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
+        {...blur}
       />
     </ChakraImage>
   );

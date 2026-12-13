@@ -29,6 +29,33 @@ describe("ProductImage", () => {
     expect(screen.queryByText("sin foto")).not.toBeInTheDocument();
   });
 
+  it("loads eagerly with high fetch priority when it is the page's main image", () => {
+    renderWithProviders(
+      <ProductImage
+        src={SRC}
+        alt="Imagen de Alfajor"
+        sizes="352px"
+        width={352}
+        height={352}
+        eager
+        fallback={null}
+      />,
+    );
+
+    const img = screen.getByRole("img", { name: "Imagen de Alfajor" });
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("does not use the deprecated priority prop", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/components/media/ProductImage.tsx"),
+      "utf8",
+    );
+
+    expect(source).not.toMatch(/<NextImage[^>]*\bpriority\b/);
+  });
+
   it("supports fill for containers that set the size", () => {
     renderWithProviders(
       <ProductImage
@@ -72,6 +99,27 @@ describe("ProductImage", () => {
         width={40}
         height={40}
         placeholder={null}
+        fallback={null}
+      />,
+    );
+
+    const style = screen.getByRole("img", { name: "Imagen de Alfajor" }).getAttribute("style") ?? "";
+    expect(style).not.toContain("background-image");
+  });
+
+  it.each([
+    ["an SVG data URL", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="],
+    ["a remote URL", "https://evil.example/x.webp"],
+    ["a value that breaks out of the CSS url()", 'data:image/webp;base64,AAAA"),url(https://evil.example/x'],
+  ])("ignores %s as placeholder", (_label, value) => {
+    renderWithProviders(
+      <ProductImage
+        src={SRC}
+        alt="Imagen de Alfajor"
+        sizes="40px"
+        width={40}
+        height={40}
+        placeholder={value}
         fallback={null}
       />,
     );

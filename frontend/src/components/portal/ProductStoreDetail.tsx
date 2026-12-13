@@ -117,6 +117,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
           placeholder={detail.image_placeholder}
           alt={`Imagen de ${detail.name}`}
           sizes="(min-width: 48em) 352px, 100vw"
+          eager
           width={352}
           height={352}
           w="100%"
