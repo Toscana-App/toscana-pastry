@@ -1,6 +1,7 @@
 import asyncio
 import csv as csv_module
 import logging
+from dataclasses import dataclass
 from dataclasses import replace as replace_domain
 from decimal import Decimal
 from io import StringIO
@@ -75,6 +76,8 @@ from domain.pricing_service import (
     resolve_audience,
 )
 from domain.product_price import ProductPrice, derive_product_price, line_cost_of_item
+from domain.store_variants import StoreVariant, cheapest, price_store_variants
+from domain.variants import variant_display_name
 from domain.repositories import (
     IngredientRepository,
     ProductRepository,
@@ -150,6 +153,50 @@ def _resolve_or_403(user: User, audience: str) -> str:
         ) from e
 
 
+@dataclass(frozen=True)
+class _StoreRow:
+    """A product as the store sells it to one audience.
+
+    With flavors, ``price`` is the cheapest flavor ("desde") and
+    ``product_price`` that flavor's breakdown.
+    """
+
+    product: Product
+    price: Decimal
+    product_price: ProductPrice
+    variants: tuple[StoreVariant, ...] = ()
+
+
+def _store_row(
+    product: Product,
+    ingredients_by_id: dict,
+    settings: BusinessSettings,
+    audience: str,
+    *,
+    with_stock: bool = False,
+) -> _StoreRow | None:
+    """None when the store does not sell the product."""
+    price = derive_product_price(product, ingredients_by_id, settings)
+    if not product.available or not price.complete or price.breakdown is None:
+        return None
+    if not product.variants:
+        return _StoreRow(
+            product,
+            derive_audience_price(
+                price.breakdown.rounded, settings.consumer_markup_pct, audience
+            ),
+            price,
+        )
+    variants = price_store_variants(
+        product, ingredients_by_id, settings, audience, with_stock=with_stock
+    )
+    if not variants:
+        # PS4 (recommended): hidden only when no flavor has a complete price.
+        return None
+    best = cheapest(variants)
+    return _StoreRow(product, best.price, best.product_price, variants)
+
+
 async def _build_store_rows(
     product_repo: ProductRepository,
     ingredient_repo: IngredientRepository,
@@ -159,47 +206,53 @@ async def _build_store_rows(
     tags: list[str] | None = None,
     page: int | None = None,
     page_size: int | None = None,
-) -> tuple[list[tuple], int, list[str]]:
+) -> tuple[list[_StoreRow], int, list[str]]:
     settings = await GetSettings(settings_repo).execute()
     products = await _list_all_products(product_repo)
     ingredients_by_id = await _load_ingredients(ingredient_repo, products)
-    priced: list[tuple] = []
-    for product in products:
-        price = derive_product_price(product, ingredients_by_id, settings)
-        if not product.available or not price.complete or price.breakdown is None:
-            continue
-        priced.append(
-            (
-                product,
-                derive_audience_price(
-                    price.breakdown.rounded,
-                    settings.consumer_markup_pct,
-                    resolved,
-                ),
-                price,
-            )
+    rows = [
+        row
+        for row in (
+            _store_row(product, ingredients_by_id, settings, resolved)
+            for product in products
         )
+        if row is not None
+    ]
     if q is not None:
         folded = accent_fold(validate_search_term(q))
-        priced = [
-            (product, audience_price, price)
-            for product, audience_price, price in priced
-            if folded in accent_fold(product.name)
-        ]
+        rows = [row for row in rows if folded in accent_fold(row.product.name)]
     if tags:
         wanted = {tag.lower() for tag in tags}
-        priced = [
-            (product, audience_price, price)
-            for product, audience_price, price in priced
-            if wanted <= {tag.lower() for tag in product.tags}
+        rows = [
+            row
+            for row in rows
+            if wanted <= {tag.lower() for tag in row.product.tags}
         ]
-    total = len(priced)
-    categories = sorted({product.category for product, _, _ in priced})
+    total = len(rows)
+    categories = sorted({row.product.category for row in rows})
     if page is not None or page_size is not None:
         size = page_size or _DEFAULT_PAGE_SIZE
         start = ((page or 1) - 1) * size
-        priced = priced[start : start + size]
-    return priced, total, categories
+        rows = rows[start : start + size]
+    return rows, total, categories
+
+
+def _pricelist_rows(rows: list[_StoreRow]) -> list[tuple[_StoreRow, str, Decimal]]:
+    """(row, name, price): one line per flavor, as "Producto · Sabor" (PS8)."""
+    lines: list[tuple[_StoreRow, str, Decimal]] = []
+    for row in rows:
+        if not row.variants:
+            lines.append((row, row.product.name, row.price))
+            continue
+        for flavor in row.variants:
+            lines.append(
+                (
+                    row,
+                    variant_display_name(row.product.name, flavor.variant.name),
+                    flavor.price,
+                )
+            )
+    return lines
 
 
 async def _load_ingredients(
@@ -388,7 +441,7 @@ async def list_products(
 ):
     if audience is not None:
         resolved = _resolve_or_403(current_user, audience)
-        priced, total, categories = await _build_store_rows(
+        rows, total, categories = await _build_store_rows(
             repo, ingredient_repo, settings_repo, resolved, q=q,
             tags=_normalize_tags(tags),
             page=page, page_size=page_size,
@@ -397,17 +450,18 @@ async def list_products(
             "audience": resolved,
             "products": [
                 {
-                    "id": product.id,
-                    "name": product.name,
-                    "category": product.category,
-                    "description": product.description,
-                    "image_url": product.image_url,
-                    "tags": list(product.tags),
-                    "price": money_str(audience_price),
-                    "price_per_serving": money_str(price.per_serving),
+                    "id": row.product.id,
+                    "name": row.product.name,
+                    "category": row.product.category,
+                    "description": row.product.description,
+                    "image_url": row.product.image_url,
+                    "tags": list(row.product.tags),
+                    "price": money_str(row.price),
+                    "price_per_serving": money_str(row.product_price.per_serving),
                     "complete": True,
+                    "variant_count": len(row.variants),
                 }
-                for product, audience_price, price in priced
+                for row in rows
             ],
             "total": total,
             "categories": categories,
@@ -496,7 +550,10 @@ async def get_product(
     price = derive_product_price(product, ingredients_by_id, settings)
     if audience is not None:
         resolved = _resolve_or_403(current_user, audience)
-        if not product.available or not price.complete or price.breakdown is None:
+        row = _store_row(
+            product, ingredients_by_id, settings, resolved, with_stock=True
+        )
+        if row is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado"
             )
@@ -507,13 +564,20 @@ async def get_product(
             "description": product.description,
             "image_url": product.image_url,
             "tags": list(product.tags),
-            "price": money_str(
-                derive_audience_price(
-                    price.breakdown.rounded, settings.consumer_markup_pct, resolved
-                )
-            ),
+            "price": money_str(row.price),
             "servings": product.servings,
             "prep_time_min": product.prep_time_min,
+            # Only the audience's own price per flavor: no extras, costs or the
+            # other list. "available" is stock for one unit (PS6).
+            "variants": [
+                {
+                    "id": flavor.variant.id,
+                    "name": flavor.variant.name,
+                    "price": money_str(flavor.price),
+                    "available": bool(flavor.in_stock),
+                }
+                for flavor in row.variants
+            ],
         }
     return _detail_response(product, price, ingredients_by_id, settings)
 
@@ -690,17 +754,17 @@ async def pricelist_csv(
     settings_repo: SettingsRepository = Depends(get_settings_repository),
 ):
     resolved = _resolve_or_403(current_user, audience)
-    priced, _, _ = await _build_store_rows(
+    store_rows, _, _ = await _build_store_rows(
         repo, ingredient_repo, settings_repo, resolved
     )
 
     rows = [
         {
-            "name": product.name,
-            "category": product.category,
-            "price": f"${audience_price}",
+            "name": name,
+            "category": row.product.category,
+            "price": f"${price}",
         }
-        for product, audience_price, _ in priced
+        for row, name, price in _pricelist_rows(store_rows)
     ]
 
     csv_content = _build_csv(rows)
@@ -725,7 +789,7 @@ async def pricelist_pdf(
     pdf: PdfClient = Depends(get_pdf_client),
 ):
     resolved = _resolve_or_403(current_user, audience)
-    priced, _, _ = await _build_store_rows(
+    store_rows, _, _ = await _build_store_rows(
         repo, ingredient_repo, settings_repo, resolved
     )
 
@@ -733,11 +797,11 @@ async def pricelist_pdf(
     settings = await GetSettings(settings_repo).execute()
     rows = [
         {
-            "name": product.name,
-            "category": product.category,
-            "price": format_money_cents(decimal_to_cents(audience_price)),
+            "name": name,
+            "category": row.product.category,
+            "price": format_money_cents(decimal_to_cents(price)),
         }
-        for product, audience_price, _ in priced
+        for row, name, price in _pricelist_rows(store_rows)
     ]
     pdf_bytes = await asyncio.to_thread(
         pdf.render_pricelist,
