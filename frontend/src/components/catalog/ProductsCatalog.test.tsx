@@ -82,6 +82,38 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     expect(store.list).toHaveBeenCalledWith("consumidor_final", undefined, [])
   })
 
+  it("con sabores muestra \"desde\" el precio más bajo y no agrega sin sabor (US-SAB-02)", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, price: "15000", variant_count: 3 }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.getByText(/desde/i)).toHaveTextContent(/15\.000/)
+    expect(
+      screen.getByRole("button", { name: /agregar torta de chocolate/i }),
+    ).toBeDisabled()
+  })
+
+  it("sin sabores no muestra \"desde\" y deja agregar como hoy", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, variant_count: 0 }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.queryByText(/desde/i)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /agregar torta de chocolate/i }),
+    ).toBeEnabled()
+  })
+
   it("dispara view_item_list con los items GA4 tras cargar la lista", async () => {
     renderWithProviders(<ProductsCatalog />)
 

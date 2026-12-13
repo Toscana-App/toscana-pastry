@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Badge,
   Box,
@@ -8,6 +8,7 @@ import {
   Flex,
   Heading,
   Image,
+  List,
   Text,
   FormatNumber,
 } from "@chakra-ui/react";
@@ -19,7 +20,58 @@ import { trackEvent } from "@/lib/analytics";
 import type { Ga4Item } from "@/lib/ga4-ecommerce";
 import { addCartItem } from "@/services/cartService";
 import { fetchStoreDetail } from "@/services/storeService";
-import type { StoreProductDetail } from "@/types/pricing";
+import type { StoreProductDetail, StoreVariant } from "@/types/pricing";
+
+/**
+ * Flavors ("sabores") with the price the backend gives for this audience.
+ * An unavailable one stays listed, marked "Sin stock" in text, not only by
+ * color (PS6). Picking quantities comes with US-SAB-03.
+ */
+function VariantList({ variants }: { variants: StoreVariant[] }) {
+  const headingId = useId();
+  return (
+    <Flex direction="column" gap={2} maxW="24rem" w="full">
+      <Text fontSize="sm" fontWeight="medium" id={headingId}>
+        Sabores
+      </Text>
+      <List.Root
+        aria-labelledby={headingId}
+        listStyle="none"
+        gap={2}
+      >
+        {variants.map((variant) => (
+          <List.Item
+            key={variant.id}
+            aria-disabled={variant.available ? undefined : true}
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={3}
+            borderWidth="1px"
+            borderColor="border.muted"
+            rounded="md"
+            px={3}
+            py={2}
+            color={variant.available ? undefined : "fg.muted"}
+            bg={variant.available ? undefined : "bg.muted"}
+          >
+            <Flex align="center" gap={2} minW={0}>
+              <Text overflowWrap="anywhere">{variant.name}</Text>
+              {!variant.available && (
+                <Badge colorPalette="gray" variant="subtle">
+                  Sin stock
+                </Badge>
+              )}
+            </Flex>
+            <Text fontVariantNumeric="tabular-nums" flexShrink={0}>
+              <FormatNumber value={Number(variant.price)} style="currency" currency="ARS" />
+            </Text>
+          </List.Item>
+        ))}
+      </List.Root>
+    </Flex>
+  );
+}
 
 export function ProductStoreDetail({ id }: { id: string }) {
   const { user } = useAuth();
@@ -105,6 +157,11 @@ export function ProductStoreDetail({ id }: { id: string }) {
     );
   }
 
+  // With flavors, adding waits for a flavor picker (US-SAB-03): never send a
+  // cart line without a flavor.
+  const variants = detail.variants ?? [];
+  const hasVariants = variants.length > 0;
+
   return (
     <Flex
       direction={{ base: "column", md: "row" }}
@@ -172,6 +229,8 @@ export function ProductStoreDetail({ id }: { id: string }) {
           </Box>
         </Flex>
 
+        {hasVariants && <VariantList variants={variants} />}
+
         <Flex
           align="center"
           gap={4}
@@ -184,7 +243,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
         >
           <Box flex="1">
             <Text fontSize="xs" color="fg.muted">
-              Precio
+              {hasVariants ? "Precio desde" : "Precio"}
             </Text>
             <Text fontSize="xl" fontWeight="bold" fontVariantNumeric="tabular-nums">
               <FormatNumber value={Number(detail.price)} style="currency" currency="ARS" />
@@ -193,7 +252,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
           {canBuy && (
             <Button
               colorPalette="brand"
-              disabled={adding}
+              disabled={adding || hasVariants}
               onClick={() => void addToCart()}
               aria-label={`Agregar ${detail.name} al carrito`}
             >
