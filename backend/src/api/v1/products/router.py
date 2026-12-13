@@ -6,7 +6,7 @@ from decimal import Decimal
 from io import StringIO
 from typing import Dict, Iterable, List, Optional
 
-from anyio import to_thread
+from anyio import CapacityLimiter, to_thread
 
 from fastapi import (
     APIRouter,
@@ -86,6 +86,11 @@ from domain.use_cases import (
 )
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+# A 40 MP RGBA photo is about 160 MB once decoded: decode at most this many
+# at a time, apart from the default worker pool of 40 threads.
+IMAGE_PROCESSING_CONCURRENCY = 2
+image_processing_limiter = CapacityLimiter(IMAGE_PROCESSING_CONCURRENCY)
 logger = logging.getLogger(__name__)
 
 _LIST_PAGE_SIZE = 500
@@ -592,7 +597,9 @@ async def upload_product_image(
     data = await read_upload_capped(file, MAX_IMAGE_BYTES)
     try:
         # Decoding and re-encoding is CPU work: keep it off the event loop.
-        image = await to_thread.run_sync(normalize_image, data)
+        image = await to_thread.run_sync(
+            normalize_image, data, limiter=image_processing_limiter
+        )
     except ImageValidationError as e:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
