@@ -85,10 +85,11 @@ export function cartLineErrorOf(error: unknown): CartLineError | null {
   };
 }
 
-export async function removeCartItem(
-  product_id: string
+/** Deletes one line (product + flavor); other flavors of the product stay. */
+export async function removeCartLine(
+  line_id: string
 ): Promise<CartResponse> {
-  const cart = await apiFetch<CartResponse>(`/cart/items/${product_id}`, {
+  const cart = await apiFetch<CartResponse>(`/cart/items/${encodeURIComponent(line_id)}`, {
     method: "DELETE",
   });
   announceCartChanged();

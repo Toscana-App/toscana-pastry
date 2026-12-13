@@ -4,6 +4,7 @@ import {
   addCartItems,
   cartLineErrorOf,
   CART_CHANGED_EVENT,
+  removeCartLine,
   setCartItemQty,
 } from "./cartService";
 
@@ -122,5 +123,15 @@ describe("cartService con sabores (US-SAB-03)", () => {
     expect(
       cartLineErrorOf(new ApiError(500, "x", { detail: { code: "variant_not_found" } })),
     ).toBeNull();
+  });
+
+  it("removeCartLine borra por line_id (US-SAB-04)", async () => {
+    const fetchMock = mockFetch(200, CART);
+
+    await removeCartLine("line-1");
+
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect(url).toBe(`${API_BASE}/cart/items/line-1`);
+    expect(init.method).toBe("DELETE");
   });
 });
