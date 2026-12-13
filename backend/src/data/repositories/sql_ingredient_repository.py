@@ -2,11 +2,18 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional, Sequence, Tuple
 
-from sqlalchemy import REAL, func, select, update
+from sqlalchemy import REAL, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.accent import build_search_pattern
-from data.models import IngredientORM, ProductORM, RecipeItemORM, StockMovementORM
+from data.models import (
+    IngredientORM,
+    ProductORM,
+    ProductVariantORM,
+    RecipeItemORM,
+    StockMovementORM,
+    VariantRecipeItemORM,
+)
 from domain.models import (
     Ingredient,
     IngredientInUseError,
@@ -42,15 +49,36 @@ def _not_deleted():
     return [IngredientORM.deleted_at.is_(None)]
 
 
-def _active_recipe_exists(ingredient_id: str):
+def _active_recipe_lines(ingredient_id: str):
+    return select(RecipeItemORM.id).join(
+        ProductORM, RecipeItemORM.product_id == ProductORM.id
+    ).where(
+        RecipeItemORM.ingredient_id == ingredient_id,
+        ProductORM.deleted_at.is_(None),
+    )
+
+
+def _active_variant_lines(ingredient_id: str):
     return (
-        select(RecipeItemORM.id)
-        .join(ProductORM, RecipeItemORM.product_id == ProductORM.id)
+        select(VariantRecipeItemORM.id)
+        .join(
+            ProductVariantORM,
+            VariantRecipeItemORM.variant_id == ProductVariantORM.id,
+        )
+        .join(ProductORM, ProductVariantORM.product_id == ProductORM.id)
         .where(
-            RecipeItemORM.ingredient_id == ingredient_id,
+            VariantRecipeItemORM.ingredient_id == ingredient_id,
+            ProductVariantORM.deleted_at.is_(None),
             ProductORM.deleted_at.is_(None),
         )
-        .exists()
+    )
+
+
+def _active_recipe_exists(ingredient_id: str):
+    """Base recipes and variant extras of live products."""
+    return or_(
+        _active_recipe_lines(ingredient_id).exists(),
+        _active_variant_lines(ingredient_id).exists(),
     )
 
 
@@ -201,16 +229,17 @@ class SQLIngredientRepository:
             raise
 
     async def count_active_recipes(self, ingredient_id: str) -> int:
-        result = await self.session.execute(
-            select(func.count())
-            .select_from(RecipeItemORM)
-            .join(ProductORM, RecipeItemORM.product_id == ProductORM.id)
-            .where(
-                RecipeItemORM.ingredient_id == ingredient_id,
-                ProductORM.deleted_at.is_(None),
-            )
-        )
-        return result.scalar_one()
+        lines = 0
+        for query in (
+            _active_recipe_lines(ingredient_id),
+            _active_variant_lines(ingredient_id),
+        ):
+            lines += (
+                await self.session.execute(
+                    select(func.count()).select_from(query.subquery())
+                )
+            ).scalar_one()
+        return lines
 
     def _movement_orm(self, ingredient_id: str, movement: StockMovement):
         return StockMovementORM(

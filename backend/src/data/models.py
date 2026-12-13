@@ -5,6 +5,7 @@ from enum import StrEnum
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     DateTime,
@@ -184,6 +185,18 @@ class ProductORM(Base):
         order_by="RecipeItemORM.position",
         lazy="selectin",
     )
+    # Read-only view of the live variants; the repository writes them directly
+    # because removed variants stay as soft-deleted rows.
+    variants = relationship(
+        "ProductVariantORM",
+        primaryjoin=(
+            "and_(ProductVariantORM.product_id == ProductORM.id, "
+            "ProductVariantORM.deleted_at.is_(None))"
+        ),
+        order_by="ProductVariantORM.position",
+        lazy="selectin",
+        viewonly=True,
+    )
 
 
 class RecipeItemORM(Base):
@@ -192,6 +205,67 @@ class RecipeItemORM(Base):
     id = Column(String, primary_key=True)
     product_id = Column(
         String, ForeignKey("products.id"), nullable=False, index=True
+    )
+    ingredient_id = Column(String, nullable=False, index=True)
+    qty = Column(Text, nullable=False)
+    unit = Column(String, nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+
+
+class ProductVariantORM(Base):
+
+    __tablename__ = "product_variants"
+    id = Column(String, primary_key=True)
+    product_id = Column(
+        String, ForeignKey("products.id"), nullable=False, index=True
+    )
+    name = Column(String(40), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    available = Column(Boolean, nullable=False, default=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    extras = relationship(
+        "VariantRecipeItemORM",
+        cascade="all, delete-orphan",
+        order_by="VariantRecipeItemORM.position",
+        lazy="selectin",
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(name) BETWEEN 2 AND 40 AND name = btrim(name)",
+            name="ck_product_variants_name_length",
+        ),
+        UniqueConstraint(
+            "product_id", "id", name="uq_product_variants_product_id_id"
+        ),
+        Index(
+            "uq_product_variants_name_live",
+            "product_id",
+            func.lower(name),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+            sqlite_where=text("deleted_at IS NULL"),
+        ),
+    )
+
+
+class VariantRecipeItemORM(Base):
+
+    __tablename__ = "variant_recipe_items"
+    id = Column(String, primary_key=True)
+    variant_id = Column(
+        String,
+        ForeignKey("product_variants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     ingredient_id = Column(String, nullable=False, index=True)
     qty = Column(Text, nullable=False)
