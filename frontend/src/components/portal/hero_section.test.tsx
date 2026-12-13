@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { screen, within } from "@testing-library/react"
 import { renderWithProviders } from "@/test-utils"
 import { checkAccessibility } from "../../../vitest.accessibility.setup"
-import { HERO_ATTRIBUTES, HERO_IMAGE, HERO_IMAGE_SIZES, HeroSection } from "./hero_section"
+import { HERO_ATTRIBUTES, HERO_IMAGE, HeroSection } from "./hero_section"
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
@@ -51,7 +51,7 @@ describe("HeroSection", () => {
     expect(image).not.toBeNull()
     expect(image).toHaveAttribute("alt", HERO_IMAGE.alt)
     expect(decodeURIComponent(image?.getAttribute("src") ?? "")).toContain(HERO_IMAGE.src)
-    expect(image).toHaveAttribute("sizes", HERO_IMAGE_SIZES)
+    // `sizes` is not asserted: Next.js serves the SVG placeholder unoptimized, without srcset, and drops it.
     expect(image).not.toHaveAttribute("loading", "lazy")
     expect(container.querySelectorAll("img")).toHaveLength(1)
   })
