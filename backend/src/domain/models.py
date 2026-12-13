@@ -210,6 +210,39 @@ class RecipeItem:
 
 MAX_RECIPE_LINES = 30
 
+MAX_PRODUCT_VARIANTS = 10
+VARIANT_NAME_MIN_LENGTH = 2
+VARIANT_NAME_MAX_LENGTH = 40
+
+
+@dataclass(frozen=True)
+class Variant:
+    """A flavor of a product: extra ingredients on top of the base recipe."""
+
+    name: str
+    extras: Tuple[RecipeItem, ...] = ()
+    available: bool = True
+    position: int = 0
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+
+    def __post_init__(self):
+        name = self.name.strip()
+        if not VARIANT_NAME_MIN_LENGTH <= len(name) <= VARIANT_NAME_MAX_LENGTH:
+            raise ValueError(
+                f"el nombre del sabor debe tener entre {VARIANT_NAME_MIN_LENGTH} "
+                f"y {VARIANT_NAME_MAX_LENGTH} caracteres"
+            )
+        if name != self.name:
+            raise ValueError("el nombre del sabor no puede tener espacios al principio o al final")
+        seen = set()
+        for item in self.extras:
+            if item.ingredient_id in seen:
+                raise ValueError(
+                    f"insumo duplicado en los extras del sabor {self.name}: "
+                    f"{item.ingredient_id}"
+                )
+            seen.add(item.ingredient_id)
+
 
 MAX_PRODUCT_TAGS = 10
 MAX_PRODUCT_TAG_LENGTH = 30
@@ -230,6 +263,14 @@ class Product:
     tags: Tuple[str, ...] = ()
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     deleted_at: Optional[datetime.datetime] = None
+    variants: Tuple[Variant, ...] = ()
+
+    def ingredient_ids(self) -> set[str]:
+        """Ingredients of the base recipe plus the extras of every variant."""
+        ids = {item.ingredient_id for item in self.recipe}
+        for variant in self.variants:
+            ids.update(item.ingredient_id for item in variant.extras)
+        return ids
 
     def __post_init__(self):
         name = self.name.strip()
@@ -260,6 +301,31 @@ class Product:
                 raise ValueError(f"insumo duplicado en la receta: {item.ingredient_id}")
             seen.add(item.ingredient_id)
         self._validate_tags()
+        self._validate_variants(seen)
+
+    def _validate_variants(self, base_ingredient_ids: set) -> None:
+        if len(self.variants) > MAX_PRODUCT_VARIANTS:
+            raise ValueError(
+                f"el producto admite como maximo {MAX_PRODUCT_VARIANTS} sabores "
+                f"(recibidos {len(self.variants)})"
+            )
+        names = set()
+        for variant in self.variants:
+            key = variant.name.lower()
+            if key in names:
+                raise ValueError(f"sabor repetido: {variant.name!r}")
+            names.add(key)
+            for item in variant.extras:
+                if item.ingredient_id in base_ingredient_ids:
+                    raise ValueError(
+                        f"el sabor {variant.name} repite un insumo de la receta base: "
+                        f"{item.ingredient_id}"
+                    )
+            if len(self.recipe) + len(variant.extras) > MAX_RECIPE_LINES:
+                raise ValueError(
+                    f"la receta del sabor {variant.name} (base mas extras) admite "
+                    f"como maximo {MAX_RECIPE_LINES} lineas"
+                )
 
     def _validate_tags(self) -> None:
         if len(self.tags) > MAX_PRODUCT_TAGS:
