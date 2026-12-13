@@ -1,6 +1,7 @@
 import struct
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
+# DI4: up to 15 MB, since every upload is re-encoded (US-IMG-02).
+MAX_IMAGE_BYTES = 15 * 1024 * 1024
 MIN_IMAGE_DIMENSION = 200
 
 IMAGE_CONTENT_TYPES = {
@@ -104,7 +105,7 @@ def validate_image(data: bytes) -> str:
         )
     if len(data) > MAX_IMAGE_BYTES:
         raise ImageValidationError(
-            "image_too_large", "La imagen supera el máximo de 5 MB"
+            "image_too_large", "La imagen supera el máximo de 15 MB"
         )
     dimensions = image_dimensions(data, image_type)
     if (

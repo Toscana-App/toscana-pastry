@@ -318,6 +318,22 @@ async def test_upload_oversize_is_422(client, storage):
 
 
 @pytest.mark.asyncio
+async def test_upload_of_14_mb_reaches_the_endpoint_and_is_stored(client, storage):
+    # DI4 + DI7: the image route accepts up to 15 MB despite the 6 MiB global cap.
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    big = (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", 300, 300, 8, 2, 0, 0, 0))
+        + _png_chunk(b"IDAT", zlib.compress(os.urandom(14 * 1024 * 1024), 1))
+        + _png_chunk(b"IEND", b"")
+    )
+    response = await _upload(client, product["id"], big, headers, "image/png")
+    assert response.status_code == 201, response.text[:200]
+    assert len(storage.objects) == 1
+
+
+@pytest.mark.asyncio
 async def test_upload_small_dimensions_is_422(client, storage):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
