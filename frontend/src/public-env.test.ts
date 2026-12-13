@@ -1,6 +1,6 @@
+// @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -17,7 +17,8 @@ const ALLOWED_PUBLIC_ENV = new Set([
   "NEXT_PUBLIC_SITE_URL",
 ]);
 
-const FRONTEND_ROOT = fileURLToPath(new URL("..", import.meta.url));
+// `npm test` runs vitest from the frontend directory.
+const FRONTEND_ROOT = process.cwd();
 const SCANNED_DIRS = ["src"];
 // Config files at the frontend root can also inject env into the bundle.
 const SCANNED_ROOT_FILES = ["next.config.ts"];
