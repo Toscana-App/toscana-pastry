@@ -107,6 +107,27 @@ describe("ProductImage", () => {
     expect(style).not.toContain("background-image");
   });
 
+  it.each([
+    ["an SVG data URL", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="],
+    ["a remote URL", "https://evil.example/x.webp"],
+    ["a value that breaks out of the CSS url()", 'data:image/webp;base64,AAAA"),url(https://evil.example/x'],
+  ])("ignores %s as placeholder", (_label, value) => {
+    renderWithProviders(
+      <ProductImage
+        src={SRC}
+        alt="Imagen de Alfajor"
+        sizes="40px"
+        width={40}
+        height={40}
+        placeholder={value}
+        fallback={null}
+      />,
+    );
+
+    const style = screen.getByRole("img", { name: "Imagen de Alfajor" }).getAttribute("style") ?? "";
+    expect(style).not.toContain("background-image");
+  });
+
   it("renders the fallback and no image when there is no src", () => {
     renderWithProviders(
       <ProductImage
