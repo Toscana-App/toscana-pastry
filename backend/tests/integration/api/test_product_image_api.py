@@ -778,3 +778,30 @@ async def test_client_cannot_send_a_placeholder(client, method):
     response = await getattr(client, method)(url, json=body, headers=headers)
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_normalization_uses_its_own_small_thread_limiter(client, storage, monkeypatch):
+    # A 40 MP RGBA bitmap is ~160 MB, so only a couple of photos decode at once.
+    import anyio.to_thread
+
+    from api.v1.products import router as products_router
+
+    limiters = {}
+    original = anyio.to_thread.run_sync
+
+    async def spy(func, *args, **kwargs):
+        limiters[func] = kwargs.get("limiter")
+        return await original(func, *args, **kwargs)
+
+    monkeypatch.setattr(anyio.to_thread, "run_sync", spy)
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+
+    response = await _upload(client, product["id"], _png(300, 300), headers)
+
+    assert response.status_code == 201, response.text
+    limiter = limiters[normalize_image]
+    assert limiter is products_router.image_processing_limiter
+    assert limiters[make_blur_placeholder] is limiter
+    assert limiter.total_tokens == products_router.IMAGE_PROCESSING_CONCURRENCY == 2

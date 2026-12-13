@@ -255,3 +255,23 @@ def test_placeholder_keeps_transparency():
 def test_same_photo_gives_the_same_placeholder():
     photo = normalize_image(_encode(_photo(2500, 1500), "JPEG"))
     assert make_blur_placeholder(photo.data) == make_blur_placeholder(photo.data)
+
+
+def test_very_elongated_photo_too_thin_after_resize_is_rejected():
+    # 4000x200 passes the 200 px check on the upload but would be stored as 2048x102.
+    with pytest.raises(ImageValidationError) as error:
+        normalize_image(_encode(_photo(4000, 200), "PNG"))
+    assert error.value.code == "image_too_small"
+
+
+def test_elongated_photo_still_200_px_after_resize_passes():
+    result = normalize_image(_encode(_photo(2400, 240), "PNG"))
+    assert (result.width, result.height) == (2048, 205)
+
+
+def test_minimum_is_checked_on_the_rotated_photo():
+    # EXIF orientation 6 turns 240x2400 into 2400x240: stored as 2048x205.
+    exif = Image.Exif()
+    exif[EXIF_ORIENTATION] = 6
+    result = normalize_image(_encode(_photo(240, 2400), "JPEG", exif=exif))
+    assert (result.width, result.height) == (2048, 205)

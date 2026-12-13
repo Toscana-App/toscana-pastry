@@ -13,6 +13,10 @@ import anyio
 
 from domain.image_storage import validate_storage_key
 
+# mkstemp creates files as 0600; photos are public, and in production a web
+# server running as another user (Caddy) may serve MEDIA_ROOT directly.
+PUBLIC_FILE_MODE = 0o644
+
 
 class LocalImageStorage:
     def __init__(self, root: Path, public_base_url: str) -> None:
@@ -39,6 +43,7 @@ def _write_atomically(target: Path, data: bytes) -> None:
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=".upload-", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as tmp:
+            os.fchmod(tmp.fileno(), PUBLIC_FILE_MODE)
             tmp.write(data)
             tmp.flush()
             os.fsync(tmp.fileno())
