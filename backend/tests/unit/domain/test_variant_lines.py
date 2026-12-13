@@ -16,8 +16,8 @@ def _budget_item(**overrides) -> BudgetItem:
         "product_id": "p1",
         "product_name": "Budín mediano",
         "qty": 2,
-        "unit_cost": Decimal("1000"),
-        "unit_selling": Decimal("2000"),
+        "unit_cost": Decimal(1000),
+        "unit_selling": Decimal(2000),
         "id": "i1",
     }
     values.update(overrides)
@@ -30,7 +30,7 @@ def _budget(item: BudgetItem) -> Budget:
         customer_name="María",
         customer_phone="5493571234567",
         items=(item,),
-        margin_pct=Decimal("100"),
+        margin_pct=Decimal(100),
         seq="#00001",
         version=1,
         status="enviado",
@@ -57,7 +57,7 @@ class TestLineItemsCarryTheVariant:
             product_id="p1",
             product_name="Budín mediano",
             quantity=1,
-            unit_price=Decimal("100"),
+            unit_price=Decimal(100),
         )
         assert item.variant_id is None
         assert item.variant_name is None
@@ -68,7 +68,7 @@ class TestLineItemsCarryTheVariant:
             product_id="p1",
             product_name="Budín mediano",
             quantity=1,
-            unit_price=Decimal("100"),
+            unit_price=Decimal(100),
             variant_id="v1",
             variant_name="Chocolate",
         )

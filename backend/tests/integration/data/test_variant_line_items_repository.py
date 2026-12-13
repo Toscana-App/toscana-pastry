@@ -57,7 +57,7 @@ def _admin_order(*items: P6OrderItem) -> P6Order:
         customer_id=CUSTOMER_ID,
         customer_name="María",
         customer_phone="351000",
-        date=datetime.date.today(),
+        date=datetime.datetime.now(datetime.UTC).date(),
         items=items,
         snapshots={item.safe_id: OrderItemSnapshot() for item in items},
     )
