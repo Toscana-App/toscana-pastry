@@ -292,6 +292,83 @@ describe("ordersService — PATCH", () => {
   });
 });
 
+describe("ordersService — sabor por ítem (US-SAB-05)", () => {
+  const EMPTY_DETAIL = {
+    id: "o1",
+    customer: { id: "c1", name: "María", phone: "11" },
+    date: "2026-10-03",
+    status: "new",
+    margin_pct: null,
+    items: [],
+    total: 0,
+    whatsapp_sent_at: null,
+    created_at: "2026-10-01T12:00:00Z",
+    updated_at: "2026-10-03T09:00:00Z",
+  };
+
+  it("create, update y preview mandan variant_id solo en las líneas con sabor", async () => {
+    const items = [
+      { product_id: "p1", variant_id: "v1", qty: 2, portions: null, note: "" },
+      { product_id: "p2", variant_id: null, qty: 1, portions: null, note: "" },
+    ];
+    const expected = [
+      { product_id: "p1", variant_id: "v1", qty: 2, note: "" },
+      { product_id: "p2", qty: 1, note: "" },
+    ];
+
+    let fetchMock = mockFetch(200, EMPTY_DETAIL);
+    await ordersService.create({ customer_id: "c1", date: "2026-10-03", margin_pct: null, items });
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+
+    fetchMock = mockFetch(200, EMPTY_DETAIL);
+    await ordersService.update("o1", { items });
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+
+    fetchMock = mockFetch(200, { margin_pct: "100", tenant_margin_pct: "100", items: [], total: 0 });
+    await ordersService.preview(items, null);
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+  });
+
+  it("getDetail trae sabor y display_name; un ítem viejo sin sabor usa el nombre del producto", async () => {
+    const price = {
+      materials: 0, waste: 0, materials_con_merma: 0, labor: 0, gas: 0,
+      base: 0, margin_pct: "100", final: 0, rounded: 0,
+    };
+    const raw = (extra: Record<string, unknown>) => ({
+      product_id: "p1",
+      product_name: "Budín mediano",
+      qty: 1,
+      portions: 8,
+      note: "",
+      complete: true,
+      missing_ingredients: [],
+      price,
+      lines: [],
+      rounded: 0,
+      ...extra,
+    });
+    mockFetch(200, {
+      ...EMPTY_DETAIL,
+      items: [
+        raw({ variant_id: "v1", variant_name: "Chocolate", display_name: "Budín mediano · Chocolate" }),
+        raw({}),
+      ],
+    });
+
+    const detail = await ordersService.getDetail("o1");
+    expect(detail.items[0]).toMatchObject({
+      variant_id: "v1",
+      variant_name: "Chocolate",
+      display_name: "Budín mediano · Chocolate",
+    });
+    expect(detail.items[1]).toMatchObject({
+      variant_id: null,
+      variant_name: null,
+      display_name: "Budín mediano",
+    });
+  });
+});
+
 describe("ordersService — preview y whatsapp", () => {
   it("preview manda items y margen, respeta los centavos", async () => {
     const fetchMock = mockFetch(200, {
