@@ -44,3 +44,28 @@ class S3ImageStorage:
 
     def public_url(self, key: str) -> str:
         return f"{self.public_base_url}/{validate_storage_key(key)}"
+
+
+def build_s3_client(
+    *,
+    endpoint_url: str,
+    region: str,
+    access_key_id: str,
+    secret_access_key: str,
+    addressing_style: str,
+) -> Any:
+    """A boto3 S3 client for Garage: signature v4 and the configured addressing."""
+    import boto3  # imported here so local storage never needs boto3 loaded
+    from botocore.config import Config
+
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        region_name=region,
+        aws_access_key_id=access_key_id,
+        aws_secret_access_key=secret_access_key,
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": addressing_style},
+        ),
+    )
