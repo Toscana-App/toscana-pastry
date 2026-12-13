@@ -29,10 +29,10 @@ PARA no tener que volver a subirlas una por una.
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | backend (script) | Script de migración (S1 a S5) | `backend/scripts/migrate_product_images.py` (nuevo) | US-IMG-01, US-IMG-02 (y US-IMG-04 si DI1 = bucket) | Ver T2 | pending |
+| T1 | backend (script) | Script de migración (S1 a S5) | `backend/scripts/migrate_product_images.py` (nuevo) | US-IMG-01, US-IMG-02, US-IMG-04 | Ver T2 | pending |
 | T2 | backend (test) | Tests del script contra una DB de prueba | `backend/tests/integration/test_migrate_product_images.py` (nuevo) | T1 | Con 2 productos (uno con PNG viejo en `MEDIA_ROOT` de `tmp_path`, otro sin archivo): `--dry-run` no cambia filas ni storage y lista los dos; corrida real → el primero queda con `products/<id>/<hash>.webp` y el archivo existe en el storage, el segundo queda igual y figura en "sin archivo", salida ≠ 0; segunda corrida → 0 migrados; el PNG original sigue en disco | pending |
 | T3 | docs | Runbook | `docs/specs/p12_product_media.md` (sección "Migración de fotos existentes") | T1 | Explica: backup antes (US-SEC-21), correr primero con `--dry-run`, variables necesarias, cómo leer el reporte y que los originales no se tocan | pending |
-| T4 | ops (Gaspar) | Correr el script en producción | — | T1 a T3, merge, DI1 | Lo decide y lo corre Gaspar (o lo autoriza): primero `--dry-run`, después la corrida real; reporte guardado | blocked |
+| T4 | ops (Gaspar) | Correr el script en producción | — | T1 a T3, merge, US-IMG-04 T6 | Lo decide y lo corre Gaspar (o lo autoriza): primero `--dry-run`, después la corrida real; reporte guardado | blocked |
 | T5 | backend (script) | Borrar originales verificados | `backend/scripts/migrate_product_images.py` (flag aparte) y su test | T4, DI12 | Solo si Gaspar lo confirma: borra un original únicamente si la fila apunta a una clave versionada que existe en el storage; con `--dry-run` no borra nada | blocked |
 | T6 | gate | Puerta final del PR | — | T1 a T3 | `uv run pytest -q` verde | pending |
 
@@ -47,7 +47,7 @@ PARA no tener que volver a subirlas una por una.
 
 ## Dependencias
 
-- US-IMG-02 mergeada (normalización); US-IMG-04 mergeada si DI1 = bucket.
+- US-IMG-02 mergeada (normalización) y US-IMG-04 mergeada (DI1 = Garage: el script sube a Garage).
 - US-SEC-21 (backups, #133): conviene tener backup antes de T4.
 - Sin choques de archivos con PRs abiertos (carpeta `backend/scripts/` nueva).
 
@@ -58,3 +58,4 @@ PARA no tener que volver a subirlas una por una.
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 6 tareas; T4 y T5 esperan a Gaspar.
+- L2 (2026-12-13): DI1 = Garage self-hosted. El script sube a Garage, así que depende de US-IMG-04 mergeada y de que Gaspar haya hecho su T6.
