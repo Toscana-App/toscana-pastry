@@ -240,7 +240,7 @@ class ProductVariantORM(Base):
     )
     __table_args__ = (
         CheckConstraint(
-            "char_length(name) BETWEEN 2 AND 40 AND name = btrim(name)",
+            "length(name) BETWEEN 2 AND 40 AND name = trim(name)",
             name="ck_product_variants_name_length",
         ),
         UniqueConstraint(

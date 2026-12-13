@@ -35,11 +35,11 @@ async def conn():
     try:
         await admin.execute(f'DROP DATABASE IF EXISTS "{MIG_DB}"')
         await admin.execute(f'CREATE DATABASE "{MIG_DB}"')
-        await admin.execute(
-            "DO $$ BEGIN "
-            "IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'toscana_app') "
-            "THEN CREATE ROLE toscana_app NOLOGIN; END IF; END $$;"
+        role_created = not await admin.fetchval(
+            "SELECT 1 FROM pg_roles WHERE rolname = 'toscana_app'"
         )
+        if role_created:
+            await admin.execute("CREATE ROLE toscana_app NOLOGIN")
     finally:
         await admin.close()
     connection = await asyncpg.connect(
@@ -61,6 +61,10 @@ async def conn():
         admin = await _admin_connection()
         try:
             await admin.execute(f'DROP DATABASE IF EXISTS "{MIG_DB}"')
+            # Other suites (test_rls_policies) create this role with LOGIN;
+            # leaving a NOLOGIN copy behind would break them.
+            if role_created:
+                await admin.execute("DROP ROLE IF EXISTS toscana_app")
         finally:
             await admin.close()
 

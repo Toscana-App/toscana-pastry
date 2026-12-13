@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   updated_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
   deleted_at  TIMESTAMP WITH TIME ZONE NULL,
   CONSTRAINT ck_product_variants_name_length
-    CHECK (char_length(name) BETWEEN 2 AND 40 AND name = btrim(name)),
+    CHECK (length(name) BETWEEN 2 AND 40 AND name = trim(name)),
   CONSTRAINT uq_product_variants_product_id_id UNIQUE (product_id, id)
 );
 CREATE INDEX IF NOT EXISTS ix_product_variants_product_id
