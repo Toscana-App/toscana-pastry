@@ -14,6 +14,7 @@ type StyleProps = Omit<
   | "loading"
   | "sizes"
   | "fill"
+  | "fetchPriority"
   | "children"
 >;
 
@@ -23,6 +24,11 @@ interface BaseProps extends StyleProps {
   alt: string;
   /** Rendered width hint for the srcset, e.g. "40px" or "(min-width: 48em) 352px, 100vw". */
   sizes: string;
+  /**
+   * The page's main image (likely its LCP): load it right away with high
+   * fetch priority instead of lazily. Replaces Next 16's deprecated `priority`.
+   */
+  eager?: boolean;
   /** What each screen shows when the product has no photo. */
   fallback: ReactNode;
 }
@@ -34,13 +40,14 @@ type SizeProps =
 export type ProductImageProps = BaseProps & SizeProps;
 
 /**
- * Product photo served through the Next.js image optimizer (lazy loading,
- * srcset from `sizes`, WebP/AVIF). Chakra style props style the rendered img.
+ * Product photo served through the Next.js image optimizer (lazy loading
+ * unless `eager`, srcset from `sizes`, WebP/AVIF). Chakra style props style the rendered img.
  */
 export function ProductImage({
   src,
   alt,
   sizes,
+  eager = false,
   fallback,
   width,
   height,
@@ -58,7 +65,8 @@ export function ProductImage({
         width={width}
         height={height}
         fill={fill}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
       />
     </ChakraImage>
   );
