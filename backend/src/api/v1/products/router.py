@@ -19,6 +19,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 
+from api.v1.csv_export import csv_safe
 from api.v1.dependencies import (
     get_current_user,
     require_admin,
@@ -89,7 +90,6 @@ _DEFAULT_PAGE_SIZE = 50
 _MAX_PAGE_SIZE = 500
 _MAX_PRODUCT_TAGS = 10
 _MAX_PRODUCT_TAG_LENGTH = 30
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "	")
 
 
 def _normalize_tags(tags: Optional[List[str]]) -> Optional[List[str]]:
@@ -118,12 +118,6 @@ def _normalize_tags(tags: Optional[List[str]]) -> Optional[List[str]]:
             detail=f"maximo {_MAX_PRODUCT_TAGS} tags por filtro",
         )
     return cleaned
-
-
-def _csv_safe(value: str) -> str:
-    if value.startswith(_FORMULA_PREFIXES):
-        return "'" + value
-    return value
 
 
 async def _list_all_products(product_repo: ProductRepository) -> list:
@@ -303,7 +297,7 @@ def _build_csv(rows: list[dict[str, str]]) -> str:
     writer = csv_module.writer(output, lineterminator="\n")
     writer.writerow(header)
     for row in rows:
-        writer.writerow([_csv_safe(row[h]) for h in header])
+        writer.writerow([csv_safe(row[h]) for h in header])
     return output.getvalue()
 
 
@@ -382,7 +376,9 @@ async def list_product_categories(
     repo: ProductRepository = Depends(get_product_repository),
     current_user: User = Depends(require_admin_or_audience),
 ):
-    rows = await repo.category_counts()
+    rows = await repo.category_counts(
+        published_only=current_user.role != UserRole.ADMIN
+    )
     return ProductCategoriesResponse(
         categories=[
             ProductCategoryCount(name=name, count=count) for name, count in rows
@@ -395,7 +391,9 @@ async def list_product_tags(
     repo: ProductRepository = Depends(get_product_repository),
     current_user: User = Depends(require_admin_or_audience),
 ):
-    rows = await repo.tag_counts()
+    rows = await repo.tag_counts(
+        published_only=current_user.role != UserRole.ADMIN
+    )
     ordered = sorted(rows, key=lambda row: (row[0].lower(), row[0]))
     return ProductTagsResponse(
         tags=[ProductTagCount(name=name, count=count) for name, count in ordered]
