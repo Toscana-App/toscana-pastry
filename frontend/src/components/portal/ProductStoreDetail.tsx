@@ -7,11 +7,11 @@ import {
   Button,
   Flex,
   Heading,
-  Image,
   Text,
   FormatNumber,
 } from "@chakra-ui/react";
 import { gooeyToast } from "goey-toast";
+import { ProductImage } from "@/components/media/ProductImage";
 import { useAuth } from "@/contexts/AuthContext";
 import { isPortalRole } from "@/lib/portalRoutes";
 import { roleDefaultDisplayAudience } from "@/lib/roleAudience";
@@ -112,29 +112,31 @@ export function ProductStoreDetail({ id }: { id: string }) {
       align={{ base: "flex-start", md: "center" }}
     >
       <Box boxSize={{ base: "100%", md: "22rem" }} flexShrink={0}>
-        {detail.image_url ? (
-          <Image
-            src={detail.image_url}
-            alt={`Imagen de ${detail.name}`}
-            htmlWidth={352}
-            htmlHeight={352}
-            w="100%"
-            aspectRatio="1"
-            objectFit="cover"
-            rounded="lg"
-            borderWidth="1px"
-            borderColor="border.muted"
-          />
-        ) : (
-          <Box
-            w="100%"
-            aspectRatio="1"
-            bg="bg.muted"
-            rounded="lg"
-            borderWidth="1px"
-            borderColor="border.muted"
-          />
-        )}
+        <ProductImage
+          src={detail.image_url}
+          placeholder={detail.image_placeholder}
+          alt={`Imagen de ${detail.name}`}
+          sizes="(min-width: 48em) 352px, 100vw"
+          width={352}
+          height={352}
+          w="100%"
+          h="auto"
+          aspectRatio="1"
+          objectFit="cover"
+          rounded="lg"
+          borderWidth="1px"
+          borderColor="border.muted"
+          fallback={
+            <Box
+              w="100%"
+              aspectRatio="1"
+              bg="bg.muted"
+              rounded="lg"
+              borderWidth="1px"
+              borderColor="border.muted"
+            />
+          }
+        />
       </Box>
 
       <Flex direction="column" gap={4} flex="1">
