@@ -166,7 +166,7 @@ async def test_signin_without_preauth_cookie_is_401(google_app, monkeypatch):
         )
 
     assert response.status_code == 401
-    assert "nonce" in response.json()["detail"].lower()
+    assert response.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
 
 
 @pytest.mark.asyncio
@@ -238,7 +238,7 @@ async def test_signin_replay_with_same_cookie_is_401(google_app, monkeypatch):
 
     assert first.status_code == 200
     assert second.status_code == 401
-    assert "nonce" in second.json()["detail"].lower()
+    assert second.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
 
 
 @pytest.mark.asyncio

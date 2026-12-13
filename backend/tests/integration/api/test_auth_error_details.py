@@ -18,7 +18,7 @@ from main import app
 
 ME_PATH = "/api/v1/auth/me"
 CART_PATH = "/api/v1/cart"
-ADMIN_ONLY_PATH = "/api/v1/settings"
+ADMIN_ONLY_PATH = "/api/v1/tenant/settings"
 
 
 @pytest.fixture
