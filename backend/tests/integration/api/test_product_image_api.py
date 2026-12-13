@@ -1,6 +1,11 @@
+import ast
+import hashlib
+import logging
 import os
 import struct
 import zlib
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -25,10 +30,11 @@ from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.products.dependencies import (
-    get_media_root,
+    get_image_storage,
     get_product_repository,
 )
 from domain.models import User, UserRole
+from image_storage_fakes import InMemoryImageStorage
 
 
 @pytest_asyncio.fixture
@@ -50,15 +56,60 @@ async def db_session():
         yield session
 
 
-@pytest_asyncio.fixture
-async def media_root(tmp_path):
-    root = tmp_path / "media"
-    root.mkdir()
-    return root
+MEDIA_BASE = "http://media.test/media"
+
+
+class RecordingStorage(InMemoryImageStorage):
+    """In-memory storage that logs calls into a shared event list."""
+
+    def __init__(self, events: list, fail_delete: bool = False) -> None:
+        super().__init__(MEDIA_BASE)
+        self.events = events
+        self.fail_delete = fail_delete
+
+    async def put(self, key, data, content_type):
+        self.events.append(("put", key))
+        await super().put(key, data, content_type)
+
+    async def delete(self, key):
+        self.events.append(("delete", key))
+        if self.fail_delete:
+            raise OSError("disk unavailable")
+        await super().delete(key)
+
+
+class RecordingProductRepository(SQLProductRepository):
+    """Product repository that logs updates and can fail them on demand."""
+
+    def __init__(self, session, events: list, fail_update: bool = False) -> None:
+        super().__init__(session)
+        self.events = events
+        self.fail_update = fail_update
+
+    async def update(self, product):
+        self.events.append(("update", product.image_key))
+        if self.fail_update:
+            raise RuntimeError("database write failed")
+        return await super().update(product)
+
+
+@pytest.fixture
+def events():
+    return []
+
+
+@pytest.fixture
+def storage(events):
+    return RecordingStorage(events)
+
+
+@pytest.fixture
+def repo_state():
+    return {"fail_update": False}
 
 
 @pytest_asyncio.fixture
-async def client(db_session, media_root):
+async def client(db_session, storage, events, repo_state):
     async def override_get_db():
         yield db_session
 
@@ -72,20 +123,19 @@ async def client(db_session, media_root):
         yield SQLIngredientRepository(db_session)
 
     async def override_get_product_repository():
-        yield SQLProductRepository(db_session)
-
-    def override_get_media_root():
-        return media_root
+        yield RecordingProductRepository(
+            db_session, events, fail_update=repo_state["fail_update"]
+        )
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
     app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
     app.dependency_overrides[get_product_repository] = override_get_product_repository
-    app.dependency_overrides[get_media_root] = override_get_media_root
-    await SQLUserRepository(db_session).save(
-        User(email="admin@example.com", role=UserRole.ADMIN)
-    )
+    app.dependency_overrides[get_image_storage] = lambda: storage
+    user_repo = SQLUserRepository(db_session)
+    await user_repo.save(User(email="admin@example.com", role=UserRole.ADMIN))
+    await user_repo.save(User(email="negocio@example.com", role=UserRole.NEGOCIO))
     try:
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
@@ -109,6 +159,22 @@ async def _customer_token(client: AsyncClient) -> str:
     )
     assert response.status_code == 200
     return response.cookies["auth_token"]
+
+
+async def _negocio_token(client: AsyncClient) -> str:
+    response = await client.post(
+        "/api/v1/auth/login", json={"email": "negocio@example.com"}
+    )
+    assert response.status_code == 200
+    return response.cookies["auth_token"]
+
+
+def _bearer(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _expected_key(product_id: str, data: bytes, ext: str) -> str:
+    return f"products/{product_id}/{hashlib.sha256(data).hexdigest()[:16]}.{ext}"
 
 
 async def _create_product(client: AsyncClient, headers):
@@ -190,44 +256,38 @@ async def _upload(client: AsyncClient, product_id: str, data: bytes, headers, co
 
 
 @pytest.mark.asyncio
-async def test_upload_valid_png(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(client, storage):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
-    response = await _upload(client, product["id"], _png(300, 300), headers)
+    data = _png(300, 300)
+    response = await _upload(client, product["id"], data, headers)
     assert response.status_code == 201, response.text
-    body = response.json()
-    assert body["image_url"] == f"/media/products/{product['id']}.png"
-    disk = media_root / "products" / f"{product['id']}.png"
-    assert disk.is_file()
-    assert disk.read_bytes() == _png(300, 300)
+    key = _expected_key(product["id"], data, "png")
+    assert response.json() == {"image_url": f"{MEDIA_BASE}/{key}"}
+    assert storage.objects[key] == (data, "image/png")
     detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
-    assert detail.json()["image_url"] == body["image_url"]
+    assert detail.json()["image_url"] == f"{MEDIA_BASE}/{key}"
 
 
 @pytest.mark.asyncio
-async def test_upload_valid_jpeg(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+@pytest.mark.parametrize(
+    "builder,ext,content_type",
+    [(lambda: _jpeg(400, 300), "jpg", "image/jpeg"), (lambda: _webp(320, 240), "webp", "image/webp")],
+)
+async def test_upload_extension_and_content_type_come_from_real_type(client, storage, builder, ext, content_type):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
-    response = await _upload(client, product["id"], _jpeg(400, 300), headers)
+    data = builder()
+    response = await _upload(client, product["id"], data, headers, content_type="image/png")
     assert response.status_code == 201, response.text
-    assert response.json()["image_url"] == f"/media/products/{product['id']}.jpg"
-    assert (media_root / "products" / f"{product['id']}.jpg").is_file()
+    key = _expected_key(product["id"], data, ext)
+    assert response.json()["image_url"] == f"{MEDIA_BASE}/{key}"
+    assert storage.objects[key][1] == content_type
 
 
 @pytest.mark.asyncio
-async def test_upload_valid_webp(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
-    product = await _create_product(client, headers)
-    response = await _upload(client, product["id"], _webp(320, 240), headers)
-    assert response.status_code == 201, response.text
-    assert response.json()["image_url"] == f"/media/products/{product['id']}.webp"
-
-
-
-
-@pytest.mark.asyncio
-async def test_upload_invalid_type_ignores_content_type(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+async def test_upload_invalid_type_ignores_content_type(client, storage):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     gif = b"GIF89a" + b"\x00" * 64
     response = await _upload(
@@ -235,15 +295,13 @@ async def test_upload_invalid_type_ignores_content_type(client, media_root):
     )
     assert response.status_code == 422
     assert response.json()["code"] == "image_invalid_type"
-    assert not (media_root / "products").exists() or not list(
-        (media_root / "products").iterdir()
-    )
+    assert storage.objects == {}
 
 
 @pytest.mark.asyncio
-async def test_upload_oversize_is_422(client, media_root):
+async def test_upload_oversize_is_422(client, storage):
     # Just over 5 MiB, under the 6 MiB request cap (US-SEC-06).
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     huge = (
         b"\x89PNG\r\n\x1a\n"
@@ -256,84 +314,236 @@ async def test_upload_oversize_is_422(client, media_root):
     response = await _upload(client, product["id"], huge, headers, "image/png")
     assert response.status_code == 422
     assert response.json()["code"] == "image_too_large"
-    assert not (media_root / "products").exists() or not list(
-        (media_root / "products").iterdir()
-    )
+    assert storage.objects == {}
 
 
 @pytest.mark.asyncio
-async def test_upload_small_dimensions_is_422(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+async def test_upload_small_dimensions_is_422(client, storage):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     response = await _upload(client, product["id"], _png(100, 100), headers)
     assert response.status_code == 422
     assert response.json()["code"] == "image_too_small"
-
-
+    assert storage.objects == {}
 
 
 @pytest.mark.asyncio
-async def test_upload_forbidden_for_customer(client):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
-    product = await _create_product(client, headers)
-    customer_headers = {
-        "Authorization": f"Bearer {await _customer_token(client)}"
-    }
+@pytest.mark.parametrize("token_of", [_customer_token, _negocio_token])
+async def test_upload_forbidden_for_customer_and_negocio(client, storage, token_of):
+    product = await _create_product(client, _bearer(await _admin_token(client)))
     response = await _upload(
-        client, product["id"], _png(300, 300), customer_headers
+        client, product["id"], _png(300, 300), _bearer(await token_of(client))
     )
     assert response.status_code == 403
+    assert storage.objects == {}
 
 
 @pytest.mark.asyncio
 async def test_upload_anonymous_is_401(client):
-    product = await _create_product(
-        client, {"Authorization": f"Bearer {await _admin_token(client)}"}
-    )
+    product = await _create_product(client, _bearer(await _admin_token(client)))
     response = await _upload(client, product["id"], _png(300, 300), {})
     assert response.status_code == 401
 
 
 @pytest.mark.asyncio
-async def test_upload_nonexistent_product_is_404(client):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
-    response = await _upload(client, "no-existe", _png(300, 300), headers)
+async def test_upload_nonexistent_product_is_404(client, storage):
+    response = await _upload(
+        client, "no-existe", _png(300, 300), _bearer(await _admin_token(client))
+    )
     assert response.status_code == 404
-
-
+    assert storage.objects == {}
 
 
 @pytest.mark.asyncio
-async def test_replace_deletes_old_file(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+async def test_replace_changes_url_and_deletes_old_key_after_commit(client, storage, events):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
-    await _upload(client, product["id"], _png(300, 300), headers)
-    response = await _upload(client, product["id"], _jpeg(400, 300), headers)
+    first = _png(300, 300)
+    second = _jpeg(400, 300)
+    old_url = (await _upload(client, product["id"], first, headers)).json()["image_url"]
+    events.clear()
+
+    response = await _upload(client, product["id"], second, headers)
+
     assert response.status_code == 201, response.text
-    assert response.json()["image_url"] == f"/media/products/{product['id']}.jpg"
-    assert (media_root / "products" / f"{product['id']}.png").exists() is False
-    assert (media_root / "products" / f"{product['id']}.jpg").is_file()
+    old_key = _expected_key(product["id"], first, "png")
+    new_key = _expected_key(product["id"], second, "jpg")
+    assert response.json()["image_url"] == f"{MEDIA_BASE}/{new_key}" != old_url
+    assert events == [("put", new_key), ("update", new_key), ("delete", old_key)]
+    assert list(storage.objects) == [new_key]
 
 
 @pytest.mark.asyncio
-async def test_delete_image(client, media_root):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+async def test_reupload_of_same_bytes_keeps_the_key_and_the_file(client, storage, events):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    data = _png(300, 300)
+    await _upload(client, product["id"], data, headers)
+    events.clear()
+
+    response = await _upload(client, product["id"], data, headers)
+
+    key = _expected_key(product["id"], data, "png")
+    assert response.status_code == 201
+    assert response.json()["image_url"] == f"{MEDIA_BASE}/{key}"
+    assert ("delete", key) not in events
+    assert key in storage.objects
+
+
+@pytest.mark.asyncio
+async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, repo_state, db_session):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    first = _png(300, 300)
+    await _upload(client, product["id"], first, headers)
+    old_key = _expected_key(product["id"], first, "png")
+    second = _jpeg(400, 300)
+    new_key = _expected_key(product["id"], second, "jpg")
+    repo_state["fail_update"] = True
+
+    with pytest.raises(RuntimeError, match="database write failed"):
+        await _upload(client, product["id"], second, headers)
+
+    assert list(storage.objects) == [old_key]
+    assert new_key not in storage.objects
+    stored = await SQLProductRepository(db_session).get(product["id"])
+    assert stored.image_key == old_key
+
+
+@pytest.mark.asyncio
+async def test_failure_deleting_old_key_is_logged_and_upload_succeeds(client, storage, caplog):
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     await _upload(client, product["id"], _png(300, 300), headers)
+    storage.fail_delete = True
+    second = _jpeg(400, 300)
+
+    with caplog.at_level(logging.WARNING):
+        response = await _upload(client, product["id"], second, headers)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["image_url"].endswith(_expected_key(product["id"], second, "jpg"))
+    assert any("image" in record.getMessage().lower() for record in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_delete_image_clears_row_before_deleting_file(client, storage, events, db_session):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    data = _png(300, 300)
+    await _upload(client, product["id"], data, headers)
+    key = _expected_key(product["id"], data, "png")
+    events.clear()
+
     response = await client.delete(
         f"/api/v1/products/{product['id']}/image", headers=headers
     )
+
     assert response.status_code == 204
-    assert not (media_root / "products" / f"{product['id']}.png").exists()
+    assert events == [("update", None), ("delete", key)]
+    assert storage.objects == {}
+    assert (await SQLProductRepository(db_session).get(product["id"])).image_key is None
     detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.json()["image_url"] is None
 
 
 @pytest.mark.asyncio
+async def test_delete_image_file_failure_is_logged_and_still_204(client, storage, caplog, db_session):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    await _upload(client, product["id"], _png(300, 300), headers)
+    storage.fail_delete = True
+
+    with caplog.at_level(logging.WARNING):
+        response = await client.delete(
+            f"/api/v1/products/{product['id']}/image", headers=headers
+        )
+
+    assert response.status_code == 204
+    assert (await SQLProductRepository(db_session).get(product["id"])).image_key is None
+    assert any("image" in record.getMessage().lower() for record in caplog.records)
+
+
+@pytest.mark.asyncio
 async def test_delete_without_image_is_404(client):
-    headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
+    headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     response = await client.delete(
         f"/api/v1/products/{product['id']}/image", headers=headers
     )
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("token_of", [_customer_token, _negocio_token])
+async def test_delete_image_forbidden_for_customer_and_negocio(client, storage, token_of):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    await _upload(client, product["id"], _png(300, 300), headers)
+    response = await client.delete(
+        f"/api/v1/products/{product['id']}/image",
+        headers=_bearer(await token_of(client)),
+    )
+    assert response.status_code == 403
+    assert len(storage.objects) == 1
+
+
+def test_router_has_no_synchronous_file_io():
+    source = Path(__file__).resolve().parents[3] / "src" / "api" / "v1" / "products" / "router.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    names = {
+        node.attr if isinstance(node, ast.Attribute) else node.id
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Attribute, ast.Name))
+    }
+    assert names.isdisjoint({"write_bytes", "unlink", "get_media_root", "mkdir"})
+
+
+# --- T6: image_url is absolute on every read --------------------------------
+
+
+async def _publish_with_image(db_session, product_id: str, key: str | None) -> None:
+    repo = SQLProductRepository(db_session)
+    product = await repo.get(product_id)
+    await repo.update(replace(product, available=True, image_key=key))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["products/p/0123456789abcdef.webp", None])
+async def test_admin_list_and_detail_return_absolute_url_or_null(client, db_session, key):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    await _publish_with_image(db_session, product["id"], key)
+    expected = f"{MEDIA_BASE}/{key}" if key else None
+
+    listing = await client.get("/api/v1/products", headers=headers)
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
+
+    assert listing.status_code == 200, listing.text
+    [item] = [i for i in listing.json()["items"] if i["id"] == product["id"]]
+    assert item["image_url"] == expected
+    assert detail.json()["image_url"] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "token_of,audience",
+    [(_negocio_token, "revendedores"), (_customer_token, "consumidor_final")],
+)
+@pytest.mark.parametrize("key", ["products/p/0123456789abcdef.webp", None])
+async def test_store_catalog_and_detail_return_absolute_url_or_null(client, db_session, token_of, audience, key):
+    product = await _create_product(client, _bearer(await _admin_token(client)))
+    await _publish_with_image(db_session, product["id"], key)
+    headers = _bearer(await token_of(client))
+    expected = f"{MEDIA_BASE}/{key}" if key else None
+
+    catalog = await client.get(f"/api/v1/products?audience={audience}", headers=headers)
+    detail = await client.get(
+        f"/api/v1/products/{product['id']}?audience={audience}", headers=headers
+    )
+
+    assert catalog.status_code == 200, catalog.text
+    [item] = [p for p in catalog.json()["products"] if p["id"] == product["id"]]
+    assert item["image_url"] == expected
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["image_url"] == expected
