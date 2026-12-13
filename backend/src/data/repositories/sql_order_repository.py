@@ -64,6 +64,8 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
                 quantity=item_orm.quantity,
                 unit_price=Decimal(item_orm.unit_price),
                 portion_note=item_orm.portion_note,
+                variant_id=item_orm.variant_id,
+                variant_name=item_orm.variant_name,
             )
         )
     return Order(
@@ -182,6 +184,8 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
             product_name=item.product_name,
             id=item.id,
             position=item.position,
+            variant_id=item.variant_id,
+            variant_name=item.variant_name,
         )
         for item in orm.order_items
     )
@@ -280,6 +284,8 @@ class SQLOrderRepository:
                     portions=item.portions or None,
                     note=item.portion_note,
                     position=index,
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                     snapshot=_snapshot_to_json(snapshot) if snapshot is not None else None,
                 )
             )
@@ -730,6 +736,8 @@ class SQLOrderRepository:
                     note=item.note,
                     position=index,
                     snapshot=_snapshot_to_json(order.snapshots[item.id]),
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                 )
             )
         return now
@@ -764,6 +772,8 @@ class SQLOrderRepository:
                     note=item.note,
                     position=index,
                     snapshot=_snapshot_to_json(order.snapshots[item.id]),
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                 )
             )
         await self.session.commit()
