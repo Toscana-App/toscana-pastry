@@ -3,6 +3,7 @@ import uuid
 from enum import StrEnum
 
 from sqlalchemy import (
+    DDL,
     JSON,
     Boolean,
     CheckConstraint,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     Uuid,
+    event,
     func,
     text,
 )
@@ -753,6 +755,18 @@ class CartItemORM(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+# Same DB default as migration 0029: rows inserted without an id (code from
+# before US-SAB-06, raw SQL) still get one. Postgres only; SQLite test
+# databases rely on the Python default.
+event.listen(
+    CartItemORM.__table__,
+    "after_create",
+    DDL(
+        "ALTER TABLE cart_items ALTER COLUMN id SET DEFAULT gen_random_uuid()::text"
+    ).execute_if(dialect="postgresql"),
+)
 
 
 class _OrderStatusColumn(TypeDecorator):
