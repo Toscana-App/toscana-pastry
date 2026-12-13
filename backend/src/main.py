@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.v1.admin.router import router as admin_router
 from api.v1.body_size import MAX_REQUEST_BYTES, MaxBodySizeMiddleware
+from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
 from api.v1.business_applications.router import (
@@ -83,7 +84,9 @@ app = FastAPI(
     **_api_docs_urls(app_settings.ENVIRONMENT),
 )
 
-# Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
+# Added before CORS so CORS stays outermost and the 413 and the generic 500
+# keep their CORS headers.
+app.add_middleware(UnhandledErrorMiddleware)
 app.add_middleware(MaxBodySizeMiddleware, max_bytes=MAX_REQUEST_BYTES)
 app.add_middleware(
     CORSMiddleware,
