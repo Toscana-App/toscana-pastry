@@ -33,6 +33,7 @@ def _settings(**overrides) -> Settings:
     s.AFIP_WSFE_URL = ""
     s.AFRELAY_URL = None
     s.AFRELAY_JWT_SECRET = None
+    s.CORS_ORIGINS = ["https://toscana.app"]
     for key, value in overrides.items():
         setattr(s, key, value)
     return s

@@ -14,6 +14,7 @@ def _settings(monkeypatch, environment, secret=None):
         Settings, "DATABASE_URL", "postgresql+asyncpg://toscana_app@db:5432/toscana_db"
     )
     monkeypatch.setattr(Settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
+    monkeypatch.setattr(Settings, "CORS_ORIGINS", ["https://toscana.app"])
     return Settings()
 
 
