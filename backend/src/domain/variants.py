@@ -1,9 +1,8 @@
 """Product variants (shown as "sabores"): effective recipe and resolution."""
 
-from dataclasses import replace
-from typing import Optional
+from dataclasses import dataclass, replace
 
-from domain.models import Product, Variant
+from domain.models import Product, RecipeItem, Variant
 
 VARIANT_REQUIRED = "variant_required"
 VARIANT_NOT_ALLOWED = "variant_not_allowed"
@@ -20,7 +19,7 @@ class VariantError(ValueError):
         super().__init__(message)
 
 
-def with_variant(product: Product, variant: Optional[Variant]) -> Product:
+def with_variant(product: Product, variant: Variant | None) -> Product:
     """The product as sold with ``variant``: base recipe followed by its extras.
 
     The result has no variants, so pricing, cost and stock functions that walk
@@ -31,7 +30,7 @@ def with_variant(product: Product, variant: Optional[Variant]) -> Product:
     return replace(product, recipe=product.recipe + variant.extras, variants=())
 
 
-def resolve_variant(product: Product, variant_id: Optional[str]) -> Optional[Variant]:
+def resolve_variant(product: Product, variant_id: str | None) -> Variant | None:
     """The live variant a line refers to, or ``None`` for a product without them."""
     if not product.variants:
         if variant_id is not None:
@@ -53,3 +52,13 @@ def resolve_variant(product: Product, variant_id: Optional[str]) -> Optional[Var
             VARIANT_NOT_AVAILABLE, f"El sabor {variant.name} no está disponible"
         )
     return variant
+
+
+@dataclass(frozen=True)
+class VariantDraft:
+    """A variant as the admin sends it; ``id`` is set only for an existing one."""
+
+    name: str
+    extras: tuple[RecipeItem, ...] = ()
+    available: bool = True
+    id: str | None = None

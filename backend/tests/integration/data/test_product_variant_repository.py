@@ -89,7 +89,7 @@ async def test_created_variants_read_back_in_order_with_their_extras(
 
     assert [v.name for v in product.variants] == ["Chocolate", "Limón"]
     assert product.variants[0].extras[0].ingredient_id == "cocoa"
-    assert product.variants[0].extras[0].qty == Decimal("20")
+    assert product.variants[0].extras[0].qty == Decimal(20)
     assert product.variants[1].available is False
     assert product.variants[1].extras == ()
 
@@ -111,7 +111,7 @@ async def test_update_adds_renames_and_soft_deletes_variants(
     product = await repo.get("budin")
     assert [v.name for v in product.variants] == ["Chocolate amargo", "Nuez"]
     assert product.variants[0].id == "v-choc"
-    assert product.variants[0].extras[0].qty == Decimal("40")
+    assert product.variants[0].extras[0].qty == Decimal(40)
     stored = {orm.id: orm for orm in await _stored_variants(db_session)}
     assert set(stored) == {"v-choc", "v-lemon", "v-nuts"}
     assert stored["v-lemon"].deleted_at is not None

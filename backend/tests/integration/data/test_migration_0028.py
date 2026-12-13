@@ -3,7 +3,6 @@ from pathlib import Path
 import asyncpg
 import pytest
 import pytest_asyncio
-
 from pg_support import URL
 
 MIGRATION = (

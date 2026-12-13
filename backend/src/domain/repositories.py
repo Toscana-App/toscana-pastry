@@ -241,6 +241,10 @@ class ProductRepository(ABC):
     async def distinct_categories(self) -> List[str]:
         pass
 
+    @abstractmethod
+    async def variant_names(self) -> List[str]:
+        """Live variant names of live products, once each ignoring case."""
+
 
 class CustomerRepository(ABC):
 

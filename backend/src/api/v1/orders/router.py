@@ -214,7 +214,7 @@ _FINAL_PAYMENT_STATUSES = (
 async def _load_recipe_ingredients(
     repo: IngredientRepository, products: List[Product]
 ) -> Dict[str, Ingredient]:
-    ids = {item.ingredient_id for product in products for item in product.recipe}
+    ids = {i for product in products for i in product.ingredient_ids()}
     if not ids:
         return {}
     return {ingredient.id: ingredient for ingredient in await repo.get_many(list(ids))}
