@@ -101,3 +101,11 @@ async def test_local_put_never_overwrites_partially_on_success(tmp_path):
     assert files == [tmp_path / "media" / KEY]
     assert files[0].read_bytes() == b"second"
     assert os.path.exists(tmp_path / "media" / KEY)
+
+
+async def test_local_put_leaves_file_world_readable(tmp_path):
+    # mkstemp creates 0600; a web server running as another user (Caddy) must read it.
+    storage = LocalImageStorage(tmp_path / "media", BASE_URL)
+    await storage.put(KEY, b"data", "image/png")
+    mode = (tmp_path / "media" / KEY).stat().st_mode & 0o777
+    assert mode == 0o644
