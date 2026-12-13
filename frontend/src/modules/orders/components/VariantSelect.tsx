@@ -9,7 +9,8 @@ interface VariantSelectProps {
   /** Product whose flavors are listed. */
   productId: string;
   value: string;
-  onChange: (variantId: string) => void;
+  /** Receives the flavor id and its name ("" and "" when cleared). */
+  onChange: (variantId: string, variantName: string) => void;
   "aria-label": string;
   invalid?: boolean;
 }
@@ -63,6 +64,11 @@ export function VariantSelect({
       }));
   }, [current, value]);
 
+  const handleChange = (id: string) => {
+    const chosen = current?.status === "done" ? current.variants.find((v) => v.id === id) : undefined;
+    onChange(id, chosen?.name ?? "");
+  };
+
   const placeholder =
     current == null
       ? "Cargando sabores…"
@@ -75,7 +81,7 @@ export function VariantSelect({
   return (
     <OptionSelect
       value={value}
-      onChange={onChange}
+      onChange={handleChange}
       placeholder={placeholder}
       aria-label={label}
       options={options}

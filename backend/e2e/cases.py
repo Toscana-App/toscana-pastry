@@ -1104,6 +1104,48 @@ async def case_s2(ctx: Ctx) -> None:
     check(row["qty"] >= 4, f"S2: qty {row['qty']}")
 
 
+async def case_s3(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_VAINILLA_ID, FLAVORED_PRODUCT_ID
+
+    # GIVEN un presupuesto enviado con 3 Vainilla
+    customer = await ctx.admin.post(
+        "/api/v1/customers", json={"name": "Cliente presupuesto e2e", "phone": "+5493575000098"}
+    )
+    check(customer.status_code == 201, f"S3: cliente {customer.status_code} {customer.text[:200]}")
+    budget = await ctx.admin.post(
+        "/api/v1/budgets",
+        json={
+            "customer_id": customer.json()["id"],
+            "items": [
+                {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_VAINILLA_ID, "qty": 3}
+            ],
+        },
+    )
+    check(budget.status_code == 201, f"S3: presupuesto {budget.status_code} {budget.text[:200]}")
+    budget_id = budget.json()["id"]
+    check(
+        budget.json()["items"][0]["display_name"] == "Budin e2e · Vainilla",
+        f"S3: item {budget.json()['items'][0]['display_name']!r}",
+    )
+    sent = await ctx.admin.post(f"/api/v1/budgets/{budget_id}/send")
+    check(sent.status_code == 200, f"S3: enviar {sent.status_code} {sent.text[:200]}")
+    # WHEN lo convierte en pedido
+    converted = await ctx.admin.post(f"/api/v1/budgets/{budget_id}/convert-to-order")
+    check(
+        converted.status_code == 201,
+        f"S3: convertir {converted.status_code} {converted.text[:200]}",
+    )
+    # THEN el pedido lleva el sabor
+    order = await ctx.admin.get(f"/api/v1/orders/{converted.json()['order_id']}")
+    check(order.status_code == 200, f"S3: pedido {order.status_code}")
+    item = order.json()["items"][0]
+    check(
+        (item["variant_id"], item["display_name"], item["qty"])
+        == (FLAVOR_VAINILLA_ID, "Budin e2e · Vainilla", 3),
+        f"S3: item del pedido {item!r}",
+    )
+
+
 # --------------------------------------------------------------------------
 # registro
 # --------------------------------------------------------------------------
@@ -1161,4 +1203,5 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
     ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
     ("S2", "pedido de admin con sabor en el resumen semanal", case_s2),
+    ("S3", "presupuesto con sabor convertido en pedido", case_s3),
 ]

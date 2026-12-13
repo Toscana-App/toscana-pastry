@@ -70,7 +70,7 @@ describe("VariantSelect", () => {
     await user.tab();
     expect(select).toHaveFocus();
     await user.selectOptions(select, "Vainilla");
-    expect(onChange).toHaveBeenCalledWith("v2");
+    expect(onChange).toHaveBeenCalledWith("v2", "Vainilla");
   });
 
   it("mantiene el sabor ya elegido aunque ya no esté disponible", async () => {

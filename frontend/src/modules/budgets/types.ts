@@ -17,6 +17,8 @@ export const CALCULATION_MODE_LABELS: Record<CalculationMode, string> = {
 
 export interface BudgetItemInput {
   product_id: string;
+  /** Flavor of the line; required by the API when the product has flavors. */
+  variant_id?: string | null;
   qty: number;
   price_override: number | null;
 }
@@ -72,6 +74,10 @@ export type BudgetExportParams = Pick<BudgetListParams, "status" | "from" | "to"
 export interface BudgetItem {
   product_id: string;
   product_name: string;
+  variant_id: string | null;
+  variant_name: string | null;
+  /** "Product · Flavor", or the product name when the line has no flavor. */
+  display_name: string;
   qty: number;
   unit_cost: number;
   unit_selling: number;

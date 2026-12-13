@@ -6,7 +6,12 @@ from .update_settings import UpdateSettings
 from .create_tenant import CreateTenant, TenantAlreadyExistsError
 from .update_tenant import TenantNotFoundError, UpdateTenant
 from .get_tenant_by_user import GetTenantByUser
-from .derive_budget_items import BudgetItemDraft, DeriveBudgetItems, UnknownProductError
+from .derive_budget_items import (
+    BudgetItemDraft,
+    BudgetVariantError,
+    DeriveBudgetItems,
+    UnknownProductError,
+)
 from .convert_budget_to_order import BudgetNotFoundError, ConversionResult, ConvertBudgetToOrder
 from .product_assembly import ProductPublishBlockedError, ProductValidationError
 from .create_product import CreateProduct
@@ -34,6 +39,7 @@ __all__ = [
     "UpdateTenant",
     "GetTenantByUser",
     "BudgetItemDraft",
+    "BudgetVariantError",
     "DeriveBudgetItems",
     "UnknownProductError",
     "BudgetNotFoundError",

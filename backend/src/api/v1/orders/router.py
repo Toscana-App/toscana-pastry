@@ -135,7 +135,12 @@ from domain.use_cases.reject_receipt import RejectReceipt
 from domain.use_cases.upload_receipt import UploadReceipt
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 from domain.use_cases import GetSettings
-from domain.variants import VariantError, resolve_variant, with_variant
+from domain.variants import (
+    VariantError,
+    resolve_variant,
+    variant_error_message,
+    with_variant,
+)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -770,20 +775,6 @@ async def _load_ingredients(repo: SQLIngredientRepository) -> Dict[str, Ingredie
     return by_id
 
 
-def _admin_variant_message(
-    code: str, product: Product, variant_id: Optional[str]
-) -> str:
-    """Spanish 422 detail for the admin screens."""
-    if code == "variant_required":
-        return f"El producto {product.name} requiere elegir un sabor"
-    if code == "variant_not_allowed":
-        return f"El producto {product.name} no tiene sabores"
-    variant = next((v for v in product.variants if v.id == variant_id), None)
-    if code == "variant_not_available" and variant is not None:
-        return f"El sabor {variant.name} de {product.name} no está disponible"
-    return f"El sabor elegido no existe para {product.name}"
-
-
 def _price_items(
     products: Dict[str, Product],
     ingredients_by_id: Dict[str, Ingredient],
@@ -800,7 +791,7 @@ def _price_items(
         except VariantError as error:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=_admin_variant_message(error.code, listed, entry.variant_id),
+                detail=variant_error_message(error.code, listed, entry.variant_id),
             ) from error
         # The snapshot keeps the effective recipe (base + extras).
         product = with_variant(listed, variant)
