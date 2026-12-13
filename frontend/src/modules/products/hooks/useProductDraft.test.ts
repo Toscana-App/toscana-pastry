@@ -105,4 +105,29 @@ describe("useProductDraft", () => {
     act(() => result.current.draft.clearDraft());
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
+
+  it("keeps the variants (sabores) in the local draft and restores them", () => {
+    vi.useFakeTimers();
+    const variants = [
+      {
+        name: "Chocolate",
+        available: true,
+        extras: [{ ingredient_id: "cacao", qty: 50, unit: "g" as const }],
+      },
+    ];
+    const first = setup();
+
+    act(() => {
+      first.result.current.form.setValue("variants", variants, { shouldDirty: true });
+    });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(JSON.parse(sessionStorage.getItem(KEY) as string)).toMatchObject({ variants });
+    first.unmount();
+
+    const { result } = setup();
+    expect(result.current.draft.draftRestored).toBe(true);
+    expect(result.current.form.getValues("variants")).toEqual(variants);
+  });
 });
