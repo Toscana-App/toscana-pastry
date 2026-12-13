@@ -181,7 +181,7 @@ def _items_by_product(cart: dict) -> dict:
 async def test_product_with_variants_cannot_be_added_without_one(client):
     response = await client.post(f"{CART}/items", json={"product_id": "budin", "qty": 1})
     assert response.status_code == 422
-    assert response.json()["detail"] == "variant_required"
+    assert response.json()["detail"] == {"code": "variant_required", "variant_id": None}
 
 
 async def test_product_without_variants_is_added_like_today(client):

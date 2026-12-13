@@ -1,10 +1,40 @@
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+MAX_BATCH_LINES = 10
 
 
 class CartItemCreate(BaseModel):
+    """Sets the quantity of one line (product + flavor). Used by the cart +/- buttons."""
+
+    model_config = ConfigDict(extra="forbid")
+
     product_id: str
+    variant_id: str | None = None
     qty: int = Field(ge=1, le=999, description="Cantidad 1-999 (RF-P11-03)")
+
+
+class CartBatchLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    variant_id: str | None = None
+    qty: int = Field(ge=1, le=999)
+
+
+class CartBatchCreate(BaseModel):
+    """Adds several flavors of one product in one go (US-SAB-03)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str
+    lines: list[CartBatchLine] = Field(min_length=1, max_length=MAX_BATCH_LINES)
+
+    @model_validator(mode="after")
+    def _no_repeated_variant(self) -> "CartBatchCreate":
+        variant_ids = [line.variant_id for line in self.lines]
+        if len(variant_ids) != len(set(variant_ids)):
+            raise ValueError("Cada sabor puede aparecer una sola vez")
+        return self
 
 
 class CouponApply(BaseModel):
