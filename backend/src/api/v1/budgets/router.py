@@ -61,6 +61,7 @@ from domain.repositories import (
 from domain.use_cases import (
     BudgetItemDraft,
     BudgetNotFoundError,
+    BudgetVariantError,
     ConvertBudgetToOrder,
     DeriveBudgetItems,
     GetSettings,
@@ -88,6 +89,9 @@ def _item_response(item) -> BudgetItemResponse:
     return BudgetItemResponse(
         product_id=item.product_id,
         product_name=item.product_name,
+        variant_id=item.variant_id,
+        variant_name=item.variant_name,
+        display_name=item.display_name,
         qty=item.qty,
         unit_cost=item.unit_cost,
         unit_selling=item.unit_selling,
@@ -142,6 +146,7 @@ async def _derive_items(
     drafts = [
         BudgetItemDraft(
             product_id=i.product_id,
+            variant_id=i.variant_id,
             qty=i.qty,
             price_override=(
                 cents_to_decimal(i.price_override)
@@ -155,7 +160,7 @@ async def _derive_items(
         return await DeriveBudgetItems(product_repo, ingredient_repo).execute(
             settings, drafts, margin_override, mode
         )
-    except (UnknownProductError, UnitConversionError) as e:
+    except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
 
 
@@ -599,7 +604,7 @@ async def convert_to_order(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="budget_not_sent"
         )
-    except (UnknownProductError, UnitConversionError) as e:
+    except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     return ConvertToOrderResponse(order_id=result.order_id, seq=result.seq)
 

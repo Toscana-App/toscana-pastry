@@ -110,26 +110,44 @@ def unit_selling_price(
     return price, False
 
 
+@dataclass(frozen=True)
+class BudgetItemInput:
+    """What derive_budget_items needs for one line, already costed."""
+
+    product_id: str
+    product_name: str
+    qty: int
+    unit_cost: Decimal
+    price_override: Optional[Decimal] = None
+    tags: Tuple[str, ...] = ()
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+
+
 def derive_budget_items(
-    inputs: Tuple[
-        Tuple[str, str, int, Decimal, Optional[Decimal], Tuple[str, ...]], ...
-    ],
+    inputs: Tuple[BudgetItemInput | tuple, ...],
     margin_pct: Decimal,
 ) -> Tuple[Tuple[BudgetItem, ...], BudgetTotals]:
+    """Prices each line. A plain tuple is read in BudgetItemInput field order."""
     if not Decimal("0") <= margin_pct <= Decimal("200"):
         raise ValueError("El margen del presupuesto debe estar entre 0% y 200%")
     items: list = []
-    for product_id, product_name, qty, unit_cost, price_override, tags in inputs:
-        selling, overridden = unit_selling_price(unit_cost, margin_pct, price_override)
+    for raw in inputs:
+        entry = raw if isinstance(raw, BudgetItemInput) else BudgetItemInput(*raw)
+        selling, overridden = unit_selling_price(
+            entry.unit_cost, margin_pct, entry.price_override
+        )
         items.append(
             BudgetItem(
-                product_id=product_id,
-                product_name=product_name,
-                qty=qty,
-                unit_cost=unit_cost,
+                product_id=entry.product_id,
+                product_name=entry.product_name,
+                qty=entry.qty,
+                unit_cost=entry.unit_cost,
                 unit_selling=selling,
                 price_overridden=overridden,
-                tags=tags,
+                tags=entry.tags,
+                variant_id=entry.variant_id,
+                variant_name=entry.variant_name,
             )
         )
     return tuple(items), compute_totals(tuple(items))

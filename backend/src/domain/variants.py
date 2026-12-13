@@ -76,3 +76,15 @@ def variant_display_name(product_name: str, variant_name: str | None) -> str:
     if not variant_name:
         return product_name
     return f"{product_name}{VARIANT_NAME_SEPARATOR}{variant_name}"
+
+
+def variant_error_message(code: str, product: Product, variant_id: str | None) -> str:
+    """Spanish text of a variant error for the admin screens (orders, budgets)."""
+    if code == VARIANT_REQUIRED:
+        return f"El producto {product.name} requiere elegir un sabor"
+    if code == VARIANT_NOT_ALLOWED:
+        return f"El producto {product.name} no tiene sabores"
+    variant = next((v for v in product.variants if v.id == variant_id), None)
+    if code == VARIANT_NOT_AVAILABLE and variant is not None:
+        return f"El sabor {variant.name} de {product.name} no está disponible"
+    return f"El sabor elegido no existe para {product.name}"

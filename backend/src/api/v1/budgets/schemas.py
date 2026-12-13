@@ -13,6 +13,7 @@ class BudgetItemInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
+    variant_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     qty: int = Field(ge=1)
     price_override: Optional[Money] = None
 
@@ -64,6 +65,9 @@ class BudgetItemsPatch(BaseModel):
 class BudgetItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     unit_cost: Money
     unit_selling: Money
