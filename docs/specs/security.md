@@ -65,9 +65,10 @@
 - **Implementación**:
   - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (9)**: `GET /health`, `GET /ready`, `POST /auth/magic-link`, `POST /auth/verify`, `POST /auth/purchase/redeem`, `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
   - Web: `middleware.ts` de Next.js redirige a `/auth` sin sesión; guard de rutas por pantalla.
-  - Respuesta 401 genérica (sin revelar por qué falló).
+  - Respuesta 401 genérica (sin revelar por qué falló): `get_current_user` responde siempre `"Sesión inválida o vencida"` (`INVALID_SESSION_DETAIL`) y deja el motivo en el log, sin el token. Los guards de rol responden 403 `FORBIDDEN_DETAIL` sin nombrar roles. El login con Google responde un único 401 (`GOOGLE_SIGNIN_FAILED_DETAIL`) para token inválido, nonce o identidad, y el texto de google-auth solo va al log (US-SEC-13).
+  - Errores no controlados: `UnhandledErrorMiddleware` (`api/v1/unhandled_errors.py`, dentro de CORS) responde 500 `{"detail": "<texto genérico en español>", "error_id": "<uuid>"}`, sin tipo, mensaje ni traza; la traza va al log con el mismo `error_id`, el método y el path. El front muestra "Ocurrió un error. Código: <error_id>" (US-SEC-13).
 - **Dónde**: `api/presentation/auth.py`, `web/middleware.ts` · F0.
-- **Verificación**: pytest iterativo: cada ruta del OpenAPI no incluida en el allow-list, sin cookie → **401**.
+- **Verificación**: pytest iterativo: cada ruta del OpenAPI no incluida en el allow-list, sin cookie → **401**. `tests/integration/api/test_auth_error_details.py` (mismo 401 en los cuatro casos, 403 sin roles) y `test_unhandled_errors.py` (500 sin fugas, `error_id` en el log, headers CORS).
 
 ## 7. Restringir el acceso a registros (IDOR)
 - **Control**: todo objeto pertenece al tenant de la sesión; imposible leer/modificar registros de otro tenant.
