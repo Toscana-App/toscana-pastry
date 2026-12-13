@@ -58,8 +58,12 @@ PARA mandarle al cliente un presupuesto exacto y convertirlo en pedido sin volve
 ## Preguntas abiertas
 
 - Para arquitectura: si `BudgetVersionORM.snapshot` (versiones del presupuesto) tiene que guardar el sabor de cada línea.
-- PS9 (Gaspar): T6 y T7 son de frontend. ¿Las toma frontend-developer?
+
+## Preguntas resueltas
+
+- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T6 y T7) las toma frontend-developer; las de backend, backend-developer.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master.
+- L2 (2026-12-13): Gaspar respondió PS9: frontend-developer toma las tareas de frontend.

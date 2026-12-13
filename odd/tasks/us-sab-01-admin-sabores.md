@@ -69,9 +69,13 @@ PARA venderlo como un solo producto con su costo real por sabor.
 
 - PS5 (Gaspar): si un sabor suma un insumo que ya está en la base (más azúcar), ¿se suma a la cantidad de la base o se rechaza como hoy se rechazan los insumos repetidos? ¿Cuántas líneas extra puede tener un sabor?
 - PS10 (Gaspar): si se quitan todas las pills de un producto que está en carritos con sabor, ¿esas líneas se borran del carrito (como hoy un producto borrado) o quedan marcadas "No disponible"?
-- PS9 (Gaspar): T7 a T10 son de frontend. ¿Las toma frontend-developer?
 - Para arquitectura: borrado lógico siempre o solo si el sabor tiene pedidos o presupuestos; una o dos migraciones para el backlog (ver US-SAB-06 T1).
+
+## Preguntas resueltas
+
+- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T7 a T10) las toma frontend-developer; las de backend, backend-developer.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master desde la propuesta. Diferencia con la propuesta: el preview de precio ya acepta líneas sueltas, así que no hace falta cambiar `POST /pricing/preview`; el formulario manda base más extras.
+- L2 (2026-12-13): Gaspar respondió PS9: frontend-developer toma las tareas de frontend.

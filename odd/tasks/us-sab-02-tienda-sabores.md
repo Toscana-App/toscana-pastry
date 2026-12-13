@@ -60,8 +60,12 @@ PARA saber qué puedo pedir.
 - PS4 (Gaspar): un producto con sabores donde todos están apagados o sin stock, ¿se oculta del catálogo o se ve con todos deshabilitados?
 - PS6 (Gaspar): hoy el detalle de tienda no calcula stock para ningún producto. ¿"Sin stock" se muestra solo en sabores o también en productos sin sabores?
 - PS8 (Gaspar): la lista de precios en CSV y PDF (`GET /products/pricelist/csv` y `/pdf`) no está en la propuesta. ¿Lista una fila por sabor o queda como hoy?
-- PS9 (Gaspar): T5 a T7 son de frontend. ¿Las toma frontend-developer?
+
+## Preguntas resueltas
+
+- PS9 (Gaspar, 2026-12-13): las tareas de frontend (T5 a T7) las toma frontend-developer; las de backend, backend-developer.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master. Diferencia con la propuesta: el cálculo de stock en el detalle es nuevo (hoy solo el carrito y el pedido lo chequean).
+- L2 (2026-12-13): Gaspar respondió PS9: frontend-developer toma las tareas de frontend.
