@@ -29,6 +29,33 @@ describe("ProductImage", () => {
     expect(screen.queryByText("sin foto")).not.toBeInTheDocument();
   });
 
+  it("loads eagerly with high fetch priority when it is the page's main image", () => {
+    renderWithProviders(
+      <ProductImage
+        src={SRC}
+        alt="Imagen de Alfajor"
+        sizes="352px"
+        width={352}
+        height={352}
+        eager
+        fallback={null}
+      />,
+    );
+
+    const img = screen.getByRole("img", { name: "Imagen de Alfajor" });
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("does not use the deprecated priority prop", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/components/media/ProductImage.tsx"),
+      "utf8",
+    );
+
+    expect(source).not.toMatch(/<NextImage[^>]*\bpriority\b/);
+  });
+
   it("supports fill for containers that set the size", () => {
     renderWithProviders(
       <ProductImage
