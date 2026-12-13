@@ -56,7 +56,7 @@ from api.v1.products.schemas import (
     RecipeItemResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
-from domain.image_normalize import normalize_image
+from domain.image_normalize import make_blur_placeholder, normalize_image
 from domain.image_storage import ImageStorage, product_image_key
 from domain.models import (
     Ingredient,
@@ -282,6 +282,7 @@ def _list_item(
         complete=price.complete,
         available=product.available,
         image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
     )
 
@@ -304,6 +305,7 @@ def _detail_response(
         missing_ingredients=list(price.missing),
         available=product.available,
         image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
         price=_breakdown_response(price.breakdown if price.complete else None),
         price_per_serving=price.per_serving,
@@ -360,6 +362,7 @@ async def list_products(
                     "category": product.category,
                     "description": product.description,
                     "image_url": _image_url(storage, product.image_key),
+                    "image_placeholder": product.image_placeholder,
                     "tags": list(product.tags),
                     "price": money_str(audience_price),
                     "price_per_serving": money_str(price.per_serving),
@@ -454,6 +457,7 @@ async def get_product(
             "category": product.category,
             "description": product.description,
             "image_url": _image_url(storage, product.image_key),
+            "image_placeholder": product.image_placeholder,
             "tags": list(product.tags),
             "price": money_str(
                 derive_audience_price(
@@ -593,6 +597,7 @@ async def upload_product_image(
     try:
         # Decoding and re-encoding is CPU work: keep it off the event loop.
         image = await to_thread.run_sync(normalize_image, data)
+        placeholder = await to_thread.run_sync(make_blur_placeholder, image.data)
     except ImageValidationError as e:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -604,7 +609,9 @@ async def upload_product_image(
     # to it, and the old file goes only once the row no longer does.
     await storage.put(new_key, image.data, image.content_type)
     try:
-        saved = await repo.update(replace_domain(product, image_key=new_key))
+        saved = await repo.update(
+            replace_domain(product, image_key=new_key, image_placeholder=placeholder)
+        )
     except Exception:
         if new_key != old_key:
             await _delete_stored_image(storage, new_key)
@@ -617,7 +624,7 @@ async def upload_product_image(
         )
     if old_key is not None and old_key != new_key:
         await _delete_stored_image(storage, old_key)
-    return {"image_url": storage.public_url(new_key)}
+    return {"image_url": storage.public_url(new_key), "image_placeholder": placeholder}
 
 
 @router.delete("/{product_id}/image", status_code=status.HTTP_204_NO_CONTENT)
@@ -634,7 +641,7 @@ async def delete_product_image(
             detail="El producto no tiene imagen",
         )
     old_key = product.image_key
-    await repo.update(replace_domain(product, image_key=None))
+    await repo.update(replace_domain(product, image_key=None, image_placeholder=None))
     await _delete_stored_image(storage, old_key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
