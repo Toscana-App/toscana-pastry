@@ -22,8 +22,18 @@ describe("HeroSection", () => {
     renderWithProviders(<HeroSection />)
 
     const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading).toHaveTextContent("Pastelería natural,")
-    expect(heading).toHaveTextContent("para cada momento.")
+    expect(heading).toHaveTextContent("Pastelería sin gluten,")
+    expect(heading).toHaveTextContent("con harina de almendras.")
+  })
+
+  it("explains what the shop bakes and how ordering works in the subtitle", () => {
+    renderWithProviders(<HeroSection />)
+
+    expect(
+      screen.getByText(
+        "Budines, tortas y pasta frola hechos con harina de almendras en lugar de trigo. Pedí con los precios de tu lista y seguí tu pedido hasta que llega.",
+      ),
+    ).toBeInTheDocument()
   })
 
   it("points its primary action at the catalog below and offers orders as a second button", () => {
@@ -109,7 +119,7 @@ describe("HeroSection", () => {
   it("has no accessibility violations (real axe run)", async () => {
     const { container } = renderWithProviders(<HeroSection />)
 
-    const section = screen.getByRole("region", { name: /pastelería natural/i })
+    const section = screen.getByRole("region", { name: /pastelería sin gluten/i })
     expect(section).toHaveAttribute("aria-labelledby", "hero-title")
     const results = await checkAccessibility(container)
     expect(results.violations).toEqual([])

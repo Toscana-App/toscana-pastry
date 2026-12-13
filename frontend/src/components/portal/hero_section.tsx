@@ -14,9 +14,9 @@ interface HeroAttribute {
 }
 
 export const HERO_ATTRIBUTES: readonly HeroAttribute[] = [
-  { label: "Sin gluten", status: "100 % harina de almendras", icon: "wheat-off" },
-  { label: "100 % Natural", status: "Sin conservantes", icon: "leaf" },
-  { label: "Ricos", status: "Pastelería artesanal", icon: "cake-slice" },
+  { label: "Sin gluten", status: "Sin harina de trigo", icon: "wheat-off" },
+  { label: "Harina de almendras", status: "100 % en cada receta", icon: "leaf" },
+  { label: "Artesanal", status: "Sin conservantes", icon: "cake-slice" },
 ]
 
 /**
@@ -169,9 +169,9 @@ export function HeroSection() {
               maxW="16ch"
               css={{ textWrap: "balance" }}
             >
-              Pastelería natural,{" "}
+              Pastelería sin gluten,{" "}
               <Box as="span" display="block" color="brand.fg">
-                para cada momento.
+                con harina de almendras.
               </Box>
             </Heading>
 
@@ -183,7 +183,8 @@ export function HeroSection() {
               color="fg.muted"
               css={{ textWrap: "pretty" }}
             >
-              Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.
+              Budines, tortas y pasta frola hechos con harina de almendras en lugar de trigo. Pedí con los precios de tu lista y
+              seguí tu pedido hasta que llega.
             </Text>
 
             <Stack direction={{ base: "column", sm: "row" }} gap={3} mt={7}>
