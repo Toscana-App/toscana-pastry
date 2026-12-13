@@ -8,6 +8,7 @@ from main import app
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from api.v1.auth.google import CSRF_ORIGIN_DETAIL, GOOGLE_SIGNIN_FAILED_DETAIL
 from api.v1.auth.google import (
     GOOGLE_NONCE_MAX_PER_HOUR,
     GOOGLE_SIGNIN_MAX_PER_HOUR,
@@ -147,7 +148,9 @@ async def test_signin_invalid_token_is_401(google_app, monkeypatch):
         )
 
     assert response.status_code == 401
-    assert "Invalid Google token" in response.json()["detail"]
+    assert response.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
+    assert "Invalid JWT signature" not in response.text
+    assert "Invalid Google token" not in response.text
 
 
 @pytest.mark.asyncio
@@ -400,3 +403,30 @@ async def test_me_and_refresh_do_not_spend_the_signin_bucket(
     assert set(me_statuses) == {401}
     assert set(refresh_statuses) == {401}
     assert signin.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_signin_csrf_403_detail_is_spanish_and_generic(google_app, monkeypatch):
+    verify = _FakeVerify(payload=_payload("n"))
+    monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
+    async with _client() as ac:
+        response = await ac.post(
+            SIGNIN_PATH, json={"credential": "jwt"}, headers=CROSS_SITE
+        )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": CSRF_ORIGIN_DETAIL}
+
+
+@pytest.mark.asyncio
+async def test_signin_nonce_failure_uses_the_same_401_detail(google_app, monkeypatch):
+    verify = _FakeVerify(payload=_payload("not-the-server-nonce"))
+    monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
+    async with _client() as ac:
+        await _fetch_nonce(ac)
+        response = await ac.post(
+            SIGNIN_PATH, json={"credential": "jwt"}, headers=SAME_ORIGIN
+        )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": GOOGLE_SIGNIN_FAILED_DETAIL}
