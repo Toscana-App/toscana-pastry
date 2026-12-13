@@ -26,8 +26,8 @@ PARA ver el catálogo sin esperar ni gastar datos de más.
 
 ## Specs
 
-- S1. `frontend/src/components/media/ProductImage.tsx`: envuelve `next/image` con `Image asChild` de Chakra para los estilos; props `src: string | null`, `alt`, `sizes`, tamaño o `fill`, y `fallback` (lo que se muestra sin imagen, DI11). Sin `priority`/`preload` (ninguna de estas fotos es LCP).
-- S2. Reemplazos, cada uno con el `sizes` del diseño: `ProductsCatalog` `sizes="40px"`; `ProductStoreDetail` `sizes="(min-width: 48em) 352px, 100vw"`; `ProductDetailPage` `sizes="160px"`. Mismos `alt` que hoy (`Imagen de <nombre>`) y mismo estado sin imagen que hoy (DI11).
+- S1. `frontend/src/components/media/ProductImage.tsx`: envuelve `next/image` con `Image asChild` de Chakra para los estilos; props `src: string | null`, `alt`, `sizes`, tamaño o `fill`, y `fallback` (lo que se muestra sin imagen, DI10). Sin `priority`/`preload` (ninguna de estas fotos es LCP).
+- S2. Reemplazos, cada uno con el `sizes` del diseño: `ProductsCatalog` `sizes="40px"`; `ProductStoreDetail` `sizes="(min-width: 48em) 352px, 100vw"`; `ProductDetailPage` `sizes="160px"`. Mismos `alt` que hoy (`Imagen de <nombre>`) y mismo estado sin imagen que hoy (DI10).
 - S3. Bloque `images` en `next.config.ts`, armado por una función pura en `frontend/src/lib/imageConfig.ts` (testeable):
   - `remotePatterns` desde `NEXT_PUBLIC_MEDIA_BASE_URL` (protocolo, host, puerto y `pathname` = ruta base + `/products/**`), sin comodines de host. En dev, si falta, `http://localhost:8000/media` (igual que el default del backend en US-IMG-01).
   - `minimumCacheTTL: 2592000` (30 días; las claves son versionadas).
@@ -41,11 +41,11 @@ PARA ver el catálogo sin esperar ni gastar datos de más.
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
 | T1 | frontend (config) | Config de imágenes en función pura (S3) | `src/lib/imageConfig.ts` (nuevo), `src/lib/imageConfig.test.ts` (nuevo), `next.config.ts` | — | Unit: `https://img.example.com/media` → un solo patrón `{protocol:"https", hostname:"img.example.com", pathname:"/media/products/**"}`; con puerto lo incluye; sin variable → patrón de `localhost:8000`; `dangerouslyAllowLocalIP` es `false` con `NODE_ENV=production` y sin `NEXT_IMAGES_ALLOW_LOCAL_IP`, y `true` solo con esa variable en `1`; `minimumCacheTTL` 2592000; el `headers()` existente sigue | pending |
-| T2 | frontend | Componente `ProductImage` (S1) | `src/components/media/ProductImage.tsx` (nuevo), `ProductImage.test.tsx` (nuevo) | T1, DI11 | Unit: con `src` renderiza un `img` de `next/image` con el `alt` y el `sizes` recibidos y `loading="lazy"`; con `src=null` renderiza el `fallback` y ningún `img`; sin hex ni `fontFamily` | pending |
+| T2 | frontend | Componente `ProductImage` (S1) | `src/components/media/ProductImage.tsx` (nuevo), `ProductImage.test.tsx` (nuevo) | T1, DI10 | Unit: con `src` renderiza un `img` de `next/image` con el `alt` y el `sizes` recibidos y `loading="lazy"`; con `src=null` renderiza el `fallback` y ningún `img`; sin hex ni `fontFamily` | pending |
 | T3 | frontend | Catálogo de la tienda (S2) | `src/components/catalog/ProductsCatalog.tsx`, `ProductsCatalog.test.tsx` | T2 | Test: la miniatura usa `ProductImage` con `sizes="40px"` y `alt` "Imagen de <nombre>"; sin imagen, la caja vacía de hoy; tests existentes verdes | pending |
 | T4 | frontend | Detalle de tienda (S2) | `src/components/portal/ProductStoreDetail.tsx`, `ProductStoreDetail.test.tsx` | T2 | Test: `ProductImage` con `sizes="(min-width: 48em) 352px, 100vw"`, cuadrada, borde redondeado; sin imagen, la caja `bg.muted` de hoy; tests existentes verdes | pending |
 | T5 | frontend | Detalle del admin (S2) | `src/modules/products/components/ProductDetailPage.tsx` y su test | T2 | Test: `ProductImage` con `sizes="160px"`; sin imagen, "Sin imagen cargada."; el uploader y "Quitar imagen" sin cambios | pending |
-| T6 | frontend (QA) | Verificación de red | `odd/evidence/us-img-03-network.png` (captura) | T3 a T5, US-IMG-01 | Con backend y front en dev (`NEXT_IMAGES_ALLOW_LOCAL_IP=1`): en la tienda y en el admin las fotos se piden por `/_next/image?url=...&w=` con `w` acorde al `sizes` (≤ 2× el ancho mostrado) y nunca se pide el original de `/media`. Verificación manual con DevTools (DI12) | pending |
+| T6 | frontend (QA) | Verificación de red | `odd/evidence/us-img-03-network.png` (captura) | T3 a T5, US-IMG-01 | Con backend y front en dev (`NEXT_IMAGES_ALLOW_LOCAL_IP=1`): en la tienda y en el admin las fotos se piden por `/_next/image?url=...&w=` con `w` acorde al `sizes` (≤ 2× el ancho mostrado) y nunca se pide el original de `/media`. Verificación manual con DevTools (DI11) | pending |
 | T7 | docs | Variables nuevas documentadas | `frontend/README.md` | T1 | Lista `NEXT_PUBLIC_MEDIA_BASE_URL` y `NEXT_IMAGES_ALLOW_LOCAL_IP` (solo dev, nunca en prod) | pending |
 | T8 | gate | Puerta final del PR | — | T1 a T7 | `npx eslint src`, `npx tsc --noEmit`, `npm test` y `npm run build` verdes; Lighthouse de CI en `/` con performance ≥ 0,8 y accesibilidad ≥ 0,9 | pending |
 
@@ -69,9 +69,9 @@ PARA ver el catálogo sin esperar ni gastar datos de más.
 ## Preguntas abiertas
 
 - DI2 (a confirmar por Gaspar): ¿quién optimiza? Recomendación del diseño: el optimizador de Next (aplicada).
-- DI11 (a confirmar por Gaspar): el diseño habla de un "placeholder de marca" cuando no hay foto, pero no lo define. Recomendación: mantener el estado sin foto que tiene hoy cada pantalla (`fallback`) hasta que product-designer defina el placeholder; cambiarlo después es una línea por pantalla.
-- DI12 (a confirmar por Gaspar): el diseño pide un e2e que verifique que se pide `/_next/image` y no el original, pero no hay runner de e2e de UI. Recomendación: verificación manual con captura (T6), sin dependencia nueva.
+- DI10 (a confirmar por Gaspar): el diseño habla de un "placeholder de marca" cuando no hay foto, pero no lo define. Recomendación: mantener el estado sin foto que tiene hoy cada pantalla (`fallback`) hasta que product-designer defina el placeholder; cambiarlo después es una línea por pantalla.
+- DI11 (a confirmar por Gaspar): el diseño pide un e2e que verifique que se pide `/_next/image` y no el original, pero no hay runner de e2e de UI. Recomendación: verificación manual con captura (T6), sin dependencia nueva.
 
 ## Log
 
-- L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 8 tareas en un PR de frontend; DI2, DI11 y DI12 con recomendación aplicada.
+- L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 8 tareas en un PR de frontend; DI2, DI10 y DI11 con recomendación aplicada.

@@ -23,7 +23,7 @@ PARA no tener que volver a subirlas una por una.
 - S3. Idempotente: una segunda corrida no cambia nada (0 migrados).
 - S4. Si falta el archivo o la normalización falla, ese producto se informa y su fila no cambia; el script sigue con el resto y termina con código de salida distinto de 0 si hubo errores.
 - S5. Reporte final: migrados, ya al día, sin archivo, con error (por id de producto).
-- S6. Los originales quedan en su lugar. Borrarlos es un paso aparte que solo corre cuando Gaspar confirma (DI14).
+- S6. Los originales quedan en su lugar. Borrarlos es un paso aparte que solo corre cuando Gaspar confirma (DI12).
 
 ## Tasks
 
@@ -33,7 +33,7 @@ PARA no tener que volver a subirlas una por una.
 | T2 | backend (test) | Tests del script contra una DB de prueba | `backend/tests/integration/test_migrate_product_images.py` (nuevo) | T1 | Con 2 productos (uno con PNG viejo en `MEDIA_ROOT` de `tmp_path`, otro sin archivo): `--dry-run` no cambia filas ni storage y lista los dos; corrida real → el primero queda con `products/<id>/<hash>.webp` y el archivo existe en el storage, el segundo queda igual y figura en "sin archivo", salida ≠ 0; segunda corrida → 0 migrados; el PNG original sigue en disco | pending |
 | T3 | docs | Runbook | `docs/specs/p12_product_media.md` (sección "Migración de fotos existentes") | T1 | Explica: backup antes (US-SEC-21), correr primero con `--dry-run`, variables necesarias, cómo leer el reporte y que los originales no se tocan | pending |
 | T4 | ops (Gaspar) | Correr el script en producción | — | T1 a T3, merge, DI1 | Lo decide y lo corre Gaspar (o lo autoriza): primero `--dry-run`, después la corrida real; reporte guardado | blocked |
-| T5 | backend (script) | Borrar originales verificados | `backend/scripts/migrate_product_images.py` (flag aparte) y su test | T4, DI14 | Solo si Gaspar lo confirma: borra un original únicamente si la fila apunta a una clave versionada que existe en el storage; con `--dry-run` no borra nada | blocked |
+| T5 | backend (script) | Borrar originales verificados | `backend/scripts/migrate_product_images.py` (flag aparte) y su test | T4, DI12 | Solo si Gaspar lo confirma: borra un original únicamente si la fila apunta a una clave versionada que existe en el storage; con `--dry-run` no borra nada | blocked |
 | T6 | gate | Puerta final del PR | — | T1 a T3 | `uv run pytest -q` verde | pending |
 
 ## DoD
@@ -53,7 +53,7 @@ PARA no tener que volver a subirlas una por una.
 
 ## Preguntas abiertas
 
-- DI14 (a confirmar por Gaspar): ¿cuándo se borran los originales? El diseño dice "se guardan hasta que Gaspar confirme", sin más detalle. Recomendación: quedan en su lugar después de la migración y se borran con un flag aparte (T5) solo cuando confirmes que la tienda muestra todas las fotos bien.
+- DI12 (a confirmar por Gaspar): ¿cuándo se borran los originales? El diseño dice "se guardan hasta que Gaspar confirme", sin más detalle. Recomendación: quedan en su lugar después de la migración y se borran con un flag aparte (T5) solo cuando confirmes que la tienda muestra todas las fotos bien.
 
 ## Log
 
