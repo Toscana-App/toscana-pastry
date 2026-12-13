@@ -35,6 +35,7 @@ from domain.pricing_service import resolve_audience, derive_audience_price
 from domain.product_price import derive_product_price
 from domain.repositories import IngredientRepository, ProductRepository
 from domain.use_cases import GetSettings
+from domain.variants import VariantError, resolve_variant, with_variant
 
 router = APIRouter(prefix="/cart", tags=["cart"])
 
@@ -88,12 +89,12 @@ async def _build_cart(
 
     products: list[tuple] = []
     orphan_ids: list[str] = []
-    for product_id, qty in lines_state:
-        product = await product_repo.get(product_id)
+    for line in lines_state:
+        product = await product_repo.get(line.product_id)
         if product is None:
-            orphan_ids.append(product_id)
+            orphan_ids.append(line.product_id)
         else:
-            products.append((product, qty))
+            products.append((product, line))
     await cart_repo.delete_lines(user.id, orphan_ids)
 
     ingredients_by_id = await _ingredients_of(
@@ -109,7 +110,18 @@ async def _build_cart(
 
     items: list[CartItemOut] = []
     cart_lines: list[CartLine] = []
-    for product, qty in products:
+    for listed, line in products:
+        qty = line.qty
+        try:
+            variant = resolve_variant(listed, line.variant_id)
+        except VariantError:
+            # Flavor removed or turned off, or a flavor-less line of a product
+            # that now has flavors: shown, not chargeable.
+            items.append(
+                _flagged_item(listed.id, listed.name, qty, "product_not_available")
+            )
+            continue
+        product = with_variant(listed, variant)
         price = derive_product_price(product, ingredients_by_id, settings)
         if not product.available or not price.complete or price.breakdown is None:
             items.append(
@@ -223,7 +235,17 @@ async def add_cart_item(
             detail="product_not_available",
         )
 
-    if not await cart_repo.item_exists(current_user.id, payload.product_id):
+    try:
+        # Lines with a flavor arrive with US-SAB-03; until then a product
+        # with flavors cannot be added without choosing one.
+        resolve_variant(product, None)
+    except VariantError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=error.code,
+        ) from error
+
+    if await cart_repo.get_line(current_user.id, payload.product_id, None) is None:
         count = await cart_repo.count_items(current_user.id)
         if count >= MAX_CART_LINES:
             raise HTTPException(
@@ -231,8 +253,8 @@ async def add_cart_item(
                 detail=f"Maximo {MAX_CART_LINES} lineas en el carrito",
             )
 
-    await cart_repo.upsert_item(
-        current_user.id, payload.product_id, payload.qty
+    await cart_repo.set_qty(
+        current_user.id, payload.product_id, None, payload.qty
     )
     await cart_repo.commit()
     return await _build_cart(
@@ -252,8 +274,8 @@ async def remove_cart_item(
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
-    removed = await cart_repo.remove_item(current_user.id, product_id)
-    if not removed:
+    line = await cart_repo.get_line(current_user.id, product_id, None)
+    if line is None or not await cart_repo.remove_line(current_user.id, line.line_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Linea no encontrada en el carrito",

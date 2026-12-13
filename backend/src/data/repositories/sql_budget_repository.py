@@ -44,6 +44,8 @@ def _budget_to_domain(orm: BudgetORM) -> Budget:
             price_overridden=item.price_overridden,
             tags=tuple(item.tags or []),
             id=item.id,
+            variant_id=item.variant_id,
+            variant_name=item.variant_name,
         )
         for item in orm.items
     )
@@ -90,6 +92,8 @@ def _snapshot_to_json(budget: Budget) -> str:
                     "unit_selling": str(item.unit_selling),
                     "price_overridden": item.price_overridden,
                     "tags": list(item.tags),
+                    "variant_id": item.variant_id,
+                    "variant_name": item.variant_name,
                 }
                 for item in budget.items
             ],
@@ -219,6 +223,8 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()
@@ -266,6 +272,8 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()

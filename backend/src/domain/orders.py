@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Optional, Dict
 
 from domain.order_states import is_known_status
+from domain.variants import variant_display_name
 
 _PHONE_DIGITS = re.compile(r"\d+")
 
@@ -100,6 +101,8 @@ class OrderItem:
     product_name: str = ""
     id: str | None = None
     position: int = 0
+    variant_id: str | None = None
+    variant_name: str | None = None
 
     def __post_init__(self):
         if self.qty < 1:
@@ -111,6 +114,10 @@ class OrderItem:
         if self.id is None:
             object.__setattr__(self, "id", str(uuid.uuid4()))
         
+    @property
+    def display_name(self) -> str:
+        return variant_display_name(self.product_name, self.variant_name)
+
     @property
     def safe_id(self) -> str:
         if self.id is None:

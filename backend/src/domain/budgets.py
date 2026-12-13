@@ -5,6 +5,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 from typing import Optional, Tuple
 
+from domain.variants import variant_display_name
+
 _CENT = Decimal("0.01")
 IVA_PCT = Decimal("21")
 
@@ -44,6 +46,8 @@ class BudgetItem:
     price_overridden: bool = False
     tags: Tuple[str, ...] = ()
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    variant_id: str | None = None
+    variant_name: str | None = None
 
     def __post_init__(self):
         if self.qty < 1:
@@ -52,6 +56,10 @@ class BudgetItem:
             raise ValueError("unit_cost no puede ser negativo")
         if self.unit_selling < 0:
             raise ValueError("unit_selling no puede ser negativo")
+
+    @property
+    def display_name(self) -> str:
+        return variant_display_name(self.product_name, self.variant_name)
 
     @property
     def line_cost(self) -> Decimal:
