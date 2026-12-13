@@ -1,5 +1,6 @@
 """normalize_image: WebP 85, <= 2048 px, no metadata, pixel cap (US-IMG-02 T2)."""
 
+import base64
 import io
 import struct
 import zlib
@@ -10,9 +11,12 @@ from PIL import Image
 import domain.image_normalize as normalize_module
 from domain.image_normalize import (
     MAX_IMAGE_PIXELS,
+    PLACEHOLDER_DATA_URL_PREFIX,
+    PLACEHOLDER_SIDE,
     MAX_IMAGE_SIDE,
     WEBP_QUALITY,
     NormalizedImage,
+    make_blur_placeholder,
     normalize_image,
 )
 from domain.image_validation import ImageValidationError
@@ -211,3 +215,43 @@ def test_decoder_pixel_guard_maps_to_too_large_dimensions(monkeypatch):
     with pytest.raises(ImageValidationError) as error:
         normalize_image(_encode(_photo(300, 300), "PNG"))
     assert error.value.code == "image_too_large_dimensions"
+
+
+# --- US-IMG-06 T1: blur placeholder -------------------------------------------
+
+def _placeholder_image(placeholder: str) -> Image.Image:
+    assert placeholder.startswith(PLACEHOLDER_DATA_URL_PREFIX)
+    return Image.open(io.BytesIO(base64.b64decode(placeholder[len(PLACEHOLDER_DATA_URL_PREFIX):])))
+
+
+def test_placeholder_is_a_webp_data_url_of_16_px_on_the_long_side():
+    assert PLACEHOLDER_SIDE == 16
+    assert PLACEHOLDER_DATA_URL_PREFIX == "data:image/webp;base64,"
+    photo = normalize_image(_encode(_photo(3000, 2000), "JPEG"))
+
+    placeholder = make_blur_placeholder(photo.data)
+
+    decoded = _placeholder_image(placeholder)
+    assert decoded.format == "WEBP"
+    assert decoded.size == (16, 11)
+
+
+def test_placeholder_keeps_the_proportion_of_a_tall_photo():
+    photo = normalize_image(_encode(_photo(1000, 3000), "PNG"))
+    assert _placeholder_image(make_blur_placeholder(photo.data)).size == (5, 16)
+
+
+def test_placeholder_of_a_2048_px_photo_weighs_less_than_1_kb():
+    noise = Image.frombytes("RGB", (2048, 2048), bytes(range(256)) * (2048 * 2048 * 3 // 256))
+    photo = normalize_image(_encode(noise, "PNG"))
+    assert len(make_blur_placeholder(photo.data).encode()) < 1024
+
+
+def test_placeholder_keeps_transparency():
+    photo = normalize_image(_encode(_photo(300, 300, "RGBA"), "PNG"))
+    assert _placeholder_image(make_blur_placeholder(photo.data)).mode == "RGBA"
+
+
+def test_same_photo_gives_the_same_placeholder():
+    photo = normalize_image(_encode(_photo(2500, 1500), "JPEG"))
+    assert make_blur_placeholder(photo.data) == make_blur_placeholder(photo.data)
