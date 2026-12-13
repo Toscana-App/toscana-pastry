@@ -6,6 +6,8 @@ from decimal import Decimal
 from io import StringIO
 from typing import Dict, Iterable, List, Optional
 
+from anyio import to_thread
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -35,11 +37,9 @@ from api.v1.products.dependencies import (
     get_product_repository,
 )
 from api.v1.uploads import read_upload_capped
-from api.v1.products.image_service import (
-    IMAGE_CONTENT_TYPES,
+from domain.image_validation import (
     MAX_IMAGE_BYTES,
     ImageValidationError,
-    validate_image,
 )
 from api.v1.products.schemas import (
     PriceBreakdownResponse,
@@ -56,6 +56,7 @@ from api.v1.products.schemas import (
     RecipeItemResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
+from domain.image_normalize import normalize_image
 from domain.image_storage import ImageStorage, product_image_key
 from domain.models import (
     Ingredient,
@@ -590,17 +591,18 @@ async def upload_product_image(
         )
     data = await read_upload_capped(file, MAX_IMAGE_BYTES)
     try:
-        image_type = validate_image(data)
+        # Decoding and re-encoding is CPU work: keep it off the event loop.
+        image = await to_thread.run_sync(normalize_image, data)
     except ImageValidationError as e:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={"code": e.code, "detail": e.detail},
         )
     old_key = product.image_key
-    new_key = product_image_key(product.id, data, image_type)
+    new_key = product_image_key(product.id, image.data, image.extension)
     # Order matters (US-IMG-01 S8): the new file exists before the row points
     # to it, and the old file goes only once the row no longer does.
-    await storage.put(new_key, data, IMAGE_CONTENT_TYPES[image_type])
+    await storage.put(new_key, image.data, image.content_type)
     try:
         saved = await repo.update(replace_domain(product, image_key=new_key))
     except Exception:

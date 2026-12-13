@@ -65,10 +65,12 @@ def _webp_dimensions(data: bytes) -> tuple[int, int] | None:
         return None
     chunk = data[12:16]
     if chunk == b"VP8 ":
-        if data[20:23] != b"\x9d\x01\x2a":
+        # Chunk header (8 bytes), then a 3-byte frame tag, the start code
+        # and the 14-bit width and height.
+        if data[23:26] != b"\x9d\x01\x2a":
             return None
-        width = struct.unpack("<H", data[23:25])[0] & 0x3FFF
-        height = struct.unpack("<H", data[25:27])[0] & 0x3FFF
+        width = struct.unpack("<H", data[26:28])[0] & 0x3FFF
+        height = struct.unpack("<H", data[28:30])[0] & 0x3FFF
         return width, height
     if chunk == b"VP8L":
         if len(data) >= 25 and data[20] != 0x2F:

@@ -45,7 +45,7 @@ from api.v1.body_size import (  # noqa: E402
     IMAGE_TOO_LARGE_DETAIL,
     MAX_IMAGE_REQUEST_BYTES,
 )
-from api.v1.products.image_service import MAX_IMAGE_BYTES  # noqa: E402
+from domain.image_validation import MAX_IMAGE_BYTES  # noqa: E402
 
 
 def test_image_caps_are_15_mb_file_and_16_mib_request():
