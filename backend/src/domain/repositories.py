@@ -4,7 +4,7 @@ from datetime import datetime, date
 from decimal import Decimal
 from domain.customer_address import CustomerAddress
 from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
-from domain.orders import Customer, Order
+from domain.orders import Customer, Order, WeeklyProductTotal
 from domain.budgets import Budget
 from domain.dashboard import (
     DashboardPeriod,
@@ -317,6 +317,12 @@ class OrderRepository(ABC):
         self, order: "Order", sent_at: datetime
     ) -> None:
         pass
+
+    @abstractmethod
+    async def weekly_product_totals(
+        self, date_from: date, date_to: date, statuses: Sequence[str]
+    ) -> List["WeeklyProductTotal"]:
+        """Units per product + flavor of the orders in range with those statuses."""
 
 
 class BudgetRepository(ABC):

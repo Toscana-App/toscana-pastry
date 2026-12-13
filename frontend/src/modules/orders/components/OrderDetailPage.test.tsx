@@ -222,3 +222,43 @@ describe("OrderDetailPage — comprobante de transferencia (S7)", () => {
     expect(btn).toBeEnabled();
   });
 });
+
+describe("OrderDetailPage — sabor por ítem (US-SAB-05)", () => {
+  const flavoredItem = {
+    product_id: "p1",
+    product_name: "Budín mediano",
+    variant_id: "v1",
+    variant_name: "Chocolate",
+    display_name: "Budín mediano · Chocolate",
+    qty: 2,
+    portions: 8,
+    note: "",
+    complete: true,
+    missing_ingredients: [],
+    price: {
+      materials: 0, waste: 0, materials_con_merma: 0, labor: 0, gas: 0,
+      base: 1000, margin_pct: 100, final: 2000, rounded: 2000,
+    },
+    lines: [],
+    rounded: 4000,
+  };
+
+  it("el detalle dice el producto y su sabor", async () => {
+    vi.mocked(ordersService.getDetail).mockResolvedValue(
+      makeOrder("confirmed", { items: [flavoredItem] }),
+    );
+    render(<OrderDetailPage orderId="o1" />);
+    expect(await screen.findByText("Budín mediano · Chocolate")).toBeInTheDocument();
+  });
+
+  it("la factura precarga la descripción con el sabor", async () => {
+    vi.mocked(ordersService.getDetail).mockResolvedValue(
+      makeOrder("delivered", { items: [flavoredItem], paid: true }),
+    );
+    render(<OrderDetailPage orderId="o1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Facturar" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("Budín mediano · Chocolate").length).toBeGreaterThan(1),
+    );
+  });
+});

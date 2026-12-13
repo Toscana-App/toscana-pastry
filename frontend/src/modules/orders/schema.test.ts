@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderCreateSchema } from "./schema";
+import { orderCreateSchema, orderCreateSchemaFor } from "./schema";
 import type { OrderCreatePayload } from "./types";
 
 const base: OrderCreatePayload = {
@@ -37,5 +37,40 @@ describe("orderCreateSchema (payload real del wizard)", () => {
 
   it("rechaza pedido sin ítems", () => {
     expect(orderCreateSchema.safeParse({ ...base, items: [] }).success).toBe(false);
+  });
+});
+
+describe("orderCreateSchemaFor (sabor por ítem, US-SAB-05)", () => {
+  const withFlavors = orderCreateSchemaFor(new Set(["p1"]));
+
+  it("acepta variant_id en el ítem", () => {
+    const res = orderCreateSchema.safeParse({
+      ...base,
+      items: [{ product_id: "p1", variant_id: "v1", qty: 2, portions: null, note: "" }],
+    });
+    expect(res.success).toBe(true);
+  });
+
+  it("exige sabor cuando el producto tiene sabores", () => {
+    const res = withFlavors.safeParse(base);
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]?.message).toBe("Elegí un sabor en la línea 1");
+    expect(res.error?.issues[0]?.path).toEqual(["items", 0, "variant_id"]);
+  });
+
+  it("acepta el producto con sabores cuando la línea lo trae", () => {
+    const res = withFlavors.safeParse({
+      ...base,
+      items: [{ product_id: "p1", variant_id: "v1", qty: 2, portions: null, note: "" }],
+    });
+    expect(res.success).toBe(true);
+  });
+
+  it("un producto sin sabores sigue igual que hoy", () => {
+    const res = withFlavors.safeParse({
+      ...base,
+      items: [{ product_id: "p2", qty: 1, portions: null, note: "" }],
+    });
+    expect(res.success).toBe(true);
   });
 });

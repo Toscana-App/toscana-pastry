@@ -48,6 +48,7 @@ from domain.orders import (
     OrderItemSnapshot,
     OrderItemSnapshotLine,
     OrderNotEditableError,
+    WeeklyProductTotal,
 )
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
@@ -843,6 +844,59 @@ class SQLOrderRepository:
             return
         orm.receipt_viewed_at = viewed_at
         await self.session.commit()
+
+    async def weekly_product_totals(
+        self,
+        date_from: datetime.date,
+        date_to: datetime.date,
+        statuses: Sequence[str],
+    ) -> List[WeeklyProductTotal]:
+        """Units per product + flavor, grouped in the database (US-SAB-05).
+
+        Grouped by ids; a product or flavor renamed between orders shows one
+        of its saved names. Lines without flavor come first.
+        """
+        product_name = func.min(OrderItemORM.product_name)
+        variant_name = func.min(OrderItemORM.variant_name)
+        rows = (
+            await self.session.execute(
+                select(
+                    OrderItemORM.product_id,
+                    product_name,
+                    OrderItemORM.variant_id,
+                    variant_name,
+                    func.sum(OrderItemORM.quantity),
+                    func.count(func.distinct(OrderItemORM.order_id)),
+                )
+                .join(OrderORM, OrderORM.id == OrderItemORM.order_id)
+                .where(
+                    OrderORM.status.in_(list(statuses)),
+                    OrderORM.date >= _as_datetime(date_from),
+                    OrderORM.date <= _as_datetime(date_to, end_of_day=True),
+                )
+                .group_by(OrderItemORM.product_id, OrderItemORM.variant_id)
+            )
+        ).all()
+        totals = [
+            WeeklyProductTotal(
+                product_id=row[0],
+                product_name=row[1],
+                variant_id=row[2],
+                variant_name=row[3],
+                qty=int(row[4]),
+                orders=int(row[5]),
+            )
+            for row in rows
+        ]
+        return sorted(
+            totals,
+            key=lambda total: (
+                total.product_name.casefold(),
+                total.product_id,
+                total.variant_name is not None,
+                (total.variant_name or "").casefold(),
+            ),
+        )
 
     async def mark_whatsapp_sent(
         self, order: P6Order, sent_at: datetime

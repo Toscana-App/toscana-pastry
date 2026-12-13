@@ -129,6 +129,7 @@ class OrderItemInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
+    variant_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     qty: int = Field(ge=1)
     portions: Optional[int] = Field(default=None, ge=1, le=999)
     note: str = Field(default="", max_length=200)
@@ -192,6 +193,9 @@ class OrderItemBreakdown(BaseModel):
 class OrderItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     portions: int
     note: str
@@ -262,6 +266,9 @@ class OrderDetailResponse(BaseModel):
 class OrderPreviewItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     portions: int
     complete: bool
@@ -323,8 +330,21 @@ class WeeklyTotals(BaseModel):
     unpaid: Money
 
 
+class WeeklyProductRow(BaseModel):
+    """Units of one product + flavor to prepare in the week (US-SAB-05)."""
+
+    product_id: str
+    product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
+    qty: int
+    orders: int
+
+
 class WeeklySummaryResponse(BaseModel):
 
     week: WeeklyRange
     items: List[WeeklyItem]
+    products: List[WeeklyProductRow] = []
     totals: WeeklyTotals

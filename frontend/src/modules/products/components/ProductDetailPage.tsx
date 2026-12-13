@@ -24,7 +24,7 @@ import { toaster } from "@/lib/toaster";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProductDetail } from "../hooks/useProductDetail";
 import { productsService } from "../service";
-import type { ProductDetail } from "../types";
+import type { ProductDetail, VariantDetail } from "../types";
 import { DeleteProductDialog } from "./DeleteProductDialog";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -148,6 +148,8 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
     );
   }
 
+  const variants = product.variants ?? [];
+
   return (
     <Flex direction="column" gap={5}>
       <Button variant="ghost" size="sm" asChild alignSelf="flex-start">
@@ -217,6 +219,9 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
         <Tabs.List overflowX="auto">
           <Tabs.Trigger value="info">Información</Tabs.Trigger>
           <Tabs.Trigger value="recipe">Ingredientes</Tabs.Trigger>
+          {variants.length > 0 ? (
+            <Tabs.Trigger value="variants">Sabores</Tabs.Trigger>
+          ) : null}
           <Tabs.Trigger value="prep">Preparación</Tabs.Trigger>
           <Tabs.Trigger value="costs">Costos</Tabs.Trigger>
         </Tabs.List>
@@ -233,6 +238,11 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
         <Tabs.Content value="recipe" pt={4}>
           <RecipeTab product={product} />
         </Tabs.Content>
+        {variants.length > 0 ? (
+          <Tabs.Content value="variants" pt={4}>
+            <VariantsTab variants={variants} />
+          </Tabs.Content>
+        ) : null}
         <Tabs.Content value="prep" pt={4}>
           <PrepTab product={product} />
         </Tabs.Content>
@@ -385,6 +395,73 @@ function RecipeTab({ product }: { product: ProductDetail }) {
                   color={item.missing ? "fg.muted" : undefined}
                 >
                   {item.line_cost !== null ? <FormatNumber value={centsToPesos(item.line_cost)} style="currency" currency="ARS" /> : "—"}
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+      </Table.ScrollArea>
+    </Flex>
+  );
+}
+
+function VariantsTab({ variants }: { variants: VariantDetail[] }) {
+  return (
+    <Flex direction="column" gap={3}>
+      <Text color="fg.muted" fontSize="sm">
+        Cada sabor suma sus insumos extra a la receta base. El precio se
+        calcula con la receta completa del sabor.
+      </Text>
+      <Table.ScrollArea borderWidth="1px" rounded="md">
+        <Table.Root size="sm">
+          <Table.Header>
+            <Table.Row>
+              <Table.ColumnHeader>Sabor</Table.ColumnHeader>
+              <Table.ColumnHeader>Extras</Table.ColumnHeader>
+              <Table.ColumnHeader>Estado</Table.ColumnHeader>
+              <Table.ColumnHeader textAlign="end">Precio final</Table.ColumnHeader>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {variants.map((variant) => (
+              <Table.Row key={variant.id}>
+                <Table.Cell>
+                  <Text overflowWrap="anywhere">{variant.name}</Text>
+                </Table.Cell>
+                <Table.Cell>
+                  {variant.extras.length > 0 ? (
+                    <Text fontSize="sm" overflowWrap="anywhere">
+                      {variant.extras
+                        .map(
+                          (item) =>
+                            `${item.ingredient_name} ${formatQty(item.qty, item.unit)}`,
+                        )
+                        .join(", ")}
+                    </Text>
+                  ) : (
+                    <Text fontSize="sm" color="fg.muted">
+                      Sin extras
+                    </Text>
+                  )}
+                </Table.Cell>
+                <Table.Cell>
+                  <Badge
+                    variant="subtle"
+                    colorPalette={variant.available ? "green" : "gray"}
+                  >
+                    {variant.available ? "Disponible" : "No disponible"}
+                  </Badge>
+                </Table.Cell>
+                <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
+                  {variant.complete && variant.price ? (
+                    <FormatNumber
+                      value={centsToPesos(variant.price.rounded)}
+                      style="currency"
+                      currency="ARS"
+                    />
+                  ) : (
+                    <Badge colorPalette="orange">sin precio</Badge>
+                  )}
                 </Table.Cell>
               </Table.Row>
             ))}

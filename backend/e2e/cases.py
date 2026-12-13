@@ -1067,6 +1067,43 @@ async def case_s1(ctx: Ctx) -> None:
     )
 
 
+async def case_s2(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_CHOCO_ID, FLAVORED_PRODUCT_ID
+
+    # GIVEN la duena carga un pedido de 4 Chocolate para un cliente
+    customer = await ctx.admin.post(
+        "/api/v1/customers", json={"name": "Cliente sabores e2e", "phone": "+5493575000099"}
+    )
+    check(customer.status_code == 201, f"S2: cliente {customer.status_code} {customer.text[:200]}")
+    date = dt.date.today() + dt.timedelta(days=1)
+    created = await ctx.admin.post(
+        "/api/v1/orders",
+        json={
+            "customer_id": customer.json()["id"],
+            "date": date.isoformat(),
+            "items": [
+                {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_CHOCO_ID, "qty": 4}
+            ],
+        },
+    )
+    check(created.status_code == 201, f"S2: pedido {created.status_code} {created.text[:200]}")
+    order_id = created.json()["id"]
+    check(
+        created.json()["items"][0]["display_name"] == "Budin e2e · Chocolate",
+        f"S2: item {created.json()['items'][0]['display_name']!r}",
+    )
+    confirmed = await patch_status(ctx.admin, order_id, "confirmed")
+    check(confirmed.status_code == 200, f"S2: confirmar {confirmed.status_code}")
+    # WHEN mira el resumen de esa semana
+    weekly = await ctx.admin.get("/api/v1/orders/weekly", params={"week": date.isoformat()})
+    check(weekly.status_code == 200, f"S2: resumen {weekly.status_code}")
+    # THEN aparece la fila producto + sabor con al menos esas 4 unidades
+    rows = {row["display_name"]: row for row in weekly.json()["products"]}
+    row = rows.get("Budin e2e · Chocolate")
+    check(row is not None, f"S2: filas {sorted(rows)}")
+    check(row["qty"] >= 4, f"S2: qty {row['qty']}")
+
+
 # --------------------------------------------------------------------------
 # registro
 # --------------------------------------------------------------------------
@@ -1123,4 +1160,5 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
     ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
+    ("S2", "pedido de admin con sabor en el resumen semanal", case_s2),
 ]
