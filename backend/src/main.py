@@ -44,7 +44,13 @@ from data.db import (
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
-from core.config import settings as app_settings
+from core.config import (
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
+    CORS_EXPOSED_HEADERS,
+    CORS_MAX_AGE_SECONDS,
+    settings as app_settings,
+)
 from data.models import Base
 
 
@@ -80,8 +86,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=CORS_ALLOWED_METHODS,
+    allow_headers=CORS_ALLOWED_HEADERS,
+    expose_headers=CORS_EXPOSED_HEADERS,
+    max_age=CORS_MAX_AGE_SECONDS,
 )
 
 app.include_router(auth_router, prefix="/api/v1")
