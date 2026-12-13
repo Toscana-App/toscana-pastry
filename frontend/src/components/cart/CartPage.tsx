@@ -23,13 +23,13 @@ import { ShimmerDot } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  addCartItem,
   applyCoupon,
   fetchCart,
-  removeCartItem,
+  removeCartLine,
   removeCoupon,
+  setCartItemQty,
 } from "@/services/cartService";
-import { CartResponse } from "@/types/orders";
+import { cartLineName, CartItemOut, CartResponse } from "@/types/orders";
 
 function CartPage() {
   const router = useRouter();
@@ -75,11 +75,12 @@ function CartPage() {
   }, []);
 
   const changeQty = useCallback(
-    async (productId: string, nextQty: number) => {
+    async (item: CartItemOut, nextQty: number) => {
       if (nextQty < 1 || busy) return;
       setBusy(true);
       try {
-        setCart(await addCartItem(productId, nextQty));
+        // Sets this line only: another flavor of the product stays as it is.
+        setCart(await setCartItemQty(item.product_id, item.variant_id ?? null, nextQty));
       } finally {
         setBusy(false);
       }
@@ -88,11 +89,11 @@ function CartPage() {
   );
 
   const removeItem = useCallback(
-    async (productId: string) => {
+    async (lineId: string) => {
       if (busy) return;
       setBusy(true);
       try {
-        setCart(await removeCartItem(productId));
+        setCart(await removeCartLine(lineId));
       } finally {
         setBusy(false);
       }
@@ -225,22 +226,30 @@ function CartPage() {
             <Stack gap={2}>
               {cart.items.map((item) => {
                 const unavailable = item.available === false;
+                const name = cartLineName(item);
                 return (
-                <Flex key={item.product_id} justify="space-between" align="center" gap={3} flexWrap="wrap">
+                <Flex key={item.line_id} justify="space-between" align="center" gap={3} flexWrap="wrap">
                   <Box minW="0" flex="1">
                     <Text
                       fontWeight="medium"
                       overflowWrap="anywhere"
                       color={unavailable ? "fg.muted" : undefined}
                     >
-                      {item.name}
+                      {name}
                     </Text>
                     {unavailable ? (
-                      <Badge colorPalette="red" variant="subtle" mt={1}>
-                        {item.issue === "out_of_stock"
-                          ? "Sin stock"
-                          : "No disponible"}
-                      </Badge>
+                      <>
+                        <Badge colorPalette="red" variant="subtle" mt={1}>
+                          {item.issue === "out_of_stock"
+                            ? "Sin stock"
+                            : "No disponible"}
+                        </Badge>
+                        {item.issue === "variant_not_available" && (
+                          <Text fontSize="sm" color="fg.muted" mt={1}>
+                            Este sabor ya no está a la venta. Quitalo del carrito.
+                          </Text>
+                        )}
+                      </>
                     ) : (
                       <Text fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
                         <FormatNumber value={Number(item.unit_price)} style="currency" currency="ARS" /> c/u
@@ -251,9 +260,9 @@ function CartPage() {
                     <Button
                       size="xs"
                       variant="outline"
-                      aria-label={`Quitar un ${item.name}`}
+                      aria-label={`Quitar un ${name}`}
                       disabled={busy || unavailable || item.qty <= 1}
-                      onClick={() => void changeQty(item.product_id, item.qty - 1)}
+                      onClick={() => void changeQty(item, item.qty - 1)}
                     >
                       −
                     </Button>
@@ -263,9 +272,9 @@ function CartPage() {
                     <Button
                       size="xs"
                       variant="outline"
-                      aria-label={`Agregar un ${item.name}`}
+                      aria-label={`Agregar un ${name}`}
                       disabled={busy || unavailable}
-                      onClick={() => void changeQty(item.product_id, item.qty + 1)}
+                      onClick={() => void changeQty(item, item.qty + 1)}
                     >
                       +
                     </Button>
@@ -287,9 +296,9 @@ function CartPage() {
                     size="xs"
                     variant="ghost"
                     colorPalette="red"
-                    aria-label={`Quitar ${item.name} del carrito`}
+                    aria-label={`Quitar ${name} del carrito`}
                     disabled={busy}
-                    onClick={() => void removeItem(item.product_id)}
+                    onClick={() => void removeItem(item.line_id)}
                   >
                     Quitar
                   </Button>
