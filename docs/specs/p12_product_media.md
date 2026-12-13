@@ -48,6 +48,25 @@ En esta guía `fotos.<dominio-tienda>` es el hostname de DI15 (ejemplo; el real 
 8. **Chequeo**: subir una foto desde el admin y correr `curl -sI https://fotos.<dominio-tienda>/products/<id>/<hash>.webp`: `200`, `content-type: image/webp`, `cache-control: public, max-age=31536000, immutable` y `x-content-type-options: nosniff`. Un path que no existe → `404`, y `/` no lista nada. La API S3 sin firma → `403`.
 9. **Volver a disco local**: `IMAGE_STORAGE=local` y `MEDIA_PUBLIC_BASE_URL` de vuelta a `https://<backend>/media`. Las fotos subidas a Garage no se copian solas: las filas apuntan a claves que el disco no tiene hasta copiarlas (por ejemplo `rclone copy` del bucket a `MEDIA_ROOT`). Mover las fotos ya cargadas es US-IMG-05.
 
+## Migración de fotos existentes (US-IMG-05)
+
+Las fotos subidas antes de US-IMG-02 quedaron como `products/<id>.<ext>` (o `products/<id>/<hash>.<jpg|png>` si se subieron con US-IMG-01) en el disco del servidor, sin normalizar. `backend/scripts/migrate_product_images.py` las pasa al formato nuevo: lee cada original, lo normaliza a WebP, lo sube al storage configurado con la clave `products/<id>/<hash>.webp`, guarda el placeholder borroso (US-IMG-06) y apunta la fila a la clave nueva, con un commit por producto. **Los originales no se borran** (DI12).
+
+1. **Backup antes** (US-SEC-21): la base y la carpeta `MEDIA_ROOT`.
+2. **Variables**: las mismas del backend que va a servir las fotos: `DATABASE_URL`, `IMAGE_STORAGE` (y las `S3_*` si es `s3`) y `MEDIA_PUBLIC_BASE_URL`. Se validan igual que al arrancar la app. Los originales se leen de `MEDIA_ROOT`, o de la carpeta que se pase con `--source` (por ejemplo, una copia del disco viejo).
+3. **Primero en modo prueba**, desde `backend/`: `uv run python scripts/migrate_product_images.py --dry-run`. No escribe nada: dice qué fotos migraría y cuáles faltan.
+4. **Corrida real**: el mismo comando sin `--dry-run`. Se puede repetir: lo que ya está al día no se toca. Guardar la salida.
+5. **Leer el reporte**:
+   - **Migradas**: producto, clave vieja y clave nueva.
+   - **Ya al día**: ya tenían una clave `.webp` versionada.
+   - **Sin archivo**: la fila apunta a un original que no está en la carpeta. La fila queda igual; hay que volver a subir esa foto desde el admin.
+   - **Con error**: el original no se pudo normalizar (por ejemplo, es más chico que 200 px o está dañado), no se pudo escribir en el storage o la base, o un admin subió otra foto mientras corría el script (gana la del admin). La fila queda como estaba.
+
+   Si hubo alguno sin archivo o con error, el script termina con código 1.
+6. **Verificar** en la tienda que se vean las fotos. Recién ahí se puede decidir si se borran los originales (paso aparte, cuando Gaspar lo confirme).
+
+Las fotos que ya tenían una clave `.webp` pero no placeholder (subidas entre el deploy de US-IMG-02 y el de US-IMG-06) no se tocan: el script no las vuelve a procesar (DI13).
+
 ## API (resumen — detalle en `api_endpoints.md` §FASE 1)
 | Método | Ruta | Respuesta | Códigos |
 |---|---|---|---|
