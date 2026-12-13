@@ -3,6 +3,8 @@ import os
 DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"
 DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
 DEV_SECRET_KEY = DEFAULT_DEV_SECRET_KEY
+# Postgres cancels any single statement that runs longer than this.
+DEFAULT_DB_STATEMENT_TIMEOUT_MS = 15_000
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
@@ -57,6 +59,9 @@ class Settings:
     )
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    DB_STATEMENT_TIMEOUT_MS: int = int(
+        os.getenv("DB_STATEMENT_TIMEOUT_MS", str(DEFAULT_DB_STATEMENT_TIMEOUT_MS))
+    )
 
     @property
     def google_auto_create(self) -> bool:
@@ -68,6 +73,11 @@ class Settings:
         if self.ENVIRONMENT not in ("dev", "prod"):
             raise RuntimeError(
                 f"ENVIRONMENT inválido: {self.ENVIRONMENT!r} (usar 'dev' o 'prod')"
+            )
+        if self.DB_STATEMENT_TIMEOUT_MS <= 0:
+            raise RuntimeError(
+                "DB_STATEMENT_TIMEOUT_MS must be greater than 0 "
+                f"(got {self.DB_STATEMENT_TIMEOUT_MS})"
             )
         if self.ENVIRONMENT != "prod":
             return

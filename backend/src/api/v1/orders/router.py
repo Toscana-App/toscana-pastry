@@ -488,6 +488,7 @@ async def create_order_portal(
         )
 
     discount_amount = Decimal("0")
+    coupon: Coupon | None = None
     if body.coupon_code:
         coupon = await coupon_repo.get_by_code(body.coupon_code)
         if coupon is None:
@@ -502,11 +503,6 @@ async def create_order_portal(
             raise HTTPException(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=coupon_error,
-            )
-        if not await coupon_repo.claim_use(coupon.id):
-            raise HTTPException(
-                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="coupon_limit_reached",
             )
         subtotal = sum(
             (snapshot.rounded for snapshot in snapshots.values()),
@@ -539,6 +535,13 @@ async def create_order_portal(
         ) from err
     new_order.snapshots = snapshots
     new_order.discount_amount = discount_amount if discount_amount else None
+    # Claim the coupon last, in the same transaction as the order insert: a
+    # request rejected above never consumes a use.
+    if coupon is not None and not await coupon_repo.claim_use(coupon.id):
+        raise HTTPException(
+            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="coupon_limit_reached",
+        )
     created = await repo.add_with_idempotency(
         new_order,
         user_id=user.id,
