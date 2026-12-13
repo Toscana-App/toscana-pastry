@@ -27,6 +27,7 @@ from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 CART = "/api/v1/cart"
 EMAIL = "negocio@example.com"
@@ -159,9 +160,8 @@ async def client(db_session, catalog):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as ac:
-            response = await ac.post("/api/v1/auth/login", json={"email": EMAIL})
-            assert response.status_code == 200
-            ac.headers["Authorization"] = f"Bearer {response.cookies['auth_token']}"
+            tokens = await login_as(ac, email=EMAIL)
+            ac.headers["Authorization"] = f"Bearer {tokens.access_token}"
             yield ac
     finally:
         app.dependency_overrides = {}
