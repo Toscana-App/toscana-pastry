@@ -728,7 +728,8 @@ async def case_d5(ctx: Ctx) -> None:
 # no por extension ni por el Content-Type del multipart.
 RECEIPT_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * (1_000_000 - 4)  # JPEG valido, ~1 MB
 GIF_FILE = b"GIF89a" + b"\x00" * 100  # GIF: no aceptado
-OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (6 * 1024 * 1024 - 8)  # ~6 MB
+# Over the 5 MiB receipt cap (422) but under the 6 MiB request cap (413, US-SEC-06).
+OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (5 * 1024 * 1024 + 512 * 1024)  # ~5.5 MB
 
 
 async def upload_receipt(

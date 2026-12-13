@@ -90,25 +90,46 @@ class OrderListSchema(BaseModel):
     page_size: int
 
 
+# Portal order caps (US-SEC-06, docs/specs/security.md §8).
+MAX_PORTAL_ORDER_ITEMS = 50
+MAX_ITEM_QUANTITY = 999
+MAX_PRODUCT_ID_LENGTH = 36
+MAX_PORTION_NOTE_LENGTH = 200
+MAX_DELIVERY_ADDRESS_LENGTH = 300
+MAX_COUPON_CODE_LENGTH = 50
+
+# Same values as domain.order.PaymentMethod and DeliveryMode.
+PortalPaymentMethod = Literal["mercadopago", "cash", "transfer"]
+PortalDeliveryMode = Literal["delivery", "pickup"]
+
+
 class PortalOrderItemRequest(BaseModel):
 
-    product_id: str = Field(..., min_length=1)
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str = Field(..., min_length=1, max_length=MAX_PRODUCT_ID_LENGTH)
     # Left out of the dump when null so the idempotency hash of a body without
     # flavors stays the same as before US-SAB-04.
     variant_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    quantity: int = Field(..., gt=0)
-    portion_note: str = ""
+    quantity: int = Field(..., ge=1, le=MAX_ITEM_QUANTITY)
+    portion_note: str = Field(default="", max_length=MAX_PORTION_NOTE_LENGTH)
 
 
 class PortalOrderCreateRequest(BaseModel):
 
-    items: list[PortalOrderItemRequest] = Field(..., min_length=1)
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[PortalOrderItemRequest] = Field(
+        ..., min_length=1, max_length=MAX_PORTAL_ORDER_ITEMS
+    )
     date: dt.datetime
     phone: str = Field(..., min_length=1, max_length=30, pattern=r"^\+?\d{10,15}$")
-    delivery_mode: str = "delivery"
-    delivery_address: str | None = None
-    payment_method: str = "cash"
-    coupon_code: str | None = None
+    delivery_mode: PortalDeliveryMode = "delivery"
+    delivery_address: str | None = Field(
+        default=None, max_length=MAX_DELIVERY_ADDRESS_LENGTH
+    )
+    payment_method: PortalPaymentMethod = "cash"
+    coupon_code: str | None = Field(default=None, max_length=MAX_COUPON_CODE_LENGTH)
 
 
 class OrderWindowResponse(BaseModel):

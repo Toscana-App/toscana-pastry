@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.v1.uploads import read_upload_capped
 from api.v1.dependencies import require_admin
 from api.v1.imports.adapters.base import ImportAdapter
 from api.v1.imports.dependencies import resolve_adapter
@@ -80,7 +81,7 @@ async def upload(
     current_user: User = Depends(require_admin),
 ) -> ImportUploadResponse:
     adapter: ImportAdapter = resolve_adapter(entity)
-    raw = await file.read()
+    raw = await read_upload_capped(file, MAX_FILE_BYTES)
     if len(raw) > MAX_FILE_BYTES:
         raise HTTPException(
             status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
