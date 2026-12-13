@@ -34,6 +34,15 @@ function audienceLabel(audience: Audience): string {
   return audience === "revendedores" ? "Revendedores" : "Consumidor final";
 }
 
+/**
+ * A product with flavors ("sabores"): its price is the cheapest flavor, shown
+ * as "desde". Adding it needs a flavor picked in the detail (US-SAB-03), so the
+ * row never sends a cart line without one.
+ */
+function hasVariants(product: Product): boolean {
+  return (product.variant_count ?? 0) > 0;
+}
+
 export function ProductsCatalog() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -383,7 +392,16 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
                     <Flex direction="column" gap={0.5} align="flex-end">
-                      <Text fontWeight="medium">{product.price === null ? "—" : <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />}</Text>
+                      <Text fontWeight="medium">
+                        {product.price === null ? (
+                          "—"
+                        ) : (
+                          <>
+                            {hasVariants(product) && "desde "}
+                            <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />
+                          </>
+                        )}
+                      </Text>
                       {product.price_per_serving && (
                         <Text fontSize="xs" color="fg.muted">
                           <FormatNumber value={Number(product.price_per_serving)} style="currency" currency="ARS" /> por porción
@@ -398,7 +416,7 @@ export function ProductsCatalog() {
                         variant="outline"
                         colorPalette="brand"
                         minH="44px"
-                        disabled={addingId !== null}
+                        disabled={addingId !== null || hasVariants(product)}
                         onClick={() => void addToCart(product.id, product.name)}
                         aria-label={`Agregar ${product.name} al carrito`}
                       >

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test-utils";
 import { ProductStoreDetail } from "./ProductStoreDetail";
@@ -72,6 +72,47 @@ describe("ProductStoreDetail (portal)", () => {
     expect(
       screen.getByAltText("Imagen de Torta de chocolate"),
     ).toBeInTheDocument();
+  });
+
+  it("con sabores lista cada uno con su precio, marca \"Sin stock\" y no deja agregar (US-SAB-02)", async () => {
+    store.detail.mockResolvedValueOnce({
+      ...DETAIL,
+      price: "15000",
+      variants: [
+        { id: "v1", name: "Chocolate", price: "15000", available: true },
+        { id: "v2", name: "Frutilla", price: "16500", available: false },
+        { id: "v3", name: "Dulce de leche", price: "17000", available: true },
+      ],
+    });
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    const list = await screen.findByRole("list", { name: "Sabores" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Chocolate");
+    expect(items[0]).toHaveTextContent(/15\.000/);
+    expect(items[0]).not.toHaveTextContent("Sin stock");
+    expect(items[1]).toHaveTextContent("Frutilla");
+    expect(items[1]).toHaveTextContent(/16\.500/);
+    expect(items[1]).toHaveTextContent("Sin stock");
+    expect(items[1]).toHaveAttribute("aria-disabled", "true");
+    expect(items[2]).toHaveTextContent(/17\.000/);
+    expect(screen.getByText(/precio desde/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /agregar torta de chocolate al carrito/i }),
+    ).toBeDisabled();
+  });
+
+  it("sin sabores no muestra la lista y deja agregar como hoy", async () => {
+    store.detail.mockResolvedValueOnce({ ...DETAIL, variants: [] });
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    const button = await screen.findByRole("button", {
+      name: /agregar torta de chocolate al carrito/i,
+    });
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole("list", { name: "Sabores" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/desde/i)).not.toBeInTheDocument();
   });
 
   it("agrega al carrito con el id del producto", async () => {
