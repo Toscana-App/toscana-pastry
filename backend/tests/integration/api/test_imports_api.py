@@ -15,6 +15,7 @@ from api.v1.imports.adapters.ingredients_adapter import IngredientsAdapter
 from api.v1.imports.router import MAX_FILE_BYTES
 from domain.models import User, UserRole
 from session_support import login_as
+from api.v1.unhandled_errors import GENERIC_500_DETAIL
 
 INGREDIENTS_CSV = (
     "nombre,cantidad,unidad,precio\n"
@@ -379,11 +380,13 @@ async def test_confirm_rolls_back_on_insert_error(client, db_session, monkeypatc
     monkeypatch.setattr(IngredientsAdapter, "insert", staticmethod(boom))
     token = await _login(client)
     import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
-    with pytest.raises(RuntimeError, match="fallo simulado"):
-        await client.post(
-            f"/api/v1/imports/{import_id}/confirm",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+    response = await client.post(
+        f"/api/v1/imports/{import_id}/confirm",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 500
+    assert response.json()["detail"] == GENERIC_500_DETAIL
+    assert "fallo simulado" not in response.text
     count = (await db_session.execute(select(func.count()).select_from(IngredientORM))).scalar()
     assert count == 0
 
