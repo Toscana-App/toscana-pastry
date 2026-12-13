@@ -91,7 +91,9 @@ describe("ProductStoreDetail (portal)", () => {
       name: "Imagen de Torta de chocolate",
     });
     expect(img).toHaveAttribute("sizes", "(min-width: 48em) 352px, 100vw");
-    expect(img).toHaveAttribute("loading", "lazy");
+    // First thing on the page, likely its LCP: load it right away.
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
     expect(img).toHaveAttribute("width", "352");
     expect(img).toHaveAttribute("height", "352");
     expect(img.getAttribute("src")).toContain(
