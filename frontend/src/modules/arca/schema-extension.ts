@@ -64,6 +64,33 @@ export const arcaEmitterInputSchema = z.object({
 
 export type ArcaEmitterInput = z.infer<typeof arcaEmitterInputSchema>;
 
+/** PATCH /api/emisores/:id — shape real del servidor (name/legalName/aliases[]). */
+export const arcaEmitterUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(255).optional(),
+    legalName: z.string().trim().max(255).nullish(),
+    aliases: z.array(z.string().trim().max(255)).max(20).optional(),
+    personType: z.enum(["FISICA", "JURIDICA"]).optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Indique al menos un campo para actualizar");
+
+export type ArcaEmitterUpdate = z.infer<typeof arcaEmitterUpdateSchema>;
+
+/** POST /api/reconciliation/tax-breakdown/:id/normalize y PUT .../ack */
+export const arcaTaxBreakdownFingerprintSchema = z.object({
+  arcaFingerprint: z.string().min(1).max(2000),
+});
+
+export type ArcaTaxBreakdownFingerprint = z.infer<typeof arcaTaxBreakdownFingerprintSchema>;
+
+/** POST /api/reconciliation/tax-breakdown/complete */
+export const arcaCompleteFromArcaSchema = z.object({
+  invoiceIds: z.array(z.number().int().positive()).min(1).max(500),
+});
+
+export type ArcaCompleteFromArca = z.infer<typeof arcaCompleteFromArcaSchema>;
+
 /** PUT /api/reconciliation/consistency/:invoiceId/ack */
 export const arcaConsistencyAckKeySchema = z.object({
   field: z.enum(["category", "total", "date", "type"]),

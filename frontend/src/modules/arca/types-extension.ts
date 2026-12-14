@@ -70,13 +70,13 @@ export interface ArcaEmitter {
   cuit: string;
   name: string;
   displayName: string;
-  legalName?: string;
+  legalName?: string | null;
   aliases: string[];
   personType?: "FISICA" | "JURIDICA" | null;
   active: boolean;
-  firstInvoiceDate?: string | null;
-  lastInvoiceDate?: string | null;
   totalInvoices: number;
+  templateId?: number | null;
+  configOverride?: unknown;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -84,6 +84,22 @@ export interface ArcaEmitter {
 export interface ArcaEmitterListResponse {
   count: number;
   emitters: ArcaEmitter[];
+}
+
+/** GET /api/emisores/:id — detalle con estadísticas agregadas. */
+export interface ArcaEmitterStats {
+  totalInvoices: number;
+  totalFacturas: number;
+  totalExpected: number;
+  totalFiles: number;
+  totalAmount: number | null;
+  firstInvoiceDate: string | null;
+  lastInvoiceDate: string | null;
+}
+
+export interface ArcaEmitterDetailResponse {
+  emitter: ArcaEmitter;
+  stats: ArcaEmitterStats;
 }
 
 // ─── Categorías ────────────────────────────────────────────────────────────
@@ -134,11 +150,56 @@ export interface ArcaConsistencyUpdateResponse {
 
 export type ArcaTaxReconciliationStatus = "completable" | "manual" | "ok" | "divergent";
 
+export type ArcaTaxReconciliationReason =
+  | "no_total"
+  | "no_expected"
+  | "arca_no_breakdown"
+  | "arca_missing_breakdown"
+  | "not_required"
+  | "arca_sum_mismatch"
+  | "arca_available"
+  | "matches_arca"
+  | "no_arca_reference"
+  | "accepted"
+  | "differs";
+
+/** Concepto de bucket: línea de la factura vs desglose de ARCA. */
+export type ArcaBucketConcept =
+  | "NET_TAXED"
+  | "VAT"
+  | "NET_UNTAXED"
+  | "EXEMPT"
+  | "UNDISCRIMINATED"
+  | "OTHER";
+
+export interface ArcaBucketDiff {
+  key: string;
+  concept: ArcaBucketConcept;
+  rate: number | null;
+  invoice: number;
+  arca: number;
+  diff: number;
+  matches: boolean;
+}
+
+export interface ArcaTaxBreakdownAck {
+  arcaFingerprint: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ArcaTaxBreakdownLine {
+  concept: string;
+  rate: number | null;
+  amount: number;
+  label?: string | null;
+}
+
 export interface ArcaTaxReconciliationItem {
   invoiceId: number;
-  issueDate: string | null;
+  issueDate: string;
   emitterCuit: string;
-  emitterName?: string | null;
+  emitterName: string | null;
   invoiceType: number | null;
   pointOfSale: number;
   invoiceNumber: number;
@@ -146,12 +207,15 @@ export interface ArcaTaxReconciliationItem {
   currency: string;
   expectedInvoiceId: number | null;
   status: ArcaTaxReconciliationStatus;
-  reason: string;
-  invoiceLines?: Array<{ concept: string; rate: number | null; amount: number }>;
-  arcaLines?: Array<{ concept: string; rate: number | null; amount: number }>;
-  buckets?: Record<string, number>;
-  ack?: { at: string; by?: string | null } | null;
-  ackStale?: boolean;
+  reason: ArcaTaxReconciliationReason;
+  invoiceLines: ArcaTaxBreakdownLine[];
+  arcaLines: ArcaTaxBreakdownLine[] | null;
+  arcaFingerprint: string | null;
+  buckets: ArcaBucketDiff[];
+  ack: ArcaTaxBreakdownAck | null;
+  ackStale: boolean;
+  otherTaxesImplied: boolean;
+  arcaSumsToTotal: boolean | null;
 }
 
 export interface ArcaTaxBreakdownListResponse {
@@ -159,6 +223,19 @@ export interface ArcaTaxBreakdownListResponse {
   period: string;
   counts: Record<ArcaTaxReconciliationStatus, number>;
   items: ArcaTaxReconciliationItem[];
+}
+
+/** GET/PUT/POST .../tax-breakdown/:id — el servidor envuelve en {success, item}. */
+export interface ArcaTaxBreakdownItemResponse {
+  success: boolean;
+  item: ArcaTaxReconciliationItem;
+}
+
+/** POST .../tax-breakdown/complete — "completar desde ARCA". */
+export interface ArcaCompleteFromArcaResponse {
+  success: boolean;
+  applied: number[];
+  skipped: Array<{ invoiceId: number; status: ArcaTaxReconciliationStatus; reason: ArcaTaxReconciliationReason }>;
 }
 
 // ─── Emitidos / Known ──────────────────────────────────────────────────────

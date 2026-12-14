@@ -7,18 +7,22 @@ import { ArcaApiError } from "./errors";
 import {
   arcaBalanceAddSchema,
   arcaBalanceSetPrincipalSchema,
+  arcaCompleteFromArcaSchema,
   arcaConsistencyAckKeySchema,
   arcaConsistencyAckSchema,
   arcaCopyCategorySchema,
   arcaEmitterInputSchema,
-  type ArcaConsistencyAckInput,
-  type ArcaConsistencyAckKey,
+  arcaEmitterUpdateSchema,
   arcaExpectedPatchSchema,
   arcaExpectedSearchSchema,
   arcaInvoiceFromFileSchema,
   arcaKnownCategorySchema,
   arcaMatchFromExpectedSchema,
+  arcaTaxBreakdownFingerprintSchema,
+  type ArcaConsistencyAckInput,
+  type ArcaConsistencyAckKey,
   type ArcaEmitterInput,
+  type ArcaEmitterUpdate,
   type ArcaExpectedPatchInput,
   type ArcaExpectedSearchParams,
   type ArcaInvoiceFromFileInput,
@@ -58,8 +62,11 @@ import type {
   ArcaKnownInvoicesResponse,
   ArcaMatchFromExpectedResult,
   ArcaQrPasteResult,
+  ArcaCompleteFromArcaResponse,
+  ArcaEmitter,
+  ArcaEmitterDetailResponse,
+  ArcaTaxBreakdownItemResponse,
   ArcaTaxBreakdownListResponse,
-  ArcaTaxReconciliationItem,
 } from "./types-extension";
 import type {
   ArcaComprobantesResponse,
@@ -431,14 +438,28 @@ export const arcaService = {
     return arcaFetch<ArcaEmitterListResponse>(`/emisores/${suffix}`);
   },
 
-  async createEmitter(input: ArcaEmitterInput): Promise<unknown> {
+  async createEmitter(input: ArcaEmitterInput): Promise<{ emitter: ArcaEmitter }> {
     const parsed = arcaEmitterInputSchema.parse(input);
-    return arcaFetch("/emisores/", { method: "POST", body: JSON.stringify(parsed) });
+    return arcaFetch<{ emitter: ArcaEmitter }>(`/emisores/`, {
+      method: "POST",
+      body: JSON.stringify(parsed),
+    });
   },
 
-  async updateEmitter(id: number, input: ArcaEmitterInput): Promise<unknown> {
-    const parsed = arcaEmitterInputSchema.parse(input);
-    return arcaFetch(`/emisores/${id}`, { method: "PATCH", body: JSON.stringify(parsed) });
+  async updateEmitter(
+    id: number,
+    input: ArcaEmitterUpdate
+  ): Promise<{ success: boolean; message: string; emitter: ArcaEmitter }> {
+    const parsed = arcaEmitterUpdateSchema.parse(input);
+    return arcaFetch<{ success: boolean; message: string; emitter: ArcaEmitter }>(
+      `/emisores/${id}`,
+      { method: "PATCH", body: JSON.stringify(parsed) }
+    );
+  },
+
+  /** Detalle del emisor con estadísticas agregadas. */
+  async getEmitter(id: number): Promise<ArcaEmitterDetailResponse> {
+    return arcaFetch<ArcaEmitterDetailResponse>(`/emisores/${id}`);
   },
 
   async deleteEmitter(id: number): Promise<void> {
@@ -515,20 +536,29 @@ export const arcaService = {
     return arcaFetch<ArcaTaxBreakdownListResponse>(`/reconciliation/tax-breakdown${suffix}`);
   },
 
-  /** Aplica el desglose de ARCA a las facturas elegibles. */
-  async completeTaxBreakdown(invoiceIds?: number[]): Promise<unknown> {
-    return arcaFetch("/reconciliation/tax-breakdown/complete", {
-      method: "POST",
-      body: JSON.stringify(invoiceIds ? { invoiceIds } : {}),
-    });
+  /** Aplica el desglose de ARCA a las facturas elegibles (batch, máx. 500). */
+  async completeTaxBreakdown(invoiceIds: number[]): Promise<ArcaCompleteFromArcaResponse> {
+    const parsed = arcaCompleteFromArcaSchema.parse({ invoiceIds });
+    return arcaFetch<ArcaCompleteFromArcaResponse>(
+      `/reconciliation/tax-breakdown/complete`,
+      { method: "POST", body: JSON.stringify(parsed) }
+    );
   },
 
-  async getTaxBreakdownInvoice(invoiceId: number): Promise<ArcaTaxReconciliationItem> {
-    return arcaFetch<ArcaTaxReconciliationItem>(`/reconciliation/tax-breakdown/${invoiceId}`);
+  async getTaxBreakdownInvoice(invoiceId: number): Promise<ArcaTaxBreakdownItemResponse> {
+    return arcaFetch<ArcaTaxBreakdownItemResponse>(`/reconciliation/tax-breakdown/${invoiceId}`);
   },
 
-  async normalizeTaxBreakdown(invoiceId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/normalize`, { method: "POST" });
+  /** Re-lee la referencia y recalcula el estado (exige la huella vigente). */
+  async normalizeTaxBreakdown(
+    invoiceId: number,
+    arcaFingerprint: string
+  ): Promise<ArcaTaxBreakdownItemResponse> {
+    const parsed = arcaTaxBreakdownFingerprintSchema.parse({ arcaFingerprint });
+    return arcaFetch<ArcaTaxBreakdownItemResponse>(
+      `/reconciliation/tax-breakdown/${invoiceId}/normalize`,
+      { method: "POST", body: JSON.stringify(parsed) }
+    );
   },
 
   /** Acepta la diferencia actual con ARCA (fingerprint vigente + nota opcional). */
@@ -536,15 +566,19 @@ export const arcaService = {
     invoiceId: number,
     arcaFingerprint: string,
     note?: string | null
-  ): Promise<unknown> {
-    return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/ack`, {
-      method: "PUT",
-      body: JSON.stringify({ arcaFingerprint, note }),
-    });
+  ): Promise<ArcaTaxBreakdownItemResponse> {
+    const parsed = arcaTaxBreakdownFingerprintSchema.parse({ arcaFingerprint });
+    return arcaFetch<ArcaTaxBreakdownItemResponse>(
+      `/reconciliation/tax-breakdown/${invoiceId}/ack`,
+      { method: "PUT", body: JSON.stringify({ ...parsed, note }) }
+    );
   },
 
-  async removeTaxBreakdownAck(invoiceId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/ack`, { method: "DELETE" });
+  async removeTaxBreakdownAck(invoiceId: number): Promise<ArcaTaxBreakdownItemResponse> {
+    return arcaFetch<ArcaTaxBreakdownItemResponse>(
+      `/reconciliation/tax-breakdown/${invoiceId}/ack`,
+      { method: "DELETE" }
+    );
   },
 
   // ── Emitidos / Known ────────────────────────────────────────────────────
