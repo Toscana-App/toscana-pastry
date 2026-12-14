@@ -3,6 +3,12 @@ import os
 DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"
 DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
 DEV_SECRET_KEY = DEFAULT_DEV_SECRET_KEY
+# Postgres cancels any single statement that runs longer than this.
+DEFAULT_DB_STATEMENT_TIMEOUT_MS = 15_000
+# Product image storage (US-IMG-01). Only the local disk adapter exists today.
+IMAGE_STORAGE_LOCAL = "local"
+SUPPORTED_IMAGE_STORAGES = (IMAGE_STORAGE_LOCAL,)
+DEFAULT_MEDIA_PUBLIC_BASE_URL = "http://localhost:8000/media"
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
@@ -55,8 +61,15 @@ class Settings:
             os.path.join(os.path.dirname(__file__), "..", "..", "media")
         ),
     )
+    IMAGE_STORAGE: str = os.getenv("IMAGE_STORAGE", IMAGE_STORAGE_LOCAL).strip().lower()
+    MEDIA_PUBLIC_BASE_URL: str = os.getenv(
+        "MEDIA_PUBLIC_BASE_URL", DEFAULT_MEDIA_PUBLIC_BASE_URL
+    ).strip()
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    DB_STATEMENT_TIMEOUT_MS: int = int(
+        os.getenv("DB_STATEMENT_TIMEOUT_MS", str(DEFAULT_DB_STATEMENT_TIMEOUT_MS))
+    )
 
     @property
     def google_auto_create(self) -> bool:
@@ -68,6 +81,16 @@ class Settings:
         if self.ENVIRONMENT not in ("dev", "prod"):
             raise RuntimeError(
                 f"ENVIRONMENT inválido: {self.ENVIRONMENT!r} (usar 'dev' o 'prod')"
+            )
+        if self.DB_STATEMENT_TIMEOUT_MS <= 0:
+            raise RuntimeError(
+                "DB_STATEMENT_TIMEOUT_MS must be greater than 0 "
+                f"(got {self.DB_STATEMENT_TIMEOUT_MS})"
+            )
+        if self.IMAGE_STORAGE not in SUPPORTED_IMAGE_STORAGES:
+            raise RuntimeError(
+                f"IMAGE_STORAGE inválido: {self.IMAGE_STORAGE!r} "
+                f"(usar uno de {', '.join(SUPPORTED_IMAGE_STORAGES)})"
             )
         if self.ENVIRONMENT != "prod":
             return
@@ -84,6 +107,8 @@ class Settings:
             problems.append("AFRELAY_URL is missing")
         if not self.AFRELAY_JWT_SECRET:
             problems.append("AFRELAY_JWT_SECRET is missing")
+        if not self.MEDIA_PUBLIC_BASE_URL.startswith("https://"):
+            problems.append("MEDIA_PUBLIC_BASE_URL must be an https URL")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 

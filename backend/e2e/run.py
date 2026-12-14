@@ -1,7 +1,7 @@
 """Orquestador e2e (ODD e2e-order-lifecycle, S7).
 
 Levanta: mock MP (proceso en hilo) + base e2e throwaway + uvicorn (proceso
-separado), corre los 48 casos (A/B/C/D/L/R) y hace teardown. Exit 0 = todo verde.
+separado), corre los casos (A/B/C/D/L/R/I) y hace teardown. Exit 0 = todo verde.
 
 Uso:  python backend/e2e/run.py
       (con el venv del backend activo; requiere Postgres local en
@@ -14,6 +14,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,8 @@ PORT = 8100
 BASE_URL = f"http://127.0.0.1:{PORT}"
 READY_TIMEOUT_SECONDS = 90
 SERVER_LOG = Path("/tmp/e2e_uvicorn.log")
+# Throwaway media dir so the run never writes into backend/media.
+MEDIA_ROOT = Path(tempfile.mkdtemp(prefix="toscana_e2e_media_"))
 
 
 def _silence_sqlalchemy() -> None:
@@ -79,6 +82,8 @@ def _start_uvicorn(mock_base: str) -> subprocess.Popen[Any]:
         MP_API_URL=mock_base,
         MP_ACCESS_TOKEN="TEST-e2e-dummy",
         MP_WEBHOOK_SECRET=WEBHOOK_SECRET,
+        MEDIA_ROOT=str(MEDIA_ROOT),
+        MEDIA_PUBLIC_BASE_URL=f"{BASE_URL}/media",
         PYTHONPATH="src",
     )
     # El handle se deja abierto a proposito: es el stdout del subprocess hijo.
