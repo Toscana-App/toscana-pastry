@@ -9,13 +9,13 @@ import {
   Flex,
   FormatNumber,
   Heading,
-  Image,
   Input,
   Switch,
   Table,
   Tabs,
   Text,
 } from "@chakra-ui/react";
+import { ProductImage } from "@/components/media/ProductImage";
 import { DetailPageSkeleton } from "@/components/ui/skeleton";
 
 import NextLink from "next/link";
@@ -295,23 +295,23 @@ function InfoTab({
         <Text fontSize="xs" color="fg.muted">
           Imagen de la tienda
         </Text>
-        {product.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={`Imagen de ${product.name}`}
-            boxSize="160px"
-            htmlWidth={160}
-            htmlHeight={160}
-            objectFit="cover"
-            rounded="md"
-            borderWidth="1px"
-            borderColor="border"
-          />
-        ) : (
-          <Text fontSize="sm" color="fg.muted">
-            Sin imagen cargada.
-          </Text>
-        )}
+        <ProductImage
+          src={product.image_url}
+          alt={`Imagen de ${product.name}`}
+          sizes="160px"
+          width={160}
+          height={160}
+          boxSize="160px"
+          objectFit="cover"
+          rounded="md"
+          borderWidth="1px"
+          borderColor="border"
+          fallback={
+            <Text fontSize="sm" color="fg.muted">
+              Sin imagen cargada.
+            </Text>
+          }
+        />
         {isAdmin ? (
           <Flex gap={2} align="center" flexWrap="wrap">
             <Input

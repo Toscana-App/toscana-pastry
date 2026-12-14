@@ -74,6 +74,35 @@ describe("ProductStoreDetail (portal)", () => {
     ).toBeInTheDocument();
   });
 
+  it("muestra la foto por el optimizador de Next, cuadrada y con sizes responsivo (US-IMG-03)", async () => {
+    const url = "https://img.example.com/media/products/p1/0123456789abcdef.webp";
+    store.detail.mockResolvedValueOnce({ ...DETAIL, image_url: url });
+
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    const img = await screen.findByRole("img", {
+      name: "Imagen de Torta de chocolate",
+    });
+    expect(img).toHaveAttribute("sizes", "(min-width: 48em) 352px, 100vw");
+    // First thing on the page, likely its LCP: load it right away.
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+    expect(img).toHaveAttribute("width", "352");
+    expect(img).toHaveAttribute("height", "352");
+    expect(img.getAttribute("src")).toContain(
+      `/_next/image?url=${encodeURIComponent(url)}`,
+    );
+  });
+
+  it("sin foto muestra la caja vacía y ninguna imagen (US-IMG-03)", async () => {
+    store.detail.mockResolvedValueOnce({ ...DETAIL, image_url: null });
+
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    await screen.findByText("Torta de chocolate");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("agrega al carrito con el id del producto", async () => {
     store.detail.mockResolvedValueOnce(DETAIL);
     cart.add.mockResolvedValueOnce({});
