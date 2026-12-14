@@ -202,4 +202,26 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
 
     expect(store.list).toHaveBeenLastCalledWith("consumidor_final", undefined, ["vegano"])
   })
+  it("muestra la miniatura por el optimizador de Next con sizes 40px (US-IMG-03)", async () => {
+    const url = "https://img.example.com/media/products/p1/0123456789abcdef.webp"
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, image_url: url }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    const img = await screen.findByRole("img", { name: "Imagen de Torta de chocolate" })
+    expect(img).toHaveAttribute("sizes", "40px")
+    expect(img).toHaveAttribute("loading", "lazy")
+    expect(img.getAttribute("src")).toContain(`/_next/image?url=${encodeURIComponent(url)}`)
+  })
+
+  it("sin foto deja la caja vacía y no pide imagen (US-IMG-03)", async () => {
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.queryByRole("img", { name: /Imagen de/ })).not.toBeInTheDocument()
+  })
 });
