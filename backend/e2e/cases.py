@@ -4,6 +4,7 @@ Secciones autoritativas:
 - A/B/C: ODD e2e-order-lifecycle (creacion, maquina de pedido, pagos).
 - D: ODD payment-methods (cash/transfer/MP en la maquina de pagos).
 - R: ODD transfer_receipt_verification S8 (comprobante de transferencia).
+- I: US-IMG-01 (foto de producto con clave versionada y URL absoluta).
 
 Cada caso: GIVEN (precondicion) / WHEN (accion HTTP) / THEN (asercion exacta).
 El harness solo hace HTTP y asierta: cero logica de negocio (ODD S4). La unica
@@ -16,7 +17,9 @@ import datetime as dt
 import hashlib
 import hmac
 import json
+import struct
 import uuid
+import zlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -727,7 +730,8 @@ async def case_d5(ctx: Ctx) -> None:
 # no por extension ni por el Content-Type del multipart.
 RECEIPT_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * (1_000_000 - 4)  # JPEG valido, ~1 MB
 GIF_FILE = b"GIF89a" + b"\x00" * 100  # GIF: no aceptado
-OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (6 * 1024 * 1024 - 8)  # ~6 MB
+# Over the 5 MiB receipt cap (422) but under the 6 MiB request cap (413, US-SEC-06).
+OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (5 * 1024 * 1024 + 512 * 1024)  # ~5.5 MB
 
 
 async def upload_receipt(
@@ -1001,6 +1005,63 @@ async def case_l1(ctx: Ctx) -> None:
 # registro
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# I — foto de producto (US-IMG-01)
+# --------------------------------------------------------------------------
+
+
+def _png(width: int, height: int) -> bytes:
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+    ihdr = chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    raw = b"".join(b"\x00" + b"\x11\x22\x33" * width for _ in range(height))
+    return b"\x89PNG\r\n\x1a\n" + ihdr + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+async def _catalog_image_url(client: httpx.AsyncClient, product_id: str) -> str | None:
+    resp = await client.get("/api/v1/products", params={"audience": "consumidor_final"})
+    check(resp.status_code == 200, f"catalogo: {resp.status_code} {resp.text[:200]}")
+    for item in resp.json()["products"]:
+        if item["id"] == product_id:
+            return item["image_url"]
+    raise E2EFailure(f"producto {product_id} no aparece en el catalogo")
+
+
+async def case_i1(ctx: Ctx) -> None:
+    # GIVEN producto publicado sin foto
+    # WHEN el admin sube un PNG, el cliente lo ve en el catalogo y lo baja
+    data = _png(300, 300)
+    resp = await ctx.admin.post(
+        f"/api/v1/products/{ctx.product_id}/image",
+        files={"file": ("foto.png", data, "image/png")},
+    )
+    # THEN 201 con URL absoluta y clave versionada del WebP normalizado
+    # (US-IMG-02); /media lo sirve inmutable
+    check(resp.status_code == 201, f"I1: upload {resp.status_code} {resp.text[:200]}")
+    url = resp.json()["image_url"]
+    prefix = f"{ctx.base_url}/media/products/{ctx.product_id}/"
+    check(url.startswith(prefix) and url.endswith(".webp"), f"I1: image_url {url!r}")
+    check(await _catalog_image_url(ctx.cust_a, ctx.product_id) == url, "I1: catalogo con otra URL")
+    served = await ctx.public.get(url)
+    check(served.status_code == 200, f"I1: GET media {served.status_code}")
+    body = served.content
+    check(body[:4] == b"RIFF" and body[8:12] == b"WEBP", "I1: el archivo servido no es WebP")
+    stem = url[len(prefix) : -len(".webp")]
+    check(stem == hashlib.sha256(body).hexdigest()[:16], f"I1: clave {stem!r} no es el hash del WebP")
+    check(
+        served.headers.get("cache-control") == "public, max-age=31536000, immutable",
+        f"I1: cache-control {served.headers.get('cache-control')!r}",
+    )
+    check(served.headers.get("x-content-type-options") == "nosniff", "I1: falta nosniff")
+    # AND al quitarla, el catalogo vuelve a null y el archivo ya no se sirve
+    deleted = await ctx.admin.delete(f"/api/v1/products/{ctx.product_id}/image")
+    check(deleted.status_code == 204, f"I1: delete {deleted.status_code}")
+    check(await _catalog_image_url(ctx.cust_a, ctx.product_id) is None, "I1: image_url no volvio a null")
+    check((await ctx.public.get(url)).status_code == 404, "I1: el archivo sigue servido")
+
+
 CaseFn = Callable[[Ctx], Awaitable[None]]
 
 CASES: list[tuple[str, str, CaseFn]] = [
@@ -1052,4 +1113,5 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R14", "download sin comprobante: 404 not_found", case_r14),
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
+    ("I1", "foto de producto: URL absoluta versionada, /media inmutable", case_i1),
 ]

@@ -34,6 +34,7 @@ def _settings(**overrides) -> Settings:
     s.AFRELAY_URL = None
     s.AFRELAY_JWT_SECRET = None
     s.CORS_ORIGINS = ["https://toscana.app"]
+    s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"
     for key, value in overrides.items():
         setattr(s, key, value)
     return s
