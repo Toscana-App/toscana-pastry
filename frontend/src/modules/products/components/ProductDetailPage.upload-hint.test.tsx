@@ -39,6 +39,7 @@ function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
     missing_ingredients: [],
     available: true,
     image_url: null,
+    image_placeholder: null,
     tags: [],
     price: null,
     price_per_serving: null,

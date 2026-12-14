@@ -171,6 +171,7 @@ class ProductORM(Base):
     difficulty = Column(String, nullable=False, default="simple")
     available = Column(Boolean, nullable=False, default=False, index=True)
     image_key = Column(String, nullable=True)
+    image_placeholder = Column(Text, nullable=True)
     tags: Mapped[list] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=False,

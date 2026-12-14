@@ -4,6 +4,7 @@ Pure bytes in, bytes out: no DB and no storage. Decoding is CPU work, so
 callers run it off the event loop (``anyio.to_thread``).
 """
 
+import base64
 import io
 from dataclasses import dataclass
 
@@ -125,3 +126,27 @@ def _fit_long_side(image: Image.Image) -> Image.Image:
         max(1, round(image.height * scale)),
     )
     return image.resize(size, Image.Resampling.LANCZOS)
+
+
+# US-IMG-06: a tiny blurred preview the store shows while the photo loads.
+PLACEHOLDER_SIDE = 16
+PLACEHOLDER_QUALITY = 40
+PLACEHOLDER_DATA_URL_PREFIX = f"data:{WEBP_CONTENT_TYPE};base64,"
+
+
+def make_blur_placeholder(data: bytes) -> str:
+    """A data URL of the photo shrunk to 16 px on its long side.
+
+    ``data`` is a photo already produced by ``normalize_image``.
+    """
+    with Image.open(io.BytesIO(data)) as source:
+        image = source.convert("RGBA" if source.mode in _ALPHA_MODES else "RGB")
+    scale = PLACEHOLDER_SIDE / max(image.size)
+    size = (
+        max(1, round(image.width * scale)),
+        max(1, round(image.height * scale)),
+    )
+    tiny = image.resize(size, Image.Resampling.BOX)
+    buffer = io.BytesIO()
+    tiny.save(buffer, format="WEBP", quality=PLACEHOLDER_QUALITY)
+    return PLACEHOLDER_DATA_URL_PREFIX + base64.b64encode(buffer.getvalue()).decode("ascii")
