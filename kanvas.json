@@ -544,7 +544,7 @@
     {
       "id": "DA-10",
       "title": "T8: vista de comprobantes esperados",
-      "state": "proposed",
+      "state": "completed",
       "group": "DA",
       "deps": ["DA-09"],
       "at": "2026-12-14T11:59:18Z",
@@ -560,13 +560,18 @@
           "at": "2026-12-14T14:05:57Z",
           "by": "hermes",
           "text": "T8 COMPLETA: T8a (#160 contrato), T8b (#161 lista+import), T8c (#162 detalle match/balance/desglose). Full 826/826, tsc clean."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Estado corregido: las notas ya marcaban T8 COMPLETA (#160-#162); el state quedó en 'proposed' por error."
         }
       ]
     },
     {
       "id": "DA-11",
       "title": "T9: vista de facturas",
-      "state": "proposed",
+      "state": "completed",
       "group": "DA",
       "deps": ["DA-10"],
       "at": "2026-12-14T11:59:18Z",
@@ -577,6 +582,11 @@
           "at": "2026-12-14T14:36:12Z",
           "by": "agent",
           "text": "CERRADA 2026-12-14: T9a lista (PR #163, base expected-ui-detail) + T9b detalle (PR #164, base invoices-list, commit 65ace7c). T9b incluye fix de contrato real de consistency (ack/unack por field+source, copy-category por source, Divergence tipado completo). Suite 840/840, tsc OK. Pendiente: merge de la cadena. Siguiente: DA-12 (T10)."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Estado corregido: la nota ya marcaba CERRADA (T9a #163 + T9b #164); el state quedó en 'proposed' por error."
         }
       ]
     },
@@ -599,6 +609,11 @@
           "at": "2026-12-14T12:40:00Z",
           "by": "hermes",
           "text": "CERRADA 2026-12-14: T10c (PR #167, fc737b5, base #166): /admin/arca/reconciliacion con lista por período, conteos por estado, completar desde ARCA en lote, detalle con buckets (factura vs ARCA + diferencia), normalizar/reconocer/quitar ack con huella vigente, 10 tests TDD, tsc limpio, suite full 870/870, 750 líneas propias. Cadena T10 completa: #165 → #166 → #167 (todos draft)."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Cadena lista para main (2026-12-14): fix lint react-hooks/set-state-in-effect en los 10 fetch iniciales de la cadena (3c2ec68, convencion del repo: disable-next-line con '-- descripcion'), kanvas restaurado al formato original (e5b8e6b). CI de #167 VERDE 3/3 (frontend lint/tsc/test/build, lighthouse, backend pytest). Merge: #167 -> main directo (su head contiene toda la cadena T7-T10); cerrar #157-#166 como 'merged via #167' (los intermedios siguen rojos en CI por lint y no deben mergiarse sin rebase). Pendiente post-merge: env vars NEXT_PUBLIC_ARCA_URL/TOKEN + rebuild del frontend, y docker compose build/up del arca-processor en el host (sin docker en el LXC)."
         }
       ]
     }
