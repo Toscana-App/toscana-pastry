@@ -341,7 +341,7 @@ function InfoTab({
         ) : null}
         {isAdmin ? (
           <Text fontSize="xs" color="fg.muted">
-            JPEG, PNG o WebP · hasta 5 MB · mínimo 200×200 px.
+            JPEG, PNG o WebP · hasta 15 MB · mínimo 200×200 px.
           </Text>
         ) : null}
       </Flex>
