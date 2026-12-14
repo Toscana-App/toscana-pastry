@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge,
   Box,
@@ -225,21 +225,27 @@ export function Emitters() {
   const [form, setForm] = useState<FormState>({ mode: "closed" });
   const [submitting, setSubmitting] = useState(false);
   const [busyCuit, setBusyCuit] = useState<string | null>(null);
+  // Secuencia de requests de load(): descarta respuestas que llegan fuera de orden
+  const loadSeq = useRef(0);
 
   const load = useCallback(async (query?: string) => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setDown(false);
     try {
       const res = query ? await arcaService.listEmitters({ q: query }) : await arcaService.listEmitters();
+      if (seq !== loadSeq.current) return; // respuesta obsoleta: hay un load más nuevo
       setData(res);
       if (!query) {
         try {
-          setCategories(await arcaService.listCategories());
+          const cats = await arcaService.listCategories();
+          if (seq === loadSeq.current) setCategories(cats);
         } catch {
           /* las categorías son secundarias */
         }
       }
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       if (err instanceof ArcaApiError && err.unavailable) setDown(true);
       else
         toaster.create({
@@ -249,7 +255,7 @@ export function Emitters() {
           type: "error",
         });
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
