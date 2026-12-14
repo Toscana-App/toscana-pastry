@@ -13,6 +13,7 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
+import NextLink from "next/link";
 import { toaster } from "@/lib/toaster";
 import { arcaService } from "@/modules/arca/service";
 import { ArcaApiError } from "@/modules/arca/errors";
@@ -311,9 +312,19 @@ export default function ArcaDocumentsPage() {
                     <Table.Row key={file.fileName}>
                       <Table.Cell overflowWrap="anywhere">
                         <Flex direction="column" gap={1} minW={0}>
-                          <Text fontWeight="bold" fontSize="sm">
-                            {file.fileName}
-                          </Text>
+                          {file.id != null ? (
+                            <NextLink
+                              href={`/admin/arca/documentos/${file.id}`}
+                              className="text-sm font-bold hover:underline"
+                              style={{ overflowWrap: "anywhere" }}
+                            >
+                              {file.fileName}
+                            </NextLink>
+                          ) : (
+                            <Text fontWeight="bold" fontSize="sm">
+                              {file.fileName}
+                            </Text>
+                          )}
                           {file.error && (
                             <Text fontSize="xs" color="red.fg" lineClamp={1}>
                               {file.error}
