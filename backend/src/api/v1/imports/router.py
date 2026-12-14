@@ -38,6 +38,13 @@ from domain.models import User
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
+# P16 (Gaspar): confirm goes straight to `confirmed` from the pending states.
+CONFIRMABLE_STATUSES = (ImportStatus.RECEIVED.value, ImportStatus.IN_REVIEW.value)
+DISCARDABLE_STATUSES = (
+    ImportStatus.RECEIVED.value,
+    ImportStatus.IN_REVIEW.value,
+    ImportStatus.DISCARDED.value,
+)
 MAX_ROWS = 10_000
 FIRST_ERRORS_LIMIT = 10
 
@@ -212,13 +219,25 @@ async def confirm(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="La importación no existe."
         )
-    if session.status == ImportStatus.CONFIRMED:
+    # Claim the import before inserting: a concurrent confirm or discard waits
+    # on this row and then finds it already confirmed. The rollback in get_db
+    # puts it back as pending if anything below fails.
+    claimed = await repo.claim_status(
+        import_id,
+        current_user.id,
+        CONFIRMABLE_STATUSES,
+        ImportStatus.CONFIRMED.value,
+        confirmed_at=datetime.now(UTC),
+    )
+    if not claimed:
+        await db.rollback()
+        current = await repo.get_session(import_id, current_user.id)
+        if current is not None and current.status == ImportStatus.DISCARDED:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, detail="La importación fue descartada."
+            )
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="La importación ya fue confirmada."
-        )
-    if session.status == ImportStatus.DISCARDED:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, detail="La importación fue descartada."
         )
 
     adapter = resolve_adapter(session.entity)
@@ -241,9 +260,6 @@ async def confirm(
     else:
         message = adapter.confirm_message
 
-    await repo.set_status(
-        import_id, ImportStatus.CONFIRMED.value, confirmed_at=datetime.now(UTC)
-    )
     await repo.delete_staging_rows(import_id)
     await db.commit()
 
@@ -268,12 +284,20 @@ async def discard(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="La importación no existe."
         )
-    if session.status == ImportStatus.CONFIRMED:
+    claimed = await repo.claim_status(
+        import_id,
+        current_user.id,
+        DISCARDABLE_STATUSES,
+        ImportStatus.DISCARDED.value,
+    )
+    if not claimed:
+        # Only `confirmed` is outside DISCARDABLE_STATUSES (discarding twice
+        # stays allowed, as before).
+        await db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             detail="No se puede descartar una importación ya confirmada.",
         )
-    await repo.set_status(import_id, ImportStatus.DISCARDED.value)
     await repo.delete_staging_rows(import_id)
     await db.commit()
     return DiscardResponse(

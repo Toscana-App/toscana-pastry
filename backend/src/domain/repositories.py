@@ -127,7 +127,11 @@ class IngredientRepository(ABC):
 
     @abstractmethod
     async def soft_delete(self, ingredient_id: str) -> Optional[Ingredient]:
-        pass
+        """Soft-delete the ingredient in one transaction, only if unused.
+
+        Returns None when it doesn't exist or is already deleted. Raises
+        IngredientInUseError when an active product recipe uses it.
+        """
 
     @abstractmethod
     async def count_active_recipes(self, ingredient_id: str) -> int:
@@ -202,12 +206,16 @@ class ProductRepository(ABC):
         pass
 
     @abstractmethod
-    async def tag_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def tag_counts(
+        self, published_only: bool = False
+    ) -> List[Tuple[str, int]]:
+        """Count products per tag; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
-    async def category_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def category_counts(
+        self, published_only: bool = False
+    ) -> List[Tuple[str, int]]:
+        """Count products per category; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
     async def get(self, product_id: str) -> Optional[Product]:
@@ -232,6 +240,10 @@ class ProductRepository(ABC):
     @abstractmethod
     async def distinct_categories(self) -> List[str]:
         pass
+
+    @abstractmethod
+    async def variant_names(self) -> List[str]:
+        """Live variant names of live products, once each ignoring case."""
 
 
 class CustomerRepository(ABC):
@@ -561,6 +573,21 @@ class ImportRepository(ABC):
         confirmed_at: Optional[datetime] = None,
     ) -> None:
         pass
+
+    @abstractmethod
+    async def claim_status(
+        self,
+        import_id: str,
+        tenant_id: str,
+        allowed_from: Sequence[str],
+        status: str,
+        confirmed_at: Optional[datetime] = None,
+    ) -> bool:
+        """Move the import to `status` only if it is still in `allowed_from`.
+
+        A single conditional update, without commit: of two concurrent callers
+        only one gets True, and a rollback puts the import back as it was.
+        """
 
     @abstractmethod
     async def delete_staging_rows(self, import_id: str) -> int:

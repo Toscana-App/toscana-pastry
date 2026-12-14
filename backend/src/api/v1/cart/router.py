@@ -65,7 +65,7 @@ def _coupon_out(coupon: Coupon) -> CartCouponOut:
 
 
 async def _ingredients_of(ingredient_repo, products) -> dict:
-    ids = {item.ingredient_id for product in products for item in product.recipe}
+    ids = {i for product in products for i in product.ingredient_ids()}
     if not ids:
         return {}
     return {

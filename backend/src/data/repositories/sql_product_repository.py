@@ -9,9 +9,16 @@ from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.accent import build_search_pattern
-from data.models import ProductORM, RecipeItemORM
-from domain.models import Product, RecipeItem
+from data.models import (
+    IngredientORM,
+    ProductORM,
+    ProductVariantORM,
+    RecipeItemORM,
+    VariantRecipeItemORM,
+)
+from domain.models import Product, RecipeItem, Variant
 from domain.repositories import ProductRepository
+from domain.use_cases.product_assembly import ProductValidationError
 
 
 def _item_to_domain(orm: RecipeItemORM) -> RecipeItem:
@@ -21,6 +28,42 @@ def _item_to_domain(orm: RecipeItemORM) -> RecipeItem:
         unit=orm.unit,
         id=orm.id,
     )
+
+
+def _variant_to_domain(orm: ProductVariantORM) -> Variant:
+    return Variant(
+        name=orm.name,
+        extras=tuple(_item_to_domain(item) for item in orm.extras),
+        available=orm.available,
+        position=orm.position,
+        id=orm.id,
+    )
+
+
+def _extras_orm(variant: Variant) -> list[VariantRecipeItemORM]:
+    return [
+        VariantRecipeItemORM(
+            id=item.id,
+            ingredient_id=item.ingredient_id,
+            qty=str(item.qty),
+            unit=item.unit,
+            position=index,
+        )
+        for index, item in enumerate(variant.extras)
+    ]
+
+
+def _recipe_orm(product: Product) -> list[RecipeItemORM]:
+    return [
+        RecipeItemORM(
+            id=item.id,
+            ingredient_id=item.ingredient_id,
+            qty=str(item.qty),
+            unit=item.unit,
+            position=index,
+        )
+        for index, item in enumerate(product.recipe)
+    ]
 
 
 def _tags_from() -> Any:
@@ -52,11 +95,19 @@ def _to_domain(orm: ProductORM) -> Product:
         tags=tuple(orm.tags),
         id=orm.id,
         deleted_at=orm.deleted_at,
+        variants=tuple(_variant_to_domain(variant) for variant in orm.variants),
     )
 
 
 def _not_deleted():
     return [ProductORM.deleted_at.is_(None)]
+
+
+def _listed(published_only: bool) -> list:
+    filters: list = _not_deleted()
+    if published_only:
+        filters.append(ProductORM.available.is_(True))
+    return filters
 
 
 class SQLProductRepository(ProductRepository):
@@ -112,6 +163,34 @@ class SQLProductRepository(ProductRepository):
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
 
+    async def _lock_live_ingredients(self, ingredient_ids: set[str]) -> None:
+        """Hold the recipe's ingredients FOR SHARE until this transaction ends.
+
+        A concurrent ingredient delete locks the row FOR UPDATE, so it either
+        waits for this write and then sees the recipe, or commits first and
+        the ingredient is missing here.
+        """
+        if not ingredient_ids:
+            return
+        live = set(
+            (
+                await self.session.execute(
+                    select(IngredientORM.id)
+                    .where(
+                        IngredientORM.id.in_(ingredient_ids),
+                        IngredientORM.deleted_at.is_(None),
+                    )
+                    .order_by(IngredientORM.id)
+                    .with_for_update(read=True)
+                )
+            ).scalars()
+        )
+        missing = sorted(ingredient_ids - live)
+        if missing:
+            raise ProductValidationError(
+                f"Insumo desconocido en la receta: {missing[0]}"
+            )
+
     async def create(self, product: Product) -> Product:
         orm = ProductORM(
             id=product.id,
@@ -125,18 +204,16 @@ class SQLProductRepository(ProductRepository):
             image_url=product.image_url,
             tags=list(product.tags),
         )
-        orm.recipe_items = [
-            RecipeItemORM(
-                id=item.id,
-                ingredient_id=item.ingredient_id,
-                qty=str(item.qty),
-                unit=item.unit,
-                position=index,
-            )
-            for index, item in enumerate(product.recipe)
-        ]
-        self.session.add(orm)
-        await self.session.commit()
+        orm.recipe_items = _recipe_orm(product)
+        try:
+            await self._lock_live_ingredients(product.ingredient_ids())
+            self.session.add(orm)
+            await self.session.flush()
+            await self._save_variants(orm, product, live=[])
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
         return product
 
     async def update(self, product: Product) -> Product | None:
@@ -149,27 +226,69 @@ class SQLProductRepository(ProductRepository):
         orm = result.scalars().first()
         if orm is None:
             return None
-        orm.name = product.name
-        orm.category = product.category
-        orm.description = product.description
-        orm.prep_time_min = product.prep_time_min
-        orm.servings = product.servings
-        orm.difficulty = product.difficulty
-        orm.available = product.available
-        orm.image_url = product.image_url
-        orm.tags = list(product.tags)
-        orm.recipe_items = [
-            RecipeItemORM(
-                id=item.id,
-                ingredient_id=item.ingredient_id,
-                qty=str(item.qty),
-                unit=item.unit,
-                position=index,
-            )
-            for index, item in enumerate(product.recipe)
-        ]
-        await self.session.commit()
+        live = list(orm.variants)
+        # Lines already in the recipe keep working even if their ingredient was
+        # deleted before this guard existed; only new ingredients must be live.
+        kept = {item.ingredient_id for item in orm.recipe_items}
+        for variant in live:
+            kept.update(item.ingredient_id for item in variant.extras)
+        try:
+            await self._lock_live_ingredients(product.ingredient_ids() - kept)
+            orm.name = product.name
+            orm.category = product.category
+            orm.description = product.description
+            orm.prep_time_min = product.prep_time_min
+            orm.servings = product.servings
+            orm.difficulty = product.difficulty
+            orm.available = product.available
+            orm.image_url = product.image_url
+            orm.tags = list(product.tags)
+            orm.recipe_items = _recipe_orm(product)
+            await self._save_variants(orm, product, live=live)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
         return product
+
+    async def _save_variants(
+        self,
+        product_orm: ProductORM,
+        product: Product,
+        live: list[ProductVariantORM],
+    ) -> None:
+        """Make the product's live variants match ``product.variants``.
+
+        Variants missing from the product are soft-deleted (orders and budgets
+        keep their copied name), the rest are upserted by id and their extras
+        replaced. Deletes and temporary names are flushed first so a save that
+        swaps two names never trips the unique live-name index.
+        """
+        wanted = {variant.id: variant for variant in product.variants}
+        current = {orm.id: orm for orm in live}
+        now = datetime.now(UTC)
+        for orm in live:
+            if orm.id not in wanted:
+                orm.deleted_at = now
+        renamed = [
+            orm
+            for orm in live
+            if orm.id in wanted and orm.name != wanted[orm.id].name
+        ]
+        for orm in renamed:
+            orm.name = f"~{orm.id}"[:40]
+        await self.session.flush()
+        for position, variant in enumerate(product.variants):
+            orm = current.get(variant.id)
+            if orm is None:
+                orm = ProductVariantORM(id=variant.id, product_id=product.id)
+                self.session.add(orm)
+            orm.name = variant.name
+            orm.available = variant.available
+            orm.position = position
+            orm.extras = _extras_orm(variant)
+        await self.session.flush()
+        self.session.expire(product_orm, ["variants"])
 
     async def soft_delete(self, product_id: str) -> Product | None:
         result = await self.session.execute(
@@ -188,6 +307,19 @@ class SQLProductRepository(ProductRepository):
     async def count_orders(self, product_id: str) -> int:
         return 0
 
+    async def variant_names(self) -> list[str]:
+        result = await self.session.execute(
+            select(func.min(ProductVariantORM.name))
+            .join(ProductORM, ProductVariantORM.product_id == ProductORM.id)
+            .where(
+                ProductVariantORM.deleted_at.is_(None),
+                *_not_deleted(),
+            )
+            .group_by(func.lower(ProductVariantORM.name))
+            .order_by(func.lower(ProductVariantORM.name))
+        )
+        return [row[0] for row in result.all()]
+
     async def distinct_categories(self) -> list[str]:
         result = await self.session.execute(
             select(ProductORM.category)
@@ -197,22 +329,26 @@ class SQLProductRepository(ProductRepository):
         )
         return [row[0] for row in result.all()]
 
-    async def category_counts(self) -> list[tuple[str, int]]:
+    async def category_counts(
+        self, published_only: bool = False
+    ) -> list[tuple[str, int]]:
         result = await self.session.execute(
             select(ProductORM.category, func.count())
-            .where(*_not_deleted())
+            .where(*_listed(published_only))
             .group_by(ProductORM.category)
             .order_by(func.lower(ProductORM.category))
         )
         return [(row[0], row[1]) for row in result.all()]
 
-    async def tag_counts(self) -> list[tuple[str, int]]:
+    async def tag_counts(
+        self, published_only: bool = False
+    ) -> list[tuple[str, int]]:
         column = _tags_from()
         result = await self.session.execute(
             select(column.c.value, func.count())
             .select_from(ProductORM)
             .join(column, true())
-            .where(*_not_deleted())
+            .where(*_listed(published_only))
             .group_by(column.c.value)
         )
         return [(row[0], row[1]) for row in result.all()]

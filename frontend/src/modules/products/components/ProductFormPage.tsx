@@ -24,7 +24,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EnumSelect } from "@/components/ui/enum-select";
 import { formatCents, centsToPesos } from "@/lib/format";
 import { toaster } from "@/lib/toaster";
-import { productFormSchema, type ProductFormValues } from "../schema";
+import {
+  productFormSchema,
+  type ProductFormValues,
+  type RecipeItemValues,
+} from "../schema";
 import { productsService } from "../service";
 import {
   PRODUCT_DIFFICULTIES,
@@ -32,6 +36,8 @@ import {
   type PriceBreakdown,
   type ProductCreateInput,
   type ProductDifficulty,
+  type RecipeItemDetail,
+  type RecipeItemInput,
   type RecipeUnit,
 } from "../types";
 import { useAllIngredients } from "../hooks/useAllIngredients";
@@ -40,8 +46,10 @@ import {
   PRODUCT_CREATE_DEFAULTS as CREATE_DEFAULTS,
   useProductDraft,
 } from "../hooks/useProductDraft";
+import { useVariantNames } from "../hooks/useVariantNames";
 import { RecipeEditor } from "./RecipeEditor";
 import { TagsInput } from "./TagsInput";
+import { VariantsEditor } from "./VariantsEditor";
 
 interface ProductFormPageProps {
   mode: "create" | "edit";
@@ -109,12 +117,12 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
             : "simple",
           available: detail.available,
           tags: detail.tags,
-          recipe: detail.recipe.map((item) => ({
-            ingredient_id: item.ingredient_id,
-            qty: Number(item.qty),
-            unit: (RECIPE_UNITS as readonly string[]).includes(item.unit)
-              ? (item.unit as RecipeUnit)
-              : "g",
+          recipe: detail.recipe.map(toRecipeLine),
+          variants: (detail.variants ?? []).map((variant) => ({
+            id: variant.id,
+            name: variant.name,
+            available: variant.available,
+            extras: variant.extras.map(toRecipeLine),
           })),
         });
       } catch (e) {
@@ -149,6 +157,7 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
   const servings = useWatch({ control, name: "servings" });
   const availableValue = useWatch({ control, name: "available" });
   const tagsValue = useWatch({ control, name: "tags" });
+  const variantSuggestions = useVariantNames();
   const ingredientById = useMemo(
     () => new Map(ingredients.map((item) => [item.id, item])),
     [ingredients],
@@ -182,10 +191,12 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
       servings: values.servings,
       difficulty: values.difficulty,
       tags: values.tags ?? [],
-      recipe: values.recipe.map((item) => ({
-        ingredient_id: item.ingredient_id,
-        qty: item.qty,
-        unit: item.unit,
+      recipe: values.recipe.map(toRecipeInput),
+      variants: (values.variants ?? []).map((variant) => ({
+        ...(variant.id ? { id: variant.id } : {}),
+        name: variant.name.trim(),
+        available: variant.available,
+        extras: variant.extras.map(toRecipeInput),
       })),
     };
 
@@ -223,6 +234,8 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
       setTab("info");
     } else if (nextErrors.recipe) {
       setTab("recipe");
+    } else if (nextErrors.variants) {
+      setTab("variants");
     } else {
       setTab("prep");
     }
@@ -291,6 +304,7 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
           <Tabs.List overflowX="auto">
             <Tabs.Trigger value="info">Información</Tabs.Trigger>
             <Tabs.Trigger value="recipe">Ingredientes</Tabs.Trigger>
+            <Tabs.Trigger value="variants">Sabores</Tabs.Trigger>
             <Tabs.Trigger value="prep">Preparación</Tabs.Trigger>
             <Tabs.Trigger value="costs">Costos</Tabs.Trigger>
           </Tabs.List>
@@ -390,6 +404,21 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
               errors={errors}
               ingredients={ingredients}
               ingredientsLoading={loadingIngredients}
+            />
+          </Tabs.Content>
+
+          <Tabs.Content value="variants" pt={4}>
+            <VariantsEditor
+              control={control}
+              register={register}
+              setValue={setValue}
+              errors={errors}
+              ingredients={ingredients}
+              ingredientsLoading={loadingIngredients}
+              ingredientById={ingredientById}
+              baseRecipe={recipeValues ?? []}
+              prepMinutes={prepMinutes}
+              suggestions={variantSuggestions}
             />
           </Tabs.Content>
 
@@ -505,6 +534,20 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
       </Dialog.Root>
     </Flex>
   );
+}
+
+function toRecipeLine(item: RecipeItemDetail): RecipeItemValues {
+  return {
+    ingredient_id: item.ingredient_id,
+    qty: Number(item.qty),
+    unit: (RECIPE_UNITS as readonly string[]).includes(item.unit)
+      ? (item.unit as RecipeUnit)
+      : "g",
+  };
+}
+
+function toRecipeInput(item: RecipeItemValues): RecipeItemInput {
+  return { ingredient_id: item.ingredient_id, qty: item.qty, unit: item.unit };
 }
 
 interface CostsPreviewProps {

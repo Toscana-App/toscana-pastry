@@ -19,6 +19,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 
+from api.v1.csv_export import csv_safe
 from api.v1.dependencies import (
     get_current_user,
     require_admin,
@@ -40,6 +41,7 @@ from api.v1.products.image_service import (
     validate_image,
 )
 from api.v1.products.schemas import (
+    AudiencePricesResponse,
     PriceBreakdownResponse,
     ProductCategoriesResponse,
     ProductCategoryCount,
@@ -52,14 +54,19 @@ from api.v1.products.schemas import (
     ProductUpdate,
     RecipeItemInput,
     RecipeItemResponse,
+    VariantInput,
+    VariantNamesResponse,
+    VariantResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
 from domain.models import (
+    BusinessSettings,
     Ingredient,
     Product,
     RecipeItem,
     User,
     UserRole,
+    Variant,
 )
 from domain.pricing import CostBreakdown
 from domain.pricing_service import (
@@ -80,6 +87,7 @@ from domain.use_cases import (
     ProductValidationError,
     UpdateProduct,
 )
+from domain.variants import VariantDraft, with_variant
 
 router = APIRouter(prefix="/products", tags=["products"])
 logger = logging.getLogger(__name__)
@@ -89,7 +97,6 @@ _DEFAULT_PAGE_SIZE = 50
 _MAX_PAGE_SIZE = 500
 _MAX_PRODUCT_TAGS = 10
 _MAX_PRODUCT_TAG_LENGTH = 30
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "	")
 
 
 def _normalize_tags(tags: Optional[List[str]]) -> Optional[List[str]]:
@@ -118,12 +125,6 @@ def _normalize_tags(tags: Optional[List[str]]) -> Optional[List[str]]:
             detail=f"maximo {_MAX_PRODUCT_TAGS} tags por filtro",
         )
     return cleaned
-
-
-def _csv_safe(value: str) -> str:
-    if value.startswith(_FORMULA_PREFIXES):
-        return "'" + value
-    return value
 
 
 async def _list_all_products(product_repo: ProductRepository) -> list:
@@ -204,13 +205,25 @@ async def _build_store_rows(
 async def _load_ingredients(
     repo: IngredientRepository, products: Iterable[Product]
 ) -> Dict[str, Ingredient]:
-    ids = {item.ingredient_id for product in products for item in product.recipe}
+    ids = {ingredient_id for product in products for ingredient_id in product.ingredient_ids()}
     return {ingredient.id: ingredient for ingredient in await repo.get_many(list(ids))}
 
 
 def _to_recipe_items(inputs: List[RecipeItemInput]) -> List[RecipeItem]:
     return [
         RecipeItem(ingredient_id=entry.ingredient_id, qty=entry.qty, unit=entry.unit)
+        for entry in inputs
+    ]
+
+
+def _to_variant_drafts(inputs: List[VariantInput]) -> List[VariantDraft]:
+    return [
+        VariantDraft(
+            name=entry.name,
+            extras=tuple(_to_recipe_items(entry.extras)),
+            available=entry.available,
+            id=entry.id,
+        )
         for entry in inputs
     ]
 
@@ -267,6 +280,48 @@ def _list_item(product: Product, price: ProductPrice) -> ProductListItem:
         available=product.available,
         image_url=product.image_url,
         tags=list(product.tags),
+        variant_count=len(product.variants),
+    )
+
+
+def _variant_response(
+    product: Product,
+    variant: Variant,
+    ingredients_by_id: Dict[str, Ingredient],
+    settings: BusinessSettings,
+) -> VariantResponse:
+    price = derive_product_price(
+        with_variant(product, variant), ingredients_by_id, settings
+    )
+    complete = price.complete and price.breakdown is not None
+    return VariantResponse(
+        id=variant.id,
+        name=variant.name,
+        available=variant.available,
+        position=variant.position,
+        extras=[
+            _recipe_item_response(item, ingredients_by_id) for item in variant.extras
+        ],
+        complete=price.complete,
+        missing_ingredients=list(price.missing),
+        price=_breakdown_response(price.breakdown if complete else None),
+        price_per_serving=price.per_serving,
+        prices=(
+            AudiencePricesResponse(
+                revendedores=derive_audience_price(
+                    price.breakdown.rounded,
+                    settings.consumer_markup_pct,
+                    "revendedores",
+                ),
+                consumidor_final=derive_audience_price(
+                    price.breakdown.rounded,
+                    settings.consumer_markup_pct,
+                    "consumidor_final",
+                ),
+            )
+            if complete
+            else None
+        ),
     )
 
 
@@ -274,6 +329,7 @@ def _detail_response(
     product: Product,
     price: ProductPrice,
     ingredients_by_id: Dict[str, Ingredient],
+    settings: BusinessSettings,
 ) -> ProductDetailResponse:
     return ProductDetailResponse(
         id=product.id,
@@ -294,6 +350,10 @@ def _detail_response(
             _recipe_item_response(item, ingredients_by_id)
             for item in product.recipe
         ],
+        variants=[
+            _variant_response(product, variant, ingredients_by_id, settings)
+            for variant in product.variants
+        ],
     )
 
 
@@ -303,7 +363,7 @@ def _build_csv(rows: list[dict[str, str]]) -> str:
     writer = csv_module.writer(output, lineterminator="\n")
     writer.writerow(header)
     for row in rows:
-        writer.writerow([_csv_safe(row[h]) for h in header])
+        writer.writerow([csv_safe(row[h]) for h in header])
     return output.getvalue()
 
 
@@ -382,7 +442,9 @@ async def list_product_categories(
     repo: ProductRepository = Depends(get_product_repository),
     current_user: User = Depends(require_admin_or_audience),
 ):
-    rows = await repo.category_counts()
+    rows = await repo.category_counts(
+        published_only=current_user.role != UserRole.ADMIN
+    )
     return ProductCategoriesResponse(
         categories=[
             ProductCategoryCount(name=name, count=count) for name, count in rows
@@ -395,11 +457,22 @@ async def list_product_tags(
     repo: ProductRepository = Depends(get_product_repository),
     current_user: User = Depends(require_admin_or_audience),
 ):
-    rows = await repo.tag_counts()
+    rows = await repo.tag_counts(
+        published_only=current_user.role != UserRole.ADMIN
+    )
     ordered = sorted(rows, key=lambda row: (row[0].lower(), row[0]))
     return ProductTagsResponse(
         tags=[ProductTagCount(name=name, count=count) for name, count in ordered]
     )
+
+
+@router.get("/variants", response_model=VariantNamesResponse)
+async def list_variant_names(
+    repo: ProductRepository = Depends(get_product_repository),
+    _admin: User = Depends(require_admin),
+):
+    """Variant names already used by live products, for the admin's suggestions."""
+    return VariantNamesResponse(names=await repo.variant_names())
 
 
 @router.get("/{product_id}")
@@ -442,7 +515,7 @@ async def get_product(
             "servings": product.servings,
             "prep_time_min": product.prep_time_min,
         }
-    return _detail_response(product, price, ingredients_by_id)
+    return _detail_response(product, price, ingredients_by_id, settings)
 
 
 @router.post(
@@ -465,6 +538,7 @@ async def create_product(
             difficulty=payload.difficulty,
             recipe=_to_recipe_items(payload.recipe),
             tags=list(payload.tags),
+            variants=_to_variant_drafts(payload.variants),
         )
     except ProductValidationError as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
@@ -472,7 +546,7 @@ async def create_product(
     ingredients_by_id = await _load_ingredients(ingredient_repo, [product])
     return _detail_response(
         product, derive_product_price(product, ingredients_by_id, settings),
-        ingredients_by_id,
+        ingredients_by_id, settings,
     )
 
 
@@ -500,6 +574,11 @@ async def update_product(
             ),
             available=provided.get("available"),
             tags=provided.get("tags"),
+            variants=(
+                _to_variant_drafts(payload.variants)
+                if payload.variants is not None
+                else None
+            ),
         )
     except ProductValidationError as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
@@ -516,7 +595,7 @@ async def update_product(
     ingredients_by_id = await _load_ingredients(ingredient_repo, [saved])
     return _detail_response(
         saved, derive_product_price(saved, ingredients_by_id, settings),
-        ingredients_by_id,
+        ingredients_by_id, settings,
     )
 
 
