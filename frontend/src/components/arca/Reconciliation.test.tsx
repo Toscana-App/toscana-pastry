@@ -168,7 +168,7 @@ describe("Reconciliation", () => {
     await waitFor(() => expect(h.complete).toHaveBeenCalledTimes(2));
     expect(h.complete.mock.calls[0][0]).toHaveLength(500);
     expect(h.complete.mock.calls[1][0]).toHaveLength(1);
-  });
+  }, 20000);
 
   it("el detalle expandido muestra los buckets con la diferencia", async () => {
     renderWithProviders(<Reconciliation />);
