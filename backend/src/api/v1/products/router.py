@@ -6,6 +6,8 @@ from decimal import Decimal
 from io import StringIO
 from typing import Dict, Iterable, List, Optional
 
+from anyio import CapacityLimiter, to_thread
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -35,11 +37,9 @@ from api.v1.products.dependencies import (
     get_product_repository,
 )
 from api.v1.uploads import read_upload_capped
-from api.v1.products.image_service import (
-    IMAGE_CONTENT_TYPES,
+from domain.image_validation import (
     MAX_IMAGE_BYTES,
     ImageValidationError,
-    validate_image,
 )
 from api.v1.products.schemas import (
     PriceBreakdownResponse,
@@ -56,6 +56,7 @@ from api.v1.products.schemas import (
     RecipeItemResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
+from domain.image_normalize import make_blur_placeholder, normalize_image
 from domain.image_storage import (
     ImageStorage,
     ImageStorageUnavailable,
@@ -89,6 +90,11 @@ from domain.use_cases import (
 )
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+# A 40 MP RGBA photo is about 160 MB once decoded: decode at most this many
+# at a time, apart from the default worker pool of 40 threads.
+IMAGE_PROCESSING_CONCURRENCY = 2
+image_processing_limiter = CapacityLimiter(IMAGE_PROCESSING_CONCURRENCY)
 logger = logging.getLogger(__name__)
 
 _LIST_PAGE_SIZE = 500
@@ -285,6 +291,7 @@ def _list_item(
         complete=price.complete,
         available=product.available,
         image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
     )
 
@@ -307,6 +314,7 @@ def _detail_response(
         missing_ingredients=list(price.missing),
         available=product.available,
         image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
         price=_breakdown_response(price.breakdown if price.complete else None),
         price_per_serving=price.per_serving,
@@ -363,6 +371,7 @@ async def list_products(
                     "category": product.category,
                     "description": product.description,
                     "image_url": _image_url(storage, product.image_key),
+                    "image_placeholder": product.image_placeholder,
                     "tags": list(product.tags),
                     "price": money_str(audience_price),
                     "price_per_serving": money_str(price.per_serving),
@@ -457,6 +466,7 @@ async def get_product(
             "category": product.category,
             "description": product.description,
             "image_url": _image_url(storage, product.image_key),
+            "image_placeholder": product.image_placeholder,
             "tags": list(product.tags),
             "price": money_str(
                 derive_audience_price(
@@ -597,18 +607,24 @@ async def upload_product_image(
         )
     data = await read_upload_capped(file, MAX_IMAGE_BYTES)
     try:
-        image_type = validate_image(data)
+        # Decoding and re-encoding is CPU work: keep it off the event loop.
+        image = await to_thread.run_sync(
+            normalize_image, data, limiter=image_processing_limiter
+        )
+        placeholder = await to_thread.run_sync(
+            make_blur_placeholder, image.data, limiter=image_processing_limiter
+        )
     except ImageValidationError as e:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={"code": e.code, "detail": e.detail},
         )
     old_key = product.image_key
-    new_key = product_image_key(product.id, data, image_type)
+    new_key = product_image_key(product.id, image.data, image.extension)
     # Order matters (US-IMG-01 S8): the new file exists before the row points
     # to it, and the old file goes only once the row no longer does.
     try:
-        await storage.put(new_key, data, IMAGE_CONTENT_TYPES[image_type])
+        await storage.put(new_key, image.data, image.content_type)
     except ImageStorageUnavailable:
         logger.warning("Could not store product image %r", new_key, exc_info=True)
         raise HTTPException(
@@ -616,7 +632,9 @@ async def upload_product_image(
             detail=IMAGE_STORAGE_UNAVAILABLE_DETAIL,
         ) from None
     try:
-        saved = await repo.update(replace_domain(product, image_key=new_key))
+        saved = await repo.update(
+            replace_domain(product, image_key=new_key, image_placeholder=placeholder)
+        )
     except Exception:
         if new_key != old_key:
             await _delete_stored_image(storage, new_key)
@@ -629,7 +647,7 @@ async def upload_product_image(
         )
     if old_key is not None and old_key != new_key:
         await _delete_stored_image(storage, old_key)
-    return {"image_url": storage.public_url(new_key)}
+    return {"image_url": storage.public_url(new_key), "image_placeholder": placeholder}
 
 
 @router.delete("/{product_id}/image", status_code=status.HTTP_204_NO_CONTENT)
@@ -646,7 +664,7 @@ async def delete_product_image(
             detail="El producto no tiene imagen",
         )
     old_key = product.image_key
-    await repo.update(replace_domain(product, image_key=None))
+    await repo.update(replace_domain(product, image_key=None, image_placeholder=None))
     await _delete_stored_image(storage, old_key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

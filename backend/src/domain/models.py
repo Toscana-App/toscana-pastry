@@ -219,6 +219,8 @@ class Product:
     difficulty: str = "simple"
     available: bool = False
     image_key: Optional[str] = None
+    # data:image/webp;base64 preview shown while the photo loads (US-IMG-06).
+    image_placeholder: Optional[str] = None
     tags: Tuple[str, ...] = ()
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     deleted_at: Optional[datetime.datetime] = None
