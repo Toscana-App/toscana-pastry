@@ -87,6 +87,20 @@ const ARCA_TOKEN = () => process.env.NEXT_PUBLIC_ARCA_TOKEN ?? "";
 interface ArcaErrorBody {
   success?: boolean;
   error?: string;
+  /** Detalle de validación del processor (formatZodError): campo → mensajes. */
+  details?: Record<string, string[]>;
+}
+
+/** Mensaje de error del processor, incluyendo el detalle de validación si viene. */
+function arcaErrorMessage(body: ArcaErrorBody, fallback: string): string {
+  let message = body.error ?? fallback;
+  if (body.details) {
+    const detail = Object.entries(body.details)
+      .map(([field, messages]) => `${field}: ${messages.join(", ")}`)
+      .join("; ");
+    if (detail) message = `${message} (${detail})`;
+  }
+  return message;
 }
 
 async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -105,7 +119,7 @@ async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
     let error = `Error ${res.status}`;
     try {
       const body = (await res.json()) as ArcaErrorBody;
-      if (body.error) error = body.error;
+      error = arcaErrorMessage(body, error);
     } catch {
       /* cuerpo no JSON */
     }
@@ -144,7 +158,7 @@ async function uploadForm<T = unknown>(path: string, fields: Record<string, File
     let error = `Error ${res.status}`;
     try {
       const body = (await res.json()) as ArcaErrorBody;
-      if (body.error) error = body.error;
+      error = arcaErrorMessage(body, error);
     } catch {
       /* */
     }
@@ -186,7 +200,7 @@ export const arcaService = {
       let error = `Error ${res.status}`;
       try {
         const body = (await res.json()) as ArcaErrorBody;
-        if (body.error) error = body.error;
+        error = arcaErrorMessage(body, error);
       } catch {
         /* */
       }

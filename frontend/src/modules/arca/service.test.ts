@@ -120,6 +120,21 @@ describe("arcaService", () => {
     });
   });
 
+  it("incluye el detalle de validación (details) en el mensaje de error", async () => {
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonRes(400, {
+        success: false,
+        error: "Validación fallida",
+        details: { invoiceId: ["required"], period: ["invalid format"] },
+      })
+    );
+    await expect(arcaService.getFile(99)).rejects.toMatchObject({
+      name: "ArcaApiError",
+      status: 400,
+      message: "Validación fallida (invoiceId: required; period: invalid format)",
+    });
+  });
+
   it("throws ArcaApiError unavailable si el servicio no responde", async () => {
     fetchSpy = vi
       .spyOn(globalThis, "fetch")
