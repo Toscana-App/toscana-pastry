@@ -5,6 +5,7 @@ import { z } from "zod";
 import { arcaTaxLineSchema } from "./schema";
 
 const CUIT_RE = /^[0-9]{2}-?[0-9]{8}-?[0-9]$/;
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** PATCH /api/expected-invoices/:id */
 export const arcaExpectedPatchSchema = z
@@ -77,3 +78,24 @@ export const arcaKnownCategorySchema = z.object({
 });
 
 export type ArcaKnownCategoryInput = z.infer<typeof arcaKnownCategorySchema>;
+
+/** POST /api/invoices/from-file/:fileId — alta de factura desde un archivo. */
+export const arcaInvoiceFromFileSchema = z.object({
+  source: z.enum(["extraction", "expected", "manual"]),
+  expectedId: z.number().int().positive().optional(),
+  data: z.object({
+    cuit: z
+      .string()
+      .trim()
+      .refine((v) => CUIT_RE.test(v), "CUIT inválido"),
+    invoiceType: z.number().int().positive(),
+    pointOfSale: z.number().int().positive(),
+    invoiceNumber: z.number().int().positive(),
+    issueDate: z.string().trim().max(10).refine((v) => FECHA_RE.test(v), "Fecha AAAA-MM-DD"),
+    total: z.number().finite().nonnegative(),
+    currency: z.enum(["ARS", "USD", "EUR"]).optional(),
+    categoryId: z.number().int().positive().optional(),
+  }),
+});
+
+export type ArcaInvoiceFromFileInput = z.infer<typeof arcaInvoiceFromFileSchema>;

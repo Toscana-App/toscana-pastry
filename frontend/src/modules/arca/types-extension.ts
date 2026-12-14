@@ -205,3 +205,52 @@ export interface ArcaMatchResult {
   success: boolean;
   invoice: { id: number };
 }
+
+// ─── QR paste / alta de factura desde archivo (detalle) ────────────────────
+
+/** POST /api/invoices/qr-paste/:fileId */
+export interface ArcaQrPasteResult {
+  success: boolean;
+  extraction?: {
+    confidence: number;
+    data: {
+      cuit?: string | null;
+      date?: string | null;
+      total?: number | null;
+      invoiceType?: number | null;
+      pointOfSale?: number | null;
+      invoiceNumber?: number | null;
+    };
+  };
+}
+
+/** POST /api/invoices/from-file/:fileId — cuerpo del servicio. */
+export interface ArcaInvoiceFromFileData {
+  cuit: string;
+  invoiceType: number;
+  pointOfSale: number;
+  invoiceNumber: number;
+  issueDate: string; // YYYY-MM-DD
+  total: number;
+  currency?: string;
+  categoryId?: number;
+}
+
+export interface ArcaInvoiceFromFileInput {
+  source: "extraction" | "expected" | "manual";
+  expectedId?: number;
+  data: ArcaInvoiceFromFileData;
+}
+
+/** Respuesta de POST /api/invoices/from-file/:fileId */
+export interface ArcaInvoiceFromFileResult {
+  success: boolean;
+  invoice?: {
+    id: number;
+    fullInvoiceNumber: string;
+    emitterCuit: string;
+    total: number | null;
+    issueDate: string;
+    filePath: string;
+  };
+}

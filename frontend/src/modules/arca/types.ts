@@ -32,6 +32,8 @@ export interface ArcaFileInvoiceRef {
 }
 
 export interface ArcaFileStatus {
+  /** id del registro en files (cuando existe en el DB; PR #156). */
+  id?: number;
   fileName: string;
   fileSize?: number;
   uploadedAt?: string;
