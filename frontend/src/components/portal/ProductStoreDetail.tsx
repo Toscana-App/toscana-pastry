@@ -114,6 +114,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
       <Box boxSize={{ base: "100%", md: "22rem" }} flexShrink={0}>
         <ProductImage
           src={detail.image_url}
+          placeholder={detail.image_placeholder}
           alt={`Imagen de ${detail.name}`}
           sizes="(min-width: 48em) 352px, 100vw"
           eager

@@ -39,6 +39,7 @@ function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
     missing_ingredients: [],
     available: true,
     image_url: null,
+    image_placeholder: null,
     tags: [],
     price: null,
     price_per_serving: null,
@@ -64,11 +65,12 @@ afterEach(() => {
   cleanup();
 });
 
+const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD";
 const URL_ABS = "https://img.example.com/media/products/p1/0123456789abcdef.webp";
 
 describe("ProductDetailPage product image (US-IMG-03)", () => {
   it("shows the photo through the Next optimizer at 160px", () => {
-    mocks.product = buildProduct({ image_url: URL_ABS });
+    mocks.product = buildProduct({ image_url: URL_ABS, image_placeholder: BLUR });
     renderPage();
 
     const img = screen.getByRole("img", { name: "Imagen de Alfajor de almendras" });
@@ -78,6 +80,7 @@ describe("ProductDetailPage product image (US-IMG-03)", () => {
     expect(img.getAttribute("src")).toContain(
       `/_next/image?url=${encodeURIComponent(URL_ABS)}`,
     );
+    expect(img.getAttribute("style")).toContain(BLUR.split(",")[1]);
   });
 
   it("says there is no image when the product has none", () => {
