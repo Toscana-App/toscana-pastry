@@ -5,6 +5,8 @@
  * types/comprobante.ts, repositories).
  */
 
+import type { ArcaInvoice } from "./types";
+
 // ─── Facturas esperadas ────────────────────────────────────────────────────
 
 export type ArcaExpectedStatus = "pending" | "matched" | "balanced";
@@ -199,13 +201,6 @@ export interface ArcaExcelBatch {
   [key: string]: unknown;
 }
 
-// ─── Match desde esperada ──────────────────────────────────────────────────
-
-export interface ArcaMatchResult {
-  success: boolean;
-  invoice: { id: number };
-}
-
 // ─── QR paste / alta de factura desde archivo (detalle) ────────────────────
 
 /** POST /api/invoices/qr-paste/:fileId */
@@ -253,4 +248,118 @@ export interface ArcaInvoiceFromFileResult {
     issueDate: string;
     filePath: string;
   };
+}
+
+// ─── Esperadas: contrato real del servidor (respuestas envueltas) ─────────
+
+/** GET /api/expected-invoices/:id → {success, invoice} */
+export interface ArcaExpectedGetResponse {
+  success: boolean;
+  invoice: ArcaExpectedInvoice;
+}
+
+/** GET /api/expected-invoices/:id/balance → {group} (null si no hay grupo) */
+export interface ArcaBalanceGroupResponse {
+  group: ArcaBalanceGroup | null;
+}
+
+/** POST /api/expected-invoices/:id/balance → {success, group, warnings?} */
+export interface ArcaBalanceAddResult {
+  success: boolean;
+  group: ArcaBalanceGroup;
+  warnings?: string[];
+}
+
+/** PATCH /api/expected-invoices/:id/balance → {success, group} */
+export interface ArcaBalanceSetResult {
+  success: boolean;
+  group: ArcaBalanceGroup;
+}
+
+/** DELETE /api/expected-invoices/:id/balance[/:memberId] → {success, message} */
+export interface ArcaBalanceMessageResult {
+  success: boolean;
+  message: string;
+}
+
+/** POST /api/expected-invoices/:id/match → 201 {success, invoice} (factura creada) */
+export interface ArcaMatchFromExpectedResult {
+  success: boolean;
+  invoice: ArcaInvoice;
+}
+
+/** Lote de importación Excel (tabla import_batches). */
+export interface ArcaImportBatch {
+  id: number;
+  filename: string;
+  totalRows: number;
+  importedRows: number;
+  skippedRows: number | null;
+  errorRows: number | null;
+  importDate: string | null;
+  notes: string | null;
+}
+
+/** POST /api/expected-invoices {action:'listBatches'} */
+export interface ArcaBatchListResponse {
+  success: boolean;
+  batches: ArcaImportBatch[];
+}
+
+/** POST /api/expected-invoices {action:'getBatchStats'} */
+export interface ArcaBatchStatsResponse {
+  success: boolean;
+  batch: ArcaImportBatch;
+  statusCounts: Partial<ArcaExpectedStats>;
+}
+
+/** POST /api/expected-invoices/import — layout "Mis Comprobantes" (esperadas). */
+export interface ArcaExpectedImportBatchResult {
+  success: boolean;
+  batchId: number;
+  filename: string;
+  totalRows: number;
+  imported: number;
+  updated: number;
+  unchanged: number;
+  emittersCreated: number;
+  emittersExisting: number;
+  errors: Array<{ row: number; error: string }>;
+  withBreakdown: number;
+  periods: string[];
+}
+
+/** POST /api/expected-invoices/import — layout "Emitidos" (va a issued_invoices). */
+export interface ArcaIssuedImportResult {
+  kind: "issued";
+  success: boolean;
+  filename: string;
+  totalRows: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: Array<{ row: number; error: string }>;
+  periods: string[];
+}
+
+export type ArcaExpectedImportResult = ArcaExpectedImportBatchResult | ArcaIssuedImportResult;
+
+/** GET /api/expected-invoices/search — parciales con scoring. */
+export interface ArcaExpectedSearchCandidate {
+  id: number;
+  cuit: string;
+  emitterName: string | null;
+  issueDate: string;
+  invoiceType: number | null;
+  pointOfSale: number;
+  invoiceNumber: number;
+  total: number | null;
+  categoryId: number | null;
+  matchScore: number;
+  matchedFields: string[];
+}
+
+export interface ArcaExpectedSearchResponse {
+  success: boolean;
+  candidates: ArcaExpectedSearchCandidate[];
 }

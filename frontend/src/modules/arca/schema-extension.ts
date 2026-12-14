@@ -99,3 +99,25 @@ export const arcaInvoiceFromFileSchema = z.object({
 });
 
 export type ArcaInvoiceFromFileInput = z.infer<typeof arcaInvoiceFromFileSchema>;
+
+/** GET /api/expected-invoices/search — parciales con scoring. */
+export const arcaExpectedSearchSchema = z.object({
+  cuit: z
+    .string()
+    .trim()
+    .refine((v) => CUIT_RE.test(v), "CUIT inválido")
+    .optional(),
+  invoiceType: z.number().int().positive().optional(),
+  pointOfSale: z.number().int().positive().optional(),
+  invoiceNumber: z.number().int().positive().optional(),
+  issueDate: z
+    .string()
+    .trim()
+    .max(10)
+    .refine((v) => FECHA_RE.test(v), "Fecha AAAA-MM-DD")
+    .optional(),
+  total: z.number().finite().nonnegative().optional(),
+  limit: z.number().int().positive().max(100).optional(),
+});
+
+export type ArcaExpectedSearchParams = z.infer<typeof arcaExpectedSearchSchema>;

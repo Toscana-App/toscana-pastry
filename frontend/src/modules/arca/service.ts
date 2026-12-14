@@ -10,11 +10,13 @@ import {
   arcaCopyCategorySchema,
   arcaEmitterInputSchema,
   arcaExpectedPatchSchema,
+  arcaExpectedSearchSchema,
   arcaInvoiceFromFileSchema,
   arcaKnownCategorySchema,
   arcaMatchFromExpectedSchema,
   type ArcaEmitterInput,
   type ArcaExpectedPatchInput,
+  type ArcaExpectedSearchParams,
   type ArcaInvoiceFromFileInput,
   type ArcaKnownCategoryInput,
   type ArcaMatchFromExpectedInput,
@@ -30,17 +32,26 @@ import {
   type ArcaTaxLinesInput,
 } from "./schema";
 import type {
+  ArcaBalanceAddResult,
   ArcaBalanceGroup,
+  ArcaBalanceGroupResponse,
+  ArcaBalanceMessageResult,
+  ArcaBalanceSetResult,
+  ArcaBatchListResponse,
+  ArcaBatchStatsResponse,
   ArcaBreakdownResponse,
   ArcaCategoryListResponse,
   ArcaConsistencyResponse,
   ArcaEmitterListResponse,
+  ArcaExpectedGetResponse,
+  ArcaExpectedImportResult,
   ArcaExpectedInvoice,
   ArcaExpectedListResponse,
+  ArcaExpectedSearchResponse,
   ArcaInvoiceFromFileResult,
   ArcaIssuedInvoicesResponse,
   ArcaKnownInvoicesResponse,
-  ArcaMatchResult,
+  ArcaMatchFromExpectedResult,
   ArcaQrPasteResult,
   ArcaTaxBreakdownListResponse,
   ArcaTaxReconciliationItem,
@@ -106,7 +117,7 @@ async function fetchBlob(path: string): Promise<Blob> {
 }
 
 /** POST multipart con archivos (upload de Excel, etc.). */
-async function uploadForm(path: string, fields: Record<string, File | string>): Promise<unknown> {
+async function uploadForm<T = unknown>(path: string, fields: Record<string, File | string>): Promise<T> {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   const headers = new Headers();
@@ -291,16 +302,20 @@ export const arcaService = {
     return arcaFetch<ArcaExpectedListResponse>(`/expected-invoices/${suffix}`);
   },
 
+  /** GET /expected-invoices/:id → {success, invoice}; devuelve la esperada. */
   async getExpectedInvoice(id: number): Promise<ArcaExpectedInvoice> {
-    return arcaFetch<ArcaExpectedInvoice>(`/expected-invoices/${id}`);
+    const res = await arcaFetch<ArcaExpectedGetResponse>(`/expected-invoices/${id}`);
+    return res.invoice;
   },
 
-  async updateExpectedInvoice(id: number, input: ArcaExpectedPatchInput): Promise<unknown> {
+  /** PATCH /expected-invoices/:id → {success, invoice}; devuelve la esperada actualizada. */
+  async updateExpectedInvoice(id: number, input: ArcaExpectedPatchInput): Promise<ArcaExpectedInvoice> {
     const parsed = arcaExpectedPatchSchema.parse(input);
-    return arcaFetch(`/expected-invoices/${id}`, {
+    const res = await arcaFetch<ArcaExpectedGetResponse>(`/expected-invoices/${id}`, {
       method: "PATCH",
       body: JSON.stringify(parsed),
     });
+    return res.invoice;
   },
 
   /** Plantilla Excel de "Mis Comprobantes" (binario .xlsx). */
@@ -311,48 +326,86 @@ export const arcaService = {
   /**
    * Import de Excel AFIP (Mis Comprobantes / Emitidos).
    * POST /api/expected-invoices/import (multipart, campo `file`).
+   * Layout "Mis Comprobantes" → lote de esperadas; layout "Emitidos" → issued_invoices.
    */
-  async importExpectedExcel(file: File): Promise<unknown> {
-    return uploadForm("/expected-invoices/import", { file });
+  async importExpectedExcel(file: File): Promise<ArcaExpectedImportResult> {
+    return uploadForm<ArcaExpectedImportResult>("/expected-invoices/import", { file });
   },
 
-  /** Acciones de import: {action:'getBatchStats', batchId} | {action:'listBatches'}. */
-  async expectedImportAction(action: "getBatchStats" | "listBatches", batchId?: number): Promise<unknown> {
-    const body: Record<string, unknown> = { action };
-    if (batchId != null) body.batchId = batchId;
-    return arcaFetch("/expected-invoices/", {
+  /** Lotes de importación: POST /expected-invoices {action:'listBatches'}. */
+  async listBatches(): Promise<ArcaBatchListResponse> {
+    return arcaFetch<ArcaBatchListResponse>("/expected-invoices/", {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify({ action: "listBatches" }),
     });
   },
 
-  // ── Grupos de balance ───────────────────────────────────────────────────
-  async getBalanceGroup(id: number): Promise<ArcaBalanceGroup> {
-    return arcaFetch<ArcaBalanceGroup>(`/expected-invoices/${id}/balance`);
+  /** Stats de un lote: POST /expected-invoices {action:'getBatchStats', batchId}. */
+  async getBatchStats(batchId: number): Promise<ArcaBatchStatsResponse> {
+    return arcaFetch<ArcaBatchStatsResponse>("/expected-invoices/", {
+      method: "POST",
+      body: JSON.stringify({ action: "getBatchStats", batchId }),
+    });
   },
 
-  async addBalanceMember(id: number, expectedId: number): Promise<ArcaBalanceGroup> {
-    return arcaFetch<ArcaBalanceGroup>(`/expected-invoices/${id}/balance`, {
+  /**
+   * Búsqueda parcial con scoring (GET /expected-invoices/search).
+   * Sirve para elegir candidatos a match o a grupo de balance.
+   */
+  async searchExpectedInvoices(params: ArcaExpectedSearchParams): Promise<ArcaExpectedSearchResponse> {
+    const parsed = arcaExpectedSearchSchema.parse(params);
+    const qs = new URLSearchParams();
+    if (parsed.cuit) qs.set("cuit", parsed.cuit);
+    if (parsed.invoiceType != null) qs.set("type", String(parsed.invoiceType));
+    if (parsed.pointOfSale != null) qs.set("pointOfSale", String(parsed.pointOfSale));
+    if (parsed.invoiceNumber != null) qs.set("invoiceNumber", String(parsed.invoiceNumber));
+    if (parsed.issueDate) qs.set("date", parsed.issueDate);
+    if (parsed.total != null) qs.set("total", String(parsed.total));
+    if (parsed.limit != null) qs.set("limit", String(parsed.limit));
+    return arcaFetch<ArcaExpectedSearchResponse>(`/expected-invoices/search?${qs.toString()}`);
+  },
+
+  // ── Grupos de balance ───────────────────────────────────────────────────
+  /** GET /expected-invoices/:id/balance → {group}; null si no hay grupo. */
+  async getBalanceGroup(id: number): Promise<ArcaBalanceGroup | null> {
+    const res = await arcaFetch<ArcaBalanceGroupResponse>(`/expected-invoices/${id}/balance`);
+    return res.group;
+  },
+
+  /** POST /expected-invoices/:id/balance → {success, group, warnings?}. */
+  async addBalanceMember(id: number, expectedId: number): Promise<ArcaBalanceAddResult> {
+    return arcaFetch<ArcaBalanceAddResult>(`/expected-invoices/${id}/balance`, {
       method: "POST",
       body: JSON.stringify(arcaBalanceAddSchema.parse({ expectedId })),
     });
   },
 
-  async setBalancePrincipal(id: number, newPrincipalId: number): Promise<ArcaBalanceGroup> {
-    return arcaFetch<ArcaBalanceGroup>(`/expected-invoices/${id}/balance`, {
+  /** PATCH /expected-invoices/:id/balance → {success, group}. */
+  async setBalancePrincipal(id: number, newPrincipalId: number): Promise<ArcaBalanceSetResult> {
+    return arcaFetch<ArcaBalanceSetResult>(`/expected-invoices/${id}/balance`, {
       method: "PATCH",
       body: JSON.stringify(arcaBalanceSetPrincipalSchema.parse({ newPrincipalId })),
     });
   },
 
-  async removeBalanceMember(id: number, memberId: number): Promise<unknown> {
-    return arcaFetch(`/expected-invoices/${id}/balance/${memberId}`, { method: "DELETE" });
+  /** DELETE /expected-invoices/:id/balance/:memberId → {success, message}. */
+  async removeBalanceMember(id: number, memberId: number): Promise<ArcaBalanceMessageResult> {
+    return arcaFetch<ArcaBalanceMessageResult>(`/expected-invoices/${id}/balance/${memberId}`, {
+      method: "DELETE",
+    });
   },
 
-  /** Crea la factura completa desde los datos de ARCA + el archivo. */
-  async matchFromExpected(id: number, input: ArcaMatchFromExpectedInput): Promise<ArcaMatchResult> {
+  /** DELETE /expected-invoices/:id/balance → {success, message}; libera todo el grupo. */
+  async dissolveBalanceGroup(id: number): Promise<ArcaBalanceMessageResult> {
+    return arcaFetch<ArcaBalanceMessageResult>(`/expected-invoices/${id}/balance`, {
+      method: "DELETE",
+    });
+  },
+
+  /** POST /expected-invoices/:id/match → 201 {success, invoice} (factura creada). */
+  async matchFromExpected(id: number, input: ArcaMatchFromExpectedInput): Promise<ArcaMatchFromExpectedResult> {
     const parsed = arcaMatchFromExpectedSchema.parse(input);
-    return arcaFetch<ArcaMatchResult>(`/expected-invoices/${id}/match`, {
+    return arcaFetch<ArcaMatchFromExpectedResult>(`/expected-invoices/${id}/match`, {
       method: "POST",
       body: JSON.stringify(parsed),
     });
