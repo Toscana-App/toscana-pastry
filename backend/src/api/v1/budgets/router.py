@@ -74,6 +74,8 @@ from domain.whatsapp import (
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
+BUDGET_ALREADY_CONVERTED_DETAIL = "El presupuesto ya se convirtió en un pedido."
+
 
 
 
@@ -589,7 +591,8 @@ async def convert_to_order(
         )
     except BudgetAlreadyConvertedError:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="already_converted"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=BUDGET_ALREADY_CONVERTED_DETAIL,
         )
     except BudgetNotConvertibleError:
         raise HTTPException(

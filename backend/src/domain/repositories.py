@@ -287,6 +287,16 @@ class OrderRepository(ABC):
         pass
 
     @abstractmethod
+    async def create_full_from_budget(
+        self, order: "Order", budget_id: str
+    ) -> "Order":
+        """Insert the order and link it to the budget in one transaction.
+
+        Raises BudgetAlreadyConvertedError, with nothing persisted, when the
+        budget already points to an order (e.g. a concurrent conversion won).
+        """
+
+    @abstractmethod
     async def update_full(self, order: "Order") -> Optional["Order"]:
         pass
 

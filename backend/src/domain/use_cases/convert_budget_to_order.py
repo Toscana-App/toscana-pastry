@@ -91,7 +91,6 @@ class ConvertBudgetToOrder:
             items=tuple(order_items),
             snapshots=snapshots,
         )
-        created = await self._orders.create_full(order)
-        if not await self._budgets.mark_converted(budget_id, created.id or ""):
-            raise BudgetAlreadyConvertedError(budget_id)
+        # One transaction: losing a concurrent conversion leaves no order behind.
+        created = await self._orders.create_full_from_budget(order, budget_id)
         return ConversionResult(order_id=created.id or "", seq=budget.seq)
