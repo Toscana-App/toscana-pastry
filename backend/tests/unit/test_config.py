@@ -15,6 +15,7 @@ def _settings(monkeypatch, environment, secret=None):
     )
     monkeypatch.setattr(Settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
     monkeypatch.setattr(Settings, "CORS_ORIGINS", ["https://toscana.app"])
+    monkeypatch.setattr(Settings, "MEDIA_PUBLIC_BASE_URL", "https://img.example.com/media")
     return Settings()
 
 

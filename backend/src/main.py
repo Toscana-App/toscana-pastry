@@ -5,9 +5,9 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from api.v1.admin.router import router as admin_router
+from api.v1.media import MediaStaticFiles
 from api.v1.body_size import MAX_REQUEST_BYTES, MaxBodySizeMiddleware
 from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.auth.router import router as auth_router
@@ -129,7 +129,7 @@ app.include_router(delivery_public_router, prefix="/api/v1")
 
 _media_dir = Path(app_settings.MEDIA_ROOT)
 _media_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=_media_dir), name="media")
+app.mount("/media", MediaStaticFiles(directory=_media_dir), name="media")
 
 
 @app.exception_handler(PdfServiceError)

@@ -17,6 +17,7 @@ def _settings(env: str, key: str, mp: str = "") -> Settings:
     s.AFRELAY_URL = "http://afrelay.internal:8110"
     s.AFRELAY_JWT_SECRET = "jwt-secret"
     s.CORS_ORIGINS = ["https://toscana.app"]
+    s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"
     return s
 
 

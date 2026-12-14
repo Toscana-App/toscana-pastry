@@ -12,6 +12,10 @@ DEFAULT_DEV_DATABASE_URL = (
 )
 # Shortest JWT signing secret accepted in prod (HS256 wants >= 256 bits).
 MIN_SECRET_BYTES = 32
+# Product image storage (US-IMG-01). Only the local disk adapter exists today.
+IMAGE_STORAGE_LOCAL = "local"
+SUPPORTED_IMAGE_STORAGES = (IMAGE_STORAGE_LOCAL,)
+DEFAULT_MEDIA_PUBLIC_BASE_URL = "http://localhost:8000/media"
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
@@ -123,6 +127,10 @@ class Settings:
             os.path.join(os.path.dirname(__file__), "..", "..", "media")
         ),
     )
+    IMAGE_STORAGE: str = os.getenv("IMAGE_STORAGE", IMAGE_STORAGE_LOCAL).strip().lower()
+    MEDIA_PUBLIC_BASE_URL: str = os.getenv(
+        "MEDIA_PUBLIC_BASE_URL", DEFAULT_MEDIA_PUBLIC_BASE_URL
+    ).strip()
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
     DB_STATEMENT_TIMEOUT_MS: int = int(
@@ -148,6 +156,11 @@ class Settings:
             raise RuntimeError(
                 "DB_STATEMENT_TIMEOUT_MS must be greater than 0 "
                 f"(got {self.DB_STATEMENT_TIMEOUT_MS})"
+            )
+        if self.IMAGE_STORAGE not in SUPPORTED_IMAGE_STORAGES:
+            raise RuntimeError(
+                f"IMAGE_STORAGE inválido: {self.IMAGE_STORAGE!r} "
+                f"(usar uno de {', '.join(SUPPORTED_IMAGE_STORAGES)})"
             )
         problems = _cors_origin_problems(self.CORS_ORIGINS, self.ENVIRONMENT)
         if self.ENVIRONMENT != "prod":
@@ -177,6 +190,8 @@ class Settings:
             problems.append("AFRELAY_URL is missing")
         if not self.AFRELAY_JWT_SECRET:
             problems.append("AFRELAY_JWT_SECRET is missing")
+        if not self.MEDIA_PUBLIC_BASE_URL.startswith("https://"):
+            problems.append("MEDIA_PUBLIC_BASE_URL must be an https URL")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 
