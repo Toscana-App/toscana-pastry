@@ -6,7 +6,11 @@ export interface ImageConfigEnv {
   NEXT_PUBLIC_MEDIA_BASE_URL?: string;
   NEXT_IMAGES_ALLOW_LOCAL_IP?: string;
   NODE_ENV?: string;
+  /** Set by AWS Amplify in its build environment. */
+  AWS_APP_ID?: string;
 }
+
+type Warn = (message: string) => void;
 
 /** Same default as the backend's MEDIA_PUBLIC_BASE_URL in development. */
 export const DEFAULT_MEDIA_BASE_URL = "http://localhost:8000/media";
@@ -59,11 +63,28 @@ function mediaRemotePattern(baseUrl: string, requireHttps: boolean) {
  * credentials, https in production), and local IPs stay blocked unless the
  * dev-only opt-in variable is exactly "1".
  */
-export function buildImagesConfig(env: ImageConfigEnv): ImagesConfig {
+export function buildImagesConfig(
+  env: ImageConfigEnv,
+  warn: Warn = console.warn,
+): ImagesConfig {
   const configured = env.NEXT_PUBLIC_MEDIA_BASE_URL;
+  const production = env.NODE_ENV === "production";
+  if (production && !configured) {
+    // The local default would leave every product photo broken in the
+    // deployed site, so an Amplify build fails. CI builds without the
+    // variable on purpose, so any other production build only warns.
+    if (env.AWS_APP_ID) {
+      throw new Error(
+        "NEXT_PUBLIC_MEDIA_BASE_URL is required in the Amplify build: set it to the public URL of the product photos",
+      );
+    }
+    warn(
+      `NEXT_PUBLIC_MEDIA_BASE_URL is not set: product photos will load from ${DEFAULT_MEDIA_BASE_URL}`,
+    );
+  }
   // Only a configured value must be https in production: the local default
-  // keeps CI builds (which set no media URL) working.
-  const requireHttps = Boolean(configured) && env.NODE_ENV === "production";
+  // keeps CI builds working.
+  const requireHttps = Boolean(configured) && production;
   return {
     remotePatterns: [
       mediaRemotePattern(configured || DEFAULT_MEDIA_BASE_URL, requireHttps),
