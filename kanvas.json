@@ -396,7 +396,14 @@
       "group": "DA",
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Doc ODD con la decisión de arquitectura: servicio procesador-contable vendorizado como contenedor standalone (Bun+Hono+SQLite) y UI Chakra en el admin que consume la API directa. YA IMPLEMENTADO — PR #149 (draft), pendiente de aprobar."
+      "desc": "Doc ODD con la decisión de arquitectura: servicio procesador-contable vendorizado como contenedor standalone (Bun+Hono+SQLite) y UI Chakra en el admin que consume la API directa. YA IMPLEMENTADO — PR #149 (draft), pendiente de aprobar.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #149 draft (60d4433)"
+        }
+      ]
     },
     {
       "id": "DA-02",
@@ -406,7 +413,14 @@
       "deps": ["DA-01"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft)."
+      "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #150 draft (3140591+29b99c5) — 254 archivos vendoreados, compose standalone"
+        }
+      ]
     },
     {
       "id": "DA-03",
@@ -416,7 +430,14 @@
       "deps": ["DA-02"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft)."
+      "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #151 draft (07e7a16+31472c5) — Bearer fail-closed + CORS allowlist + timingSafeEqual"
+        }
+      ]
     },
     {
       "id": "DA-04",
@@ -426,7 +447,14 @@
       "deps": ["DA-03"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft)."
+      "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #156 draft — id en GET /files/"
+        }
+      ]
     },
     {
       "id": "DA-05",
@@ -436,7 +464,14 @@
       "deps": ["DA-01"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft)."
+      "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #152 draft (942e420) — types/errors/schema/service core"
+        }
+      ]
     },
     {
       "id": "DA-06",
@@ -446,7 +481,14 @@
       "deps": ["DA-05"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft)."
+      "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #153 draft (b0604fe+7176f7c) — ~35 metodos extension"
+        }
+      ]
     },
     {
       "id": "DA-07",
@@ -456,7 +498,14 @@
       "deps": ["DA-06"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft)."
+      "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #154 draft (7d72dba) — nav + hub /admin/arca"
+        }
+      ]
     },
     {
       "id": "DA-08",
@@ -466,7 +515,14 @@
       "deps": ["DA-07"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft)."
+      "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:51Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #155 draft — lista de documentos + procesado inmediato"
+        }
+      ]
     },
     {
       "id": "DA-09",
@@ -476,7 +532,14 @@
       "deps": ["DA-08", "DA-04"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796."
+      "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:51Z",
+          "by": "hermes",
+          "text": "CERRADO: PRs #157 (7a5a5ad), #158 (7179eb0), #159 (62b2414) — detalle OCR/QR/factura + tests"
+        }
+      ]
     },
     {
       "id": "DA-10",
@@ -492,6 +555,11 @@
           "at": "2026-12-14T13:19:40Z",
           "by": "hermes",
           "text": "T8a (servicio) en feature/arca-expected-service: contrato real del servidor verificado contra expected-invoices.ts — unwraps {success,invoice}/{group}, warnings en addBalanceMember, +dissolveBalanceGroup, +searchExpectedInvoices, +listBatches/getBatchStats, import tipado (union Mis Comprobantes/Emitidos). TDD red->green: tsc clean, full 808/808. Pendiente: T8b (UI lista) y T8c (UI detalle + tests)."
+        },
+        {
+          "at": "2026-12-14T14:05:57Z",
+          "by": "hermes",
+          "text": "T8 COMPLETA: T8a (#160 contrato), T8b (#161 lista+import), T8c (#162 detalle match/balance/desglose). Full 826/826, tsc clean."
         }
       ]
     },
