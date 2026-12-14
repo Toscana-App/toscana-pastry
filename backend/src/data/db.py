@@ -1,14 +1,57 @@
 import os
+from typing import Any
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import event, text
+from sqlalchemy.engine import ExceptionContext
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from core.config import settings
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql+asyncpg://postgres:password@localhost:5432/toscana_db",
 )
 
-engine = create_async_engine(DATABASE_URL, echo=True)
+# SQLSTATE Postgres raises when it cancels a statement (statement_timeout).
+_QUERY_CANCELED_SQLSTATE = "57014"
+
+
+class DatabaseQueryTimeoutError(Exception):
+    """A database statement ran longer than the configured statement timeout."""
+
+
+def db_connect_args(statement_timeout_ms: int) -> dict[str, Any]:
+    """asyncpg connect args that make Postgres cancel slow statements."""
+    return {"server_settings": {"statement_timeout": str(statement_timeout_ms)}}
+
+
+def translate_query_timeout(context: ExceptionContext) -> BaseException | None:
+    """Turn a Postgres statement cancellation into DatabaseQueryTimeoutError."""
+    sqlstate = getattr(context.original_exception, "sqlstate", None)
+    if sqlstate == _QUERY_CANCELED_SQLSTATE:
+        return DatabaseQueryTimeoutError(str(context.original_exception))
+    return None
+
+
+def build_engine(
+    url: str,
+    statement_timeout_ms: int = settings.DB_STATEMENT_TIMEOUT_MS,
+    **kwargs: Any,
+) -> AsyncEngine:
+    """Create an async engine whose every statement is bounded by a timeout."""
+    new_engine = create_async_engine(
+        url, connect_args=db_connect_args(statement_timeout_ms), **kwargs
+    )
+    event.listen(new_engine.sync_engine, "handle_error", translate_query_timeout)
+    return new_engine
+
+
+engine = build_engine(DATABASE_URL, echo=True)
 
 _ACCENT_FOLD_DDL = (
     "CREATE EXTENSION IF NOT EXISTS unaccent",
