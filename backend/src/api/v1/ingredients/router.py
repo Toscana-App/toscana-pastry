@@ -102,15 +102,15 @@ async def import_ingredients(
     for index, line in enumerate(payload.lines, start=1):
         try:
             parsed = parse_import_line(line)
-        except ImportLineError as e:
+            ingredient = Ingredient(
+                name=parsed.name,
+                unit=parsed.unit,
+                price_per_unit=parsed.price_per_unit,
+                stock_qty=parsed.qty,
+            )
+        except (ImportLineError, ValueError) as e:
             errors.append({"line": index, "message": str(e)})
             continue
-        ingredient = Ingredient(
-            name=parsed.name,
-            unit=parsed.unit,
-            price_per_unit=parsed.price_per_unit,
-            stock_qty=parsed.qty,
-        )
         initial_movement = None
         if parsed.qty > 0:
             initial_movement = StockMovement(

@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.v1.admin.router import router as admin_router
+from api.v1.body_size import MAX_REQUEST_BYTES, MaxBodySizeMiddleware
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
 from api.v1.business_applications.router import (
@@ -34,7 +36,7 @@ from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import init_db
+from data.db import DatabaseQueryTimeoutError, init_db
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
@@ -49,8 +51,14 @@ async def lifespan(app: FastAPI):
     yield
 
 
+DATABASE_TIMEOUT_DETAIL = (
+    "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
+)
+
 app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
 
+# Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
+app.add_middleware(MaxBodySizeMiddleware, max_bytes=MAX_REQUEST_BYTES)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
@@ -104,6 +112,17 @@ async def pdf_service_error_handler(request: Request, exc: PdfServiceError):
             "status": 503,
             "detail": "El render de PDF está temporalmente caído. Reintentá en unos minutos.",
         },
+    )
+
+
+@app.exception_handler(DatabaseQueryTimeoutError)
+async def database_timeout_handler(request: Request, exc: DatabaseQueryTimeoutError):
+    return await http_exception_handler(
+        request,
+        HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=DATABASE_TIMEOUT_DETAIL,
+        ),
     )
 
 

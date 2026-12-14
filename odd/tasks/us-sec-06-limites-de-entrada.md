@@ -1,5 +1,7 @@
 # US-SEC-06 — Límites de entrada
 
+Estado: **hecha salvo T4** (espera P6). Rama `fix/us-sec-06-limites-de-entrada`.
+
 Objetivo: que la API rechace bodies y archivos enormes sin cargarlos en memoria, y que la orden de portal tenga topes y no acepte campos de más.
 Branch: sugerida `fix/us-sec-06-limites-de-entrada`. Delivery: ask-on-risk. Runners: `uv run pytest -q`, `python backend/e2e/run.py`.
 Capas: backend. Esfuerzo: M.
@@ -35,13 +37,13 @@ PARA que nadie pueda tirar el servidor o cargar órdenes gigantes desde el porta
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | backend | Middleware de tamaño (S1) | archivo nuevo en `backend/src/api/` (junto a `rate_limit.py`), `main.py` | P7 | Integración: `Content-Length` > 6 MiB → 413 con `detail` en español; body chunked que pasa el tope → 413; body chico pasa | pending |
-| T2 | backend | Topes y `extra="forbid"` en la orden de portal (S2) | `api/v1/orders/schemas.py` | — | Integración por borde: 51 items, cantidad 1000, nota de 201, campo extra → 422; bordes exactos → 201 | pending |
-| T3 | backend (test) | Test de contrato con el payload real que arma el checkout del frontend | `tests/integration/api/test_orders_portal_api.py` | T2 | El payload del frontend (tomado de `frontend/src/components/checkout/` o su service) pasa la validación | pending |
-| T4 | backend | `/orders/mine` acotado (S3) | `api/v1/orders/router.py` | P6 | `page_size` sobre el máximo → 422 | pending |
-| T5 | backend | Lectura por partes en imports (S4) | `api/v1/imports/router.py` | — | Upload de 5 MB + 1 → 413 con el mismo mensaje de hoy | pending |
-| T6 | backend | Lectura por partes en imagen de producto (S4) | `api/v1/products/router.py` | — | Imagen de 5 MB + 1 → 422 `image_too_large` | pending |
-| T7 | backend | `ValueError` por línea en import de ingredientes (S5) | `api/v1/ingredients/router.py` | — | Nombre de 121 caracteres → 201 con error en esa línea y el resto importado | pending |
+| T1 | backend | Middleware de tamaño (S1) | archivo nuevo en `backend/src/api/` (junto a `rate_limit.py`), `main.py` | P7 | Integración: `Content-Length` > 6 MiB → 413 con `detail` en español; body chunked que pasa el tope → 413; body chico pasa | done |
+| T2 | backend | Topes y `extra="forbid"` en la orden de portal (S2) | `api/v1/orders/schemas.py` | — | Integración por borde: 51 items, cantidad 1000, nota de 201, campo extra → 422; bordes exactos → 201 | done |
+| T3 | backend (test) | Test de contrato con el payload real que arma el checkout del frontend | `tests/integration/api/test_orders_portal_api.py` | T2 | El payload del frontend (tomado de `frontend/src/components/checkout/` o su service) pasa la validación | done |
+| T4 | backend | `/orders/mine` acotado (S3) | `api/v1/orders/router.py` | P6 | `page_size` sobre el máximo → 422 | blocked (P6) |
+| T5 | backend | Lectura por partes en imports (S4) | `api/v1/imports/router.py` | — | Upload de 5 MB + 1 → 413 con el mismo mensaje de hoy | done |
+| T6 | backend | Lectura por partes en imagen de producto (S4) | `api/v1/products/router.py` | — | Imagen de 5 MB + 1 → 422 `image_too_large` | done |
+| T7 | backend | `ValueError` por línea en import de ingredientes (S5) | `api/v1/ingredients/router.py` | — | Nombre de 121 caracteres → 201 con error en esa línea y el resto importado | done |
 
 ## DoD
 
@@ -65,3 +67,13 @@ PARA que nadie pueda tirar el servidor o cargar órdenes gigantes desde el porta
 ## Log
 
 - L1 (2026-12-12): backlog creado por el Scrum Master. Diferencias con el diseño: el tope de líneas del import de ingredientes ya existe (500) y la imagen grande hoy da 422, no 413.
+- L2 (2026-12-12): implementación en `fix/us-sec-06-limites-de-entrada` (sobre `main`), todo menos T4.
+  - P7 tomada con la recomendación del diseño, a confirmar por Gaspar: middleware de tamaño en la app, además de lo que limite el proxy.
+  - T1: `api/v1/body_size.py`, `MaxBodySizeMiddleware` con `MAX_REQUEST_BYTES = 6 MiB`. 413 `{"detail": "El pedido supera el tamaño máximo permitido (6 MB)..."}` por `Content-Length` o contando el stream (chunked). Se registra antes de CORS para que el 413 lleve los headers de CORS. El error del stream es un `HTTPException` 413 para que FastAPI no lo convierta en 400 al parsear el body.
+  - T2: `PortalOrderCreateRequest`/`PortalOrderItemRequest` con `extra="forbid"`, items 1..50, cantidad 1..999, `product_id` ≤36, `portion_note` ≤200, `delivery_address` ≤300, `coupon_code` ≤50, `payment_method` y `delivery_mode` como `Literal` (valores de `PaymentMethod`/`DeliveryMode`). Topes como constantes en `orders/schemas.py`. Cambios de comportamiento: un `delivery_mode` desconocido ya no cae a `delivery` sino 422; `payment_method` inválido da el 422 de Pydantic (antes `detail="invalid_payment_method"`; el frontend no lo lee). El test que mandaba `unit_price`/`product_name` en el item ahora espera 422.
+  - T3: test de contrato con el payload de `StepReview.confirm` (entrega y retiro).
+  - T5/T6: `api/v1/uploads.py::read_upload_capped` (lee de a 1 MiB y corta en tope + 1 byte). Imports y foto de producto lo usan con sus códigos de hoy (413 y 422 `image_too_large`); comprobantes pasaron a usar el mismo helper (antes tenían el bucle copiado).
+  - T7: el `ValueError` del dominio al construir `Ingredient` es error de esa línea (nombre de 121 → 201, error en la línea 2).
+  - Tests ajustados por el tope de 6 MiB: imagen grande de `test_product_image_api.py` pasa de 6 MiB a 5 MiB + algo; e2e `OVERSIZED_FILE` de comprobantes pasa de ~6 MiB a ~5,5 MiB (sigue dando 422, el caso de la DoD).
+  - Desvío de paginación del resto de los listados (`le=100`, 500 en `products`): sin tocar, para una US aparte.
+  - Pendiente: T4 (P6).
