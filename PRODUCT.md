@@ -47,7 +47,7 @@ Multi-tenant or SaaS is out of scope for v1; it is considered only if demand app
 
 Official brand: "Toscana", tagline "Horneando momentos". The logo (rosette isotype + serif "Toscana" lettering, single ink #373435) lives as source SVGs in `docs/images/`; use those, never redraw or invent variants. Brand colors: coral RGB(255, 112, 120), peach RGB(245, 204, 173), sage RGB(204, 224, 201), teal RGB(117, 189, 163).
 
-Observed copy convention in shipped UI (not yet confirmed as a binding brand voice): Spanish (Argentina) with "tú" address (tuteo), es-AR price format.
+Brand voice: Spanish (Argentina) with "vos" address (voseo), as the shipped portal already uses: "Ingresá", "Elegí", "Podés", "Tenés". Never tuteo ("Ingresa", "Puedes", "Tienes"). es-AR price format.
 
 ## Evidence on Hand
 
