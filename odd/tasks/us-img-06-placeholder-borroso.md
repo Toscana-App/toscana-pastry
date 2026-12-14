@@ -32,7 +32,7 @@ PARA no sentir que la página está vacía o rota.
 | T2 | backend (db) | Columna `image_placeholder` (S2) | `backend/migrations/NNNN_products_image_placeholder.sql` (nuevo), `backend/src/data/models.py`, `backend/src/domain/models.py`, `backend/src/data/repositories/sql_product_repository.py`, `backend/tests/integration/data/test_migration_NNNN.py` (nuevo) | — | Test de migración: la columna existe, admite `NULL` y las filas existentes quedan en `NULL`. Número libre en `main` al implementar | done |
 | T3 | backend (api) | Guardar y devolver el placeholder (S3, S4) | `backend/src/api/v1/products/router.py`, `backend/src/api/v1/products/schemas.py`, `backend/tests/integration/api/test_product_image_api.py`, `test_products_api.py` | T1, T2 | Integración: upload → listado, detalle, catálogo y detalle de tienda devuelven `image_placeholder` no vacío; DELETE → `null`; reemplazo → otro valor; producto sin foto → `null`; `PATCH` con `image_placeholder` → 422 | done |
 | T4 | frontend | Tipos y `ProductImage` con blur (S5) | `frontend/src/modules/products/types.ts` (y los tipos del catálogo y la tienda que tengan `image_url`), `frontend/src/components/media/ProductImage.tsx`, `ProductImage.test.tsx`, las 3 pantallas de US-IMG-03 | T3, US-IMG-03 | Unit: con placeholder, `next/image` recibe `placeholder="blur"` y ese `blurDataURL`; sin placeholder, sin blur; las 3 pantallas pasan el valor | done |
-| T5 | backend (script) | Placeholders de fotos existentes (S6) | `backend/scripts/migrate_product_images.py` y su test | US-IMG-05, DI13 | Según DI13: el script completa `image_placeholder` de las filas con foto y sin placeholder; idempotente; `--dry-run` no escribe | pending (espera US-IMG-05 y DI13) |
+| T5 | backend (script) | Placeholders de fotos existentes (S6) | `backend/scripts/migrate_product_images.py` y su test | US-IMG-05, DI13 | Según DI13: el script completa `image_placeholder` de las filas con foto y sin placeholder; idempotente; `--dry-run` no escribe | done (en US-IMG-05, PR #148) |
 | T6 | docs | Specs al día | `docs/specs/api_endpoints.md`, `docs/specs/p12_product_media.md` | T3 | El campo `image_placeholder` está documentado (tipo, cuándo es `null`) | done |
 | T7 | gate | Puerta final del PR | — | T1 a T6 | Backend y frontend verdes (pytest, eslint, tsc, `npm test`, build); Lighthouse de CI sin bajar | pending (CI) |
 
@@ -52,10 +52,11 @@ PARA no sentir que la página está vacía o rota.
 ## Preguntas abiertas
 
 - DI5 (cerrada 2026-12-13, Gaspar: "si"): placeholder borroso, sí.
-- DI13 (a confirmar por Gaspar): ¿las fotos ya cargadas también tienen placeholder? El diseño no lo dice. Recomendación: sí, que el script de US-IMG-05 lo complete (T5); si no, esas fotos se ven sin blur hasta que se vuelvan a subir.
+- DI13 (cerrada 2026-12-13, Gaspar: "Dejalas así"): sí, el script de US-IMG-05 lo completa. Pregunta original: ¿las fotos ya cargadas también tienen placeholder? El diseño no lo dice. Recomendación: sí, que el script de US-IMG-05 lo complete (T5); si no, esas fotos se ven sin blur hasta que se vuelvan a subir.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 7 tareas en un PR de backend y frontend; DI5 y DI13 con recomendación aplicada.
 - L2 (2026-12-13): Gaspar confirmó DI5. La US ya no está condicionada: arranca cuando US-IMG-02 y US-IMG-03 estén mergeadas.
 - L3 (2026-12-13): Backend Developer. T1 a T3 y T6 hechas en `feat/us-img-06-placeholder-borroso` (la rama que abrió frontend-developer con T4, PR #146). Migración `0032_products_image_placeholder.sql`. La subida también devuelve `image_placeholder`. Editar un producto conserva el placeholder (test). T5 no se hace: depende de US-IMG-05 (DI1, ahora Garage) y DI13. Suite 2613 passed; e2e 49/49. Base: US-IMG-02 (#143) y US-IMG-03 (#144).
+- L4 (2026-12-14, backend-developer): T5 hecha en el script de US-IMG-05 (#148): las filas con foto y sin placeholder lo reciben (idempotente, `--dry-run` no escribe). DI13 confirmada por Gaspar ("Dejalas así").
