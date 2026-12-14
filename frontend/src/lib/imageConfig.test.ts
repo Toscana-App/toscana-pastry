@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import nextConfig from "../../next.config";
 import {
   DEFAULT_MEDIA_BASE_URL,
@@ -189,9 +189,49 @@ describe("buildImagesConfig", () => {
     ]);
   });
 
-  it("keeps the local default when the variable is missing in a production build", () => {
-    // CI builds without the variable; only a configured value must be https.
-    expect(() => buildImagesConfig({ NODE_ENV: "production" })).not.toThrow();
+  describe("production build without NEXT_PUBLIC_MEDIA_BASE_URL", () => {
+    it("fails an Amplify build, where photos would otherwise break silently", () => {
+      expect(() =>
+        buildImagesConfig({ NODE_ENV: "production", AWS_APP_ID: "d1abc23" }),
+      ).toThrow(/NEXT_PUBLIC_MEDIA_BASE_URL is required/);
+    });
+
+    it("warns and keeps the local default in any other production build (CI)", () => {
+      const warn = vi.fn();
+
+      const config = buildImagesConfig({ NODE_ENV: "production" }, warn);
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("NEXT_PUBLIC_MEDIA_BASE_URL is not set"),
+      );
+      expect(config.remotePatterns).toEqual([
+        expect.objectContaining({ hostname: "localhost", port: "8000" }),
+      ]);
+    });
+
+    it("does not warn when the variable is set", () => {
+      const warn = vi.fn();
+
+      buildImagesConfig(
+        {
+          NODE_ENV: "production",
+          AWS_APP_ID: "d1abc23",
+          NEXT_PUBLIC_MEDIA_BASE_URL: "https://img.toscana.example",
+        },
+        warn,
+      );
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("does not warn outside production", () => {
+      const warn = vi.fn();
+
+      buildImagesConfig({ NODE_ENV: "development" }, warn);
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   it("allows an http media base URL outside production", () => {
