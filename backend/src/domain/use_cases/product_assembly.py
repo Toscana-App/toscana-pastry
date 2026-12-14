@@ -26,7 +26,7 @@ def assemble_product(
     settings: BusinessSettings,
     ingredients_by_id: Dict[str, Ingredient],
     available: Optional[bool] = None,
-    image_url: Optional[str] = None,
+    image_key: Optional[str] = None,
     tags: Optional[Sequence[str]] = None,
 ) -> Product:
     if existing is None:
@@ -39,7 +39,7 @@ def assemble_product(
         servings = settings.default_servings if servings is None else servings
         difficulty = settings.default_difficulty if difficulty is None else difficulty
         available = False
-        image_url = None
+        image_key = None
         resolved_tags: Sequence[str] = tags if tags is not None else ()
     else:
         name = name if name is not None else existing.name
@@ -51,7 +51,7 @@ def assemble_product(
         servings = servings if servings is not None else existing.servings
         difficulty = difficulty if difficulty is not None else existing.difficulty
         available = available if available is not None else existing.available
-        image_url = image_url if image_url is not None else existing.image_url
+        image_key = image_key if image_key is not None else existing.image_key
         resolved_tags = tags if tags is not None else existing.tags
 
     if recipe is not None:
@@ -89,7 +89,7 @@ def assemble_product(
             servings=servings,
             difficulty=difficulty,
             available=available,
-            image_url=image_url,
+            image_key=image_key,
             tags=tuple(resolved_tags),
             **({"id": existing.id, "deleted_at": existing.deleted_at} if existing else {}),
         )

@@ -897,7 +897,7 @@ class TestConvertRules:
         assert first.status_code == 201
         second = await client.post(url, headers=headers)
         assert second.status_code == 409
-        assert second.json()["detail"] == "already_converted"
+        assert second.json()["detail"] == "El presupuesto ya se convirtió en un pedido."
         orders = await client.get("/api/v1/orders", headers=headers)
         assert orders.json()["total"] == 1
 
