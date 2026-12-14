@@ -626,19 +626,24 @@
   {
    "id": "DA-12",
    "title": "T10: gestión — reconciliación + emisores",
-   "state": "in_progress",
+   "state": "completed",
    "group": "DA",
    "deps": [
     "DA-11"
    ],
    "at": "2026-12-14T11:59:18Z",
    "by": "hermes",
-   "desc": "Consistencia (divergencias, copy category, ack), tax breakdown y CRUD de emisores con categorías. Cierre de la cadena ARCA. T10a contrato real (PR #165) y T10b UI emisores (PR #166) cerradas; pendiente T10c (reconciliación + stats).",
+   "desc": "Consistencia (divergencias, copy category, ack) ya en el detalle de facturas (T9b); tax breakdown + emisores + categorías cerrados. Cierre de la cadena ARCA.",
    "notes": [
     {
      "at": "2026-12-14T12:30:00Z",
      "by": "hermes",
      "text": "T10a CERRADA (PR #165 + f11e20f): contratos reales de reconciliación y emisores — normalize/ack exigen arcaFingerprint, responses {success,item}, complete {applied,skipped}, PATCH emisor name/aliases[]/personType/active, :id = CUIT (no id numérico). 38 tests módulo. T10b CERRADA (PR #166, e949d0b, base #165): /admin/arca/emisores con CRUD completo + categorías, 8 tests TDD, tsc limpio, suite full 860/860. Pendiente: T10c (reconciliación + estadísticas)."
+    },
+    {
+     "at": "2026-12-14T12:40:00Z",
+     "by": "hermes",
+     "text": "CERRADA 2026-12-14: T10c (PR #167, fc737b5, base #166): /admin/arca/reconciliacion con lista por período, conteos por estado, completar desde ARCA en lote, detalle con buckets (factura vs ARCA + diferencia), normalizar/reconocer/quitar ack con huella vigente, 10 tests TDD, tsc limpio, suite full 870/870, 750 líneas propias. Cadena T10 completa: #165 → #166 → #167 (todos draft)."
     }
    ]
   }
