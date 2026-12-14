@@ -72,6 +72,7 @@ from api.v1.orders.schemas import (
     PaymentStatusResponse,
     PortalOrderCreateRequest,
 )
+from api.v1.uploads import read_upload_capped
 from api.v1.orders.receipt_service import (
     MAX_RECEIPT_BYTES,
     ReceiptValidationError,
@@ -417,18 +418,9 @@ async def create_order_portal(
             headers=_retry_after_header(window.reopens_at),
         )
 
-    try:
-        payment_method = PaymentMethod(body.payment_method)
-    except ValueError:
-        raise HTTPException(
-            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="invalid_payment_method",
-        )
-
-    try:
-        delivery_mode = DeliveryMode(body.delivery_mode)
-    except ValueError:
-        delivery_mode = DeliveryMode.DELIVERY
+    # The schema already restricts both to the enum values.
+    payment_method = PaymentMethod(body.payment_method)
+    delivery_mode = DeliveryMode(body.delivery_mode)
 
     audience = resolve_audience(user.role, None)
     business = await GetSettings(settings_repo).execute()
@@ -1369,19 +1361,7 @@ async def upload_order_receipt(
     user: User = Depends(get_current_user),
 ):
     order = await _get_own_order(repo, id, user)
-    # Lectura acotada: se lee por chunks de 1MB y se corta al superar el cap.
-    # Sin esto, `file.read()` descarga el archivo completo a memoria ANTES de
-    # validar el tamaño, y un cliente podria agotar memoria con un upload
-    # gigante (Starlette no limita el body por defecto).
-    data = bytearray()
-    while True:
-        chunk = await file.read(1024 * 1024)
-        if not chunk:
-            break
-        data.extend(chunk)
-        if len(data) > MAX_RECEIPT_BYTES:
-            break
-    data = bytes(data)
+    data = await read_upload_capped(file, MAX_RECEIPT_BYTES)
     store = SQLReceiptVerificationStore(repo.session)
     try:
         updated = await UploadReceipt(

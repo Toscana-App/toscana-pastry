@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from main import app
+from api.v1.products.image_service import MAX_IMAGE_BYTES
 from data.accent import accent_fold
 from data.models import Base
 from data.repositories.sql_user_repository import SQLUserRepository
@@ -241,6 +242,7 @@ async def test_upload_invalid_type_ignores_content_type(client, media_root):
 
 @pytest.mark.asyncio
 async def test_upload_oversize_is_422(client, media_root):
+    # Just over 5 MiB, under the 6 MiB request cap (US-SEC-06).
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     product = await _create_product(client, headers)
     huge = (
@@ -248,7 +250,7 @@ async def test_upload_oversize_is_422(client, media_root):
         + _png_chunk(
             b"IHDR", struct.pack(">IIBBBBB", 300, 300, 8, 2, 0, 0, 0)
         )
-        + _png_chunk(b"IDAT", zlib.compress(os.urandom(6 * 1024 * 1024)))
+        + _png_chunk(b"IDAT", zlib.compress(os.urandom(MAX_IMAGE_BYTES)))
         + _png_chunk(b"IEND", b"")
     )
     response = await _upload(client, product["id"], huge, headers, "image/png")
