@@ -33,6 +33,7 @@ from api.v1.products.dependencies import (
     get_image_storage,
     get_product_repository,
 )
+from domain.image_storage import ImageStorageUnavailable
 from domain.models import User, UserRole
 from image_storage_fakes import InMemoryImageStorage
 
@@ -66,9 +67,12 @@ class RecordingStorage(InMemoryImageStorage):
         super().__init__(MEDIA_BASE)
         self.events = events
         self.fail_delete = fail_delete
+        self.fail_put = False
 
     async def put(self, key, data, content_type):
         self.events.append(("put", key))
+        if self.fail_put:
+            raise ImageStorageUnavailable("garage unreachable")
         await super().put(key, data, content_type)
 
     async def delete(self, key):
@@ -408,6 +412,33 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     assert new_key not in storage.objects
     stored = await SQLProductRepository(db_session).get(product["id"])
     assert stored.image_key == old_key
+
+
+@pytest.mark.asyncio
+async def test_storage_unavailable_is_503_in_spanish_and_keeps_old_photo(
+    client, storage, events, db_session, caplog
+):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    first = _png(300, 300)
+    await _upload(client, product["id"], first, headers)
+    old_key = _expected_key(product["id"], first, "png")
+    storage.fail_put = True
+    events.clear()
+
+    with caplog.at_level(logging.WARNING):
+        response = await _upload(client, product["id"], _jpeg(400, 300), headers)
+
+    assert response.status_code == 503, response.text
+    assert response.json()["detail"] == (
+        "No se pudo guardar la foto. Reintentá en unos minutos."
+    )
+    assert "garage" not in response.text
+    assert [name for name, _ in events] == ["put"]
+    assert list(storage.objects) == [old_key]
+    stored = await SQLProductRepository(db_session).get(product["id"])
+    assert stored.image_key == old_key
+    assert any("image" in record.getMessage().lower() for record in caplog.records)
 
 
 @pytest.mark.asyncio

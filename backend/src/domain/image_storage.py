@@ -16,7 +16,18 @@ _SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9_.-]+$")
 _SAFE_EXTENSION = re.compile(r"^[a-z0-9]+$")
 
 
+class ImageStorageUnavailable(Exception):
+    """The store could not take the write or delete right now; a retry may work.
+
+    Adapters raise it for I/O failures (disk, network, S3 errors) so callers
+    can answer 503 without knowing which backend is configured. Programming
+    errors, such as an unsafe key, still raise their own exceptions.
+    """
+
+
 class ImageStorage(Protocol):
+    """Puts and deletes raise ImageStorageUnavailable when the store fails."""
+
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
 
     async def delete(self, key: str) -> None: ...

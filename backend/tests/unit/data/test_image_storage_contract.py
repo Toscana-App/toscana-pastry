@@ -15,6 +15,7 @@ from data.storage.s3_image_storage import (
     S3ImageStorage,
     build_s3_client,
 )
+from domain.image_storage import ImageStorageUnavailable
 from image_storage_fakes import InMemoryImageStorage
 
 BASE_URL = "https://img.example.com/media"
@@ -137,8 +138,9 @@ async def test_local_failed_replace_leaves_no_partial_file(tmp_path, monkeypatch
         raise OSError("disk full")
 
     monkeypatch.setattr(local_module.os, "replace", broken_replace)
-    with pytest.raises(OSError):
+    with pytest.raises(ImageStorageUnavailable) as failure:
         await storage.put(KEY, b"data", "image/png")
+    assert isinstance(failure.value.__cause__, OSError)
     assert [p for p in (tmp_path / "media").rglob("*") if p.is_file()] == []
 
 
@@ -227,3 +229,18 @@ def test_build_s3_client_uses_the_configured_endpoint_and_region(s3_endpoint):
     assert client.meta.region_name == S3_REGION
     assert client.meta.config.s3["addressing_style"] == "path"
     assert client.meta.config.signature_version == "s3v4"
+
+
+def test_build_s3_client_fails_fast_with_bounded_retries(s3_endpoint):
+    # A hung Garage must not hold an upload for botocore's 60 s defaults.
+    config = _s3_client(s3_endpoint).meta.config
+    assert config.connect_timeout == 5
+    assert config.read_timeout == 30
+    # botocore stores max_attempts=3 (retries) as 4 attempts in total.
+    assert config.retries == {"mode": "standard", "total_max_attempts": 4}
+
+
+async def test_s3_put_to_a_missing_bucket_is_storage_unavailable(s3_endpoint):
+    storage = S3ImageStorage(_s3_client(s3_endpoint), "no-such-bucket", BASE_URL)
+    with pytest.raises(ImageStorageUnavailable):
+        await storage.put(KEY, b"data", "image/png")

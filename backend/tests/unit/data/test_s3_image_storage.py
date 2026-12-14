@@ -7,8 +7,10 @@ tests pin down exactly what reaches the client, with no network.
 import threading
 
 import pytest
+from botocore.exceptions import ClientError, EndpointConnectionError, ReadTimeoutError
 
 from data.storage.s3_image_storage import IMMUTABLE_CACHE_CONTROL, S3ImageStorage
+from domain.image_storage import ImageStorageUnavailable
 
 BUCKET = "fotos.tienda.example.com"
 BASE_URL = "https://fotos.tienda.example.com"
@@ -95,3 +97,32 @@ async def test_client_errors_propagate(storage):
 
     with pytest.raises(RuntimeError, match="503"):
         await S3ImageStorage(Failing(), BUCKET, BASE_URL).put(KEY, b"x", "image/webp")
+
+
+def _no_such_bucket() -> ClientError:
+    return ClientError({"Error": {"Code": "NoSuchBucket", "Message": "x"}}, "PutObject")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        EndpointConnectionError(endpoint_url="http://garage:3900"),
+        ReadTimeoutError(endpoint_url="http://garage:3900"),
+        _no_such_bucket(),
+    ],
+    ids=["unreachable", "timeout", "client-error"],
+)
+async def test_storage_failures_become_image_storage_unavailable(error):
+    class Failing(RecordingClient):
+        def put_object(self, **kwargs):
+            raise error
+
+        def delete_object(self, **kwargs):
+            raise error
+
+    storage = S3ImageStorage(Failing(), BUCKET, BASE_URL)
+    with pytest.raises(ImageStorageUnavailable) as put_failure:
+        await storage.put(KEY, b"x", "image/webp")
+    assert put_failure.value.__cause__ is error
+    with pytest.raises(ImageStorageUnavailable):
+        await storage.delete(KEY)

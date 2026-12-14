@@ -56,7 +56,11 @@ from api.v1.products.schemas import (
     RecipeItemResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
-from domain.image_storage import ImageStorage, product_image_key
+from domain.image_storage import (
+    ImageStorage,
+    ImageStorageUnavailable,
+    product_image_key,
+)
 from domain.models import (
     Ingredient,
     Product,
@@ -565,6 +569,9 @@ async def delete_product(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+IMAGE_STORAGE_UNAVAILABLE_DETAIL = "No se pudo guardar la foto. Reintentá en unos minutos."
+
+
 async def _delete_stored_image(storage: ImageStorage, key: str) -> None:
     """Best-effort delete: an orphan file breaks nothing, a 5xx here would."""
     try:
@@ -600,7 +607,14 @@ async def upload_product_image(
     new_key = product_image_key(product.id, data, image_type)
     # Order matters (US-IMG-01 S8): the new file exists before the row points
     # to it, and the old file goes only once the row no longer does.
-    await storage.put(new_key, data, IMAGE_CONTENT_TYPES[image_type])
+    try:
+        await storage.put(new_key, data, IMAGE_CONTENT_TYPES[image_type])
+    except ImageStorageUnavailable:
+        logger.warning("Could not store product image %r", new_key, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=IMAGE_STORAGE_UNAVAILABLE_DETAIL,
+        ) from None
     try:
         saved = await repo.update(replace_domain(product, image_key=new_key))
     except Exception:
