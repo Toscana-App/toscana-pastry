@@ -1,5 +1,6 @@
 import ast
 import hashlib
+import io
 import logging
 import os
 import struct
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from PIL import Image
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
@@ -18,7 +20,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from main import app
-from api.v1.products.image_service import MAX_IMAGE_BYTES
+from domain.image_validation import MAX_IMAGE_BYTES
 from data.accent import accent_fold
 from data.models import Base
 from data.repositories.sql_user_repository import SQLUserRepository
@@ -33,6 +35,7 @@ from api.v1.products.dependencies import (
     get_image_storage,
     get_product_repository,
 )
+from domain.image_normalize import normalize_image
 from domain.models import User, UserRole
 from api.v1.unhandled_errors import GENERIC_500_DETAIL
 from session_support import login_as
@@ -166,8 +169,10 @@ def _bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _expected_key(product_id: str, data: bytes, ext: str) -> str:
-    return f"products/{product_id}/{hashlib.sha256(data).hexdigest()[:16]}.{ext}"
+def _expected_key(product_id: str, upload: bytes) -> str:
+    """Key of what the endpoint stores: the normalized WebP of the upload."""
+    stored = normalize_image(upload).data
+    return f"products/{product_id}/{hashlib.sha256(stored).hexdigest()[:16]}.webp"
 
 
 async def _create_product(client: AsyncClient, headers):
@@ -210,32 +215,30 @@ def _png_chunk(tag: bytes, payload: bytes) -> bytes:
     )
 
 
-def _png(width: int, height: int) -> bytes:
-    ihdr = _png_chunk(
-        b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    )
-    raw = b"".join(b"\x00" + b"\x11\x22\x33" * width for _ in range(height))
-    idat = _png_chunk(b"IDAT", zlib.compress(raw))
-    return b"\x89PNG\r\n\x1a\n" + ihdr + idat + _png_chunk(b"IEND", b"")
+def _encode(image: Image.Image, fmt: str, **kwargs) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, format=fmt, **kwargs)
+    return buffer.getvalue()
 
 
-def _jpeg(width: int, height: int) -> bytes:
-    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-    sof0 = (
-        b"\xff\xc0"
-        + struct.pack(">H", 9)
-        + b"\x08"
-        + struct.pack(">HH", height, width)
-        + b"\x01"
-        + b"\x01\x11\x00"
-    )
-    return b"\xff\xd8" + app0 + sof0 + b"\xff\xd9"
+def _picture(width: int, height: int, shade: int = 0x33) -> Image.Image:
+    return Image.new("RGB", (width, height), (0x11, 0x22, shade))
 
 
-def _webp(width: int, height: int) -> bytes:
-    payload = b"\x00" + b"\x00\x00\x00" + struct.pack("<I", width - 1)[:3] + struct.pack("<I", height - 1)[:3]
-    chunk = b"VP8X" + struct.pack("<I", len(payload)) + payload
-    return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
+def _png(width: int, height: int, shade: int = 0x33) -> bytes:
+    return _encode(_picture(width, height, shade), "PNG")
+
+
+def _jpeg(width: int, height: int, shade: int = 0x66) -> bytes:
+    return _encode(_picture(width, height, shade), "JPEG")
+
+
+def _webp(width: int, height: int, shade: int = 0x99) -> bytes:
+    return _encode(_picture(width, height, shade), "WEBP")
+
+
+def _stored_image(storage, key: str) -> Image.Image:
+    return Image.open(io.BytesIO(storage.objects[key][0]))
 
 
 async def _upload(client: AsyncClient, product_id: str, data: bytes, headers, content_type="application/octet-stream"):
@@ -255,27 +258,26 @@ async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(cl
     data = _png(300, 300)
     response = await _upload(client, product["id"], data, headers)
     assert response.status_code == 201, response.text
-    key = _expected_key(product["id"], data, "png")
+    key = _expected_key(product["id"], data)
     assert response.json() == {"image_url": f"{MEDIA_BASE}/{key}"}
-    assert storage.objects[key] == (data, "image/png")
+    assert key.endswith(".webp")
+    assert storage.objects[key] == (normalize_image(data).data, "image/webp")
     detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.json()["image_url"] == f"{MEDIA_BASE}/{key}"
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "builder,ext,content_type",
-    [(lambda: _jpeg(400, 300), "jpg", "image/jpeg"), (lambda: _webp(320, 240), "webp", "image/webp")],
-)
-async def test_upload_extension_and_content_type_come_from_real_type(client, storage, builder, ext, content_type):
+@pytest.mark.parametrize("builder", [lambda: _jpeg(400, 300), lambda: _webp(320, 240)])
+async def test_every_upload_is_stored_as_webp_whatever_its_type(client, storage, builder):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     data = builder()
     response = await _upload(client, product["id"], data, headers, content_type="image/png")
     assert response.status_code == 201, response.text
-    key = _expected_key(product["id"], data, ext)
+    key = _expected_key(product["id"], data)
     assert response.json()["image_url"] == f"{MEDIA_BASE}/{key}"
-    assert storage.objects[key][1] == content_type
+    assert storage.objects[key][1] == "image/webp"
+    assert _stored_image(storage, key).format == "WEBP"
 
 
 @pytest.mark.asyncio
@@ -308,6 +310,22 @@ async def test_upload_oversize_is_422(client, storage):
     assert response.status_code == 422
     assert response.json()["code"] == "image_too_large"
     assert storage.objects == {}
+
+
+@pytest.mark.asyncio
+async def test_upload_of_14_mb_reaches_the_endpoint_and_is_stored(client, storage):
+    # DI4 + DI7: the image route accepts up to 15 MB despite the 6 MiB global cap.
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    side = 2200  # 2200 x 2200 RGB noise: about 14.5 MB, does not compress
+    noise = Image.frombytes("RGB", (side, side), os.urandom(side * side * 3))
+    big = _encode(noise, "PNG", compress_level=0)
+    assert 14 * 1000 * 1000 < len(big) < MAX_IMAGE_BYTES
+    response = await _upload(client, product["id"], big, headers, "image/png")
+    assert response.status_code == 201, response.text[:200]
+    assert len(storage.objects) == 1
+    (key,) = storage.objects
+    assert _stored_image(storage, key).size == (2048, 2048)
 
 
 @pytest.mark.asyncio
@@ -359,8 +377,8 @@ async def test_replace_changes_url_and_deletes_old_key_after_commit(client, stor
     response = await _upload(client, product["id"], second, headers)
 
     assert response.status_code == 201, response.text
-    old_key = _expected_key(product["id"], first, "png")
-    new_key = _expected_key(product["id"], second, "jpg")
+    old_key = _expected_key(product["id"], first)
+    new_key = _expected_key(product["id"], second)
     assert response.json()["image_url"] == f"{MEDIA_BASE}/{new_key}" != old_url
     assert events == [("put", new_key), ("update", new_key), ("delete", old_key)]
     assert list(storage.objects) == [new_key]
@@ -376,7 +394,7 @@ async def test_reupload_of_same_bytes_keeps_the_key_and_the_file(client, storage
 
     response = await _upload(client, product["id"], data, headers)
 
-    key = _expected_key(product["id"], data, "png")
+    key = _expected_key(product["id"], data)
     assert response.status_code == 201
     assert response.json()["image_url"] == f"{MEDIA_BASE}/{key}"
     assert ("delete", key) not in events
@@ -389,9 +407,9 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     product = await _create_product(client, headers)
     first = _png(300, 300)
     await _upload(client, product["id"], first, headers)
-    old_key = _expected_key(product["id"], first, "png")
+    old_key = _expected_key(product["id"], first)
     second = _jpeg(400, 300)
-    new_key = _expected_key(product["id"], second, "jpg")
+    new_key = _expected_key(product["id"], second)
     repo_state["fail_update"] = True
 
     response = await _upload(client, product["id"], second, headers)
@@ -417,7 +435,7 @@ async def test_failure_deleting_old_key_is_logged_and_upload_succeeds(client, st
         response = await _upload(client, product["id"], second, headers)
 
     assert response.status_code == 201, response.text
-    assert response.json()["image_url"].endswith(_expected_key(product["id"], second, "jpg"))
+    assert response.json()["image_url"].endswith(_expected_key(product["id"], second))
     assert any("image" in record.getMessage().lower() for record in caplog.records)
 
 
@@ -427,7 +445,7 @@ async def test_delete_image_clears_row_before_deleting_file(client, storage, eve
     product = await _create_product(client, headers)
     data = _png(300, 300)
     await _upload(client, product["id"], data, headers)
-    key = _expected_key(product["id"], data, "png")
+    key = _expected_key(product["id"], data)
     events.clear()
 
     response = await client.delete(
@@ -542,3 +560,127 @@ async def test_store_catalog_and_detail_return_absolute_url_or_null(client, db_s
     assert item["image_url"] == expected
     assert detail.status_code == 200, detail.text
     assert detail.json()["image_url"] == expected
+
+
+@pytest.mark.asyncio
+async def test_large_png_is_stored_as_webp_at_2048_on_the_long_side(client, storage):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    data = _png(3000, 2000)
+
+    response = await _upload(client, product["id"], data, headers, "image/png")
+
+    assert response.status_code == 201, response.text
+    assert response.json()["image_url"].endswith(".webp")
+    (key,) = storage.objects
+    stored = _stored_image(storage, key)
+    assert (stored.format, stored.size) == ("WEBP", (2048, 1365))
+
+
+@pytest.mark.asyncio
+async def test_jpeg_with_gps_is_stored_without_exif(client, storage):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    exif = Image.Exif()
+    exif[0x010F] = "PhoneMaker"
+    exif.get_ifd(0x8825)[2] = (31.0, 23.0, 0.0)
+    data = _encode(_picture(400, 300), "JPEG", exif=exif.tobytes())
+
+    response = await _upload(client, product["id"], data, headers, "image/jpeg")
+
+    assert response.status_code == 201, response.text
+    (key,) = storage.objects
+    stored_bytes = storage.objects[key][0]
+    assert b"PhoneMaker" not in stored_bytes
+    assert len(_stored_image(storage, key).getexif()) == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "build,code",
+    [
+        (
+            lambda: _encode(
+                _picture(300, 300),
+                "WEBP",
+                save_all=True,
+                append_images=[_picture(300, 300, 0xEE)],
+                duration=100,
+            ),
+            "image_animated",
+        ),
+        (lambda: _png(300, 300)[:40] + b"garbage", "image_unreadable"),
+    ],
+)
+async def test_images_that_cannot_be_normalized_are_422(client, storage, build, code):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+
+    response = await _upload(client, product["id"], build(), headers)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == code
+    assert response.json()["detail"]
+    assert storage.objects == {}
+
+
+@pytest.mark.asyncio
+async def test_more_than_40_megapixels_is_422_without_decoding(client, storage):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    header_only = b"\x89PNG\r\n\x1a\n" + _png_chunk(
+        b"IHDR", struct.pack(">IIBBBBB", 8000, 6000, 8, 2, 0, 0, 0)
+    )
+
+    response = await _upload(client, product["id"], header_only, headers)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "image_too_large_dimensions"
+    assert storage.objects == {}
+
+
+@pytest.mark.asyncio
+async def test_normalization_runs_in_a_worker_thread(client, storage, monkeypatch):
+    import anyio.to_thread
+
+    offloaded = []
+    original = anyio.to_thread.run_sync
+
+    async def spy(func, *args, **kwargs):
+        offloaded.append(func)
+        return await original(func, *args, **kwargs)
+
+    monkeypatch.setattr(anyio.to_thread, "run_sync", spy)
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+
+    response = await _upload(client, product["id"], _png(300, 300), headers)
+
+    assert response.status_code == 201, response.text
+    assert normalize_image in offloaded
+
+
+@pytest.mark.asyncio
+async def test_normalization_uses_its_own_small_thread_limiter(client, storage, monkeypatch):
+    # A 40 MP RGBA bitmap is ~160 MB, so only a couple of photos decode at once.
+    import anyio.to_thread
+
+    from api.v1.products import router as products_router
+
+    limiters = {}
+    original = anyio.to_thread.run_sync
+
+    async def spy(func, *args, **kwargs):
+        limiters[func] = kwargs.get("limiter")
+        return await original(func, *args, **kwargs)
+
+    monkeypatch.setattr(anyio.to_thread, "run_sync", spy)
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+
+    response = await _upload(client, product["id"], _png(300, 300), headers)
+
+    assert response.status_code == 201, response.text
+    limiter = limiters[normalize_image]
+    assert limiter is products_router.image_processing_limiter
+    assert limiter.total_tokens == products_router.IMAGE_PROCESSING_CONCURRENCY == 2
