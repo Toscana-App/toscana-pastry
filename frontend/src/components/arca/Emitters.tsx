@@ -255,6 +255,7 @@ export function Emitters() {
 
   useEffect(() => {
     if (!q.trim()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch por query
       void load();
       return;
     }

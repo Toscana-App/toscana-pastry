@@ -266,6 +266,7 @@ export function Reconciliation() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch por período
     void load(period);
   }, [period, load]);
 
