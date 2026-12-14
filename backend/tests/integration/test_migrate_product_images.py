@@ -22,7 +22,7 @@ from domain.image_normalize import (
     make_blur_placeholder,
     normalize_image,
 )
-from domain.image_storage import product_image_key
+from domain.image_storage import ImageStorageUnavailable, product_image_key
 
 BACKEND = Path(__file__).resolve().parents[2]
 SCRIPT = BACKEND / "scripts" / "migrate_product_images.py"
@@ -275,14 +275,16 @@ def test_format_report_names_every_product(sessions):
         migration.Migrated("p1", "products/p1.png", "products/p1/aaaaaaaaaaaaaaaa.webp")
     )
     report.up_to_date.append("p2")
+    report.placeholder_added.append("p5")
     report.missing.append("p3")
     report.errors.append(migration.Failed("p4", "image_unreadable", "No se pudo leer"))
 
     text = migration.format_report(report)
 
     assert "PRUEBA" in text
-    for product_id in ("p1", "p2", "p3", "p4"):
+    for product_id in ("p1", "p2", "p3", "p4", "p5"):
         assert product_id in text
+    assert "Placeholder agregado: 1" in text
 
 
 def test_cli_dry_run_against_the_test_db(tmp_path):
@@ -347,7 +349,7 @@ async def test_storage_failure_is_reported_and_the_row_is_untouched(
 
     async def flaky_put(key, data, content_type):
         if key.startswith("products/p-a/"):
-            raise OSError("bucket unreachable")
+            raise ImageStorageUnavailable("EndpointConnectionError")
         await original_put(key, data, content_type)
 
     monkeypatch.setattr(storage, "put", flaky_put)
@@ -357,3 +359,121 @@ async def test_storage_failure_is_reported_and_the_row_is_untouched(
     assert [(e.product_id, e.code) for e in report.errors] == [("p-a", "write_failed")]
     assert (await _row(sessions, "p-a")).image_key == "products/p-a.png"
     assert [item.product_id for item in report.migrated] == ["p-b"]
+
+
+def _webp(width: int, height: int, **save_options) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (90, 160, 210)).save(
+        buffer, "WEBP", quality=90, **save_options
+    )
+    return buffer.getvalue()
+
+
+def _orientation_exif() -> bytes:
+    exif = Image.Exif()
+    exif[0x0112] = 1  # Orientation: normal
+    return exif.tobytes()
+
+
+async def _add_normalized_without_placeholder(sessions, source, product_id: str) -> tuple[str, bytes]:
+    """A photo uploaded between US-IMG-02 and US-IMG-06: normalized, no placeholder."""
+    data = normalize_image(_png()).data
+    key = product_image_key(product_id, data, "webp")
+    (source / "products" / product_id).mkdir()
+    (source / key).write_bytes(data)
+    await _add_product(sessions, product_id, key)
+    return key, data
+
+
+async def test_normalized_webp_without_placeholder_only_gets_the_placeholder(
+    sessions, source
+):
+    key, data = await _add_normalized_without_placeholder(sessions, source, "p-n")
+    storage = InMemoryImageStorage(BASE_URL)
+
+    report = await migration.migrate(sessions, storage, source, dry_run=False)
+
+    assert report.placeholder_added == ["p-n"]
+    assert report.migrated == [] and report.up_to_date == []
+    row = await _row(sessions, "p-n")
+    assert row.image_key == key
+    assert row.image_placeholder == make_blur_placeholder(data)
+    assert await storage.read(key) == data
+    assert report.exit_code == 0
+
+    again = await migration.migrate(sessions, storage, source, dry_run=False)
+    assert again.up_to_date == ["p-n"] and again.placeholder_added == []
+
+
+async def test_dry_run_lists_the_missing_placeholder_and_writes_nothing(
+    sessions, source
+):
+    key, _ = await _add_normalized_without_placeholder(sessions, source, "p-n")
+    storage = InMemoryImageStorage(BASE_URL)
+
+    report = await migration.migrate(sessions, storage, source, dry_run=True)
+
+    assert report.placeholder_added == ["p-n"]
+    assert storage.objects == {}
+    row = await _row(sessions, "p-n")
+    assert (row.image_key, row.image_placeholder) == (key, None)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param(lambda: _webp(3000, 2000), id="too-large"),
+        pytest.param(lambda: _webp(800, 600, exif=_orientation_exif()), id="with-exif"),
+    ],
+)
+async def test_unnormalized_webp_with_a_current_key_is_normalized(sessions, source, raw):
+    """US-IMG-01 stored WebP uploads as sent: same key shape, never normalized."""
+    original = raw()
+    old_key = product_image_key("p-raw", original, "webp")
+    (source / "products" / "p-raw").mkdir()
+    (source / old_key).write_bytes(original)
+    await _add_product(sessions, "p-raw", old_key)
+    storage = InMemoryImageStorage(BASE_URL)
+
+    report = await migration.migrate(sessions, storage, source, dry_run=False)
+
+    normalized = normalize_image(original).data
+    assert [(m.old_key, m.new_key) for m in report.migrated] == [
+        (old_key, product_image_key("p-raw", normalized, "webp"))
+    ]
+    row = await _row(sessions, "p-raw")
+    assert row.image_placeholder == make_blur_placeholder(normalized)
+
+
+async def test_missing_file_for_a_row_without_placeholder_is_reported(sessions, source):
+    data = normalize_image(_png()).data
+    await _add_product(sessions, "p-gone", product_image_key("p-gone", data, "webp"))
+
+    report = await migration.migrate(
+        sessions, InMemoryImageStorage(BASE_URL), source, dry_run=False
+    )
+
+    assert report.missing == ["p-gone"]
+    assert (await _row(sessions, "p-gone")).image_placeholder is None
+
+
+async def test_placeholder_set_meanwhile_is_left_alone(sessions, source, monkeypatch):
+    key, _ = await _add_normalized_without_placeholder(sessions, source, "p-n")
+    storage = InMemoryImageStorage(BASE_URL)
+    original_put = storage.put
+
+    async def put_then_someone_reuploads(k, data, content_type):
+        await original_put(k, data, content_type)
+        async with sessions() as session:
+            row = await session.get(ProductORM, "p-n")
+            row.image_placeholder = "data:image/webp;base64,theirs"
+            await session.commit()
+
+    monkeypatch.setattr(storage, "put", put_then_someone_reuploads)
+
+    report = await migration.migrate(sessions, storage, source, dry_run=False)
+
+    assert [(e.product_id, e.code) for e in report.errors] == [("p-n", "row_changed")]
+    row = await _row(sessions, "p-n")
+    assert (row.image_key, row.image_placeholder) == (key, "data:image/webp;base64,theirs")
+    assert key in storage.objects
