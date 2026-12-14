@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Dict, List, Optional, Tuple, cast
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -17,6 +18,7 @@ from sqlalchemy.orm import selectinload
 from data.accent import accent_fold
 from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from data.models import (
+    BudgetORM,
     CouponORM,
     IngredientORM,
     OrderEventORM,
@@ -28,6 +30,7 @@ from data.models import (
     PaymentEventORM,
     StockMovementORM,
 )
+from domain.budgets import BudgetAlreadyConvertedError
 from domain.checkout_provider import PaymentResult
 from domain.order import (
     _generate_code,
@@ -663,6 +666,44 @@ class SQLOrderRepository:
 
 
     async def create_full(self, order: P6Order) -> P6Order:
+        now = self._stage_full(order)
+        await self.session.commit()
+        return dataclasses.replace(order, created_at=now, updated_at=now)
+
+    async def create_full_from_budget(
+        self, order: P6Order, budget_id: str
+    ) -> P6Order:
+        """Insert the order and link the budget with a single commit.
+
+        The conditional UPDATE takes the budget's row lock, so a concurrent
+        conversion waits and then sees order_id already set: it rolls back its
+        own order and raises BudgetAlreadyConvertedError.
+        """
+        now = self._stage_full(order)
+        try:
+            await self.session.flush()
+            linked = cast(
+                "CursorResult",
+                await self.session.execute(
+                    update(BudgetORM)
+                    .where(BudgetORM.id == budget_id, BudgetORM.order_id.is_(None))
+                    .values(order_id=order.id)
+                    .execution_options(synchronize_session=False)
+                ),
+            )
+            if (linked.rowcount or 0) != 1:
+                await self.session.rollback()
+                raise BudgetAlreadyConvertedError(budget_id)
+            await self.session.commit()
+        except BudgetAlreadyConvertedError:
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+        return dataclasses.replace(order, created_at=now, updated_at=now)
+
+    def _stage_full(self, order: P6Order) -> datetime.datetime:
+        """Add the order and its items to the session without committing."""
         now = datetime.datetime.now(datetime.UTC)
         orm = OrderORM(
             id=order.id,
@@ -691,8 +732,7 @@ class SQLOrderRepository:
                     snapshot=_snapshot_to_json(order.snapshots[item.id]),
                 )
             )
-        await self.session.commit()
-        return dataclasses.replace(order, created_at=now, updated_at=now)
+        return now
 
     async def update_full(self, order: P6Order) -> Optional[P6Order]:
         orm = await self._lock_order(order.id)
