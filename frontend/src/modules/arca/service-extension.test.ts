@@ -430,9 +430,9 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
       .mockResolvedValueOnce(
         jsonRes(200, { success: true, message: "ok", emitter: { cuit: "30123456789", name: "Coca" } })
       );
-    await arcaService.updateEmitter(7, { name: "Coca", aliases: ["Coca-Cola"] });
+    await arcaService.updateEmitter("30-12345678-9", { name: "Coca", aliases: ["Coca-Cola"] });
     const call = spy.mock.calls.at(-1)!;
-    expect(call[0]).toBe("http://127.0.0.1:8200/api/emisores/7");
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
     expect(call[1]?.method).toBe("PATCH");
     expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
       name: "Coca",
@@ -440,7 +440,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
     });
   });
 
-  it("getEmitter devuelve emisor + stats", async () => {
+  it("getEmitter usa el CUIT en la ruta", async () => {
     const spy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -449,17 +449,18 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
           stats: { totalInvoices: 4, totalFacturas: 2, totalExpected: 1, totalFiles: 3 },
         })
       );
-    const res = await arcaService.getEmitter(7);
+    const res = await arcaService.getEmitter("30-12345678-9");
     expect(res.emitter.name).toBe("Coca");
     expect(res.stats.totalInvoices).toBe(4);
-    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/emisores/7");
+    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
   });
 
-  it("deleteEmitter hace DELETE", async () => {
+  it("deleteEmitter hace DELETE por CUIT", async () => {
     const spy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonRes(200, { success: true, message: "ok" }));
-    await arcaService.deleteEmitter(7);
+    await arcaService.deleteEmitter("30-12345678-9");
+    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
     expect(spy.mock.calls.at(-1)![1]?.method).toBe("DELETE");
   });
 });

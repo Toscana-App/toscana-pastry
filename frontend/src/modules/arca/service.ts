@@ -447,33 +447,34 @@ export const arcaService = {
   },
 
   async updateEmitter(
-    id: number,
+    cuit: string,
     input: ArcaEmitterUpdate
   ): Promise<{ success: boolean; message: string; emitter: ArcaEmitter }> {
     const parsed = arcaEmitterUpdateSchema.parse(input);
     return arcaFetch<{ success: boolean; message: string; emitter: ArcaEmitter }>(
-      `/emisores/${id}`,
+      `/emisores/${encodeURIComponent(cuit)}`,
       { method: "PATCH", body: JSON.stringify(parsed) }
     );
   },
 
-  /** Detalle del emisor con estadísticas agregadas. */
-  async getEmitter(id: number): Promise<ArcaEmitterDetailResponse> {
-    return arcaFetch<ArcaEmitterDetailResponse>(`/emisores/${id}`);
+  /** Detalle del emisor con estadísticas agregadas (el :id es el CUIT). */
+  async getEmitter(cuit: string): Promise<ArcaEmitterDetailResponse> {
+    return arcaFetch<ArcaEmitterDetailResponse>(`/emisores/${encodeURIComponent(cuit)}`);
   },
 
-  async deleteEmitter(id: number): Promise<void> {
-    await arcaFetch(`/emisores/${id}`, { method: "DELETE" });
+  /** 409 si tiene comprobantes vinculados (la respuesta trae `reason`). */
+  async deleteEmitter(cuit: string): Promise<void> {
+    await arcaFetch(`/emisores/${encodeURIComponent(cuit)}`, { method: "DELETE" });
   },
 
-  /** Archivos asociados a un emisor (GET /emisores/:id/archivos). */
-  async listEmitterFiles(id: number): Promise<unknown> {
-    return arcaFetch(`/emisores/${id}/archivos`);
+  /** Archivos asociados a un emisor (GET /emisores/:cuit/archivos). */
+  async listEmitterFiles(cuit: string): Promise<unknown> {
+    return arcaFetch(`/emisores/${encodeURIComponent(cuit)}/archivos`);
   },
 
   /** Renombrado por lotes a paths canónicos. */
-  async renameEmitterFiles(id: number, invoiceIds: number[]): Promise<unknown> {
-    return arcaFetch(`/emisores/${id}/archivos/rename`, {
+  async renameEmitterFiles(cuit: string, invoiceIds: number[]): Promise<unknown> {
+    return arcaFetch(`/emisores/${encodeURIComponent(cuit)}/archivos/rename`, {
       method: "POST",
       body: JSON.stringify({ invoiceIds }),
     });
