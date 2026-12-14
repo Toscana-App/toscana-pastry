@@ -12,6 +12,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.imports.adapters.ingredients_adapter import IngredientsAdapter
+from api.v1.imports.router import MAX_FILE_BYTES
 from domain.models import User, UserRole
 from session_support import login_as
 
@@ -195,6 +196,23 @@ async def test_upload_oversize_413(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 413
+
+
+@pytest.mark.asyncio
+async def test_upload_just_over_5_mb_is_413_with_spanish_detail(client):
+    token = await _login(client)
+    header = b"nombre,cantidad,unidad,precio\n"
+    big = header + b"x" * (MAX_FILE_BYTES + 1 - len(header))
+    response = await client.post(
+        "/api/v1/imports",
+        files={"file": ("big.csv", big, "text/csv")},
+        data={"entity": "ingredients"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 413
+    assert response.json()["detail"] == (
+        "El archivo supera 5 MB; dividilo en lotes más chicos."
+    )
 
 
 @pytest.mark.asyncio

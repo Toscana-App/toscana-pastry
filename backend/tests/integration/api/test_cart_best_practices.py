@@ -313,6 +313,29 @@ class TestCouponAtCheckout:
         assert res.status_code == 422
         assert res.json()["detail"] == "coupon_limit_reached"
 
+    async def test_rejected_order_does_not_consume_the_coupon(
+        self, client, db_session
+    ):
+        await SQLCouponRepository(db_session).create(
+            Coupon(code="UNICO", type="fixed", value=Decimal(100), max_uses=1)
+        )
+        token = await _token_for(client, "cliente@example.com")
+        body = _order_body(1, coupon_code="UNICO")
+        body["delivery_address"] = ""
+        res = await client.post(
+            ORDERS,
+            json=body,
+            headers={**_auth(token), "Idempotency-Key": "k-coupon-6"},
+        )
+        assert res.status_code == 422
+        assert res.json()["detail"] == "delivery_requires_address"
+        uses = (
+            await db_session.execute(
+                select(CouponORM.uses).where(CouponORM.code == "UNICO")
+            )
+        ).scalar_one()
+        assert uses == 0
+
     async def test_unknown_coupon_rejected_at_checkout(self, client, db_session):
         token = await _token_for(client, "cliente@example.com")
         res = await client.post(
