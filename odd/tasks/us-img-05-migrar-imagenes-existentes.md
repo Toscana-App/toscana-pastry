@@ -53,11 +53,11 @@ PARA no tener que volver a subirlas una por una.
 
 ## Preguntas abiertas
 
-- DI12 (a confirmar por Gaspar): ¿cuándo se borran los originales? El diseño dice "se guardan hasta que Gaspar confirme", sin más detalle. Recomendación: quedan en su lugar después de la migración y se borran con un flag aparte (T5) solo cuando confirmes que la tienda muestra todas las fotos bien.
+- DI12 (cerrada 2026-12-13, Gaspar: "Dejalas así"): los originales quedan en su lugar; T5 solo si Gaspar lo pide. Pregunta original: ¿cuándo se borran los originales? El diseño dice "se guardan hasta que Gaspar confirme", sin más detalle. Recomendación: quedan en su lugar después de la migración y se borran con un flag aparte (T5) solo cuando confirmes que la tienda muestra todas las fotos bien.
 
 ## Log
 
 - L1 (2026-12-13): backlog creado por el Scrum Master desde el Doc de arquitectura y `main` @ c6f2c36. 6 tareas; T4 y T5 esperan a Gaspar.
 - L2 (2026-12-13): DI1 = Garage self-hosted. El script sube a Garage, así que depende de US-IMG-04 mergeada y de que Gaspar haya hecho su T6.
 - L3 (2026-12-13, backend-developer): implementado en `feat/us-img-05-migrar-imagenes` (base: US-IMG-06 + US-IMG-04). T2 primero (14 tests contra Postgres de prueba): `--dry-run` sin escrituras, corrida real (clave `.webp` versionada, objeto en el storage, placeholder, original intacto), segunda corrida con 0 migradas, sin archivo y con error informados con salida 1, clave insegura en la DB, producto borrado (soft delete) también migrado, carrera con una subida del admin (gana la del admin y se borra el objeto huérfano, salvo que sea la misma clave), falla del storage, `LocalImageStorage` y la CLI. El update es condicional a la clave vieja. Además de lo que pide S1, guarda el placeholder borroso de US-IMG-06 en cada foto migrada. Probado también a mano contra el Garage del contenedor de la T8 de US-IMG-04: migrada, ya al día en la segunda corrida y servida por el endpoint web.
-
+- L4 (2026-12-14, backend-developer): ajustes de la revisión de code-reviewer en #148 (Gaspar: "Sí, pasalas"). DI12 y DI13 confirmadas por Gaspar ("Dejalas así"). El script ahora también procesa filas con clave `.webp` y sin placeholder: si el archivo ya está normalizado mantiene la clave y solo guarda el placeholder (UPDATE solo si sigue en `NULL`; nueva línea "Placeholder agregado" en el reporte); si es un WebP de US-IMG-01 sin normalizar, lo normaliza a una clave nueva. Los errores del storage incluyen `ImageStorageUnavailable` (#147). Runbook: objeto huérfano si falla el UPDATE (re-correr lo reutiliza) y copiar del bucket a `--source` si una foto vive solo en Garage. 6 tests nuevos.

@@ -59,14 +59,17 @@ Las fotos subidas antes de US-IMG-02 quedaron como `products/<id>.<ext>` (o `pro
 4. **Corrida real**: el mismo comando sin `--dry-run`. Se puede repetir: lo que ya está al día no se toca. Guardar la salida.
 5. **Leer el reporte**:
    - **Migradas**: producto, clave vieja y clave nueva.
-   - **Ya al día**: ya tenían una clave `.webp` versionada.
+   - **Placeholder agregado**: ya eran WebP normalizados (subidos entre el deploy de US-IMG-02 y el de US-IMG-06) y les faltaba el placeholder. Mantienen su clave; solo se sube el mismo archivo al storage (por si es `s3` y el bucket no lo tiene) y se guarda el placeholder.
+   - **Ya al día**: ya tenían una clave `.webp` versionada y placeholder.
    - **Sin archivo**: la fila apunta a un original que no está en la carpeta. La fila queda igual; hay que volver a subir esa foto desde el admin.
    - **Con error**: el original no se pudo normalizar (por ejemplo, es más chico que 200 px o está dañado), no se pudo escribir en el storage o la base, o un admin subió otra foto mientras corría el script (gana la del admin). La fila queda como estaba.
 
    Si hubo alguno sin archivo o con error, el script termina con código 1.
+
+   Si la subida al storage anda pero falla el `UPDATE` de la fila, el objeto nuevo queda huérfano en el storage (la fila sigue apuntando al original). No rompe nada: al volver a correr el script, la clave sale del contenido, así que es la misma y se reutiliza ese objeto.
 6. **Verificar** en la tienda que se vean las fotos. Recién ahí se puede decidir si se borran los originales (paso aparte, cuando Gaspar lo confirme).
 
-Las fotos que ya tenían una clave `.webp` pero no placeholder (subidas entre el deploy de US-IMG-02 y el de US-IMG-06) no se tocan: el script no las vuelve a procesar (DI13).
+Las fotos con clave `.webp` pero sin placeholder también se procesan: si el archivo ya está normalizado solo se agrega el placeholder; si no (un WebP subido tal cual con US-IMG-01), se normaliza a una clave nueva. Los archivos se leen de `--source` (o `MEDIA_ROOT`): si alguna foto ya vive solo en Garage, copiarla antes a esa carpeta (por ejemplo `rclone copy` del bucket); si no está, sale como "Sin archivo".
 
 ## API (resumen — detalle en `api_endpoints.md` §FASE 1)
 | Método | Ruta | Respuesta | Códigos |
