@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   Badge,
   Box,
@@ -245,13 +245,19 @@ export function Reconciliation() {
   });
   const [expanded, setExpanded] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // Secuencia de requests de load(): descarta respuestas que llegan fuera de orden
+  const loadSeq = useRef(0);
 
   const load = useCallback(async (p: string) => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setDown(false);
     try {
-      setData(await arcaService.listTaxBreakdownReconciliation(p));
+      const res = await arcaService.listTaxBreakdownReconciliation(p);
+      if (seq !== loadSeq.current) return; // respuesta obsoleta: hay un load más nuevo
+      setData(res);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       if (err instanceof ArcaApiError && err.unavailable) setDown(true);
       else
         toaster.create({
@@ -261,7 +267,7 @@ export function Reconciliation() {
           type: "error",
         });
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
@@ -279,10 +285,18 @@ export function Reconciliation() {
     }
     setBusy(true);
     try {
-      const res = await arcaService.completeTaxBreakdown(ids);
+      // El servidor limita cada lote a 500 ids (CompleteFromArcaBodySchema): trocear.
+      const CHUNK = 500;
+      let applied = 0;
+      let skipped = 0;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        const res = await arcaService.completeTaxBreakdown(ids.slice(i, i + CHUNK));
+        applied += res.applied.length;
+        skipped += res.skipped.length;
+      }
       toaster.create({
         title: "Desglose completado",
-        description: `${res.applied.length} aplicados, ${res.skipped.length} omitidos.`,
+        description: `${applied} aplicados, ${skipped} omitidos.`,
         type: "success",
       });
       await load(period);

@@ -141,6 +141,35 @@ describe("Reconciliation", () => {
     );
   });
 
+  it("trocea la finalización en lotes de 500 cuando hay más de 500 comprobantes", async () => {
+    const many = Array.from({ length: 501 }, (_, i) => ({
+      ...base,
+      invoiceId: 1000 + i,
+      issueDate: "2026-12-02",
+      emitterCuit: "30-12345678-9",
+      emitterName: "Coca",
+      invoiceType: 6,
+      total: 100,
+      status: "completable",
+      reason: "arca_available",
+      arcaFingerprint: `fp-${i}`,
+      arcaSumsToTotal: true,
+    }));
+    h.list.mockResolvedValue({
+      success: true as never,
+      period: "2026-12",
+      counts: { completable: 501, manual: 0, ok: 0, divergent: 0 },
+      items: many,
+    });
+    h.complete.mockResolvedValue({ success: true as never, applied: [], skipped: [] });
+    renderWithProviders(<Reconciliation />);
+    await screen.findAllByText("Coca");
+    fireEvent.click(screen.getByRole("button", { name: "Completar desde ARCA" }));
+    await waitFor(() => expect(h.complete).toHaveBeenCalledTimes(2));
+    expect(h.complete.mock.calls[0][0]).toHaveLength(500);
+    expect(h.complete.mock.calls[1][0]).toHaveLength(1);
+  });
+
   it("el detalle expandido muestra los buckets con la diferencia", async () => {
     renderWithProviders(<Reconciliation />);
     await screen.findByText("Coca");
