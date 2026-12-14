@@ -21,6 +21,10 @@
     {
       "id": "GS",
       "name": "Gaps spec"
+    },
+    {
+      "id": "AR",
+      "name": "Documentos ARCA"
     }
   ],
   "tasks": [
@@ -50,9 +54,7 @@
       "title": "O2: payment states machine (PR #86)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-01"
-      ],
+      "deps": ["CP-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Maquina de estados GoF para PaymentStatus, sin migracion de datos ni cambios de frontend. Terminado = mergeado sobre O1 con suite verde.",
@@ -74,9 +76,7 @@
       "title": "E2E: order lifecycle (PR #87)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-02"
-      ],
+      "deps": ["CP-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "26 tests GIVEN-WHEN-THEN del ciclo de vida de pedido + maquina de pago. Terminado = mergeado con suite verde.",
@@ -98,9 +98,7 @@
       "title": "O4: payment methods (PR #88)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-03"
-      ],
+      "deps": ["CP-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Pagos cash y transferencia dentro de la maquina de estados de pago. Terminado = mergeado con suite verde.",
@@ -117,9 +115,7 @@
       "title": "O5: transfer receipts (PR #89)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-04"
-      ],
+      "deps": ["CP-04"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Comprobante de transferencia: diseno aprobado + ODD + receipt_service. Terminado = mergeado con suite verde.",
@@ -141,9 +137,7 @@
       "title": "O6: delivery QR (PR #90)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-05"
-      ],
+      "deps": ["CP-05"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Link temporal de entrega por pedido (UUID) + pagina publica con QR (segno). Terminado = mergeado con suite verde.",
@@ -175,9 +169,7 @@
       "title": "Fix: portal phone required (PR #91)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-06"
-      ],
+      "deps": ["CP-06"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Phone obligatorio en pedidos del portal; listado admin tolera NULL legacy. Cierra la cadena. Terminado = mergeado con suite verde.",
@@ -225,9 +217,7 @@
       "title": "Personal onboarding backend (PR #96)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "API de perfil de persona fisica + telefono E.164. Terminado = mergeado sobre tenant con suite verde.",
@@ -249,9 +239,7 @@
       "title": "Personal onboarding frontend (PR #97)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Wizard de persona fisica en 4 pasos + post-login por rol. Terminado = mergeado sobre tenant con suite verde.",
@@ -273,9 +261,7 @@
       "title": "Business onboarding backend (PR #98)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-02"
-      ],
+      "deps": ["ON-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Solicitudes de negocio en pending con aprobacion de admin. Terminado = mergeado sobre personal BE con suite verde.",
@@ -302,9 +288,7 @@
       "title": "Business onboarding frontend (PR #99)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-03"
-      ],
+      "deps": ["ON-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Selector de cuenta, solicitud de negocio y aprobacion en admin. Cierra la pila. Terminado = mergeado sobre personal FE con suite verde.",
@@ -362,9 +346,9 @@
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
         },
         {
-          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main.",
           "at": "2026-12-09T21:29:10Z",
-          "by": "hermes"
+          "by": "hermes",
+          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main."
         }
       ]
     },
@@ -373,9 +357,7 @@
       "title": "WhatsApp inbound implementation (T11)",
       "state": "proposed",
       "group": "WH",
-      "deps": [
-        "WH-01"
-      ],
+      "deps": ["WH-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
@@ -406,6 +388,105 @@
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
+    },
+    {
+      "id": "AR-01",
+      "title": "T0: ODD integracion procesador-contable",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:15Z",
+      "by": "hermes",
+      "desc": "odd/tasks/arca-doc-processing.md: stack analysis, decisions D1-D4 (bank deferred, token+CORS, port 8200, bulk import PR), API contract by endpoint, chain AR-02..AR-11. Base origin/main b9e16e2. Docs-only PR."
+    },
+    {
+      "id": "AR-02",
+      "title": "Import del servicio arca-processor",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:34Z",
+      "by": "hermes",
+      "desc": "arca-processor/ en raiz (precedente pdfgenerator): server/ + shared/ + manifests + Dockerfile headless (sin Svelte client) + docker-compose standalone (127.0.0.1:8200, volumen arca-processor-data) + README + .env.example. Bulk verbatim del repo fuente (D4 declarado). Verify: tsc -b + subset unit tests en Node."
+    },
+    {
+      "id": "AR-03",
+      "title": "Security del servicio: token + CORS",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:34Z",
+      "by": "hermes",
+      "desc": "Middleware ARCA_API_TOKEN (fail-closed, sin default) + CORS ARCA_CORS_ORIGIN sobre server/http/app.ts + tests vitest. ~150 lineas."
+    },
+    {
+      "id": "AR-04",
+      "title": "Module frontend arca: service core",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:34Z",
+      "by": "hermes",
+      "desc": "src/modules/arca/{types,schema,service}.ts core: files, invoices, comprobantes, stats, health + tests (fetch mockeado). Env NEXT_PUBLIC_ARCA_URL + NEXT_PUBLIC_ARCA_TOKEN. Mirror 1:1 de shared/src/types."
+    },
+    {
+      "id": "AR-05",
+      "title": "Module frontend arca: service extension",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:34Z",
+      "by": "hermes",
+      "desc": "Extension del service: expected-invoices, emisores, categories, reconciliation (consistency+tax-breakdown), issued/known invoices + tests."
+    },
+    {
+      "id": "AR-06",
+      "title": "Nav + hub /admin/arca",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:34Z",
+      "by": "hermes",
+      "desc": "ADMIN_LINKS Navbar +1 'Documentos ARCA' (test) + hub /admin/arca con health-check al servicio y estado graceful 'servicio no disponible'. DESIGN.md flat ledger."
+    },
+    {
+      "id": "AR-07",
+      "title": "UI Documentos: upload + listado",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:35Z",
+      "by": "hermes",
+      "desc": "/admin/arca/documentos: upload multi-file (PDF/JPG/PNG/HEIC, multipart), tabla con status/hash/fecha, delete, download. Table size=sm outline striped, es-AR."
+    },
+    {
+      "id": "AR-08",
+      "title": "UI Detalle documento + OCR",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:35Z",
+      "by": "hermes",
+      "desc": "/admin/arca/documentos/[id]: preview PDF/imagen, boton 'Reconocer' (POST /process), extractedData editable, confirmacion (PATCH), QR paste. Estados de carga/error."
+    },
+    {
+      "id": "AR-09",
+      "title": "UI Esperadas: Excel AFIP + matching",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:35Z",
+      "by": "hermes",
+      "desc": "/admin/arca/esperadas: import xlsx (plantilla), listado por batch, matching (exacto/candidatos), balances, arca-breakdown."
+    },
+    {
+      "id": "AR-10",
+      "title": "UI Facturas: listado + tax lines",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:35Z",
+      "by": "hermes",
+      "desc": "/admin/arca/facturas: listado/busqueda, detalle con tax lines, export, emisor, delete."
+    },
+    {
+      "id": "AR-11",
+      "title": "UI Gestion: emisores + reconciliation",
+      "state": "proposed",
+      "group": "AR",
+      "at": "2026-12-14T04:35:36Z",
+      "by": "hermes",
+      "desc": "/admin/arca/emisores CRUD + categorias + reconciliacion (consistency + tax breakdown) + stats summary."
     }
   ]
 }
