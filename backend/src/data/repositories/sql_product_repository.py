@@ -91,7 +91,7 @@ def _to_domain(orm: ProductORM) -> Product:
         servings=orm.servings,
         difficulty=orm.difficulty,
         available=orm.available,
-        image_url=orm.image_url,
+        image_key=orm.image_key,
         tags=tuple(orm.tags),
         id=orm.id,
         deleted_at=orm.deleted_at,
@@ -201,7 +201,7 @@ class SQLProductRepository(ProductRepository):
             servings=product.servings,
             difficulty=product.difficulty,
             available=product.available,
-            image_url=product.image_url,
+            image_key=product.image_key,
             tags=list(product.tags),
         )
         orm.recipe_items = _recipe_orm(product)
@@ -241,7 +241,7 @@ class SQLProductRepository(ProductRepository):
             orm.servings = product.servings
             orm.difficulty = product.difficulty
             orm.available = product.available
-            orm.image_url = product.image_url
+            orm.image_key = product.image_key
             orm.tags = list(product.tags)
             orm.recipe_items = _recipe_orm(product)
             await self._save_variants(orm, product, live=live)

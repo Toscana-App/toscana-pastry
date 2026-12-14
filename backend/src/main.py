@@ -5,10 +5,14 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from api.v1.admin.router import router as admin_router
-from api.v1.body_size import MAX_REQUEST_BYTES, MaxBodySizeMiddleware
+from api.v1.media import MediaStaticFiles
+from api.v1.body_size import (
+    MAX_REQUEST_BYTES,
+    PRODUCT_IMAGE_UPLOAD_LIMIT,
+    MaxBodySizeMiddleware,
+)
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
 from api.v1.business_applications.router import (
@@ -58,7 +62,11 @@ DATABASE_TIMEOUT_DETAIL = (
 app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
 
 # Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
-app.add_middleware(MaxBodySizeMiddleware, max_bytes=MAX_REQUEST_BYTES)
+app.add_middleware(
+    MaxBodySizeMiddleware,
+    max_bytes=MAX_REQUEST_BYTES,
+    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT,),
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
@@ -98,7 +106,7 @@ app.include_router(delivery_public_router, prefix="/api/v1")
 
 _media_dir = Path(app_settings.MEDIA_ROOT)
 _media_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=_media_dir), name="media")
+app.mount("/media", MediaStaticFiles(directory=_media_dir), name="media")
 
 
 @app.exception_handler(PdfServiceError)
