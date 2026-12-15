@@ -23,7 +23,7 @@
       "name": "Gaps spec"
     },
     {
-      "id": "AR",
+      "id": "DA",
       "name": "Documentos ARCA"
     }
   ],
@@ -390,103 +390,130 @@
       "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
     },
     {
-      "id": "AR-01",
-      "title": "T0: ODD integracion procesador-contable",
+      "id": "DA-01",
+      "title": "ODD: procesamiento de documentos ARCA",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:15Z",
+      "group": "DA",
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "odd/tasks/arca-doc-processing.md: stack analysis, decisions D1-D4 (bank deferred, token+CORS, port 8200, bulk import PR), API contract by endpoint, chain AR-02..AR-11. Base origin/main b9e16e2. Docs-only PR."
+      "desc": "Doc ODD con la decisión de arquitectura: servicio procesador-contable vendorizado como contenedor standalone (Bun+Hono+SQLite) y UI Chakra en el admin que consume la API directa. YA IMPLEMENTADO — PR #149 (draft), pendiente de aprobar."
     },
     {
-      "id": "AR-02",
-      "title": "Import del servicio arca-processor",
+      "id": "DA-02",
+      "title": "T1: importar servicio + compose standalone",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:34Z",
+      "group": "DA",
+      "deps": ["DA-01"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "arca-processor/ en raiz (precedente pdfgenerator): server/ + shared/ + manifests + Dockerfile headless (sin Svelte client) + docker-compose standalone (127.0.0.1:8200, volumen arca-processor-data) + README + .env.example. Bulk verbatim del repo fuente (D4 declarado). Verify: tsc -b + subset unit tests en Node."
+      "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft)."
     },
     {
-      "id": "AR-03",
-      "title": "Security del servicio: token + CORS",
+      "id": "DA-03",
+      "title": "T2: seguridad — token API + CORS",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:34Z",
+      "group": "DA",
+      "deps": ["DA-02"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Middleware ARCA_API_TOKEN (fail-closed, sin default) + CORS ARCA_CORS_ORIGIN sobre server/http/app.ts + tests vitest. ~150 lineas."
+      "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft)."
     },
     {
-      "id": "AR-04",
-      "title": "Module frontend arca: service core",
+      "id": "DA-04",
+      "title": "T2b: expone id en GET /files/",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:34Z",
+      "group": "DA",
+      "deps": ["DA-03"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "src/modules/arca/{types,schema,service}.ts core: files, invoices, comprobantes, stats, health + tests (fetch mockeado). Env NEXT_PUBLIC_ARCA_URL + NEXT_PUBLIC_ARCA_TOKEN. Mirror 1:1 de shared/src/types."
+      "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft)."
     },
     {
-      "id": "AR-05",
-      "title": "Module frontend arca: service extension",
+      "id": "DA-05",
+      "title": "T3: módulo frontend arca — core",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:34Z",
+      "group": "DA",
+      "deps": ["DA-01"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Extension del service: expected-invoices, emisores, categories, reconciliation (consistency+tax-breakdown), issued/known invoices + tests."
+      "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft)."
     },
     {
-      "id": "AR-06",
-      "title": "Nav + hub /admin/arca",
+      "id": "DA-06",
+      "title": "T4: extensión del servicio (todas las herramientas)",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:34Z",
+      "group": "DA",
+      "deps": ["DA-05"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "ADMIN_LINKS Navbar +1 'Documentos ARCA' (test) + hub /admin/arca con health-check al servicio y estado graceful 'servicio no disponible'. DESIGN.md flat ledger."
+      "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft)."
     },
     {
-      "id": "AR-07",
-      "title": "UI Documentos: upload + listado",
+      "id": "DA-07",
+      "title": "T5: navegación + hub /admin/arca",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:35Z",
+      "group": "DA",
+      "deps": ["DA-06"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "/admin/arca/documentos: upload multi-file (PDF/JPG/PNG/HEIC, multipart), tabla con status/hash/fecha, delete, download. Table size=sm outline striped, es-AR."
+      "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft)."
     },
     {
-      "id": "AR-08",
-      "title": "UI Detalle documento + OCR",
+      "id": "DA-08",
+      "title": "T6: vista de documentos (carga + procesado)",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:35Z",
+      "group": "DA",
+      "deps": ["DA-07"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "/admin/arca/documentos/[id]: preview PDF/imagen, boton 'Reconocer' (POST /process), extractedData editable, confirmacion (PATCH), QR paste. Estados de carga/error."
+      "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft)."
     },
     {
-      "id": "AR-09",
-      "title": "UI Esperadas: Excel AFIP + matching",
+      "id": "DA-09",
+      "title": "T7: detalle de documento (OCR, QR, alta de factura)",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:35Z",
+      "group": "DA",
+      "deps": ["DA-08", "DA-04"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "/admin/arca/esperadas: import xlsx (plantilla), listado por batch, matching (exacto/candidatos), balances, arca-breakdown."
+      "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796."
     },
     {
-      "id": "AR-10",
-      "title": "UI Facturas: listado + tax lines",
+      "id": "DA-10",
+      "title": "T8: vista de comprobantes esperados",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:35Z",
+      "group": "DA",
+      "deps": ["DA-09"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "/admin/arca/facturas: listado/busqueda, detalle con tax lines, export, emisor, delete."
+      "desc": "Gestión de esperadas: listado con filtros, alta/edición, plantilla e importación Excel, match con facturas. Pendiente — siguiente en la cadena (sobre T7).",
+      "notes": [
+        {
+          "at": "2026-12-14T13:19:40Z",
+          "by": "hermes",
+          "text": "T8a (servicio) en feature/arca-expected-service: contrato real del servidor verificado contra expected-invoices.ts — unwraps {success,invoice}/{group}, warnings en addBalanceMember, +dissolveBalanceGroup, +searchExpectedInvoices, +listBatches/getBatchStats, import tipado (union Mis Comprobantes/Emitidos). TDD red->green: tsc clean, full 808/808. Pendiente: T8b (UI lista) y T8c (UI detalle + tests)."
+        }
+      ]
     },
     {
-      "id": "AR-11",
-      "title": "UI Gestion: emisores + reconciliation",
+      "id": "DA-11",
+      "title": "T9: vista de facturas",
       "state": "proposed",
-      "group": "AR",
-      "at": "2026-12-14T04:35:36Z",
+      "group": "DA",
+      "deps": ["DA-10"],
+      "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "/admin/arca/emisores CRUD + categorias + reconciliacion (consistency + tax breakdown) + stats summary."
+      "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente."
+    },
+    {
+      "id": "DA-12",
+      "title": "T10: gestión — reconciliación + emisores",
+      "state": "proposed",
+      "group": "DA",
+      "deps": ["DA-11"],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Consistencia (divergencias, copy category, ack), tax breakdown y CRUD de emisores con archivos. Pendiente — cierre de la cadena ARCA."
     }
   ]
 }
