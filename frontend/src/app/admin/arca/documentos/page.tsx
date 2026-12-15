@@ -96,6 +96,7 @@ export default function ArcaDocumentsPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch inicial
     void load();
   }, [load]);
 
