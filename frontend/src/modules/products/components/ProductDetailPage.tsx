@@ -372,7 +372,7 @@ function InfoTab({
               ) : null}
               {product.image_url ? (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   colorPalette="red"
                   size="sm"
                   disabled={uploading}
