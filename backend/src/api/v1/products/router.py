@@ -4,8 +4,9 @@ import logging
 from dataclasses import replace as replace_domain
 from decimal import Decimal
 from io import StringIO
-from pathlib import Path, PurePosixPath
 from typing import Dict, Iterable, List, Optional
+
+from anyio import CapacityLimiter, to_thread
 
 from fastapi import (
     APIRouter,
@@ -32,14 +33,13 @@ from api.v1.pricing.schemas import Audience
 from data.accent import accent_fold, validate_search_term
 from data.pdf.client import PdfClient
 from api.v1.products.dependencies import (
-    get_media_root,
+    get_image_storage,
     get_product_repository,
 )
 from api.v1.uploads import read_upload_capped
-from api.v1.products.image_service import (
+from domain.image_validation import (
     MAX_IMAGE_BYTES,
     ImageValidationError,
-    validate_image,
 )
 from api.v1.products.schemas import (
     PriceBreakdownResponse,
@@ -56,6 +56,12 @@ from api.v1.products.schemas import (
     RecipeItemResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
+from domain.image_normalize import make_blur_placeholder, normalize_image
+from domain.image_storage import (
+    ImageStorage,
+    ImageStorageUnavailable,
+    product_image_key,
+)
 from domain.models import (
     Ingredient,
     Product,
@@ -84,6 +90,11 @@ from domain.use_cases import (
 )
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+# A 40 MP RGBA photo is about 160 MB once decoded: decode at most this many
+# at a time, apart from the default worker pool of 40 threads.
+IMAGE_PROCESSING_CONCURRENCY = 2
+image_processing_limiter = CapacityLimiter(IMAGE_PROCESSING_CONCURRENCY)
 logger = logging.getLogger(__name__)
 
 _LIST_PAGE_SIZE = 500
@@ -258,7 +269,19 @@ def _recipe_item_response(
     )
 
 
-def _list_item(product: Product, price: ProductPrice) -> ProductListItem:
+def _image_url(storage: ImageStorage, image_key: Optional[str]) -> Optional[str]:
+    if image_key is None:
+        return None
+    try:
+        return storage.public_url(image_key)
+    except ValueError:
+        logger.warning("Product image key is not a valid storage key: %r", image_key)
+        return None
+
+
+def _list_item(
+    product: Product, price: ProductPrice, storage: ImageStorage
+) -> ProductListItem:
     return ProductListItem(
         id=product.id,
         name=product.name,
@@ -267,7 +290,8 @@ def _list_item(product: Product, price: ProductPrice) -> ProductListItem:
         price_per_serving=price.per_serving,
         complete=price.complete,
         available=product.available,
-        image_url=product.image_url,
+        image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
     )
 
@@ -276,6 +300,7 @@ def _detail_response(
     product: Product,
     price: ProductPrice,
     ingredients_by_id: Dict[str, Ingredient],
+    storage: ImageStorage,
 ) -> ProductDetailResponse:
     return ProductDetailResponse(
         id=product.id,
@@ -288,7 +313,8 @@ def _detail_response(
         complete=price.complete,
         missing_ingredients=list(price.missing),
         available=product.available,
-        image_url=product.image_url,
+        image_url=_image_url(storage, product.image_key),
+        image_placeholder=product.image_placeholder,
         tags=list(product.tags),
         price=_breakdown_response(price.breakdown if price.complete else None),
         price_per_serving=price.per_serving,
@@ -327,6 +353,7 @@ async def list_products(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     current_user: User = Depends(require_admin_or_audience),
+    storage: ImageStorage = Depends(get_image_storage),
 ):
     if audience is not None:
         resolved = _resolve_or_403(current_user, audience)
@@ -343,7 +370,8 @@ async def list_products(
                     "name": product.name,
                     "category": product.category,
                     "description": product.description,
-                    "image_url": product.image_url,
+                    "image_url": _image_url(storage, product.image_key),
+                    "image_placeholder": product.image_placeholder,
                     "tags": list(product.tags),
                     "price": money_str(audience_price),
                     "price_per_serving": money_str(price.per_serving),
@@ -369,7 +397,9 @@ async def list_products(
     ingredients_by_id = await _load_ingredients(ingredient_repo, items)
     return ProductListResponse(
         items=[
-            _list_item(item, derive_product_price(item, ingredients_by_id, settings))
+            _list_item(
+                item, derive_product_price(item, ingredients_by_id, settings), storage
+            )
             for item in items
         ],
         total=total,
@@ -414,6 +444,7 @@ async def get_product(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     current_user: User = Depends(require_admin_or_audience),
+    storage: ImageStorage = Depends(get_image_storage),
 ):
     product = await repo.get(product_id)
     if product is None:
@@ -434,7 +465,8 @@ async def get_product(
             "name": product.name,
             "category": product.category,
             "description": product.description,
-            "image_url": product.image_url,
+            "image_url": _image_url(storage, product.image_key),
+            "image_placeholder": product.image_placeholder,
             "tags": list(product.tags),
             "price": money_str(
                 derive_audience_price(
@@ -444,7 +476,7 @@ async def get_product(
             "servings": product.servings,
             "prep_time_min": product.prep_time_min,
         }
-    return _detail_response(product, price, ingredients_by_id)
+    return _detail_response(product, price, ingredients_by_id, storage)
 
 
 @router.post(
@@ -456,6 +488,7 @@ async def create_product(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     _admin: User = Depends(require_admin),
+    storage: ImageStorage = Depends(get_image_storage),
 ):
     try:
         product = await CreateProduct(repo, ingredient_repo, settings_repo).execute(
@@ -475,6 +508,7 @@ async def create_product(
     return _detail_response(
         product, derive_product_price(product, ingredients_by_id, settings),
         ingredients_by_id,
+        storage,
     )
 
 
@@ -486,6 +520,7 @@ async def update_product(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     _admin: User = Depends(require_admin),
+    storage: ImageStorage = Depends(get_image_storage),
 ):
     provided = payload.model_dump(exclude_unset=True)
     try:
@@ -519,6 +554,7 @@ async def update_product(
     return _detail_response(
         saved, derive_product_price(saved, ingredients_by_id, settings),
         ingredients_by_id,
+        storage,
     )
 
 
@@ -543,9 +579,15 @@ async def delete_product(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def _stored_image_path(media_root: Path, image_url: str) -> Path:
-    name = PurePosixPath(image_url).name
-    return media_root / "products" / name
+IMAGE_STORAGE_UNAVAILABLE_DETAIL = "No se pudo guardar la foto. Reintentá en unos minutos."
+
+
+async def _delete_stored_image(storage: ImageStorage, key: str) -> None:
+    """Best-effort delete: an orphan file breaks nothing, a 5xx here would."""
+    try:
+        await storage.delete(key)
+    except Exception:
+        logger.warning("Could not delete stored product image %r", key, exc_info=True)
 
 
 @router.post(
@@ -555,7 +597,7 @@ async def upload_product_image(
     product_id: str,
     file: UploadFile = File(...),
     repo: ProductRepository = Depends(get_product_repository),
-    media_root: Path = Depends(get_media_root),
+    storage: ImageStorage = Depends(get_image_storage),
     _admin: User = Depends(require_admin),
 ):
     product = await repo.get(product_id)
@@ -565,40 +607,65 @@ async def upload_product_image(
         )
     data = await read_upload_capped(file, MAX_IMAGE_BYTES)
     try:
-        image_type = validate_image(data)
+        # Decoding and re-encoding is CPU work: keep it off the event loop.
+        image = await to_thread.run_sync(
+            normalize_image, data, limiter=image_processing_limiter
+        )
+        placeholder = await to_thread.run_sync(
+            make_blur_placeholder, image.data, limiter=image_processing_limiter
+        )
     except ImageValidationError as e:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={"code": e.code, "detail": e.detail},
         )
-    products_dir = media_root / "products"
-    products_dir.mkdir(parents=True, exist_ok=True)
-    if product.image_url is not None:
-        _stored_image_path(media_root, product.image_url).unlink(missing_ok=True)
-    target = products_dir / f"{product_id}.{image_type}"
-    target.write_bytes(data)
-    saved = replace_domain(
-        product, image_url=f"/media/products/{product_id}.{image_type}"
-    )
-    await repo.update(saved)
-    return {"image_url": saved.image_url}
+    old_key = product.image_key
+    new_key = product_image_key(product.id, image.data, image.extension)
+    # Order matters (US-IMG-01 S8): the new file exists before the row points
+    # to it, and the old file goes only once the row no longer does.
+    try:
+        await storage.put(new_key, image.data, image.content_type)
+    except ImageStorageUnavailable:
+        logger.warning("Could not store product image %r", new_key, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=IMAGE_STORAGE_UNAVAILABLE_DETAIL,
+        ) from None
+    try:
+        saved = await repo.update(
+            replace_domain(product, image_key=new_key, image_placeholder=placeholder)
+        )
+    except Exception:
+        if new_key != old_key:
+            await _delete_stored_image(storage, new_key)
+        raise
+    if saved is None:
+        if new_key != old_key:
+            await _delete_stored_image(storage, new_key)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado"
+        )
+    if old_key is not None and old_key != new_key:
+        await _delete_stored_image(storage, old_key)
+    return {"image_url": storage.public_url(new_key), "image_placeholder": placeholder}
 
 
 @router.delete("/{product_id}/image", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_product_image(
     product_id: str,
     repo: ProductRepository = Depends(get_product_repository),
-    media_root: Path = Depends(get_media_root),
+    storage: ImageStorage = Depends(get_image_storage),
     _admin: User = Depends(require_admin),
 ):
     product = await repo.get(product_id)
-    if product is None or product.image_url is None:
+    if product is None or product.image_key is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="El producto no tiene imagen",
         )
-    _stored_image_path(media_root, product.image_url).unlink(missing_ok=True)
-    await repo.update(replace_domain(product, image_url=None))
+    old_key = product.image_key
+    await repo.update(replace_domain(product, image_key=None, image_placeholder=None))
+    await _delete_stored_image(storage, old_key)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
