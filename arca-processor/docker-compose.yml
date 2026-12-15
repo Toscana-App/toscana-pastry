@@ -30,6 +30,10 @@ services:
       # CUIT de la empresa (11 dígitos). Con él se rechazan los Excel de
       # Mis Comprobantes de otro CUIT; sin él queda desactivado.
       - COMPANY_CUIT=${COMPANY_CUIT:-}
+      # Seguridad (middleware /api): fail-closed — sin token el proceso
+      # no arranca en production.
+      - ARCA_API_TOKEN=${ARCA...OKEN es obligatorio (ver .env.example)}
+      - ARCA_CORS_ORIGIN=${ARCA_CORS_ORIGIN:-http://localhost:3000}
     volumes:
       # SQLite + uploads persisten acá; es el único estado del servicio.
       - arca-processor-data:/app/data

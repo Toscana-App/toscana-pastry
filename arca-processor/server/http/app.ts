@@ -25,8 +25,12 @@ import { bankRouter } from './routes/bank.js';
 import { statsRouter } from './routes/stats.js';
 import { reconciliationRouter } from './routes/reconciliation.js';
 import { consistencyRouter } from './routes/consistency.js';
+import { apiAuth } from './auth.js';
 
 export const app = new Hono();
+
+app.use('*', apiAuth.cors);
+app.use('/api/*', apiAuth.auth);
 
 app.get('/api/_hono/health', (c) =>
   c.json({
