@@ -6,10 +6,11 @@ import {
   Alert,
   Badge,
   Button,
+  FileUpload,
   Flex,
   FormatNumber,
   Heading,
-  Input,
+  Spinner,
   Switch,
   Table,
   Tabs,
@@ -227,6 +228,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
         <Tabs.Content value="info" pt={4}>
           <InfoTab
+            key={product.image_url ?? "sin-imagen"}
             product={product}
             isAdmin={isAdmin}
             uploading={uploading}
@@ -280,6 +282,11 @@ function InfoTab({
   onUploadImage: (file: File) => void;
   onRemoveImage: () => void;
 }) {
+  // pendingName only lives while the upload is in flight; the parent re-keys
+  // this tab with the image url, so a finished/removed photo remounts it
+  // with a clean slate.
+  const [pendingName, setPendingName] = useState<string | null>(null);
+
   return (
     <Flex direction="column" gap={4}>
       <Field
@@ -318,31 +325,65 @@ function InfoTab({
           }
         />
         {isAdmin ? (
-          <Flex gap={2} align="center" flexWrap="wrap">
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Subir imagen del producto"
-              maxW="18rem"
-              disabled={uploading}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) onUploadImage(file);
-                event.target.value = "";
-              }}
-            />
-            {product.image_url ? (
-              <Button
-                variant="ghost"
-                colorPalette="red"
-                size="sm"
-                disabled={uploading}
-                onClick={onRemoveImage}
-              >
-                Quitar imagen
-              </Button>
-            ) : null}
-          </Flex>
+          // allowDrop off: the trigger button is the only picker affordance,
+          // so the row (incl. "Quitar imagen") never opens a dialog on click.
+          <FileUpload.Root
+            maxFiles={1}
+            accept="image/jpeg,image/png,image/webp"
+            allowDrop={false}
+            disabled={uploading}
+            acceptedFiles={[]}
+            onFileChange={(details) => {
+              const file = details.acceptedFiles[0];
+              if (!file) {
+                return;
+              }
+              setPendingName(file.name);
+              onUploadImage(file);
+            }}
+          >
+            <Flex gap={2} align="center" flexWrap="wrap">
+              <FileUpload.Trigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={uploading}
+                  aria-label="Subir imagen del producto"
+                >
+                  {uploading ? (
+                    <>
+                      <Spinner size="xs" />
+                      Subiendo…
+                    </>
+                  ) : (
+                    "Subir imagen"
+                  )}
+                </Button>
+              </FileUpload.Trigger>
+              {pendingName ? (
+                <Text
+                  fontSize="sm"
+                  color="fg.muted"
+                  maxW="14rem"
+                  truncate
+                >
+                  {pendingName}
+                </Text>
+              ) : null}
+              {product.image_url ? (
+                <Button
+                  variant="ghost"
+                  colorPalette="red"
+                  size="sm"
+                  disabled={uploading}
+                  onClick={onRemoveImage}
+                >
+                  Quitar imagen
+                </Button>
+              ) : null}
+              <FileUpload.HiddenInput />
+            </Flex>
+          </FileUpload.Root>
         ) : null}
         {isAdmin ? (
           <Text fontSize="xs" color="fg.muted">
