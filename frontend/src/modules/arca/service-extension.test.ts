@@ -4,6 +4,9 @@ import {
   arcaExpectedPatchSchema,
   arcaMatchFromExpectedSchema,
   arcaEmitterInputSchema,
+  arcaEmitterUpdateSchema,
+  arcaTaxBreakdownFingerprintSchema,
+  arcaCompleteFromArcaSchema,
   arcaBalanceAddSchema,
 } from "./schema-extension";
 
@@ -34,6 +37,30 @@ describe("schemas de extensión", () => {
     expect(arcaEmitterInputSchema.safeParse({ cuit: "30-12345678-9", nombre: "X" }).success).toBe(
       true
     );
+  });
+
+  it("emitterUpdate exige al menos un campo y acepta active=false", () => {
+    expect(arcaEmitterUpdateSchema.safeParse({}).success).toBe(false);
+    expect(arcaEmitterUpdateSchema.safeParse({ active: false }).success).toBe(true);
+    expect(
+      arcaEmitterUpdateSchema.safeParse({ name: "X", aliases: ["a", "b"] }).success
+    ).toBe(true);
+    expect(arcaEmitterUpdateSchema.safeParse({ aliases: "a,b" }).success).toBe(false);
+  });
+
+  it("taxBreakdownFingerprint exige la huella", () => {
+    expect(arcaTaxBreakdownFingerprintSchema.safeParse({}).success).toBe(false);
+    expect(arcaTaxBreakdownFingerprintSchema.safeParse({ arcaFingerprint: "" }).success).toBe(
+      false
+    );
+    expect(arcaTaxBreakdownFingerprintSchema.safeParse({ arcaFingerprint: "fp" }).success).toBe(
+      true
+    );
+  });
+
+  it("completeFromArca exige al menos un id", () => {
+    expect(arcaCompleteFromArcaSchema.safeParse({ invoiceIds: [] }).success).toBe(false);
+    expect(arcaCompleteFromArcaSchema.safeParse({ invoiceIds: [1] }).success).toBe(true);
   });
 
   it("balanceAdd exige expectedId positivo", () => {
@@ -314,5 +341,126 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
       expect(res.batchId).toBe(3);
       expect(res.imported).toBe(9);
     }
+  });
+
+  // ── Reconciliación de desglose (contrato real) ───────────────────────────
+
+  it("normalizeTaxBreakdown envía la huella de ARCA", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, item: { invoiceId: 123 } }));
+    const res = await arcaService.normalizeTaxBreakdown(123, "fp-abc");
+    expect(res.item.invoiceId).toBe(123);
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/reconciliation/tax-breakdown/123/normalize");
+    expect(call[1]?.method).toBe("POST");
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      arcaFingerprint: "fp-abc",
+    });
+  });
+
+  it("getTaxBreakdownInvoice devuelve el item del período", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, item: { invoiceId: 7, status: "ok" } }));
+    const res = await arcaService.getTaxBreakdownInvoice(7);
+    expect(res.item.status).toBe("ok");
+    expect(spy.mock.calls.at(-1)![0]).toBe(
+      "http://127.0.0.1:8200/api/reconciliation/tax-breakdown/7"
+    );
+  });
+
+  it("completeTaxBreakdown envía los ids y devuelve aplicado/saltados", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonRes(200, { success: true, applied: [1], skipped: [{ invoiceId: 2, status: "ok", reason: "matches_arca" }] })
+      );
+    const res = await arcaService.completeTaxBreakdown([1, 2]);
+    expect(res.applied).toEqual([1]);
+    expect(res.skipped[0].reason).toBe("matches_arca");
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/reconciliation/tax-breakdown/complete");
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({ invoiceIds: [1, 2] });
+  });
+
+  it("acknowledgeTaxBreakdown envía huella y nota", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, item: { invoiceId: 123 } }));
+    await arcaService.acknowledgeTaxBreakdown(123, "fp-x", "nota");
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/reconciliation/tax-breakdown/123/ack");
+    expect(call[1]?.method).toBe("PUT");
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      arcaFingerprint: "fp-x",
+      note: "nota",
+    });
+  });
+
+  it("removeTaxBreakdownAck hace DELETE sin body", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, item: { invoiceId: 123 } }));
+    const res = await arcaService.removeTaxBreakdownAck(123);
+    expect(res.item.invoiceId).toBe(123);
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[1]?.method).toBe("DELETE");
+    expect(call[1]?.body).toBeUndefined();
+  });
+
+  // ── Emisores (contrato real) ─────────────────────────────────────────────
+
+  it("createEmitter llama a POST /emisores/", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonRes(201, { emitter: { cuit: "30123456789", name: "Coca", aliases: [], active: true } })
+      );
+    const res = await arcaService.createEmitter({ cuit: "30123456789", nombre: "Coca" });
+    expect(res.emitter.name).toBe("Coca");
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/emisores/");
+    expect(call[1]?.method).toBe("POST");
+  });
+
+  it("updateEmitter llama a PATCH con el shape real (name/aliases[])", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonRes(200, { success: true, message: "ok", emitter: { cuit: "30123456789", name: "Coca" } })
+      );
+    await arcaService.updateEmitter("30-12345678-9", { name: "Coca", aliases: ["Coca-Cola"] });
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
+    expect(call[1]?.method).toBe("PATCH");
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      name: "Coca",
+      aliases: ["Coca-Cola"],
+    });
+  });
+
+  it("getEmitter usa el CUIT en la ruta", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonRes(200, {
+          emitter: { cuit: "30123456789", name: "Coca" },
+          stats: { totalInvoices: 4, totalFacturas: 2, totalExpected: 1, totalFiles: 3 },
+        })
+      );
+    const res = await arcaService.getEmitter("30-12345678-9");
+    expect(res.emitter.name).toBe("Coca");
+    expect(res.stats.totalInvoices).toBe(4);
+    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
+  });
+
+  it("deleteEmitter hace DELETE por CUIT", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, message: "ok" }));
+    await arcaService.deleteEmitter("30-12345678-9");
+    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/emisores/30-12345678-9");
+    expect(spy.mock.calls.at(-1)![1]?.method).toBe("DELETE");
   });
 });

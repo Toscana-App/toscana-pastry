@@ -243,5 +243,9 @@ export interface ArcaStatsSummary {
   period: { key: string; from: string; to: string };
   totals: ArcaStatsTotals;
   byCategory: ArcaCategoryStat[];
+  byMonth: Array<{ month: string; categoryId: number | null; categoryKey: string | null; total: number }>;
+  byLetter: Array<{ letter: string; vatRecoverable: boolean; count: number; total: number }>;
+  /** Esperadas pendientes: indicador aparte, nunca parte de los totales. */
+  pendingExpected: { count: number; total: number };
   [key: string]: unknown;
 }
