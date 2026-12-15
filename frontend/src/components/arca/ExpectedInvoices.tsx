@@ -106,11 +106,13 @@ export function ExpectedInvoices() {
   }, [status, batchId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch inicial
     void load();
   }, [load]);
 
   useEffect(() => {
     if (batchId == null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset al cambiar batch
       setBatchStats(null);
       return;
     }
