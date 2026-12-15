@@ -31,6 +31,8 @@ const INPUT_DIR = join(DATA_DIR, 'input');
 
 interface FileStatus {
   fileName: string;
+  /** id del registro en files (cuando existe en el DB) */
+  id?: number;
   fileSize?: number;
   uploadedAt?: Date;
   exists: boolean;
@@ -70,6 +72,9 @@ filesRouter.get('/', async (c) => {
     const invoiceRepo = new InvoiceRepository();
     const fileRepo = new FileRepository();
     const filesMap = new Map<string, FileStatus>();
+    const idByFilename = new Map(
+      fileRepo.list({ limit: 10000 }).map((f) => [f.originalFilename, f.id] as const)
+    );
 
     if (existsSync(INPUT_DIR)) {
       const files = readdirSync(INPUT_DIR);
@@ -79,6 +84,7 @@ filesRouter.get('/', async (c) => {
         const stats = statSync(filePath);
 
         filesMap.set(fileName, {
+          id: idByFilename.get(fileName),
           fileName,
           fileSize: stats.size,
           uploadedAt: stats.birthtime,
@@ -104,6 +110,7 @@ filesRouter.get('/', async (c) => {
       const existing = filesMap.get(fileName);
 
       filesMap.set(fileName, {
+        id: idByFilename.get(fileName) ?? invoice.fileId ?? undefined,
         fileName,
         fileSize: existing?.fileSize,
         uploadedAt: existing?.uploadedAt,
