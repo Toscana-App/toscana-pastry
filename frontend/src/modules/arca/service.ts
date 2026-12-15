@@ -10,10 +10,12 @@ import {
   arcaCopyCategorySchema,
   arcaEmitterInputSchema,
   arcaExpectedPatchSchema,
+  arcaInvoiceFromFileSchema,
   arcaKnownCategorySchema,
   arcaMatchFromExpectedSchema,
   type ArcaEmitterInput,
   type ArcaExpectedPatchInput,
+  type ArcaInvoiceFromFileInput,
   type ArcaKnownCategoryInput,
   type ArcaMatchFromExpectedInput,
 } from "./schema-extension";
@@ -35,9 +37,11 @@ import type {
   ArcaEmitterListResponse,
   ArcaExpectedInvoice,
   ArcaExpectedListResponse,
+  ArcaInvoiceFromFileResult,
   ArcaIssuedInvoicesResponse,
   ArcaKnownInvoicesResponse,
   ArcaMatchResult,
+  ArcaQrPasteResult,
   ArcaTaxBreakdownListResponse,
   ArcaTaxReconciliationItem,
 } from "./types-extension";
@@ -196,9 +200,21 @@ export const arcaService = {
   },
 
   /** Pega la URL del QR de AFIP para extraer los datos. */
-  async qrPaste(fileId: number, input: ArcaQrPasteInput): Promise<unknown> {
+  async qrPaste(fileId: number, input: ArcaQrPasteInput): Promise<ArcaQrPasteResult> {
     const parsed = arcaQrPasteSchema.parse(input);
-    return arcaFetch(`/invoices/qr-paste/${fileId}`, {
+    return arcaFetch<ArcaQrPasteResult>(`/invoices/qr-paste/${fileId}`, {
+      method: "POST",
+      body: JSON.stringify(parsed),
+    });
+  },
+
+  /** Crea la factura a partir de un archivo (source: extraction/expected/manual). */
+  async createInvoiceFromFile(
+    fileId: number,
+    input: ArcaInvoiceFromFileInput
+  ): Promise<ArcaInvoiceFromFileResult> {
+    const parsed = arcaInvoiceFromFileSchema.parse(input);
+    return arcaFetch<ArcaInvoiceFromFileResult>(`/invoices/from-file/${fileId}`, {
       method: "POST",
       body: JSON.stringify(parsed),
     });

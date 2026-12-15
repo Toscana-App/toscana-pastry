@@ -120,4 +120,32 @@ describe("arcaService — extensión", () => {
     await arcaService.listCategories();
     expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/categories/");
   });
+
+  it("createInvoiceFromFile POSTea a /from-file/:id", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, invoice: { id: 1 } }));
+    await arcaService.createInvoiceFromFile(9, {
+      source: "extraction",
+      data: {
+        cuit: "30-12345678-9",
+        invoiceType: 601,
+        pointOfSale: 1,
+        invoiceNumber: 42,
+        issueDate: "2026-12-01",
+        total: 100,
+      },
+    });
+    const call = spy.mock.calls.at(-1)!;
+    expect(call[0]).toBe("http://127.0.0.1:8200/api/invoices/from-file/9");
+    expect((call[1] as RequestInit).method).toBe("POST");
+  });
+
+  it("qrPaste POSTea a /qr-paste/:id", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonRes(200, { success: true, extraction: { confidence: 90, data: {} } }));
+    await arcaService.qrPaste(9, { qrUrl: "https://www.afip.gob.ar/fe/3/1/x" });
+    expect(spy.mock.calls.at(-1)![0]).toBe("http://127.0.0.1:8200/api/invoices/qr-paste/9");
+  });
 });
