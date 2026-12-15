@@ -571,7 +571,14 @@
       "deps": ["DA-10"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
-      "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente."
+      "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:36:12Z",
+          "by": "agent",
+          "text": "CERRADA 2026-12-14: T9a lista (PR #163, base expected-ui-detail) + T9b detalle (PR #164, base invoices-list, commit 65ace7c). T9b incluye fix de contrato real de consistency (ack/unack por field+source, copy-category por source, Divergence tipado completo). Suite 840/840, tsc OK. Pendiente: merge de la cadena. Siguiente: DA-12 (T10)."
+        }
+      ]
     },
     {
       "id": "DA-12",

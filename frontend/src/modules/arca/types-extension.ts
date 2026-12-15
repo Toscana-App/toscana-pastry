@@ -101,15 +101,31 @@ export interface ArcaCategoryListResponse {
 
 // ─── Consistencia (reconciliación por campo) ───────────────────────────────
 
-/** Divergencia por campo entre la factura y la referencia de ARCA. */
+/** Divergencia por campo entre la factura y la referencia (esperada o archivo). */
+export type ArcaConsistencyField = "category" | "total" | "date" | "type";
+export type ArcaConsistencySource = "expected" | "file";
+export type ArcaDivergenceKind = "missing" | "different";
+export type ArcaDivergenceValue = string | number | null;
+
 export interface ArcaConsistencyDivergence {
-  field: string;
-  invoiceValue: unknown;
-  expectedValue: unknown;
-  [key: string]: unknown;
+  field: ArcaConsistencyField;
+  source: ArcaConsistencySource;
+  /** missing: la factura tiene valor y la entrada no. different: cualquier otra. */
+  kind: ArcaDivergenceKind;
+  invoiceValue: ArcaDivergenceValue;
+  sourceValue: ArcaDivergenceValue;
+  /** Diferencia aceptada cuyo fingerprint aún coincide con el valor actual. */
+  acked: boolean;
+  note: string | null;
 }
 
 export interface ArcaConsistencyResponse {
+  success: boolean;
+  divergences: ArcaConsistencyDivergence[];
+}
+
+/** Respuesta de ack / unack / copy-category (re-lee las divergencias). */
+export interface ArcaConsistencyUpdateResponse {
   success: boolean;
   divergences: ArcaConsistencyDivergence[];
 }

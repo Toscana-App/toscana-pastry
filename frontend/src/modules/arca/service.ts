@@ -7,8 +7,12 @@ import { ArcaApiError } from "./errors";
 import {
   arcaBalanceAddSchema,
   arcaBalanceSetPrincipalSchema,
+  arcaConsistencyAckKeySchema,
+  arcaConsistencyAckSchema,
   arcaCopyCategorySchema,
   arcaEmitterInputSchema,
+  type ArcaConsistencyAckInput,
+  type ArcaConsistencyAckKey,
   arcaExpectedPatchSchema,
   arcaExpectedSearchSchema,
   arcaInvoiceFromFileSchema,
@@ -42,6 +46,7 @@ import type {
   ArcaBreakdownResponse,
   ArcaCategoryListResponse,
   ArcaConsistencyResponse,
+  ArcaConsistencyUpdateResponse,
   ArcaEmitterListResponse,
   ArcaExpectedGetResponse,
   ArcaExpectedImportResult,
@@ -463,20 +468,45 @@ export const arcaService = {
     return arcaFetch<ArcaConsistencyResponse>(`/reconciliation/consistency/${invoiceId}`);
   },
 
-  /** Copia la categoría de la factura a la entrada esperada. */
-  async copyConsistencyCategory(invoiceId: number, categoryId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/consistency/${invoiceId}/category`, {
-      method: "POST",
-      body: JSON.stringify(arcaCopyCategorySchema.parse({ categoryId })),
-    });
+  /** Copia la categoría de la factura a la entrada esperada o al archivo. */
+  async copyConsistencyCategory(
+    invoiceId: number,
+    source: "expected" | "file"
+  ): Promise<ArcaConsistencyUpdateResponse> {
+    return arcaFetch<ArcaConsistencyUpdateResponse>(
+      `/reconciliation/consistency/${invoiceId}/category`,
+      {
+        method: "POST",
+        body: JSON.stringify(arcaCopyCategorySchema.parse({ source })),
+      }
+    );
   },
 
-  async acknowledgeConsistency(invoiceId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/consistency/${invoiceId}/ack`, { method: "PUT" });
+  /** Reconoce una divergencia actual (ack) por campo+fuente, con nota opcional. */
+  async acknowledgeConsistency(
+    invoiceId: number,
+    input: ArcaConsistencyAckInput
+  ): Promise<ArcaConsistencyUpdateResponse> {
+    return arcaFetch<ArcaConsistencyUpdateResponse>(
+      `/reconciliation/consistency/${invoiceId}/ack`,
+      {
+        method: "PUT",
+        body: JSON.stringify(arcaConsistencyAckSchema.parse(input)),
+      }
+    );
   },
 
-  async removeConsistencyAck(invoiceId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/consistency/${invoiceId}/ack`, { method: "DELETE" });
+  async removeConsistencyAck(
+    invoiceId: number,
+    input: ArcaConsistencyAckKey
+  ): Promise<ArcaConsistencyUpdateResponse> {
+    return arcaFetch<ArcaConsistencyUpdateResponse>(
+      `/reconciliation/consistency/${invoiceId}/ack`,
+      {
+        method: "DELETE",
+        body: JSON.stringify(arcaConsistencyAckKeySchema.parse(input)),
+      }
+    );
   },
 
   // ── Conciliación de desglose impositivo ─────────────────────────────────
@@ -501,8 +531,16 @@ export const arcaService = {
     return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/normalize`, { method: "POST" });
   },
 
-  async acknowledgeTaxBreakdown(invoiceId: number): Promise<unknown> {
-    return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/ack`, { method: "PUT" });
+  /** Acepta la diferencia actual con ARCA (fingerprint vigente + nota opcional). */
+  async acknowledgeTaxBreakdown(
+    invoiceId: number,
+    arcaFingerprint: string,
+    note?: string | null
+  ): Promise<unknown> {
+    return arcaFetch(`/reconciliation/tax-breakdown/${invoiceId}/ack`, {
+      method: "PUT",
+      body: JSON.stringify({ arcaFingerprint, note }),
+    });
   },
 
   async removeTaxBreakdownAck(invoiceId: number): Promise<unknown> {

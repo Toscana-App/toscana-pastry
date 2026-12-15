@@ -64,9 +64,24 @@ export const arcaEmitterInputSchema = z.object({
 
 export type ArcaEmitterInput = z.infer<typeof arcaEmitterInputSchema>;
 
-/** POST /api/reconciliation/consistency/:invoiceId/category */
+/** PUT /api/reconciliation/consistency/:invoiceId/ack */
+export const arcaConsistencyAckKeySchema = z.object({
+  field: z.enum(["category", "total", "date", "type"]),
+  source: z.enum(["expected", "file"]),
+});
+
+/** PUT /api/reconciliation/consistency/:invoiceId/ack (con nota opcional). */
+export const arcaConsistencyAckSchema = arcaConsistencyAckKeySchema.extend({
+  note: z.string().trim().max(500).nullish(),
+});
+
+export type ArcaConsistencyAckKey = z.infer<typeof arcaConsistencyAckKeySchema>;
+export type ArcaConsistencyAckInput = z.infer<typeof arcaConsistencyAckSchema>;
+
+/** POST /api/reconciliation/consistency/:invoiceId/category — copia la
+ * categoría de la factura a la entrada esperada o al archivo. */
 export const arcaCopyCategorySchema = z.object({
-  categoryId: z.number().int().positive(),
+  source: z.enum(["expected", "file"]),
 });
 
 export type ArcaCopyCategoryInput = z.infer<typeof arcaCopyCategorySchema>;
