@@ -21,6 +21,10 @@
     {
       "id": "GS",
       "name": "Gaps spec"
+    },
+    {
+      "id": "CFG",
+      "name": "Configuración"
     }
   ],
   "tasks": [
@@ -50,9 +54,7 @@
       "title": "O2: payment states machine (PR #86)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-01"
-      ],
+      "deps": ["CP-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Maquina de estados GoF para PaymentStatus, sin migracion de datos ni cambios de frontend. Terminado = mergeado sobre O1 con suite verde.",
@@ -74,9 +76,7 @@
       "title": "E2E: order lifecycle (PR #87)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-02"
-      ],
+      "deps": ["CP-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "26 tests GIVEN-WHEN-THEN del ciclo de vida de pedido + maquina de pago. Terminado = mergeado con suite verde.",
@@ -98,9 +98,7 @@
       "title": "O4: payment methods (PR #88)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-03"
-      ],
+      "deps": ["CP-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Pagos cash y transferencia dentro de la maquina de estados de pago. Terminado = mergeado con suite verde.",
@@ -117,9 +115,7 @@
       "title": "O5: transfer receipts (PR #89)",
       "state": "proposed",
       "group": "CP",
-      "deps": [
-        "CP-04"
-      ],
+      "deps": ["CP-04"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Comprobante de transferencia: diseno aprobado + ODD + receipt_service. Terminado = mergeado con suite verde.",
@@ -141,9 +137,7 @@
       "title": "O6: delivery QR (PR #90)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-05"
-      ],
+      "deps": ["CP-05"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Link temporal de entrega por pedido (UUID) + pagina publica con QR (segno). Terminado = mergeado con suite verde.",
@@ -175,9 +169,7 @@
       "title": "Fix: portal phone required (PR #91)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-06"
-      ],
+      "deps": ["CP-06"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Phone obligatorio en pedidos del portal; listado admin tolera NULL legacy. Cierra la cadena. Terminado = mergeado con suite verde.",
@@ -225,9 +217,7 @@
       "title": "Personal onboarding backend (PR #96)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "API de perfil de persona fisica + telefono E.164. Terminado = mergeado sobre tenant con suite verde.",
@@ -249,9 +239,7 @@
       "title": "Personal onboarding frontend (PR #97)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Wizard de persona fisica en 4 pasos + post-login por rol. Terminado = mergeado sobre tenant con suite verde.",
@@ -273,9 +261,7 @@
       "title": "Business onboarding backend (PR #98)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-02"
-      ],
+      "deps": ["ON-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Solicitudes de negocio en pending con aprobacion de admin. Terminado = mergeado sobre personal BE con suite verde.",
@@ -302,9 +288,7 @@
       "title": "Business onboarding frontend (PR #99)",
       "state": "proposed",
       "group": "ON",
-      "deps": [
-        "ON-03"
-      ],
+      "deps": ["ON-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Selector de cuenta, solicitud de negocio y aprobacion en admin. Cierra la pila. Terminado = mergeado sobre personal FE con suite verde.",
@@ -362,9 +346,9 @@
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
         },
         {
-          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main.",
           "at": "2026-12-09T21:29:10Z",
-          "by": "hermes"
+          "by": "hermes",
+          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main."
         }
       ]
     },
@@ -373,9 +357,7 @@
       "title": "WhatsApp inbound implementation (T11)",
       "state": "proposed",
       "group": "WH",
-      "deps": [
-        "WH-01"
-      ],
+      "deps": ["WH-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
@@ -406,6 +388,15 @@
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
+    },
+    {
+      "id": "CFG-01",
+      "title": "Configuración de servicios externos para e2e",
+      "state": "proposed",
+      "group": "CFG",
+      "at": "2026-12-09T23:02:41Z",
+      "by": "hermes",
+      "desc": "Tarea de Gaspar (configuración, no código). Pendientes para pruebas e2e reales de main:\n\n1. GOOGLE_CLIENT_ID (OAuth Client ID Web de Google Cloud, con origins autorizados localhost:3000 + dominio real). Va en backend (.env) y frontend. Sin esto: Google Sign-In responde 'no configurado' y el botón GSI no renderiza.\n2. Mercado Pago sandbox: MP_ACCESS_TOKEN + MP_WEBHOOK_SECRET (del panel de MP). Sin esto el checkout provider devuelve 503 payment_provider_unavailable. Opcional: MP_NOTIFICATION_URL pública para webhooks reales (si no, se usa el mock local MP_API_URL).\n3. AFIP/ARCA homologación (solo si se quiere e2e de facturación): certificado returned_certificate.pem + PrivateKey.key en infra/afrelay/certs/ + CUIT y punto de venta en invoicing_settings. Sin esto degrada a 503 afip_unavailable.\n4. WhatsApp Business real: bloqueado — el provider real no existe en código (solo mock + wa.me); requiere implementar WH-02 primero. Cuando exista: app de Meta, phone_number_id, token, app secret, verify token.\n5. GA4 (opcional): NEXT_PUBLIC_GA4_MEASUREMENT_ID, solo analytics, no bloquea e2e.\n\nMínimo para e2e completo: items 1 y 2. Referencia: exploración de main b9e16e2 (09/12/2026)."
     }
   ]
 }
