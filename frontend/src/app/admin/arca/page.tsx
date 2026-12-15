@@ -224,6 +224,7 @@ export default function ArcaHubPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- check de disponibilidad inicial
     void check();
   }, [check]);
 
