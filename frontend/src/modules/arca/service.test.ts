@@ -9,10 +9,10 @@ describe("arcaProcessSchema", () => {
   it("rechaza sin fileIds", () => {
     expect(arcaProcessSchema.safeParse({ fileIds: [], method: "ocr" }).success).toBe(false);
   });
-  it("acepta ids válidos con método default", () => {
+  it("acepta ids válidos sin método (auto)", () => {
     const r = arcaProcessSchema.safeParse({ fileIds: [1, 2] });
     expect(r.success).toBe(true);
-    if (r.success) expect(r.data.method).toBe("pdf_text");
+    if (r.success) expect(r.data.method).toBeUndefined();
   });
   it("rechaza método inválido", () => {
     expect(arcaProcessSchema.safeParse({ fileIds: [1], method: "magic" }).success).toBe(false);

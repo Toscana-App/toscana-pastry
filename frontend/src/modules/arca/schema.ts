@@ -12,7 +12,8 @@ export const arcaProcessMethodSchema = z.enum(["ocr", "pdf_text", "qr"]);
 /** POST /api/invoices/process */
 export const arcaProcessSchema = z.object({
   fileIds: z.array(z.number().int().positive()).min(1, "Selecciona al menos un archivo"),
-  method: arcaProcessMethodSchema.default("pdf_text"),
+  /** Opcional: sin método el servidor aplica el pipeline auto (pdf_text → OCR → QR). */
+  method: arcaProcessMethodSchema.optional(),
 });
 
 /** POST /api/invoices/qr-paste/:fileId */
