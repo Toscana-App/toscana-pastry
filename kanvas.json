@@ -25,6 +25,10 @@
     {
       "id": "DA",
       "name": "Documentos ARCA"
+    },
+    {
+      "id": "IMG",
+      "name": "Imágenes"
     }
   ],
   "tasks": [
@@ -614,6 +618,22 @@
           "at": "2026-12-14T16:16:34Z",
           "by": "hermes",
           "text": "Cadena lista para main (2026-12-14): fix lint react-hooks/set-state-in-effect en los 10 fetch iniciales de la cadena (3c2ec68, convencion del repo: disable-next-line con '-- descripcion'), kanvas restaurado al formato original (e5b8e6b). CI de #167 VERDE 3/3 (frontend lint/tsc/test/build, lighthouse, backend pytest). Merge: #167 -> main directo (su head contiene toda la cadena T7-T10); cerrar #157-#166 como 'merged via #167' (los intermedios siguen rojos en CI por lint y no deben mergiarse sin rebase). Pendiente post-merge: env vars NEXT_PUBLIC_ARCA_URL/TOKEN + rebuild del frontend, y docker compose build/up del arca-processor en el host (sin docker en el LXC)."
+        }
+      ]
+    },
+    {
+      "id": "IMG-01",
+      "title": "Downscale de la foto en el cliente antes del upload",
+      "state": "proposed",
+      "group": "IMG",
+      "at": "2026-12-15T12:01:35Z",
+      "by": "hermes",
+      "desc": "El upload de foto de producto viaja al servidor con el original (hasta 15 MB) y el backend lo re-encoda de todos modos capado a 2048 px. Agregar preparacion en el cliente (canvas -> WebP, lado largo 2048) para reducir el payload ~90-95% sin cambiar el contrato. Solo frontend: modules/products. Criterios: archivos chicos (<300KB) no se tocan; fallback al original si el browser no puede procesar; EXIF orientation respetada (imageOrientation: from-image). PR unico frontend, gates: vitest + tsc + eslint + build.",
+      "notes": [
+        {
+          "at": "2026-12-15T12:02:13Z",
+          "by": "hermes",
+          "text": "Gaspar lo pidio explícitamente en Telegram: arranco la implementacion ahora (ub-mode, TDD). Rama feat/downscale-product-image, solo frontend."
         }
       ]
     }

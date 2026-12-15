@@ -24,6 +24,7 @@ import { toaster } from "@/lib/toaster";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProductDetail } from "../hooks/useProductDetail";
 import { productsService } from "../service";
+import { prepareImageForUpload } from "../lib/downscaleImage";
 import type { ProductDetail } from "../types";
 import { DeleteProductDialog } from "./DeleteProductDialog";
 
@@ -70,7 +71,10 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
   async function handleUploadImage(file: File) {
     setUploading(true);
     try {
-      await productsService.uploadImage(productId, file);
+      // Shrink before the network: the server re-encodes anyway (2048 px
+      // cap, WebP), so the browser does not ship megabytes for nothing.
+      const ready = await prepareImageForUpload(file);
+      await productsService.uploadImage(productId, ready);
       reload();
       toaster.create({ title: "Imagen actualizada", type: "success" });
     } catch (e) {
