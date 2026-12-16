@@ -633,6 +633,34 @@
           "text": "Backend listo en feature/auth-login-guard-google-link (4 commits: fix gate prod, feat /auth/google/link con refactor del helper de verificación, docs p01_auth: UC-07 + RF-P1-10 + RF-P1-13, board). 38 tests auth verdes; suite completa con 2 fallos preexistentes en test_order_window_api (verificados en origin/main). Faltan: push + PR, y UI (botón Google con sesión activa → /link; estado link_pending accionable)."
         }
       ]
+    },
+    {
+      "id": "GS-05",
+      "title": "Auth email/password — backend (registro, login, recuperación, reset)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": ["GS-04"],
+      "at": "2026-12-16T12:27:28Z",
+      "by": "hermes",
+      "desc": "Registro público (rol customer) + login email/password (argon2id, argon2-cffi) + recuperación/reset por email (Resend via httpx) + fuerza bruta por email+IP. Migración 0030. Supera el gate prod de GS-04 (el login sin credencial deja de existir).",
+      "notes": [
+        {
+          "at": "2026-12-16T12:27:28Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar: argon2-cffi + Resend via httpx (sin aiosmtplib), registro público con rol customer, WIP de link_pending absorbido al PR frontend. ODD: odd/tasks/auth-email-password.md."
+        }
+      ]
+    },
+    {
+      "id": "GS-06",
+      "title": "Auth email/password — frontend (login, registro, recuperación)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": ["GS-04", "GS-05"],
+      "at": "2026-12-16T12:27:28Z",
+      "by": "hermes",
+      "desc": "Form email+password en /login (zod + Chakra, botón Google intacto), /registro, /recuperar (solicitar + reset con token). Primer commit: WIP de link_pending (frontend de GS-04).",
+      "notes": []
     }
   ]
 }
