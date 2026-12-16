@@ -616,6 +616,23 @@
           "text": "Cadena lista para main (2026-12-14): fix lint react-hooks/set-state-in-effect en los 10 fetch iniciales de la cadena (3c2ec68, convencion del repo: disable-next-line con '-- descripcion'), kanvas restaurado al formato original (e5b8e6b). CI de #167 VERDE 3/3 (frontend lint/tsc/test/build, lighthouse, backend pytest). Merge: #167 -> main directo (su head contiene toda la cadena T7-T10); cerrar #157-#166 como 'merged via #167' (los intermedios siguen rojos en CI por lint y no deben mergiarse sin rebase). Pendiente post-merge: env vars NEXT_PUBLIC_ARCA_URL/TOKEN + rebuild del frontend, y docker compose build/up del arca-processor en el host (sin docker en el LXC)."
         }
       ]
+    },
+    {
+      "id": "GS-04",
+      "title": "Auth: cierre de huecos (gate prod /auth/login + enlace Google autenticado)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [],
+      "at": "2026-12-16T00:35:00Z",
+      "by": "hermes",
+      "desc": "Dos huecos de seguridad en auth: (1) POST /auth/login auto-creaba cuenta por email sin probar propiedad (chocaba con RF-P1-11 registro gated por compra) → ahora 404 en prod, solo dev/test. (2) 409 link_pending era calle sin salida: no había forma de enlazar Google a una cuenta existente → POST /auth/google/link (sesión activa + token Google verificado + match de email en servidor, idempotente, 409 si ya enlazada). Decisión de Gaspar: enlace autenticado (no magic link); el magic link completo queda diferido con GS-03 (decisión de proveedor de email).",
+      "notes": [
+        {
+          "at": "2026-12-16T00:35:00Z",
+          "by": "hermes",
+          "text": "Backend listo en feature/auth-login-guard-google-link (4 commits: fix gate prod, feat /auth/google/link con refactor del helper de verificación, docs p01_auth: UC-07 + RF-P1-10 + RF-P1-13, board). 38 tests auth verdes; suite completa con 2 fallos preexistentes en test_order_window_api (verificados en origin/main). Faltan: push + PR, y UI (botón Google con sesión activa → /link; estado link_pending accionable)."
+        }
+      ]
     }
   ]
 }
