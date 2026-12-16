@@ -700,6 +700,11 @@
           "at": "2026-12-16T15:02:19Z",
           "by": "hermes",
           "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): la capa servidor (score ≥ 2, user_inputs=[email, first_name], 422 password_too_weak) viaja en este PR — T1-T3. La dep zxcvbn (PyPI) queda pendiente de aprobación de Gaspar."
+        },
+        {
+          "at": "2026-12-16T21:46:32Z",
+          "by": "hermes",
+          "text": "Review PR #170 posteo (1 medium, 1 low): medium = identidad zxcvbn del reset desarmada en caracteres (star-expansion en reset_password.py:45) dejaba pasar contraseñas derivadas del nombre bajo el piso 2; fix + test de regresión (falla con el código viejo, pasa con el fix; scope auth 227/227). Low = rate limiter sin purga de claves dormidas (deuda PR #111, no bloquea)."
         }
       ]
     },

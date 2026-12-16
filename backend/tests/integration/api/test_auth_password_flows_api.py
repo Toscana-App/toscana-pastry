@@ -281,3 +281,42 @@ async def test_reset_revokes_all_sessions(auth_app):
         )
     assert r_old.status_code == 401
     assert r_new.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_reset_pw_derived_from_first_name_422_and_token_not_burned(auth_app):
+    """RF-P1-19: contraseña derivada del first_name se rechaza con la identidad
+    completa (no desarmada en caracteres), y el token NO se quema: el retry
+    con contraseña fuerte en el mismo link debe funcionar."""
+    app_, sender = auth_app
+    async with _client(app_) as ac:
+        r_reg = await ac.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "reset-identidad@example.com",
+                "password": STRONG_A,
+                "first_name": "Gaspar",
+            },
+        )
+        assert r_reg.status_code == 201, r_reg.text
+        r_rec = await ac.post(
+            "/api/v1/auth/password-recovery",
+            json={"email": "reset-identidad@example.com"},
+        )
+        assert r_rec.status_code == 202
+        token = _extract_token(sender)
+        # "gaspar2026" = nombre + año: con la identidad completa marca score 1
+        # (debajo del piso 2); el star-expansion en caracteres la dejaba pasar.
+        r_weak = await ac.post(
+            "/api/v1/auth/reset-password",
+            json={"token": token, "new_password": "gaspar2026"},
+        )
+        assert r_weak.status_code == 422, r_weak.text
+        detail = r_weak.json()["detail"]
+        assert detail["code"] == "password_too_weak"
+        # El link no se quemó: retry con contraseña fuerte en el mismo token.
+        r_strong = await ac.post(
+            "/api/v1/auth/reset-password",
+            json={"token": token, "new_password": STRONG_B},
+        )
+    assert r_strong.status_code == 200, r_strong.text
