@@ -754,6 +754,11 @@
           "at": "2026-12-16T19:24:00Z",
           "by": "hermes",
           "text": "Review PR #171 posteo (1 low): la rama 400 de PasswordResetForm comparaba detail contra el string 'invalid_token' (contrato inexistente: la API devuelve objeto {code, message}) — código muerto, el mensaje salía por el fallback genérico; fix leyendo detail.code (mismo patrón que describeRegisterError) + test mockeando el payload real. Notas no bloqueantes: suggestions de 422 sin mostrar (UX) y nonce Google stale >10 min en /login (pre-existente, follow-up)."
+        },
+        {
+          "at": "2026-12-16T22:05:00Z",
+          "by": "hermes",
+          "text": "Fix push-eado (f00f229) + merge de base (d7c7f1c, kanvas resuelto en union de notas), CI verde (run 49921136360), review APPROVED. PR #171 listo para merge."
         }
       ]
     },
