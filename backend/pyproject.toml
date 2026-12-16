@@ -14,6 +14,7 @@ dependencies = [
     "zeep>=4.3",
     "cryptography>=43",
     "google-auth[requests]>=2.31",
+    "argon2-cffi>=23.1",
     "segno>=1.6",
     "pillow>=11",
     "boto3>=1.35",
