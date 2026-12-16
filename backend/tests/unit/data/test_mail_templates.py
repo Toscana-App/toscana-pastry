@@ -35,15 +35,14 @@ def test_logo_por_cid_no_base64():
     assert "data:image/png;base64" not in html
 
 
-def test_logo_adjunto_cream_con_content_id():
-    # El logo ink queda gris y con poco contraste en Gmail: se usa la
-    # variante cream (líneas blancas) de la marca, que exige la banda
-    # coral-ink del header para tener fondo oscuro donde verse.
+def test_logo_adjunto_ink_con_content_id():
+    # El logo ink (líneas oscuras) sobre el panel blanco: sin bandas de
+    # fondo (el header coral-ink fue retirado por pedido: quedaba rojizo).
     msg = _msg()
     assert len(msg.attachments) == 1
     att = msg.attachments[0]
     assert att.content_id == "toscana-logo@toscana.pa"
-    assert att.filename == "logo_horizontal_cream.png"
+    assert att.filename == "logo_horizontal_ink.png"
     import base64
 
     raw = base64.b64decode(att.content_b64)
@@ -60,19 +59,19 @@ def test_logo_adjunto_cream_con_content_id():
         if (c := px[x, y])[3] > 200
     ]
     avg = tuple(sum(c[i] for c in solid) // len(solid) for i in range(3))
-    # Cream: líneas claras (promedio > 200 por canal), nunca el ink gris.
-    assert all(v > 200 for v in avg), f"logo no cream: {avg}"
+    # Ink: líneas oscuras (promedio < 120 por canal), nunca el cream.
+    assert all(v < 120 for v in avg), f"logo no ink: {avg}"
 
 
-def test_banda_header_coral_ink():
-    # La banda oscura (coral-ink #2a1215) debe ir INMEDIATAMENTE antes
-    # del logo: cream sobre canvas claro sería invisible.
+def test_sin_banda_header():
+    # Pedido de Gaspar: sin fondo rojizo. La celda del logo no declara
+    # ningun background oscuro; el logo se apoya sobre el panel blanco.
     html = _html()
+    assert 'bgcolor="#2a1215"' not in html
     idx = html.find("cid:toscana-logo@toscana.pa")
     assert idx != -1
     block = html[max(0, idx - 400):idx]
-    assert 'bgcolor="#2a1215"' in block  # Outlook
-    assert "background-color:#2a1215" in block  # resto de clientes
+    assert "background-color:#2a1215" not in block
 
 
 def test_boton_primary_paleta_design_md():
