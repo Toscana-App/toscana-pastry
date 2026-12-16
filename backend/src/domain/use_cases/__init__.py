@@ -1,4 +1,11 @@
 from .authenticate_user import AuthenticateUser
+from .authenticate_with_password import (
+    AuthenticateWithPassword,
+    InvalidCredentialsError,
+)
+from .register_user import EmailAlreadyRegisteredError, RegisterUser
+from .request_password_recovery import RequestPasswordRecovery
+from .reset_password import InvalidResetTokenError, ResetPassword
 from .google_sign_in import GoogleSignIn, GoogleSignInOutcome
 from .google_link import (
     GoogleLink,
@@ -30,6 +37,13 @@ from .business_application import (
 
 __all__ = [
     "AuthenticateUser",
+    "AuthenticateWithPassword",
+    "InvalidCredentialsError",
+    "RegisterUser",
+    "EmailAlreadyRegisteredError",
+    "RequestPasswordRecovery",
+    "ResetPassword",
+    "InvalidResetTokenError",
     "ListUsers",
     "GetSettings",
     "UpdateSettings",
