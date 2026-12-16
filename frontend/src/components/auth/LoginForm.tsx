@@ -15,6 +15,7 @@ import {
   Field,
   Heading,
   Input,
+  Link,
   Separator,
   Stack,
   Text,
@@ -341,6 +342,16 @@ export default function LoginForm({
             </Text>
           </Stack>
         )}
+
+        <Stack direction="row" gap={2} justify="center" fontSize="sm">
+          <Link asChild color="fg.muted">
+            <a href="/recuperar">¿Olvidaste tu contraseña?</a>
+          </Link>
+          <Text color="fg.muted">·</Text>
+          <Link asChild color="fg.muted">
+            <a href="/registro">Crear una cuenta</a>
+          </Link>
+        </Stack>
       </Stack>
     </Box>
   );

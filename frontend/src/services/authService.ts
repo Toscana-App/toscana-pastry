@@ -44,6 +44,42 @@ export const authService = {
     );
   },
 
+  async register(input: {
+    email: string;
+    password: string
+    first_name?: string;
+  }): Promise<AuthResponse> {
+    return apiFetch<AuthResponse>(
+      "/auth/register",
+      { method: "POST", body: JSON.stringify(input) },
+      false,
+    );
+  },
+
+  async requestPasswordRecovery(
+    email: string,
+  ): Promise<{ sent: boolean }> {
+    return apiFetch<{ sent: boolean }>(
+      "/auth/password-recovery",
+      { method: "POST", body: JSON.stringify({ email }) },
+      false,
+    );
+  },
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+  ): Promise<{ reset: boolean }> {
+    return apiFetch<{ reset: boolean }>(
+      "/auth/reset-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ token, new_password: newPassword }),
+      },
+      false,
+    );
+  },
+
   async getUser(): Promise<UserInfo> {
     return apiFetch<UserInfo>("/auth/me");
   },

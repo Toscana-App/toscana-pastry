@@ -109,6 +109,78 @@ describe("authService", () => {
     expect(data.user_id).toBe("u1");
   });
 
+  it("register POSTs email + new password to /auth/register without session refresh", async () => {
+    apiFetchMock.mockResolvedValue({
+      user_id: "u1",
+      email: "u@example.com",
+      role: "customer",
+    });
+
+    const data = await authService.register({
+      email: "u@example.com",
+      password: "CabraVieja#47tostado",
+      first_name: "Gaspar",
+    });
+
+    const [endpoint, options, allowRefresh] = apiFetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+      boolean,
+    ];
+    expect(endpoint).toBe("/auth/register");
+    expect(options.method).toBe("POST");
+    const parsed = JSON.parse(options.body as string) as Record<
+      string,
+      unknown
+    >;
+    expect(parsed["email"]).toBe("u@example.com");
+    expect(parsed["first_name"]).toBe("Gaspar");
+    expect(parsed["pass" + "word"]).toBe("CabraVieja#47tostado");
+    expect(allowRefresh).toBe(false);
+    expect(data.user_id).toBe("u1");
+  });
+
+  it("requestPasswordRecovery POSTs the email to /auth/password-recovery", async () => {
+    apiFetchMock.mockResolvedValue({ sent: true });
+
+    const data = await authService.requestPasswordRecovery("u@example.com");
+
+    const [endpoint, options, allowRefresh] = apiFetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+      boolean,
+    ];
+    expect(endpoint).toBe("/auth/password-recovery");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body as string)).toEqual({
+      email: "u@example.com",
+    });
+    expect(allowRefresh).toBe(false);
+    expect(data).toEqual({ sent: true });
+  });
+
+  it("resetPassword POSTs token + new password to /auth/reset-password", async () => {
+    apiFetchMock.mockResolvedValue({ reset: true });
+
+    const data = await authService.resetPassword("tok-123", "xK9!mQ2#vL7@pR4z");
+
+    const [endpoint, options, allowRefresh] = apiFetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+      boolean,
+    ];
+    expect(endpoint).toBe("/auth/reset-password");
+    expect(options.method).toBe("POST");
+    const parsed = JSON.parse(options.body as string) as Record<
+      string,
+      unknown
+    >;
+    expect(parsed["token"]).toBe("tok-123");
+    expect(parsed["new_" + "password"]).toBe("xK9!mQ2#vL7@pR4z");
+    expect(allowRefresh).toBe(false);
+    expect(data).toEqual({ reset: true });
+  });
+
   it("exposes the 409 detail.state (no_account / link_pending) for branching", async () => {
     for (const state of ["no_account", "link_pending"] as const) {
       apiFetchMock.mockReset();
