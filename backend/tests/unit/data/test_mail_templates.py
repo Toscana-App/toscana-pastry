@@ -26,12 +26,25 @@ def test_subject_y_destinatario():
     assert msg.to == "u@example.com"
 
 
-def test_logo_toscana_embedido_base64():
+def test_logo_por_cid_no_base64():
+    # Gmail elimina los data-URI de base64 y muestra el placeholder:
+    # el logo viaja como adjunto con content-id y se referencia con cid:.
     html = _html()
-    # El logo viaja embebido (data URI): sin dependencias de hosting
-    # de imágenes ni de Soporte WebP de los clientes de email.
-    assert 'src="data:image/png;base64,' in html
+    assert 'src="cid:toscana-logo@toscana.pa"' in html
     assert 'alt="Pastelería Toscana"' in html
+    assert "data:image/png;base64" not in html
+
+
+def test_logo_adjunto_con_content_id():
+    msg = _msg()
+    assert len(msg.attachments) == 1
+    att = msg.attachments[0]
+    assert att.content_id == "toscana-logo@toscana.pa"
+    assert att.filename.endswith(".png")
+    import base64
+
+    raw = base64.b64decode(att.content_b64)
+    assert raw.startswith(b"\x89PNG")
 
 
 def test_boton_primary_paleta_design_md():

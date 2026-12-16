@@ -1,8 +1,10 @@
 """Templates de email transaccional (es-AR, HTML simple, email-client safe).
 
 Brand Toscana (DESIGN.md):
-- Logo oficial embebido como base64 PNG (los clientes de email no soportan
-  de forma uniforme WebP; sin dependencias de hosting de imágenes).
+- Logo oficial embebido vía adjunto con content-id (cid:): Gmail y otros
+  clientes eliminan los data-URI base64 del HTML y muestran el placeholder;
+  el PNG (los clientes no soportan de forma uniforme WebP) viaja como
+  attachment con content_id en la API de Resend.
 - Botón primary con la paleta del sistema: coral #ff7078 + coral-ink #2a1215
   (blanco sobre coral queda en 2.6:1 y falla WCAG AA) y radius 4px.
 - Canvas #fbf8f6, panel #ffffff, ink #1c1718, ink-muted #5e5553, rule #e7dfda.
@@ -12,7 +14,7 @@ Brand Toscana (DESIGN.md):
 import base64
 from pathlib import Path
 
-from domain.email import EmailMessage
+from domain.email import EmailAttachment, EmailMessage
 
 _RESET_SUBJECT = "Recuperá tu contraseña en Pastelería Toscana"
 
@@ -20,6 +22,7 @@ _ASSETS_DIR = Path(__file__).parent / "assets"
 _LOGO_B64 = base64.b64encode(
     (_ASSETS_DIR / "logo_horizontal_ink.png").read_bytes()
 ).decode("ascii")
+_LOGO_CID = "toscana-logo@toscana.pa"
 
 
 def build_password_reset_email(to: str, reset_link: str) -> EmailMessage:
@@ -35,7 +38,7 @@ def build_password_reset_email(to: str, reset_link: str) -> EmailMessage:
           <!-- Marca -->
           <tr>
             <td align="center" style="padding:36px 40px 8px 40px;">
-              <img src="data:image/png;base64,{_LOGO_B64}"
+              <img src="cid:{_LOGO_CID}"
                    width="175" height="54" alt="Pastelería Toscana"
                    border="0" style="display:block;margin:0 auto;font-size:1px;">
             </td>
@@ -96,4 +99,15 @@ def build_password_reset_email(to: str, reset_link: str) -> EmailMessage:
   </table>
 </body>
 """
-    return EmailMessage(to=to, subject=_RESET_SUBJECT, html=html)
+    return EmailMessage(
+        to=to,
+        subject=_RESET_SUBJECT,
+        html=html,
+        attachments=(
+            EmailAttachment(
+                filename="logo_toscana.png",
+                content_b64=_LOGO_B64,
+                content_id=_LOGO_CID,
+            ),
+        ),
+    )
