@@ -8,6 +8,7 @@ from domain.auth.sessions import (
     rotate_session,
     start_session,
 )
+from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.auth.cookies import (
@@ -32,7 +33,15 @@ router = APIRouter(
 )
 
 
-@router.post("/login", response_model=AuthResponse)
+def require_dev_environment() -> None:
+    # Session bootstrap by plain email is a dev/test helper: it auto-creates
+    # the account and proves no ownership of the address. In prod, session
+    # creation only goes through a verified Google ID token.
+    if app_settings.ENVIRONMENT == "prod":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+
+
+@router.post("/login", response_model=AuthResponse, dependencies=[Depends(require_dev_environment)])
 async def login(
     request: AuthRequest,
     response: Response,
