@@ -47,7 +47,7 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - **RF-P1-16**: Recuperación: `POST /auth/password-recovery` responde **202 genérico siempre** (anti-enumeración). Token `secrets.token_urlsafe(32)`, almacenado **solo como hash SHA-256** (security §5), TTL 1 h, un solo uso. Link por email transaccional (Resend): `{PUBLIC_APP_URL}/recuperar?token=*** Mail sin configurar → 503 `mail_not_configured` (estado global, no revela existencia). (UC-10)
 - **RF-P1-17**: Reset: `POST /auth/reset-password` con token válido → nuevo hash + **revocación de todas las sesiones activas** del user. Token inválido/expirado/usado → 400 `invalid_token` genérico. (UC-10)
 - **RF-P1-18**: Anti-fuerza bruta: 5 fallos de login por email+IP en 5 min → 429 + `Retry-After`; suma al límite global 30/120 s por IP de `/auth/*`. (UC-09)
-- **RF-P1-19**: Política de password: 8..72 caracteres + fortaleza realista con **zxcvbn en dos capas** (spec `odd/tasks/password-strength-zxcvbn.md`): el cliente (`@zxcvbn-ts` core+common+language-es) exige score ≥ 3 con feedback en español; el servidor (autoritativo, `zxcvbn` Python) exige score ≥ 2 con `user_inputs=[email, first_name]` ⇒ 422 `{code: password_too_weak, suggestions}`. El cliente es siempre más estricto que el servidor (no hay rechazo posterior al meter). Solo en creación (register/reset), nunca en login. (UC-08/10)
+- **RF-P1-19**: Política de password: 8..72 caracteres + fortaleza realista con **zxcvbn en dos capas** (spec `odd/tasks/password-strength-zxcvbn.md`): el cliente (`@zxcvbn-ts` core+common+language-es-es) exige score ≥ 3 con feedback en español; el servidor (autoritativo, `zxcvbn` Python) exige score ≥ 2 con `user_inputs=[email, first_name]` ⇒ 422 `{code: password_too_weak, suggestions}`. El cliente es siempre más estricto que el servidor (no hay rechazo posterior al meter). Solo en creación (register/reset), nunca en login. (UC-08/10)
 
 ## Requerimientos no funcionales
 - **RNF-P1-01**: El email llega en < 2 min (proveedor transaccional con SLA).
@@ -74,7 +74,8 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - [ ] Data: `users.google_id` (única) + tabla `google_nonces` (nonce, expires_at, consumed_at)
 - [ ] Data: `magic_tokens.purpose += 'google_link'` (bind account + google_id) — diferido: el enlace autenticado ya cubre UC-07; la variante magic link espera la decisión de infra de email
 - [ ] Web: botón GSI con nonce del servidor, retry de render (20×150 ms) y `disableAutoSelect()` en logout
-- [ ] Web: estado de enlace ("confirmá tu cuenta") → re-autenticación local → `POST /auth/google/link` → enlace completado (pendiente de implementar en la UI)
+- [x] Web: estado de enlace (409 `link_pending`) → re-autenticación local → `POST /auth/google/link` → enlace completado
+- [x] Web: formulario de email de desarrollo (solo `NODE_ENV !== "production"`) → `POST /auth/login`: re-autenticación local manual para el flujo de enlace (RF-P1-13)
 - [x] Tests: verificación de ID token (aud/exp/iss/nonce), replay = 401, link sin re-auth = rechaza, sin cuenta = estado no_account
 - [ ] API: `POST /tenant` (onboarding) + `PUT /tenant`
 - [ ] Domain: entidad `user`, `tenant`; regla de canje único de token de compra

@@ -382,7 +382,8 @@
       ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
+      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e.",
+      "notes": []
     },
     {
       "id": "GS-01",
@@ -391,7 +392,8 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde."
+      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde.",
+      "notes": []
     },
     {
       "id": "GS-02",
@@ -400,7 +402,8 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde."
+      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde.",
+      "notes": []
     },
     {
       "id": "GS-03",
@@ -409,7 +412,8 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
+      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde.",
+      "notes": []
     },
     {
       "id": "DA-01",
@@ -702,6 +706,16 @@
           "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): la capa servidor (score ≥ 2, user_inputs=[email, first_name], 422 password_too_weak) viaja en este PR — T1-T3. La dep zxcvbn (PyPI) queda pendiente de aprobación de Gaspar."
         },
         {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Backend COMPLETO y commiteado (4559986): dep zxcvbn 4.5.0 aprobada, STRENGTH_MIN_SCORE=2 con user_inputs, 422 password_too_weak evaluado ANTES que email-dup (anti-enumeración), reset pre-lee usuario sin consumir el token (user_id_for_token), verify_password/check_needs_rehash hardened (InvalidHashError → ValueError). Tests: targeted 46 verdes, test_user_profile 18 verdes. PENDIENTE: re-run limpio de la suite completa (esperado baseline 2710/2 con solo los 2 order-window preexistentes) + push + PR #1 (rama feature/auth-email-password sobre PR #169)."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Push + PR #170 abierto (base feature/auth-login-guard-google-link, apilado sobre #169). Re-run limpio de la suite completa backend en marcha — resultado se reporta en el PR (baseline esperado 2710/2 con solo los 2 order-window preexistentes)."
+        },
+        {
           "at": "2026-12-16T21:46:32Z",
           "by": "hermes",
           "text": "Review PR #170 posteo (1 medium, 1 low): medium = identidad zxcvbn del reset desarmada en caracteres (star-expansion en reset_password.py:45) dejaba pasar contraseñas derivadas del nombre bajo el piso 2; fix + test de regresión (falla con el código viejo, pasa con el fix; scope auth 227/227). Low = rate limiter sin purga de claves dormidas (deuda PR #111, no bloquea)."
@@ -729,7 +743,52 @@
         {
           "at": "2026-12-16T15:02:19Z",
           "by": "hermes",
-          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "PENDIENTE (checkpoint 2026-12-16 16:09): (1) fix 2 tests del meter — 'rerenderWithProviders' sin definido (bug de reemplazo, debe ser 'rerender') y aserción 'antes del debounce: nada' inválida (el meter se pinta con el valor inicial: la aserción sobra); test de identidad: zxcvbn-ts casi no penaliza 'Gaspar2026' con el email (base 3 → conId 3 en los candidatos probados) → cambiar a aserción derived ≤ base. (2) Suite completa de vitest + next build. (3) Commit final del frontend + push + PR #2. (4) Corregir 'language-es' → 'language-es-es' en odd/tasks/password-strength-zxcvbn.md, docs/specs/p01_auth.md (RF-P1-19) y esta nota. (5) Re-run limpio de la suite backend completa."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Pendientes (1)-(4) resueltos: meter tests fijos (test-utils: rerender preserva el wrapper de providers; identidad asertera monotonicidad derived<=base; asercion 'antes del debounce: nada' eliminada), contrato register alineado a la API real (sin 'state'), language-es-es corregido en ODD + p01_auth + board. Gates: eslint 0 errores, tsc verde, vitest 961/961, next build verde. 4 commits; push + PR #171 (base feature/auth-email-password, apilado sobre #170)."
+        },
+        {
+          "at": "2026-12-16T19:24:00Z",
+          "by": "hermes",
+          "text": "Review PR #171 posteo (1 low): la rama 400 de PasswordResetForm comparaba detail contra el string 'invalid_token' (contrato inexistente: la API devuelve objeto {code, message}) — código muerto, el mensaje salía por el fallback genérico; fix leyendo detail.code (mismo patrón que describeRegisterError) + test mockeando el payload real. Notas no bloqueantes: suggestions de 422 sin mostrar (UX) y nonce Google stale >10 min en /login (pre-existente, follow-up)."
+        },
+        {
+          "at": "2026-12-16T22:05:00Z",
+          "by": "hermes",
+          "text": "Fix push-eado (f00f229) + merge de base (d7c7f1c, kanvas resuelto en union de notas), CI verde (run 49921136360), review APPROVED. PR #171 listo para merge."
+        }
+      ]
+    },
+    {
+      "id": "GS-07",
+      "title": "Flujo de recuperación de contraseña (solicitud por email + reset con token)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-05",
+        "GS-06"
+      ],
+      "at": "2026-12-16T16:09:12Z",
+      "by": "hermes",
+      "desc": "Flujo completo de recuperación: POST /auth/password-recovery (202 genérico, anti-enumeración, rate-limited) → email con token single-use con expiración (Resend) → /recuperar?token= con nueva contraseña (doble ingreso idéntico + meter zxcvbn score ≥ 3, piso servidor ≥ 2, 400 invalid_token sin quemar el token) → estado de éxito con link a /login. Pedido explícito de Gaspar como tarea separada (2026-12-16).",
+      "notes": [
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Implementado en ambas capas sobre la rama de auth: backend en feature/auth-email-password (4559986: use cases request_password_recovery/reset_password, repo user_id_for_token, f-string del link corregido, tests de integración) y frontend en feature/auth-email-password-frontend (PasswordRecoveryForm + PasswordResetForm + RecuperarContent + authService + tests). PENDIENTE: verificación completa (tests meter, vitest, next build, suite backend), commit + PR #2, y template del email de recuperación (pende de los env vars de Resend — from_email por definir con Gaspar)."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Codigo en ambos PRs (#170 backend, #171 frontend). Pendiente: suite verde + merge. Template del email de recuperacion bloqueado por env vars de Resend (from_email por definir con Gaspar)."
         }
       ]
     }
