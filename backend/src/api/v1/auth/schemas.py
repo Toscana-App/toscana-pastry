@@ -30,3 +30,10 @@ class GoogleSignInResponse(BaseModel):
     email: str
     role: UserRole
     state: str = "signed_in"
+
+class GoogleLinkResponse(BaseModel):
+    user_id: str
+    email: str
+    role: UserRole
+    google_id: str
+    state: str = "linked"
