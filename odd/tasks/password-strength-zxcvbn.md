@@ -3,7 +3,7 @@
 Estado: **spec aprobada; implementación pendiente** (T1 en espera de aprobación de dep backend; ver D4).
 Ramas vinculadas: `feature/auth-email-password` (PR #1 backend, GS-05) y su frente frontend (PR #2, GS-06).
 
-Objetivo: garantizar contraseñas seguras y robustas en la **creación** de password (registro + reset) con zxcvbn, en dos capas: gate de UX en el cliente con `@zxcvbn-ts` (core + language-common + language-es, feedback en español) y gate de seguridad autoritativo en el servidor con `zxcvbn` (Python, misma escala 0-4).
+Objetivo: garantizar contraseñas seguras y robustas en la **creación** de password (registro + reset) con zxcvbn, en dos capas: gate de UX en el cliente con `@zxcvbn-ts` (core + language-common + language-es-es, feedback en español) y gate de seguridad autoritativo en el servidor con `zxcvbn` (Python, misma escala 0-4).
 
 Branch: `feature/auth-email-password` (backend) / PR frontend (UI). Runners: `uv run pytest -q` / `npm test`.
 Capas: backend + frontend. Esfuerzo: M (S + S).
@@ -16,7 +16,7 @@ PARA no quedarme con una contraseña adivinable que ponga en riesgo mi cuenta y 
 
 ## Fuente de verdad
 
-- Petición de Gaspar (2026-12-16): validación de creación de contraseña segura con `@zxcvbn-ts/core` + `@zxcvbn-ts/language-es`.
+- Petición de Gaspar (2026-12-16): validación de creación de contraseña segura con `@zxcvbn-ts/core` + `@zxcvbn-ts/language-es-es`.
 - `docs/specs/p01_auth.md` RF-P1-19 (política 8..72, sin composición) → esta spec la **refina** (supera "sin reglas de composición" por scoring realista; la longitud sigue vigente).
 - Docs oficiales de zxcvbn-ts (getting started + best practices): `ZxcvbnFactory(options)`; `@zxcvbn-ts/language-common` **obligatorio** (passwords comunes, diceware, grafos de teclado); `check(password, userInputs)`; feedback en español vía `translations: zxcvbnEsPackage.translations`; lazy-load de dictionaries en browser; debounce al tipear; `useLevenshteinDistance: true`.
 - Código existente: `validate_password` en `backend/src/domain/auth/passwords.py` (8..72); use cases `RegisterUser`/`ResetPassword`; forms `/registro` + `/recuperar` del PR frontend (zod + Chakra 3 + react-hook-form).
@@ -26,15 +26,15 @@ PARA no quedarme con una contraseña adivinable que ponga en riesgo mi cuenta y 
 - **D1. Dos capas; el cliente es SIEMPRE más estricto que el servidor.**
   - **Cliente** (gate de UX, bloquea el submit): `score >= 3` (escala 0-4).
   - **Servidor** (gate autoritativo, no se puede eludir): `score >= 2` + longitud 8..72.
-  - Justificación: `language-es` agrega un diccionario propio (palabras y nombres en español) sobre `language-common`; el puerto Python no tiene ese diccionario ⇒ en casos comparables `score(cliente) <= score(servidor)`. Toda password que pasa el cliente (≥3) pasa necesariamente el servidor (≥2): **no existe el caso "pasó el meter y el servidor la rechaza"**. Llamadas directas a la API (sin cliente) quedan sujetas al piso 2.
+  - Justificación: `language-es-es` agrega un diccionario propio (palabras y nombres en español) sobre `language-common`; el puerto Python no tiene ese diccionario ⇒ en casos comparables `score(cliente) <= score(servidor)`. Toda password que pasa el cliente (≥3) pasa necesariamente el servidor (≥2): **no existe el caso "pasó el meter y el servidor la rechaza"**. Llamadas directas a la API (sin cliente) quedan sujetas al piso 2.
 - **D2. Solo en creación**: `POST /auth/register` y `POST /auth/reset-password` (`new_password`). **Nunca en `/auth/login`**: allí el check no agrega seguridad (ya hay argon2 + timing igualado contra `DUMMY_HASH` + límite de fuerza bruta) y suma costo por intento.
 - **D3. Contexto de identidad (`userInputs`)**: `[email, first_name]` (first_name si se provee) — una password construida con los datos propios del usuario (ej. `gaspar@toscana.pa 2026`) se penaliza como patrón. El factory frontend además agrega palabras de la app al dictionary: `userInputs: ['Pastelería Toscana', 'toscana']` (penaliza passwords derivados de la marca).
 - **D4. Dependencias.**
-  - Frontend: `@zxcvbn-ts/core` + `@zxcvbn-ts/language-es` (aprobado por Gaspar) + **`@zxcvbn-ts/language-common`** (peer obligatorio: passwords comunes, diceware, grafos de teclado) — implícito en la aprobación.
+  - Frontend: `@zxcvbn-ts/core` + `@zxcvbn-ts/language-es-es` (aprobado por Gaspar) + **`@zxcvbn-ts/language-common`** (peer obligatorio: passwords comunes, diceware, grafos de teclado) — implícito en la aprobación.
   - Backend: **`zxcvbn` (PyPI)** — puerto Python con la misma escala 0-4 y parámetro `user_inputs`. **Pendiente aprobación de Gaspar** (regla: sin deps nuevas sin aprobación). Verificar en T1 versión y API actual. Si se rechaza → fallback: servidor = 8..72 + lista top-10k de passwords comunes (más débil; no recomendado).
 - **D5. UI frontend (PR #2)**: componente `PasswordStrengthMeter` (Chakra 3; props/recipes vía MCP chakra-ui) en `/registro` y `/recuperar`:
   - Barra de 5 segmentos (score 0-4), etiquetas *Muy débil / Débil / Regular / Buena / Fuerte*, colores rojo → naranja → ámbar → verde.
-  - Muestra `feedback.warning` + hasta 2 `feedback.suggestions` (en español, por `translations` de language-es). Feedback existe solo para score 0-2; 3-4 = sin advertencia.
+  - Muestra `feedback.warning` + hasta 2 `feedback.suggestions` (en español, por `translations` de language-es-es). Feedback existe solo para score 0-2; 3-4 = sin advertencia.
   - Meter visible solo tras el primer carácter; factory **lazy** (los dictionaries son grandes → dynamic import al primer focus) y checks **debounced 300 ms** mientras se tipea.
   - `useLevenshteinDistance: true` (penaliza mutaciones tipo `p4ssw0rd!`).
   - Bloqueo del submit con regla zod (score < 3 → error con el warning en español).
@@ -75,4 +75,4 @@ PARA no quedarme con una contraseña adivinable que ponga en riesgo mi cuenta y 
 
 ## Log
 
-- 2026-12-16: spec creada por petición de Gaspar (zxcvbn-ts core + language-es). API verificada contra docs oficiales de zxcvbn-ts: `ZxcvbnFactory(options)`, `language-common` obligatorio, feedback en español vía `translations`, `userInputs` para datos del usuario, lazy-load + debounce como best practice.
+- 2026-12-16: spec creada por petición de Gaspar (zxcvbn-ts core + language-es-es). API verificada contra docs oficiales de zxcvbn-ts: `ZxcvbnFactory(options)`, `language-common` obligatorio, feedback en español vía `translations`, `userInputs` para datos del usuario, lazy-load + debounce como best practice.
