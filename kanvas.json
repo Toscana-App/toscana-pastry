@@ -705,6 +705,11 @@
           "at": "2026-12-16T21:46:32Z",
           "by": "hermes",
           "text": "Review PR #170 posteo (1 medium, 1 low): medium = identidad zxcvbn del reset desarmada en caracteres (star-expansion en reset_password.py:45) dejaba pasar contraseñas derivadas del nombre bajo el piso 2; fix + test de regresión (falla con el código viejo, pasa con el fix; scope auth 227/227). Low = rate limiter sin purga de claves dormidas (deuda PR #111, no bloquea)."
+        },
+        {
+          "at": "2026-12-16T22:05:00Z",
+          "by": "hermes",
+          "text": "Fix push-eado (f2c4adb), CI verde (run 49913042523), review APPROVED. PR #170 listo para merge."
         }
       ]
     },
