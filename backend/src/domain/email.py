@@ -6,7 +6,8 @@ dejan que `MailDeliveryError` se loguee sin fallar la operación principal
 (RF-P1-16: sin proveedor → 503, nunca 500 genérico).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Tuple
 
 
 class MailNotConfiguredError(Exception):
@@ -18,10 +19,25 @@ class MailDeliveryError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class EmailAttachment:
+    """Adjunto en base64. `content_id` lo convierte en embebible vía cid:.
+
+    Gmail y otros clientes eliminan los data-URI base64 del HTML; la forma
+    estándar de embeber imágenes (logo, etc.) es un adjunto con content-id
+    referenciado como `<img src="cid:...">`.
+    """
+
+    filename: str
+    content_b64: str
+    content_id: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class EmailMessage:
     to: str
     subject: str
     html: str
+    attachments: Tuple[EmailAttachment, ...] = field(default_factory=tuple)
 
 
 class EmailSender:

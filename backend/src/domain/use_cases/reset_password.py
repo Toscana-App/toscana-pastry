@@ -42,7 +42,10 @@ class ResetPassword:
         if user_id is not None:
             user = await self.user_repo.get_by_id(user_id)
             if user is not None:
-                identity_inputs: list[str] = [user.email, *(user.first_name or "")]
+                # El nombre completo como input: desarmarlo en caracteres
+                # (un star-expansion del string) anula el penal por identidad.
+                # El filtro `if u` de validate_password_strength descarta "".
+                identity_inputs: list[str] = [user.email, user.first_name or ""]
             else:
                 identity_inputs = []
         else:
