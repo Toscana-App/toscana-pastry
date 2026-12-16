@@ -16,15 +16,16 @@
   - CI: escaneo del build de producción (`.next/static`, bundle) con `gitleaks` + patrón de claves (`sk-`, `AIza`, `xoxb`, `Bearer`, connection strings).
 - **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (step `secret-scan-build`) · F0.
 - **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle; PR bloqueado.
+- **Estado (2026-12-12, US-SEC-11)**: el step `secret-scan-build` todavía no existe en `ci.yml`. Hoy gitleaks escanea el historial de Git en `.github/workflows/security.yml` (§2), no el bundle.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
 - **Implementación**:
   - `.gitignore`: `.env*`, `*.pem`, `*.key`, `secrets/`, `*.p12`.
-  - `gitleaks` en **pre-commit** y en CI (scan completo del historial en push/PR).
+  - `gitleaks` en CI (scan completo del historial en cada PR, push a `main` y semanal), con `--redact`. Pre-commit: pendiente de decisión (P14 del backlog de seguridad).
   - Compose y configs con interpolación de variables, sin valores hardcoded.
   - Runbook de incidente: rotación inmediata del secreto → `git filter-repo` → force push → auditoría de acceso.
-- **Dónde**: root del repo, CI step `secret-scan-repo` · F0.
+- **Dónde**: root del repo, `.github/workflows/security.yml` job `secret-scan-repo` · F0.
 - **Verificación**: `gitleaks detect` verde en cada PR; check en CI sobre la rama principal.
 
 ## 3. Key pública para DB
@@ -196,6 +197,7 @@
   - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: script en CI: `curl -sI` sobre `/` y `/api/v1/health` asertando cada header; falta de uno = CI roja.
+- **Estado (2026-12-12, US-SEC-11)**: `frontend/next.config.ts` manda HSTS, `nosniff`, `DENY`, `Referrer-Policy` y `Permissions-Policy` en todas las rutas, verificado por `frontend/src/next-config.test.ts`. La CSP va en una US propia (D8, P17). `infra/Caddyfile` y el script `curl -sI` de CI todavía no existen.
 
 ## 19. Forzar HTTPS
 - **Control**: solo TLS en producción.
@@ -208,12 +210,12 @@
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.
 - **Implementación**:
-  - CI (cada PR + schedule semanal): `pip-audit` (API) y `pnpm audit --audit-level=high` (web).
-  - Dependabot: actualizaciones semanales de dependencias npm y de GitHub Actions (`dependabot.yml`).
-  - Lockfiles comprometidos (`uv.lock`/`requirements.txt` + `pnpm-lock.yaml`); CI instala **desde lockfile** (reproducibilidad).
-  - Política: CI **falla** con critical/high explotables; imágenes base actualizadas trimestralmente (opcional: `docker scout`).
-- **Dónde**: `.github/workflows/ci.yml`, `.github/dependabot.yml` · F0 (desde el primer PR).
-- **Verificación**: step de CI rojo ante CVE high; reportes de `pip-audit`/`pnpm audit` archivados como artifacts.
+  - CI (cada PR, push a `main` y schedule semanal): `pip-audit` sobre el `uv.lock` exportado de `backend/` y `pdfgenerator/` (API) y `npm audit --audit-level=high --omit=dev` (web).
+  - Dependabot: actualizaciones semanales de dependencias uv (`backend/`, `pdfgenerator/`), npm (`frontend/`) y GitHub Actions (`dependabot.yml`).
+  - Lockfiles comprometidos (`uv.lock` + `package-lock.json`); CI instala **desde lockfile** (reproducibilidad).
+  - Política: `npm audit` **falla** con high/critical; `pip-audit` no filtra por severidad, así que **falla** con cualquier vulnerabilidad conocida del lockfile. Imágenes base actualizadas trimestralmente (opcional: `docker scout`).
+- **Dónde**: `.github/workflows/security.yml` (job `dependency-audit`), `.github/workflows/ci.yml` (`npm audit` en el job `frontend`), `.github/dependabot.yml` · F0 (desde el primer PR).
+- **Verificación**: job de CI rojo ante una vulnerabilidad conocida; el reporte de `pip-audit` queda como artifact (`pip-audit-backend`, `pip-audit-pdfgenerator`).
 
 ---
 
@@ -310,4 +312,4 @@
 - [x] 17. Devolver datos necesarios — §17 (schemas Response explícitos; costos solo al tenant)
 - [x] 18. Security headers — §18 (Caddy: HSTS/CSP + origins GSI/nosniff/DENY/Referrer/Permissions)
 - [x] 19. Forzar HTTPS — §19 (TLS automático, 301, HSTS preload)
-- [x] 20. Escanear dependencias — §20 (pip-audit + pnpm audit + Dependabot, fail on high)
+- [x] 20. Escanear dependencias — §20 (pip-audit + npm audit + Dependabot, fail on high)

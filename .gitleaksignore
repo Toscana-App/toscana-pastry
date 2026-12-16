@@ -1,0 +1,14 @@
+# Reviewed gitleaks findings (generic-api-key) that are not real credentials.
+# Format: <commit>:<file>:<rule>:<line>. Add a line only after checking the value.
+# Test-only JWT secret.
+f952b9995c242b366918af54e849cbc2ac51e3ab:backend/tests/unit/data/test_afrelay_client.py:generic-api-key:21
+# Fake delivery token (random UUID) used by tests.
+fc2abd5f97574e73e8b570a319fd6681659217d2:frontend/src/modules/delivery/delivery_status_view.test.tsx:generic-api-key:13
+fc2abd5f97574e73e8b570a319fd6681659217d2:frontend/src/modules/orders/components/delivery_qr_section.test.tsx:generic-api-key:25
+787db4de8b29d8c0237304c219dec07a8f9bcff5:backend/tests/unit/domain/test_delivery.py:generic-api-key:26
+787db4de8b29d8c0237304c219dec07a8f9bcff5:backend/tests/unit/domain/test_delivery.py:generic-api-key:135
+# Docstring text.
+97ffd8bf56f736a4956ceeb83faadcdec5922b0e:backend/src/domain/auth/google.py:generic-api-key:53
+# Test call arguments, no secret value.
+7aa532a3406486a5f180c56210e04f1b5f349ae6:backend/tests/integration/api/test_calc_materials_api.py:generic-api-key:647
+231065b678de4855661454d5742128f21e61726d:backend/tests/integration/api/test_pdf_api.py:generic-api-key:368

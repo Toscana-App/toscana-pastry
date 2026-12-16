@@ -34,6 +34,11 @@ jobs:
       - name: Install dependencies
         run: npx -y npm@latest ci
 
+      - name: Audit production dependencies
+        # Fails on high or critical advisories in runtime dependencies
+        # (security.md §20). Dev-only tooling is left to Dependabot.
+        run: npm audit --audit-level=high --omit=dev
+
       - name: Lint
         run: npx eslint src
 
