@@ -23,7 +23,7 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 | UC-04 Reenviar link | Usuaria | "No te llegó el link" → reenvía (máx. 3/hora) |
 | UC-05 Cerrar sesión | Usuaria | Avatar → cerrar sesión → invalida tokens |
 | UC-06 Entrar con Google | Usuaria existente | Botón Google → consentimiento → sesión (sin email ni contraseña) |
-| UC-07 Enlazar Google | Usuaria existente | Primer login con Google → email coincide con su cuenta → confirma con magic link → enlazado |
+| UC-07 Enlazar Google | Usuaria existente | Primer login con Google → email coincide con su cuenta → re-autentica su cuenta local (sesión activa) + token Google verificado + match de email en servidor → enlazado |
 
 ## Requerimientos funcionales
 - **RF-P1-01**: Magic link: token de un solo uso, TTL 15 min, enviado por email transaccional. (UC-01/02)
@@ -35,9 +35,10 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - **RF-P1-07**: Reescritura de rutas: si autenticada, `/auth` → `/`.
 - **RF-P1-08**: Login Google vía flujo GIS **ID token** (no authorization-code): solo resuelve "¿quién es?". Sin redirect URI y **sin client secret en la app** (UC-06).
 - **RF-P1-09**: Identidad en `sub` (guardado como `google_id`), nunca en email. Nonce emitido por el servidor por cada render, de un solo uso, atado a cookie pre-auth (anti-replay) (UC-06).
-- **RF-P1-10**: Exigir `email_verified=true`. **Enlace solo tras re-autenticar la cuenta local** (nuevo magic link a ese email); nunca auto-link por `email_verified` solo (UC-07).
+- **RF-P1-10**: Exigir `email_verified=true`. **Enlace solo tras re-autenticar la cuenta local**: `POST /auth/google/link` exige sesión activa de la cuenta local + ID token Google verificado (mismo flujo nonce/CSRF de sign-in) + match de email (case-insensitive) validado en el servidor; idempotente si ya está enlazado al mismo `google_id`; 409 si alguna de las dos cuentas ya está enlazada a otra. Nunca auto-link por `email_verified` solo (UC-07).
 - **RF-P1-11**: Google **no crea cuentas** (el registro es gated por compra). Sin cuenta → estado "revisá tu email de compra", nunca alta automática (UC-06).
 - **RF-P1-12**: `GOOGLE_CLIENT_ID` público (env, inyectado server-side, única fuente de verdad). Si está vacío → botón oculto + respuesta "no configurado" (UC-06).
+- **RF-P1-13**: En prod, la creación de sesión es **solo vía ID token Google verificado**. `POST /auth/login` (sesión directa por email, auto-crea la cuenta sin probar propiedad) existe únicamente en dev/test y responde 404 en prod (impersonación) hasta que exista un mecanismo legítimo de propiedad del email (magic link / token de compra).
 
 ## Requerimientos no funcionales
 - **RNF-P1-01**: El email llega en < 2 min (proveedor transaccional con SLA).
@@ -53,12 +54,14 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - [ ] API: `POST /auth/magic-link` (email) + `POST /auth/verify` (token)
 - [ ] API: `POST /auth/purchase/redeem` (token de compra, idempotente)
 - [ ] API: `POST /auth/logout`, `GET /me`
-- [ ] API: `GET /auth/google/nonce` + `POST /auth/google/signin` (GIS ID token)
+- [x] API: `GET /auth/google/nonce` + `POST /auth/google/signin` (GIS ID token)
+- [x] API: `POST /auth/google/link` (enlace autenticado: sesión activa + token verificado + match de email en servidor; idempotente, 409 si ya enlazada)
+- [x] API: `POST /auth/login` — solo dev/test, 404 en prod (RF-P1-13)
 - [ ] Data: `users.google_id` (única) + tabla `google_nonces` (nonce, expires_at, consumed_at)
-- [ ] Data: `magic_tokens.purpose += 'google_link'` (bind account + google_id)
+- [ ] Data: `magic_tokens.purpose += 'google_link'` (bind account + google_id) — diferido: el enlace autenticado ya cubre UC-07; la variante magic link espera la decisión de infra de email
 - [ ] Web: botón GSI con nonce del servidor, retry de render (20×150 ms) y `disableAutoSelect()` en logout
-- [ ] Web: estado de enlace ("confirmá tu cuenta") → magic link → enlace completado
-- [ ] Tests: verificación de ID token (aud/exp/iss/nonce), replay = 401, link sin re-auth = rechaza, sin cuenta = estado no_account
+- [ ] Web: estado de enlace ("confirmá tu cuenta") → re-autenticación local → `POST /auth/google/link` → enlace completado (pendiente de implementar en la UI)
+- [x] Tests: verificación de ID token (aud/exp/iss/nonce), replay = 401, link sin re-auth = rechaza, sin cuenta = estado no_account
 - [ ] API: `POST /tenant` (onboarding) + `PUT /tenant`
 - [ ] Domain: entidad `user`, `tenant`; regla de canje único de token de compra
 - [ ] Data: tabla `magic_tokens` (token_hash, email, purpose, expires_at, consumed_at), índice por email
