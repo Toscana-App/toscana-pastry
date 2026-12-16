@@ -74,7 +74,8 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - [ ] Data: `users.google_id` (única) + tabla `google_nonces` (nonce, expires_at, consumed_at)
 - [ ] Data: `magic_tokens.purpose += 'google_link'` (bind account + google_id) — diferido: el enlace autenticado ya cubre UC-07; la variante magic link espera la decisión de infra de email
 - [ ] Web: botón GSI con nonce del servidor, retry de render (20×150 ms) y `disableAutoSelect()` en logout
-- [ ] Web: estado de enlace ("confirmá tu cuenta") → re-autenticación local → `POST /auth/google/link` → enlace completado (pendiente de implementar en la UI)
+- [x] Web: estado de enlace (409 `link_pending`) → re-autenticación local → `POST /auth/google/link` → enlace completado
+- [x] Web: formulario de email de desarrollo (solo `NODE_ENV !== "production"`) → `POST /auth/login`: re-autenticación local manual para el flujo de enlace (RF-P1-13)
 - [x] Tests: verificación de ID token (aud/exp/iss/nonce), replay = 401, link sin re-auth = rechaza, sin cuenta = estado no_account
 - [ ] API: `POST /tenant` (onboarding) + `PUT /tenant`
 - [ ] Domain: entidad `user`, `tenant`; regla de canje único de token de compra

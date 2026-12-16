@@ -68,7 +68,10 @@ export default function LoginPage() {
         <VStack gap={8} width="full" align="center">
           <BrandLogo variant="vertical" height={150} priority />
           <Suspense fallback={<LoginFormPlaceholder />}>
-            <LoginForm googleClientId={googleClientId || undefined} />
+            <LoginForm
+              googleClientId={googleClientId || undefined}
+              devEmailLogin={process.env.NODE_ENV !== "production"}
+            />
           </Suspense>
         </VStack>
       </Container>
