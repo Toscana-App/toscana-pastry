@@ -700,6 +700,11 @@
           "at": "2026-12-16T15:02:19Z",
           "by": "hermes",
           "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): la capa servidor (score ≥ 2, user_inputs=[email, first_name], 422 password_too_weak) viaja en este PR — T1-T3. La dep zxcvbn (PyPI) queda pendiente de aprobación de Gaspar."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Backend COMPLETO y commiteado (4559986): dep zxcvbn 4.5.0 aprobada, STRENGTH_MIN_SCORE=2 con user_inputs, 422 password_too_weak evaluado ANTES que email-dup (anti-enumeración), reset pre-lee usuario sin consumir el token (user_id_for_token), verify_password/check_needs_rehash hardened (InvalidHashError → ValueError). Tests: targeted 46 verdes, test_user_profile 18 verdes. PENDIENTE: re-run limpio de la suite completa (esperado baseline 2710/2 con solo los 2 order-window preexistentes) + push + PR #1 (rama feature/auth-email-password sobre PR #169)."
         }
       ]
     },
@@ -719,7 +724,37 @@
         {
           "at": "2026-12-16T15:02:19Z",
           "by": "hermes",
-          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Implementado en rama feature/auth-email-password-frontend (sobre 4559986). WIP de main absorbido (commit dfbe738). Deps reales de npm: @zxcvbn-ts/core 4.3.0 + language-common 4.2.0 + language-es-es 4.1.3 — CORRECCIÓN: el paquete 'language-es' NO existe en npm, el español es 'language-es-es' (spec y p01_auth quedan por corregir). Archivos: lib/zxcvbn.ts (instancia única, feedback ES verificado, diccionario + marca 'toscana', MIN_CLIENT_SCORE=3), PasswordStrengthMeter (debounce 300ms, progressbar aria-valuenow, feedback aria-live), RegistrationForm (doble ingreso idéntico: submit bloqueado si score<3, mismatch o longitud 8-72; errores del backend mapeados a campo), /registro + /recuperar (RecuperarContent: ?token → PasswordResetForm; sin token → PasswordRecoveryForm 202 genérico anti-enumeración), authService +register/requestPasswordRecovery/resetPassword, LoginForm + links 'Olvidé mi contraseña'/'Crear cuenta'. tsc --noEmit VERDE (incluye el WIP, que antes no pasaba). vitest capa auth: 54/59."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "PENDIENTE (checkpoint 2026-12-16 16:09): (1) fix 2 tests del meter — 'rerenderWithProviders' sin definido (bug de reemplazo, debe ser 'rerender') y aserción 'antes del debounce: nada' inválida (el meter se pinta con el valor inicial: la aserción sobra); test de identidad: zxcvbn-ts casi no penaliza 'Gaspar2026' con el email (base 3 → conId 3 en los candidatos probados) → cambiar a aserción derived ≤ base. (2) Suite completa de vitest + next build. (3) Commit final del frontend + push + PR #2. (4) Corregir 'language-es' → 'language-es-es' en odd/tasks/password-strength-zxcvbn.md, docs/specs/p01_auth.md (RF-P1-19) y esta nota. (5) Re-run limpio de la suite backend completa."
+        }
+      ]
+    },
+    {
+      "id": "GS-07",
+      "title": "Flujo de recuperación de contraseña (solicitud por email + reset con token)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-05",
+        "GS-06"
+      ],
+      "at": "2026-12-16T16:09:12Z",
+      "by": "hermes",
+      "desc": "Flujo completo de recuperación: POST /auth/password-recovery (202 genérico, anti-enumeración, rate-limited) → email con token single-use con expiración (Resend) → /recuperar?token= con nueva contraseña (doble ingreso idéntico + meter zxcvbn score ≥ 3, piso servidor ≥ 2, 400 invalid_token sin quemar el token) → estado de éxito con link a /login. Pedido explícito de Gaspar como tarea separada (2026-12-16).",
+      "notes": [
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Implementado en ambas capas sobre la rama de auth: backend en feature/auth-email-password (4559986: use cases request_password_recovery/reset_password, repo user_id_for_token, f-string del link corregido, tests de integración) y frontend en feature/auth-email-password-frontend (PasswordRecoveryForm + PasswordResetForm + RecuperarContent + authService + tests). PENDIENTE: verificación completa (tests meter, vitest, next build, suite backend), commit + PR #2, y template del email de recuperación (pende de los env vars de Resend — from_email por definir con Gaspar)."
         }
       ]
     }
