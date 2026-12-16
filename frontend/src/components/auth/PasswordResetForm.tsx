@@ -67,11 +67,17 @@ export default function PasswordResetForm({ token }: { token: string }) {
           setDone(true);
         })
         .catch((err: unknown) => {
+          const detail =
+            err instanceof ApiError
+              ? (err.payload as { detail?: unknown } | null | undefined)
+                  ?.detail
+              : undefined;
           if (
             err instanceof ApiError &&
             err.status === 400 &&
-            (err.payload as { detail?: unknown } | null | undefined)
-              ?.detail === "invalid_token"
+            detail !== null &&
+            typeof detail === "object" &&
+            (detail as { code?: unknown }).code === "invalid_token"
           ) {
             setError(
               "El enlace es inválido o ya expiró. Solicitá uno nuevo.",
@@ -79,9 +85,6 @@ export default function PasswordResetForm({ token }: { token: string }) {
             return;
           }
           if (err instanceof ApiError) {
-            const detail = (
-              err.payload as { detail?: unknown } | null | undefined
-            )?.detail;
             if (typeof detail === "string") {
               setError(detail);
               return;

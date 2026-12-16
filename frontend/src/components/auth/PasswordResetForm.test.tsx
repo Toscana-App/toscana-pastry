@@ -88,7 +88,13 @@ describe("PasswordResetForm", () => {
 
   it("token inválido (400): mensaje claro, sin estado de éxito", async () => {
     h.reset.mockRejectedValue(
-      new ApiError(400, "invalid_token", { detail: "invalid_token" }),
+      new ApiError(400, "invalid_token", {
+        detail: {
+          code: "invalid_token",
+          message:
+            "El enlace de recuperación es inválido o expiró. Solicitá uno nuevo.",
+        },
+      }),
     );
     renderWithProviders(<PasswordResetForm token="tok-invalido" />);
     fireEvent.change(screen.getByTestId("reset-password"), {
