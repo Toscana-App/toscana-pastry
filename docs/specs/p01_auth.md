@@ -41,13 +41,13 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - **RF-P1-10**: Exigir `email_verified=true`. **Enlace solo tras re-autenticar la cuenta local**: `POST /auth/google/link` exige sesión activa de la cuenta local + ID token Google verificado (mismo flujo nonce/CSRF de sign-in) + match de email (case-insensitive) validado en el servidor; idempotente si ya está enlazado al mismo `google_id`; 409 si alguna de las dos cuentas ya está enlazada a otra. Nunca auto-link por `email_verified` solo (UC-07).
 - **RF-P1-11**: Google **no crea cuentas** (el registro es gated por compra). Sin cuenta → estado "revisá tu email de compra", nunca alta automática (UC-06).
 - **RF-P1-12**: `GOOGLE_CLIENT_ID` público (env, inyectado server-side, única fuente de verdad). Si está vacío → botón oculto + respuesta "no configurado" (UC-06).
-- **RF-P1-13**: ~~En prod, la creación de sesión es solo vía ID token Google verificado; `POST /auth/login` existía únicamente en dev/test.~~ **Superado por RF-P1-14/15**: el login sin credencial deja de existir; `POST /auth/login` verifica email+password con argon2id y es válido en todos los ambientes.
+- **RF-P1-13**: En prod, la creación de sesión es solo vía ID token Google verificado o email+password (RF-P1-15); el bootstrap `POST /auth/login` con solo email (sin credencial) sigue existiendo **solo en dev** (gate de PR #169, `require_dev_environment`): en prod es 404. Se conserva como escape hatch del workflow local (frontend `devEmailLogin`); nunca es la vía de sesión en producción.
 - **RF-P1-14**: Registro público por email+password: `POST /auth/register` crea cuenta con rol **customer** (negocio/admin solo a nivel de datos), sin tenant ni onboarding. Email ya registrado → 400 `email_already_registered` (única vía que revela existencia; login y recovery son genéricos). (UC-08)
-- **RF-P1-15**: Login por contraseña: verificación **argon2id** (argon2-cffi, salt por usuario, tiempo constante, rehash transparente). 401 genérico para email inexistente / password mal / cuenta sin password (solo-Google); email inexistente verifica contra hash dummy para igualar timing. (UC-09)
+- **RF-P1-15**: Login por contraseña: `POST /auth/login` con `{email, password}` verifica **argon2id** (argon2-cffi, salt por usuario, tiempo constante, rehash transparente). El campo `password` es opcional en el contrato: sin password rige RF-P1-13 (bootstrap dev, 404 en prod). 401 genérico para email inexistente / password mal / cuenta sin password (solo-Google); email inexistente verifica contra hash dummy para igualar timing. Fuerza bruta: 5 fallos / 5 min por email+IP (429 + `Retry-After`). (UC-09)
 - **RF-P1-16**: Recuperación: `POST /auth/password-recovery` responde **202 genérico siempre** (anti-enumeración). Token `secrets.token_urlsafe(32)`, almacenado **solo como hash SHA-256** (security §5), TTL 1 h, un solo uso. Link por email transaccional (Resend): `{PUBLIC_APP_URL}/recuperar?token=*** Mail sin configurar → 503 `mail_not_configured` (estado global, no revela existencia). (UC-10)
 - **RF-P1-17**: Reset: `POST /auth/reset-password` con token válido → nuevo hash + **revocación de todas las sesiones activas** del user. Token inválido/expirado/usado → 400 `invalid_token` genérico. (UC-10)
 - **RF-P1-18**: Anti-fuerza bruta: 5 fallos de login por email+IP en 5 min → 429 + `Retry-After`; suma al límite global 30/120 s por IP de `/auth/*`. (UC-09)
-- **RF-P1-19**: Política de password: 8..72 caracteres, sin reglas de composición. (UC-08/10)
+- **RF-P1-19**: Política de password: 8..72 caracteres + fortaleza realista con **zxcvbn en dos capas** (spec `odd/tasks/password-strength-zxcvbn.md`): el cliente (`@zxcvbn-ts` core+common+language-es) exige score ≥ 3 con feedback en español; el servidor (autoritativo, `zxcvbn` Python) exige score ≥ 2 con `user_inputs=[email, first_name]` ⇒ 422 `{code: password_too_weak, suggestions}`. El cliente es siempre más estricto que el servidor (no hay rechazo posterior al meter). Solo en creación (register/reset), nunca en login. (UC-08/10)
 
 ## Requerimientos no funcionales
 - **RNF-P1-01**: El email llega en < 2 min (proveedor transaccional con SLA).
@@ -65,7 +65,7 @@ La usuaria paga fuera de la app y recibe un email con un link de creación de cu
 - [ ] API: `POST /auth/logout`, `GET /me`
 - [x] API: `GET /auth/google/nonce` + `POST /auth/google/signin` (GIS ID token)
 - [x] API: `POST /auth/google/link` (enlace autenticado: sesión activa + token verificado + match de email en servidor; idempotente, 409 si ya enlazada)
-- [x] API: `POST /auth/login` — solo dev/test, 404 en prod (RF-P1-13) — **superado: reemplazado por login email+password (RF-P1-15)**
+- [x] API: `POST /auth/login` — email+password (RF-P1-15); solo email = bootstrap dev, 404 en prod (RF-P1-13, gate PR #169)
 - [x] API: `POST /auth/register` (registro público, rol customer, 201 + sesión)
 - [x] API: `POST /auth/login` con email+password (argon2id, 401 genérico, timing igualado, fuerza bruta por email+IP)
 - [x] API: `POST /auth/password-recovery` (202 genérico, token SHA-256 1 h, mail Resend, 503 si mail sin configurar)

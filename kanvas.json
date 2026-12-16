@@ -54,7 +54,9 @@
       "title": "O2: payment states machine (PR #86)",
       "state": "proposed",
       "group": "CP",
-      "deps": ["CP-01"],
+      "deps": [
+        "CP-01"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Maquina de estados GoF para PaymentStatus, sin migracion de datos ni cambios de frontend. Terminado = mergeado sobre O1 con suite verde.",
@@ -76,7 +78,9 @@
       "title": "E2E: order lifecycle (PR #87)",
       "state": "proposed",
       "group": "CP",
-      "deps": ["CP-02"],
+      "deps": [
+        "CP-02"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "26 tests GIVEN-WHEN-THEN del ciclo de vida de pedido + maquina de pago. Terminado = mergeado con suite verde.",
@@ -98,7 +102,9 @@
       "title": "O4: payment methods (PR #88)",
       "state": "proposed",
       "group": "CP",
-      "deps": ["CP-03"],
+      "deps": [
+        "CP-03"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Pagos cash y transferencia dentro de la maquina de estados de pago. Terminado = mergeado con suite verde.",
@@ -115,7 +121,9 @@
       "title": "O5: transfer receipts (PR #89)",
       "state": "proposed",
       "group": "CP",
-      "deps": ["CP-04"],
+      "deps": [
+        "CP-04"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Comprobante de transferencia: diseno aprobado + ODD + receipt_service. Terminado = mergeado con suite verde.",
@@ -137,7 +145,9 @@
       "title": "O6: delivery QR (PR #90)",
       "state": "done",
       "group": "CP",
-      "deps": ["CP-05"],
+      "deps": [
+        "CP-05"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Link temporal de entrega por pedido (UUID) + pagina publica con QR (segno). Terminado = mergeado con suite verde.",
@@ -169,7 +179,9 @@
       "title": "Fix: portal phone required (PR #91)",
       "state": "done",
       "group": "CP",
-      "deps": ["CP-06"],
+      "deps": [
+        "CP-06"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Phone obligatorio en pedidos del portal; listado admin tolera NULL legacy. Cierra la cadena. Terminado = mergeado con suite verde.",
@@ -217,7 +229,9 @@
       "title": "Personal onboarding backend (PR #96)",
       "state": "proposed",
       "group": "ON",
-      "deps": ["ON-01"],
+      "deps": [
+        "ON-01"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "API de perfil de persona fisica + telefono E.164. Terminado = mergeado sobre tenant con suite verde.",
@@ -239,7 +253,9 @@
       "title": "Personal onboarding frontend (PR #97)",
       "state": "proposed",
       "group": "ON",
-      "deps": ["ON-01"],
+      "deps": [
+        "ON-01"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Wizard de persona fisica en 4 pasos + post-login por rol. Terminado = mergeado sobre tenant con suite verde.",
@@ -261,7 +277,9 @@
       "title": "Business onboarding backend (PR #98)",
       "state": "proposed",
       "group": "ON",
-      "deps": ["ON-02"],
+      "deps": [
+        "ON-02"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Solicitudes de negocio en pending con aprobacion de admin. Terminado = mergeado sobre personal BE con suite verde.",
@@ -288,7 +306,9 @@
       "title": "Business onboarding frontend (PR #99)",
       "state": "proposed",
       "group": "ON",
-      "deps": ["ON-03"],
+      "deps": [
+        "ON-03"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Selector de cuenta, solicitud de negocio y aprobacion en admin. Cierra la pila. Terminado = mergeado sobre personal FE con suite verde.",
@@ -357,7 +377,9 @@
       "title": "WhatsApp inbound implementation (T11)",
       "state": "proposed",
       "group": "WH",
-      "deps": ["WH-01"],
+      "deps": [
+        "WH-01"
+      ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
@@ -410,7 +432,9 @@
       "title": "T1: importar servicio + compose standalone",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-01"],
+      "deps": [
+        "DA-01"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft).",
@@ -427,7 +451,9 @@
       "title": "T2: seguridad — token API + CORS",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-02"],
+      "deps": [
+        "DA-02"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft).",
@@ -444,7 +470,9 @@
       "title": "T2b: expone id en GET /files/",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-03"],
+      "deps": [
+        "DA-03"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft).",
@@ -461,7 +489,9 @@
       "title": "T3: módulo frontend arca — core",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-01"],
+      "deps": [
+        "DA-01"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft).",
@@ -478,7 +508,9 @@
       "title": "T4: extensión del servicio (todas las herramientas)",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-05"],
+      "deps": [
+        "DA-05"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft).",
@@ -495,7 +527,9 @@
       "title": "T5: navegación + hub /admin/arca",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-06"],
+      "deps": [
+        "DA-06"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft).",
@@ -512,7 +546,9 @@
       "title": "T6: vista de documentos (carga + procesado)",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-07"],
+      "deps": [
+        "DA-07"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft).",
@@ -529,7 +565,10 @@
       "title": "T7: detalle de documento (OCR, QR, alta de factura)",
       "state": "proposed",
       "group": "DA",
-      "deps": ["DA-08", "DA-04"],
+      "deps": [
+        "DA-08",
+        "DA-04"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796.",
@@ -546,7 +585,9 @@
       "title": "T8: vista de comprobantes esperados",
       "state": "completed",
       "group": "DA",
-      "deps": ["DA-09"],
+      "deps": [
+        "DA-09"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Gestión de esperadas: listado con filtros, alta/edición, plantilla e importación Excel, match con facturas. Pendiente — siguiente en la cadena (sobre T7).",
@@ -573,7 +614,9 @@
       "title": "T9: vista de facturas",
       "state": "completed",
       "group": "DA",
-      "deps": ["DA-10"],
+      "deps": [
+        "DA-10"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente.",
@@ -595,7 +638,9 @@
       "title": "T10: gestión — reconciliación + emisores",
       "state": "completed",
       "group": "DA",
-      "deps": ["DA-11"],
+      "deps": [
+        "DA-11"
+      ],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Consistencia (divergencias, copy category, ack) ya en el detalle de facturas (T9b); tax breakdown + emisores + categorías cerrados. Cierre de la cadena ARCA.",
@@ -639,7 +684,9 @@
       "title": "Auth email/password — backend (registro, login, recuperación, reset)",
       "state": "proposed",
       "group": "GS",
-      "deps": ["GS-04"],
+      "deps": [
+        "GS-04"
+      ],
       "at": "2026-12-16T12:27:28Z",
       "by": "hermes",
       "desc": "Registro público (rol customer) + login email/password (argon2id, argon2-cffi) + recuperación/reset por email (Resend via httpx) + fuerza bruta por email+IP. Migración 0030. Supera el gate prod de GS-04 (el login sin credencial deja de existir).",
@@ -648,6 +695,11 @@
           "at": "2026-12-16T12:27:28Z",
           "by": "hermes",
           "text": "Aprobado por Gaspar: argon2-cffi + Resend via httpx (sin aiosmtplib), registro público con rol customer, WIP de link_pending absorbido al PR frontend. ODD: odd/tasks/auth-email-password.md."
+        },
+        {
+          "at": "2026-12-16T15:02:19Z",
+          "by": "hermes",
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): la capa servidor (score ≥ 2, user_inputs=[email, first_name], 422 password_too_weak) viaja en este PR — T1-T3. La dep zxcvbn (PyPI) queda pendiente de aprobación de Gaspar."
         }
       ]
     },
@@ -656,11 +708,20 @@
       "title": "Auth email/password — frontend (login, registro, recuperación)",
       "state": "proposed",
       "group": "GS",
-      "deps": ["GS-04", "GS-05"],
+      "deps": [
+        "GS-04",
+        "GS-05"
+      ],
       "at": "2026-12-16T12:27:28Z",
       "by": "hermes",
       "desc": "Form email+password en /login (zod + Chakra, botón Google intacto), /registro, /recuperar (solicitar + reset con token). Primer commit: WIP de link_pending (frontend de GS-04).",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-12-16T15:02:19Z",
+          "by": "hermes",
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+        }
+      ]
     }
   ]
 }
