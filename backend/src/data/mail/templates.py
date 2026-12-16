@@ -5,6 +5,8 @@ Brand Toscana (DESIGN.md):
   clientes eliminan los data-URI base64 del HTML y muestran el placeholder;
   el PNG (los clientes no soportan de forma uniforme WebP) viaja como
   attachment con content_id en la API de Resend.
+- Variante CREAM (líneas claras) sobre banda header coral-ink #2a1215:
+  la variante ink queda gris y con poco contraste (reportado en Gmail).
 - Botón primary con la paleta del sistema: coral #ff7078 + coral-ink #2a1215
   (blanco sobre coral queda en 2.6:1 y falla WCAG AA) y radius 4px.
 - Canvas #fbf8f6, panel #ffffff, ink #1c1718, ink-muted #5e5553, rule #e7dfda.
@@ -20,7 +22,7 @@ _RESET_SUBJECT = "Recuperá tu contraseña en Pastelería Toscana"
 
 _ASSETS_DIR = Path(__file__).parent / "assets"
 _LOGO_B64 = base64.b64encode(
-    (_ASSETS_DIR / "logo_horizontal_ink.png").read_bytes()
+    (_ASSETS_DIR / "logo_horizontal_cream.png").read_bytes()
 ).decode("ascii")
 _LOGO_CID = "toscana-logo@toscana.pa"
 
@@ -35,9 +37,10 @@ def build_password_reset_email(to: str, reset_link: str) -> EmailMessage:
         <table role="presentation" width="600" cellpadding="0" cellspacing="0"
                style="width:600px;max-width:100%;background-color:#ffffff;">
 
-          <!-- Marca -->
+          <!-- Marca: banda coral-ink + logo cream (líneas claras) -->
           <tr>
-            <td align="center" style="padding:36px 40px 8px 40px;">
+            <td align="center" bgcolor="#2a1215"
+                style="background-color:#2a1215;background:#2a1215;padding:28px 40px;">
               <img src="cid:{_LOGO_CID}"
                    width="175" height="54" alt="Pastelería Toscana"
                    border="0" style="display:block;margin:0 auto;font-size:1px;">
@@ -105,7 +108,7 @@ def build_password_reset_email(to: str, reset_link: str) -> EmailMessage:
         html=html,
         attachments=(
             EmailAttachment(
-                filename="logo_toscana.png",
+                filename="logo_horizontal_cream.png",
                 content_b64=_LOGO_B64,
                 content_id=_LOGO_CID,
             ),
