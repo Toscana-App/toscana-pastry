@@ -830,6 +830,32 @@
           "text": "Aprobado por Gaspar (2026-12-16): login email+password en la UI + hint de error al fallar. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
         }
       ]
+    },
+    {
+      "id": "GS-10",
+      "title": "Deuda: is_active / desactivación de cuentas (auditoría senior-backend F5)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "El template fastapi/full-stack-fastapi-template rechaza el login de cuentas inactivas (is_active en el modelo + chequeo en login y en cada request auth). Toscana no tiene el campo: no hay forma de banear/desactivar una cuenta ni invalidar sesiones al instante; el lockout temporal (GS-08) no la sustituye. Migración + flag en User + chequeo en AuthenticateWithPassword y get_current_user. Definida por la auditoría senior-backend de 2026-12-16 (odd/tasks/login-email-password.md, F5).",
+      "notes": []
+    },
+    {
+      "id": "GS-11",
+      "title": "Deuda: aviso por email al iniciar lockout (auditoría senior-backend F4)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09.",
+      "notes": []
     }
   ]
 }
