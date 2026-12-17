@@ -1,3 +1,6 @@
+import logging
+import math
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from domain.models import User
 from domain.repositories import (
@@ -26,6 +29,7 @@ from domain.auth.sessions import (
 from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter
+from domain.auth.lockout import AccountLockout, normalize_email
 from api.v1.auth.cookies import (
     REFRESH_COOKIE,
     clear_session_cookies,
@@ -50,10 +54,19 @@ from api.v1.auth.schemas import (
 )
 from domain.business_application import BusinessApplicationRepository
 
+logger = logging.getLogger(__name__)
+
 # 30 req/120 s por IP sobre /auth/* (security §6).
 auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
-# Fuerza bruta (RF-P1-18): 5 fallos/5 min por email+IP. Suma al límite global.
-login_failure_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=300)
+# Lockout de cuenta (RF-P1-20): 10 fallos por email normalizado → 1 h.
+# Reemplaza al limitador 5/300 s por email+IP (RF-P1-18, obsoleto): por
+# usuario, no por IP — un ataque multi-IP no bloquea a la víctima.
+# Estado in-memory por proceso (RNF-P1-10, deuda declarada en el ODD).
+account_lockout = AccountLockout(
+    max_failures=app_settings.LOGIN_MAX_FAILURES,
+    lockout_seconds=app_settings.LOGIN_LOCKOUT_SECONDS,
+)
+LOCKOUT_429_DETAIL = "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
 
 router = APIRouter(
     prefix="/auth",
@@ -86,23 +99,50 @@ async def login(
         except ValueError:
             raise HTTPException(status_code=422, detail="Email inválido")
     else:
-        key = f"{payload.email.strip().lower()}|{_client_ip(request)}"
-        if login_failure_limiter.is_blocked(key):
+        # Lockout de cuenta (RF-P1-20): bloqueada → 429 inmediato, SIN
+        # verificar argon2id: la espera ES el lockout (sin timing leak).
+        remaining = account_lockout.check(payload.email)
+        if remaining is not None:
+            retry_after = max(1, math.ceil(remaining))
+            logger.warning(
+                "login lockout activo: email=%s ip=%s retry_after=%ss",
+                normalize_email(payload.email),
+                _client_ip(request),
+                retry_after,
+            )
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Demasiados intentos fallidos. Intentá de nuevo en unos minutos.",
-                headers={"Retry-After": str(login_failure_limiter.retry_after(key))},
+                detail=LOCKOUT_429_DETAIL,
+                headers={"Retry-After": str(retry_after)},
             )
         use_case = AuthenticateWithPassword(user_repo)
         try:
-            user = await use_case.execute(email=payload.email, password=payload.password)
+            user = await use_case.execute(
+                email=payload.email, password=payload.password
+            )
         except InvalidCredentialsError:
-            login_failure_limiter.record(key)
+            locked = account_lockout.record_failure(payload.email)
+            if locked:
+                # La 10.ª fallida ya responde 429: el usuario queda notificado
+                # en el intento que dispara el lockout (RF-P1-20).
+                logger.warning(
+                    "login lockout iniciado: email=%s ip=%s seconds=%s",
+                    normalize_email(payload.email),
+                    _client_ip(request),
+                    app_settings.LOGIN_LOCKOUT_SECONDS,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=LOCKOUT_429_DETAIL,
+                    headers={"Retry-After": str(app_settings.LOGIN_LOCKOUT_SECONDS)},
+                )
             # 401 genérico: no revela si el email existe o no tiene contraseña.
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Email o contraseña incorrectos",
             )
+        # La verificación pasó: resetea el contador (idempotente).
+        account_lockout.record_success(payload.email)
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
