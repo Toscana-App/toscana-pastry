@@ -813,6 +813,11 @@
           "at": "2026-12-17T01:12:00Z",
           "by": "hermes",
           "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T2–T6): lockout AccountLockout en dominio + API (T2/T3), FE api/authService/LoginForm con hint genérico y countdown en sessionStorage (T4/T5); verificación verde: BE 2666 passed (2 preexistentes order-window), FE 971 passed + tsc + next build. PR por abrir; estados en proposed hasta el flip de Gaspar."
         }
       ]
     },
@@ -838,6 +843,11 @@
           "at": "2026-12-17T01:12:00Z",
           "by": "hermes",
           "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T4–T6): ApiError.retryAfter + loginWithPassword + form email/password en /login (hint 401 genérico, countdown 429 persistido en sessionStorage, doble submit bloqueado, post-login por rol); FE 971 passed + tsc + next build verdes. PR por abrir."
         }
       ]
     },
