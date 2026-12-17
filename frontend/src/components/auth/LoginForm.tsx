@@ -81,18 +81,13 @@ const NO_ACCOUNT_FALLBACK =
 
 export default function LoginForm({
   googleClientId,
-  devEmailLogin = false,
 }: {
   googleClientId?: string;
-  devEmailLogin?: boolean;
 }) {
   const [gsiReady, setGsiReady] = useState(false);
   const [nonce, setNonce] = useState<string | null>(null);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
-  const [email, setEmail] = useState("");
-  const [loggingInEmail, setLoggingInEmail] = useState(false);
-  const [awaitingGoogleRelink, setAwaitingGoogleRelink] = useState(false);
   const [pwEmail, setPwEmail] = useState("");
   const [pwPassword, setPwPassword] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
@@ -102,7 +97,6 @@ export default function LoginForm({
   // asincrónico y un doble click en la misma tick lo vería stale.
   const pwSubmitInFlight = useRef(false);
   const buttonRef = useRef<HTMLDivElement | null>(null);
-  const emailId = useId();
   const pwEmailId = useId();
   const pwPasswordId = useId();
   const router = useRouter();
@@ -161,7 +155,6 @@ export default function LoginForm({
     async (response: GoogleGsiCredentialResponse) => {
       setSigningIn(true);
       setGoogleError(null);
-      setAwaitingGoogleRelink(false);
       try {
         if (isAuthenticated) {
           const data =
@@ -237,27 +230,6 @@ export default function LoginForm({
       }
     },
     [refresh, router, searchParams, isAuthenticated],
-  );
-
-  const handleEmailLogin = useCallback(
-    async (event: FormEvent) => {
-      event.preventDefault();
-      const trimmed = email.trim();
-      if (!trimmed || loggingInEmail) return;
-      setLoggingInEmail(true);
-      setGoogleError(null);
-      try {
-        await authService.loginWithEmail(trimmed);
-        setEmail("");
-        setAwaitingGoogleRelink(true);
-        await refresh();
-      } catch (error) {
-        setGoogleError(describeApiError(error));
-      } finally {
-        setLoggingInEmail(false);
-      }
-    },
-    [email, loggingInEmail, refresh],
   );
 
   // Lockout persistido (RNF-P1-14): se relee en el onChange del email
@@ -413,17 +385,6 @@ export default function LoginForm({
                 </Alert.Content>
               </Alert.Root>
             )}
-            {awaitingGoogleRelink && (
-              <Text
-                data-testid="awaiting-google-relink"
-                color="fg.muted"
-                textAlign="center"
-                fontSize="sm"
-                width="full"
-              >
-                Ahora volvé a ingresar con Google para enlazar tu cuenta.
-              </Text>
-            )}
           </>
         ) : (
           <Stack gap={2} width="full" align="center">
@@ -521,40 +482,6 @@ export default function LoginForm({
                   pwSubmitting
                 }
                 loading={pwSubmitting}
-                loadingText="Ingresando…"
-              >
-                Ingresar
-              </Button>
-            </Stack>
-          </form>
-        )}
-
-        {devEmailLogin && !isAuthenticated && (
-          <form onSubmit={handleEmailLogin} noValidate>
-            <Stack gap={3} width="full">
-              <Field.Root width="full">
-                <Field.Label htmlFor={emailId} fontSize="sm">
-                  Email (solo desarrollo)
-                </Field.Label>
-                <Input
-                  id={emailId}
-                  data-testid="dev-email-input"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="tu@email.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </Field.Root>
-              <Button
-                type="submit"
-                data-testid="dev-email-submit"
-                variant="outline"
-                size="lg"
-                width="full"
-                disabled={!email.trim() || loggingInEmail}
-                loading={loggingInEmail}
                 loadingText="Ingresando…"
               >
                 Ingresar

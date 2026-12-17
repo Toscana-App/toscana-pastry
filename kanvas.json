@@ -818,6 +818,11 @@
           "at": "2026-12-17T03:30:00Z",
           "by": "hermes",
           "text": "Implementación completa en feature/login-email-password (T2–T6): lockout AccountLockout en dominio + API (T2/T3), FE api/authService/LoginForm con hint genérico y countdown en sessionStorage (T4/T5); verificación verde: BE 2666 passed (2 preexistentes order-window), FE 971 passed + tsc + next build. PR por abrir; estados en proposed hasta el flip de Gaspar."
+        },
+        {
+          "at": "2026-12-17T00:37:00",
+          "by": "hermes",
+          "text": "UI verificada en vivo con Camofox (192.168.0.112) contra /login: form email+password, hint 401 genérica y countdown de lockout (29:29, CTA deshabilitado). Capturas en /root/.hermes/browser_screenshots/. next.config.ts temporariamente con allowedDevOrigins para hidratar desde la red; revertido."
         }
       ]
     },
