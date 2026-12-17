@@ -45,7 +45,7 @@
 | `GET /auth/google/nonce` | 60/h por IP | 429 |
 | `POST /auth/google/signin` | 10/h por IP | 429 |
 | `POST /auth/purchase/redeem` | 5/h por IP | 429 |
-| `POST /auth/login` | 5 **fallos**/5 min por email+IP (limitador propio, solo en fallo) + 30/120 s por IP (router `/auth/*`, implementado) | 429 + `Retry-After` |
+| `POST /auth/login` | **10 fallos por email → lockout 1 h** (limitador propio, solo en fallo, estado in-memory) + 30/120 s por IP (router `/auth/*`, implementado) | 429 + `Retry-After` |
 | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) | 429 + `Retry-After` |
 | `POST /contact` (si existe) | 5/h por IP | 429 |
 | `POST /ingredients/import` | 10/h por usuario | 429 |
@@ -90,7 +90,7 @@ api/presentation/routers/
 | POST | `/api/v1/auth/google/signin` | Login GIS: verifica ID token y resuelve identidad/enlace. | `{credential}` → `{user?, state?}` + cookie sesión | 200 / 401 | Público (login-CSRF: `Sec-Fetch-Site` same-origin, fail-closed, **antes** de verificar). Verifica JWKS, `aud`, `iss`, `exp`, `email_verified`, nonce == cookie (pop, un solo uso). Estados: `no_account` (no crea — registro gated por compra) / `needs_reauth` (link pendiente vía `magic-link` + `verify`) / sesión. Rate: 10/ip. |
 | POST | `/api/v1/auth/purchase/redeem` | Canjea token de compra (idempotente). | `{token}` → `{user, tenant}` | 201 / 409 | Crea user+tenant. Doble canje = 409. Header `Idempotency-Key`. |
 | POST | `/api/v1/auth/register` | Registro público email+password. | `{email, password (8..72), first_name?}` → `{user_id, email, role, google_id?}` + cookies httpOnly | 201 / 400 / 422 | 201 + sesión. Email ya registrado → 400 `email_already_registered`. Rol siempre `customer` (RF-P1-14). |
-| POST | `/api/v1/auth/login` | Login email+password (reemplaza el bootstrap de dev, RF-P1-13 superado). | `{email, password}` → `{user_id, email, role, google_id?}` + cookies httpOnly | 200 / 401 / 429 | Verificación argon2id (rehash transparente). 401 genérico (email inexistente / password mal / cuenta solo-Google), timing igualado con hash dummy. Fuerza bruta: 5 fallos/5 min por email+IP → 429 + `Retry-After`. Rate global: 30/120 s por IP. |
+| POST | `/api/v1/auth/login` | Login email+password (reemplaza el bootstrap de dev, RF-P1-13 superado). | `{email, password}` → `{user_id, email, role, google_id?}` + cookies httpOnly | 200 / 401 / 429 | Verificación argon2id (rehash transparente). 401 genérico (email inexistente / password mal / cuenta solo-Google), timing igualado con hash dummy. Fuerza bruta: **10 fallos por email (normalizado) → lockout 1 h** por cuenta → 429 + `Retry-After` (segundos exactos restantes); estado in-memory por proceso (deuda multi-worker declarada, RF-P1-20/21). Rate global: 30/120 s por IP, 429 también con `Retry-After`. |
 | POST | `/api/v1/auth/password-recovery` | Solicita link de reset por email. | `{email}` → `{"sent":true}` | 202 / 503 | **Siempre 202** (evita enumeración). Token ≥256 bits, solo como hash SHA-256, TTL 1 h, single-use. Mail: Resend. Sin `RESEND_API_KEY` → 503 `mail_not_configured` (estado global). |
 | POST | `/api/v1/auth/reset-password` | Restablece password con token del link. | `{token, new_password (8..72)}` → `{"reset":true}` | 200 / 400 | Token un solo uso; inválido/expirado/usado → 400 `invalid_token` genérico. Éxito → nuevo hash + revocación de todas las sesiones activas del user. |
 | POST | `/api/v1/auth/logout` | Invalida la sesión. | — → `204` | 204 | Borra/invalidate token (todos los dispositivos). |

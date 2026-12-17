@@ -46,11 +46,10 @@ Verificado en clon local (2026-12-16). Lo que guía el diseño:
 
 Numeración continua de `docs/specs/p01_auth.md` (fan-out S1 los incorpora; **RF-P1-20 reemplaza a RF-P1-18**):
 
-- **RF-P1-20** (reemplaza RF-P1-18): Lockout de cuenta por fuerza bruta — 10 verificaciones fallidas de `POST /auth/login` por **email normalizado** (no por IP) → bloqueo de la cuenta por 3600 s. Estado `{failures, locked_until}` por email; éxito de login resetea; expiración implícita (comparación por request, sin cron). La 10.ª fallida ya responde 429 (el usuario queda notificado). (UC-09)
+- **RF-P1-20** (reemplaza RF-P1-18): Lockout de cuenta por fuerza bruta — 10 verificaciones fallidas de `POST /auth/login` por **email normalizado** (no por IP) → bloqueo de la cuenta por 3600 s. Estado `{failures, locked_until}` por email; éxito de login resetea; expiración implícita (comparación por request, sin cron). La 10.ª fallida ya responde 429 (el usuario queda notificado). Cuentan los fallos por email+password (incluida cuenta solo-Google: 401 genérico igual); **no** cuentan: bootstrap dev (sin password, `NODE_ENV !== production`) ni el sign-in de Google (`/auth/google/signin` no pasa por el lockout). (UC-09)
 - **RF-P1-21**: Contrato 429 de lockout — `detail: "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."` + header `Retry-After` en segundos restantes exactos. El 429 del límite global por IP (30/120 s de `/auth/*`) **también emite `Retry-After`** (nuevo; hoy no lo emite). (UC-09)
 - **RF-P1-22**: UI de login — form email+contraseña en `/login` en **todos los ambientes**, bajo el botón Google (intacto) en la card existente; hint genérico idéntico "Email o contraseña incorrectos." ante cualquier 401; ante 429: countdown mm:ss + botón deshabilitado; 200 → post-login por rol (`resolvePostLoginRoute`). (UC-09)
-- **RF-P1-23**: Alcance del conteo — cuentan los fallos de verificación por email+password (incluida cuenta solo-Google: 401 genérico igual). **No** cuentan: bootstrap dev (sin password, `NODE_ENV !== production`) ni el sign-in de Google (`/auth/google/signin` no pasa por el lockout). (UC-09)
-- **RF-P1-24**: Configuración — `LOGIN_MAX_FAILURES` (10) y `LOGIN_LOCKOUT_SECONDS` (3600) en `core/config.py`, env-overridable (mismo patrón que los settings existentes).
+- **RF-P1-23**: Configuración — `LOGIN_MAX_FAILURES` (10) y `LOGIN_LOCKOUT_SECONDS` (3600) en `core/config.py`, env-overridable (mismo patrón que los settings existentes).
 
 ## Requisitos no funcionales (RNF)
 
@@ -107,7 +106,7 @@ Veredicto: **aprobar con cambios** — cerrado en este documento.
 
 ## Specs (fan-out)
 
-- S1. `p01_auth.md`: UC-09 (UI de login en todos los ambientes) + RF-P1-20..24 (reemplaza RF-P1-18) + RNF-P1-09..15.
+- S1. `p01_auth.md`: RF-P1-20..23 (reemplaza RF-P1-18) + RNF-P1-09..15 + tareas + estados de error en la sección UI.
 - S2. `api_endpoints.md`: tabla de rate limits — "5/300 s por email|ip" → "10 fallos → 1 h por email (lockout de cuenta)"; nota 429 + `Retry-After` en ambos orígenes.
 - S3. `security.md` §11: lockout por cuenta vs por IP; riesgos aceptados (sin email de aviso — D10, single-worker — RNF-P1-10, IP tras proxy — F6).
 - S4. Kanvas: GS-08 (BE) + GS-09 (FE) en `proposed` (Gaspar aprueba en el navegador) + GS-10 (deuda `is_active`) + GS-11 (deuda aviso de lockout).
@@ -117,7 +116,7 @@ Veredicto: **aprobar con cambios** — cerrado en este documento.
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
 | T0 | docs | ODD + kanvas GS-08/09 | `odd/tasks/login-email-password.md`, `kanvas.json` | — | ODD publicado; tareas en el board (proposed, Gaspar aprueba en navegador) | done |
-| T1 | docs | ODD refinado (RF/RNF + auditoría) + fan-out S1–S3 + deudas GS-10/11 | `odd/tasks/login-email-password.md`, `docs/specs/*`, `kanvas.json` | T0 | ODD con RF-P1-20..24 / RNF-P1-09..15 y dictamen de auditoría; specs consistentes | in course |
+| T1 | docs | ODD refinado (RF/RNF + auditoría) + fan-out S1–S3 + deudas GS-10/11 | `odd/tasks/login-email-password.md`, `docs/specs/*`, `kanvas.json` | T0 | ODD con RF-P1-20..23 / RNF-P1-09..15 y dictamen de auditoría; specs consistentes | done |
 | T2 | backend | Lockout de cuenta en dominio puro (estado + transiciones + `normalize_email()`) + config | `domain/auth/lockout.py` (nuevo), `core/config.py` | T1 | Unit con fake clock: 9 fallos ok / 10.º bloquea / éxito resetea / expiración desbloquea; normalización casefold/unicode/padding; UTC | pending |
 | T3 | backend | Integrar en `/auth/login` + reemplazar limiter + contratos 429 + logs | `api/v1/auth/router.py`, `api/v1/rate_limit.py`, tests de integración | T2 | 10×401 → 429 con `Retry-After: 3600`; 11.º 429 aún con password correcta; tras expiración → 401; éxito entre fallos resetea; cuenta solo-Google acumula fallos; bootstrap dev y `/auth/google/signin` no cuentan; 429 global emite `Retry-After`; tests del limiter 5/300 eliminados/actualizados | pending |
 | T4 | frontend | `loginWithPassword` en service + `ApiError.retryAfter` + tests | `frontend/src/services/authService.ts`, `frontend/src/lib/api.ts` (+tests) | T1 | Payload `{email, password}`; 401/429 propagan `ApiError` con `retryAfter` (desde el header `Retry-After`) | pending |
@@ -145,3 +144,4 @@ Veredicto: **aprobar con cambios** — cerrado en este documento.
 - 2026-12-16: Gaspar define el scope: login email+password en la UI, hint de error al fallar, 10 intentos incorrectos → bloqueo de 1 h. ODD escrito, pendiente de aprobación.
 - 2026-12-16: T0 done — ODD publicado + kanvas GS-08 (BE lockout) / GS-09 (FE UI) en `proposed`.
 - 2026-12-16: Gaspar fija el template de referencia: `fastapi/full-stack-fastapi-template`. Verificado (clon @ `a79cf1c`): BE (capas planas, JWT único, pwdlib rehash, recovery JWT 48 h, sin rate limiting) y FE (TanStack Router/Query, cliente generado, zod+RHF, toasts `handleError`). Auditoría senior-backend: 11 hallazgos, veredicto **aprobar con cambios** (F1–F3 adoptados, F4 riesgo aceptado, F5 deuda, F8–F9 adoptados, F10 rechazado-intencional, F11 adoptado). ODD refinado con RF-P1-20..24 + RNF-P1-09..15.
+- 2026-12-17: T1 done — fan-out S1–S3 aplicado (`p01_auth.md` RF-P1-20..23/RNF-P1-09..15/tareas/UI, `api_endpoints.md` tablas, `security.md` §11 riesgos aceptados); deudas GS-10/11 en el board; aprobación de Gaspar registrada por note en GS-08/09 (chat: "aprobado, comenza"). RF alineados 20..23 (alcance fusionado al 20).

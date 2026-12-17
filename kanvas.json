@@ -808,6 +808,11 @@
           "at": "2026-12-16T23:56:15Z",
           "by": "hermes",
           "text": "Aprobado por Gaspar (2026-12-16): 10 intentos incorrectos → bloqueo de 1 h. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
         }
       ]
     },
@@ -828,6 +833,11 @@
           "at": "2026-12-16T23:56:15Z",
           "by": "hermes",
           "text": "Aprobado por Gaspar (2026-12-16): login email+password en la UI + hint de error al fallar. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
         }
       ]
     },
