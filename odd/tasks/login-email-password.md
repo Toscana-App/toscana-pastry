@@ -1,6 +1,6 @@
 # Login con email+password (UI) + lockout por fuerza bruta
 
-Estado: **aprobado — implementación en curso** (Gaspar 2026-12-17, chat: "aprobado, comenza"; registrado por note en GS-08/09). Refinado 2026-12-16 tras auditoría senior-backend contra `fastapi/full-stack-fastapi-template` @ `a79cf1c`. Rama `feature/login-email-password` (sobre `main`; BE+FE en un solo PR monorepo).
+Estado: **aprobado — PR #172 abierto, CI verde, merge pendiente de Gaspar** (Gaspar 2026-12-17, chat: "aprobado, comenza"; registrado por note en GS-08/09). Refinado 2026-12-16 tras auditoría senior-backend contra `fastapi/full-stack-fastapi-template` @ `a79cf1c`. Rama `feature/login-email-password` (sobre `main`; BE+FE en un solo PR monorepo).
 
 Objetivo: completar la vía de login que quedó sin UI — form email+contraseña en /login para todos los ambientes, hint genérico de error, y lockout de cuenta por fuerza bruta (10 intentos fallidos → bloqueo de 1 h).
 Branch: `feature/login-email-password`. Delivery: ask-on-risk. Runners: `uv run pytest -q` + `npx vitest run`.
@@ -150,3 +150,4 @@ Veredicto: **aprobar con cambios** — cerrado en este documento.
 - 2026-12-17: T4 done — `ApiError.retryAfter` + `parseRetryAfter()` (apiFetch/apiFetchText) + `authService.loginWithPassword`; 15 tests + tsc verde.
 - 2026-12-17: T5 done — form email+password en `LoginForm.tsx` (todos los ambientes, bajo Google, bootstrap dev intacto): hint 401 genérico, countdown 429 desde `Retry-After` persistido en `sessionStorage` por email (sobrevive a reload), CTA disabled (lockout/submit), ref síncrona contra doble submit, post-login por rol. 25 tests LoginForm.
 - 2026-12-17: T6 done — verificación completa verde: `vitest run` 105 archivos / 971 tests, `tsc --noEmit`, `next build`. Kanvas GS-08/09 con note de implementación; PR T7 por abrir.
+- 2026-12-17: T7 done — PR #172 abierto (BE+FE monorepo). CI: primer run con FE fallando en lint (`react-hooks/set-state-in-effect` en el efecto de re-lectura de sessionStorage) → fix `d741181` (seed del lockout como derivación del `onChange` del email) → **CI verde completo** (Backend 5m03s, Lighthouse 1m32s, FE 2m25s). Merge pendiente de Gaspar.
