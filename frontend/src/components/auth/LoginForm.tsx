@@ -260,11 +260,8 @@ export default function LoginForm({
     [email, loggingInEmail, refresh],
   );
 
-  // Lockout persistido (RNF-P1-14): al cambiar el email, releer el restante
-  // del lockout de ESA cuenta desde sessionStorage.
-  useEffect(() => {
-    setLockSeconds(readLockoutSeconds(pwEmail));
-  }, [pwEmail]);
+  // Lockout persistido (RNF-P1-14): se relee en el onChange del email
+  // (derivación en el event, no en un effect — evita cascading renders).
 
   // Tick del countdown: 1 s; al llegar a 0 limpia la persistencia.
   useEffect(() => {
@@ -489,6 +486,7 @@ export default function LoginForm({
                   value={pwEmail}
                   onChange={(event) => {
                     setPwEmail(event.target.value);
+                    setLockSeconds(readLockoutSeconds(event.target.value));
                     setPwError(null);
                   }}
                   required
