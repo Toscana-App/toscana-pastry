@@ -44,6 +44,17 @@ export const authService = {
     );
   },
 
+  async loginWithPassword(
+    email: string,
+    password: string,
+  ): Promise<AuthResponse> {
+    return apiFetch<AuthResponse>(
+      "/auth/login",
+      { method: "POST", body: JSON.stringify({ email, password }) },
+      false,
+    );
+  },
+
   async register(input: {
     email: string;
     password: string
