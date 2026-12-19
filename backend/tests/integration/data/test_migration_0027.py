@@ -39,6 +39,7 @@ async def admin():
         $$;
         ALTER ROLE {APP_ROLE} WITH PASSWORD '{RLS_TEST_PASSWORD}';
         GRANT USAGE, CREATE ON SCHEMA public TO {APP_ROLE};
+        COMMENT ON ROLE {APP_ROLE} IS NULL;
         """
     )
     try:
@@ -47,6 +48,7 @@ async def admin():
         await conn.execute(
             f"ALTER ROLE {APP_ROLE} WITH PASSWORD '{RLS_TEST_PASSWORD}';"
             f"GRANT CREATE ON SCHEMA public TO {APP_ROLE};"
+            f"COMMENT ON ROLE {APP_ROLE} IS NULL;"
         )
         await conn.close()
 
@@ -79,6 +81,19 @@ async def test_upgrade_is_idempotent(admin):
         APP_ROLE,
     )
     assert tuple(attributes) == (True, False, False)
+
+
+async def test_rerun_keeps_the_password_set_by_the_runbook(admin):
+    await admin.execute(_upgrade())
+    # Runbook step: the real password comes from a secret after the migration.
+    await admin.execute(f"ALTER ROLE {APP_ROLE} WITH PASSWORD 'from-the-secret'")
+
+    await admin.execute(_upgrade())
+
+    password = await admin.fetchval(
+        "SELECT rolpassword FROM pg_authid WHERE rolname = $1", APP_ROLE
+    )
+    assert password is not None
 
 
 def test_script_has_no_password_and_a_commented_downgrade():
