@@ -36,6 +36,11 @@ class UserRepository(ABC):
         pass
 
     @abstractmethod
+    async def set_password_hash(self, user_id: str, password_hash: str) -> None:
+        """Guarda el hash de contraseña (registro, rehash, reset)."""
+        pass
+
+    @abstractmethod
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         pass
 
@@ -58,6 +63,35 @@ class RefreshTokenRepository(ABC):
 
     @abstractmethod
     async def revoke_family(self, family_id: str) -> None:
+        pass
+
+    @abstractmethod
+    async def revoke_all_for_user(self, user_id: str) -> None:
+        """Invalida todas las sesiones activas del usuario (cambio de contraseña)."""
+        pass
+
+
+class PasswordResetTokenRepository(ABC):
+    """Tokens de recuperación: solo se persiste su SHA-256 (RF-P1-16/17)."""
+
+    @abstractmethod
+    async def create(self, user_id: str, token_hash: str, expires_at: datetime) -> None:
+        pass
+
+    @abstractmethod
+    async def consume(self, token_hash: str) -> Optional[str]:
+        """Usa el token (de un solo uso) y devuelve el user_id; None si inválido/expirado."""
+        pass
+
+    @abstractmethod
+    async def revoke_for_user(self, user_id: str) -> None:
+        """Invalida los tokens pendientes del usuario (un solo link vigente)."""
+        pass
+
+    @abstractmethod
+    async def user_id_for_token(self, token_hash: str) -> Optional[str]:
+        """Pre-lee el user_id SIN consumir el token (RF-P1-19: no quemar el
+        link por una contraseña débil). None si inválido, expirado o gastado."""
         pass
 
 
@@ -289,6 +323,16 @@ class OrderRepository(ABC):
     @abstractmethod
     async def create_full(self, order: "Order") -> "Order":
         pass
+
+    @abstractmethod
+    async def create_full_from_budget(
+        self, order: "Order", budget_id: str
+    ) -> "Order":
+        """Insert the order and link it to the budget in one transaction.
+
+        Raises BudgetAlreadyConvertedError, with nothing persisted, when the
+        budget already points to an order (e.g. a concurrent conversion won).
+        """
 
     @abstractmethod
     async def update_full(self, order: "Order") -> Optional["Order"]:

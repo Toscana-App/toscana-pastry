@@ -1,0 +1,94 @@
+"""ResendEmailSender (httpx): contrato de payload vía MockTransport, cero red.
+
+Mismo patrón que test_afrelay_client.py: el transport se inyecta.
+"""
+
+import base64
+import json
+
+import httpx
+import pytest
+
+from data.mail.resend import ResendEmailSender
+from domain.email import EmailAttachment, EmailMessage, MailDeliveryError
+
+BASE = "http://resend.test"
+KEY = "***"
+FROM = "Pastelería Toscana <no-reply@gs-smarthome.com.ar>"
+
+
+class _Capture:
+    def __init__(self, status: int = 200, body: str = "{}"):
+        self.status = status
+        self.body = body
+        self.requests: list[httpx.Request] = []
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return httpx.Response(self.status, text=self.body)
+
+
+def _sender(capture: _Capture) -> ResendEmailSender:
+    return ResendEmailSender(
+        api_key=KEY,
+        api_base=BASE,
+        from_email=FROM,
+        transport=httpx.MockTransport(capture.handler),
+    )
+
+
+def _run(capture: _Capture, message: EmailMessage) -> None:
+    import asyncio
+
+    asyncio.run(_sender(capture).send(message))
+
+
+def test_payload_base():
+    cap = _Capture()
+    msg = EmailMessage(to="a@example.com", subject="hola", html="<p>hola</p>")
+    _run(cap, msg)
+    body = json.loads(cap.requests[0].content)
+    assert body["to"] == ["a@example.com"]
+    assert body["subject"] == "hola"
+    assert body["html"] == "<p>hola</p>"
+    assert body["from"] == FROM
+    assert cap.requests[0].headers["Authorization"] == f"Bearer {KEY}"
+
+
+def test_payload_incluye_adjuntos_con_content_id():
+    cap = _Capture()
+    b64 = base64.b64encode(b"\x89PNG-fake").decode()
+    att = EmailAttachment(
+        filename="logo.png", content_b64=b64, content_id="logo@toscana.pa"
+    )
+    msg = EmailMessage(
+        to="a@example.com", subject="s", html="<img src='cid:logo@toscana.pa'>",
+        attachments=(att,),
+    )
+    _run(cap, msg)
+    body = json.loads(cap.requests[0].content)
+    assert body["attachments"] == [
+        {"filename": "logo.png", "content": b64, "content_id": "logo@toscana.pa"}
+    ]
+
+
+def test_payload_sin_adjuntos_no_envia_clave():
+    cap = _Capture()
+    msg = EmailMessage(to="a@example.com", subject="s", html="<p>x</p>")
+    _run(cap, msg)
+    body = json.loads(cap.requests[0].content)
+    assert "attachments" not in body
+
+
+def test_rechazo_lanza_mail_delivery_error():
+    cap = _Capture(status=403, body='{"name":"validation_error"}')
+    msg = EmailMessage(to="a@example.com", subject="s", html="<p>x</p>")
+    with pytest.raises(MailDeliveryError):
+        _run(cap, msg)
+
+
+def test_sin_configuracion_no_es_configurado():
+    sender = ResendEmailSender(api_key="", from_email=FROM)
+    assert sender.is_configured is False
+    sender2 = ResendEmailSender(api_key=KEY, from_email="")
+    assert sender2.is_configured is False

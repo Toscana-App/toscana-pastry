@@ -57,6 +57,7 @@ class User:
     last_name: Optional[str] = None
     birthdate: Optional[datetime.date] = None
     phone: Optional[str] = None
+    password_hash: Optional[str] = None
 
 
 @dataclass
@@ -218,7 +219,9 @@ class Product:
     servings: int = 1
     difficulty: str = "simple"
     available: bool = False
-    image_url: Optional[str] = None
+    image_key: Optional[str] = None
+    # data:image/webp;base64 preview shown while the photo loads (US-IMG-06).
+    image_placeholder: Optional[str] = None
     tags: Tuple[str, ...] = ()
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     deleted_at: Optional[datetime.datetime] = None

@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   Flex,
-  Image,
   SegmentGroup,
   Table,
   Text,
@@ -14,6 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import NextLink from "next/link";
+import { ProductImage } from "@/components/media/ProductImage";
 import { CatalogSkeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { gooeyToast } from "goey-toast";
@@ -345,17 +345,17 @@ export function ProductsCatalog() {
                         bg="bg.muted"
                         flexShrink={0}
                       >
-                        {product.image_url ? (
-                          <Image
-                            src={product.image_url}
-                            alt={`Imagen de ${product.name}`}
-                            htmlWidth={40}
-                            htmlHeight={40}
-                            loading="lazy"
-                            boxSize="100%"
-                            objectFit="cover"
-                          />
-                        ) : null}
+                        <ProductImage
+                          src={product.image_url}
+                          placeholder={product.image_placeholder}
+                          alt={`Imagen de ${product.name}`}
+                          sizes="40px"
+                          width={40}
+                          height={40}
+                          boxSize="100%"
+                          objectFit="cover"
+                          fallback={null}
+                        />
                       </Box>
                       <Flex direction="column" gap={1} minW={0}>
                         <NextLink
