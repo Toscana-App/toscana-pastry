@@ -39,17 +39,21 @@ ve afectado (la UI admin muestra estado de error elegante).
 |----------|---------|-------------|
 | `ARCA_PORT` | `8200` | Puerto del host (mapeo a 3000 del container). |
 | `ARCA_API_TOKEN` | — (obligatorio) | Token Bearer para `/api/*` (middleware). |
-| `ARCA_CORS_ORIGIN` | `http://localhost:3000` | Origins permitidos (el origin del frontend). |
+| `ARCA_CORS_ORIGIN` | `http://localhost:3000` | Origins permitidos (el navegador ya no lo llama: solo pruebas locales). |
 | `COMPANY_CUIT` | — | CUIT de la empresa; rechaza Excel de otro CUIT. |
 | `DB_PATH` | `/app/data/database.sqlite` | Ruta del SQLite (volumen). |
 
 ## Integración con el frontend
 
-El frontend de `toscana-pastry` lo consume directamente (mismo patrón que
-`NEXT_PUBLIC_API_URL`):
+El navegador nunca llama a este servicio. El backend de `toscana-pastry`
+expone `/api/v1/admin/arca/*` (solo rol admin) y reenvía cada llamada con el
+token, que vive solo en el backend:
 
-- `NEXT_PUBLIC_ARCA_URL` → `http://127.0.0.1:8200/api`
-- `NEXT_PUBLIC_ARCA_TOKEN` → el mismo `ARCA_API_TOKEN`
+- `ARCA_PROCESSOR_URL` → `http://127.0.0.1:8200/api`
+- `ARCA_API_TOKEN` → el mismo `ARCA_API_TOKEN`
+
+Nunca pongas el token en una variable `NEXT_PUBLIC_*`: Next.js la mete en el
+JS que descarga el navegador.
 
 Módulo: `frontend/src/modules/arca/` (types/schema/service) +
 `frontend/src/app/admin/arca/*` (UI, solo rol admin).

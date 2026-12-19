@@ -21,6 +21,10 @@ S3_REQUIRED_SETTINGS = (
     "S3_SECRET_ACCESS_KEY",
 )
 DEFAULT_MEDIA_PUBLIC_BASE_URL = "http://localhost:8000/media"
+# arca-processor (ARCA documents): standalone container on the host loopback.
+DEFAULT_ARCA_PROCESSOR_URL = "http://127.0.0.1:8200/api"
+# OCR over several files can take a while; this caps one proxied request.
+DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS = 120.0
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
@@ -92,6 +96,16 @@ class Settings:
     S3_ADDRESSING_STYLE: str = (
         os.getenv("S3_ADDRESSING_STYLE", DEFAULT_S3_ADDRESSING_STYLE).strip().lower()
     )
+    # Server only: the browser reaches arca-processor through /api/v1/admin/arca.
+    ARCA_PROCESSOR_URL: str = os.getenv(
+        "ARCA_PROCESSOR_URL", DEFAULT_ARCA_PROCESSOR_URL
+    ).strip()
+    ARCA_API_TOKEN: str = os.getenv("ARCA_API_TOKEN", "").strip()
+    ARCA_PROCESSOR_TIMEOUT_SECONDS: float = float(
+        os.getenv(
+            "ARCA_PROCESSOR_TIMEOUT_SECONDS", str(DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS)
+        )
+    )
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
@@ -136,6 +150,14 @@ class Settings:
                 "DB_STATEMENT_TIMEOUT_MS must be greater than 0 "
                 f"(got {self.DB_STATEMENT_TIMEOUT_MS})"
             )
+        if self.ARCA_PROCESSOR_TIMEOUT_SECONDS <= 0:
+            raise RuntimeError(
+                "ARCA_PROCESSOR_TIMEOUT_SECONDS must be greater than 0 "
+                f"(got {self.ARCA_PROCESSOR_TIMEOUT_SECONDS})"
+            )
+        arca_url = urlparse(self.ARCA_PROCESSOR_URL)
+        if arca_url.scheme not in ("http", "https") or not arca_url.netloc:
+            raise RuntimeError("ARCA_PROCESSOR_URL must be an http(s) URL")
         if self.IMAGE_STORAGE not in SUPPORTED_IMAGE_STORAGES:
             raise RuntimeError(
                 f"IMAGE_STORAGE inválido: {self.IMAGE_STORAGE!r} "
