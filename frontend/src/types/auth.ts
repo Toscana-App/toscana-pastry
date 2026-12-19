@@ -50,6 +50,14 @@ export interface GoogleSignInResponse {
   state: "signed_in";
 }
 
+export interface GoogleLinkResponse {
+  user_id: string;
+  email: string;
+  role: UserRole;
+  google_id: string;
+  state: "linked";
+}
+
 
 export type GoogleSignInConflictState = "no_account" | "link_pending";
 

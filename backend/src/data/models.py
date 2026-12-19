@@ -58,6 +58,7 @@ class UserORM(Base):
     last_name = Column(String(60), nullable=True)
     birthdate = Column(Date, nullable=True)
     phone = Column(String(20), nullable=True)
+    password_hash = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
 
 
@@ -96,6 +97,17 @@ class RefreshTokenORM(Base):
     family_id = Column(String, nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+
+
+class PasswordResetTokenORM(Base):
+    """Token de recuperación de contraseña: solo su SHA-256 (RF-P1-16)."""
+
+    __tablename__ = "password_reset_tokens"
+    token_hash = Column(String(64), primary_key=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
 
 
@@ -170,7 +182,8 @@ class ProductORM(Base):
     servings = Column(Integer, nullable=False, default=1)
     difficulty = Column(String, nullable=False, default="simple")
     available = Column(Boolean, nullable=False, default=False, index=True)
-    image_url = Column(String, nullable=True)
+    image_key = Column(String, nullable=True)
+    image_placeholder = Column(Text, nullable=True)
     tags: Mapped[list] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=False,
