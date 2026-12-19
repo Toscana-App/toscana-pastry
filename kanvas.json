@@ -21,6 +21,10 @@
     {
       "id": "GS",
       "name": "Gaps spec"
+    },
+    {
+      "id": "DA",
+      "name": "Documentos ARCA"
     }
   ],
   "tasks": [
@@ -362,9 +366,9 @@
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
         },
         {
-          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main.",
           "at": "2026-12-09T21:29:10Z",
-          "by": "hermes"
+          "by": "hermes",
+          "text": "Mergeado a main 09/12 (commit ac7fdfa). Se marco ready (llevaba draft) y se actualizo la base con main: los 2 fails de CI (stats whatsapp) venian de la base vieja, resolvidos por el fix de #90. Verificado: head es ancestro de origin/main."
         }
       ]
     },
@@ -378,7 +382,8 @@
       ],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
+      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e.",
+      "notes": []
     },
     {
       "id": "GS-01",
@@ -387,7 +392,8 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde."
+      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde.",
+      "notes": []
     },
     {
       "id": "GS-02",
@@ -396,7 +402,8 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde."
+      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde.",
+      "notes": []
     },
     {
       "id": "GS-03",
@@ -405,7 +412,475 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
+      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde.",
+      "notes": []
+    },
+    {
+      "id": "DA-01",
+      "title": "ODD: procesamiento de documentos ARCA",
+      "state": "proposed",
+      "group": "DA",
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Doc ODD con la decisión de arquitectura: servicio procesador-contable vendorizado como contenedor standalone (Bun+Hono+SQLite) y UI Chakra en el admin que consume la API directa. YA IMPLEMENTADO — PR #149 (draft), pendiente de aprobar.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #149 draft (60d4433)"
+        }
+      ]
+    },
+    {
+      "id": "DA-02",
+      "title": "T1: importar servicio + compose standalone",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-01"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #150 draft (3140591+29b99c5) — 254 archivos vendoreados, compose standalone"
+        }
+      ]
+    },
+    {
+      "id": "DA-03",
+      "title": "T2: seguridad — token API + CORS",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-02"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #151 draft (07e7a16+31472c5) — Bearer fail-closed + CORS allowlist + timingSafeEqual"
+        }
+      ]
+    },
+    {
+      "id": "DA-04",
+      "title": "T2b: expone id en GET /files/",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-03"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #156 draft — id en GET /files/"
+        }
+      ]
+    },
+    {
+      "id": "DA-05",
+      "title": "T3: módulo frontend arca — core",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-01"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #152 draft (942e420) — types/errors/schema/service core"
+        }
+      ]
+    },
+    {
+      "id": "DA-06",
+      "title": "T4: extensión del servicio (todas las herramientas)",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-05"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #153 draft (b0604fe+7176f7c) — ~35 metodos extension"
+        }
+      ]
+    },
+    {
+      "id": "DA-07",
+      "title": "T5: navegación + hub /admin/arca",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-06"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:50Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #154 draft (7d72dba) — nav + hub /admin/arca"
+        }
+      ]
+    },
+    {
+      "id": "DA-08",
+      "title": "T6: vista de documentos (carga + procesado)",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-07"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft).",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:51Z",
+          "by": "hermes",
+          "text": "CERRADO: PR #155 draft — lista de documentos + procesado inmediato"
+        }
+      ]
+    },
+    {
+      "id": "DA-09",
+      "title": "T7: detalle de documento (OCR, QR, alta de factura)",
+      "state": "proposed",
+      "group": "DA",
+      "deps": [
+        "DA-08",
+        "DA-04"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:06:51Z",
+          "by": "hermes",
+          "text": "CERRADO: PRs #157 (7a5a5ad), #158 (7179eb0), #159 (62b2414) — detalle OCR/QR/factura + tests"
+        }
+      ]
+    },
+    {
+      "id": "DA-10",
+      "title": "T8: vista de comprobantes esperados",
+      "state": "completed",
+      "group": "DA",
+      "deps": [
+        "DA-09"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Gestión de esperadas: listado con filtros, alta/edición, plantilla e importación Excel, match con facturas. Pendiente — siguiente en la cadena (sobre T7).",
+      "notes": [
+        {
+          "at": "2026-12-14T13:19:40Z",
+          "by": "hermes",
+          "text": "T8a (servicio) en feature/arca-expected-service: contrato real del servidor verificado contra expected-invoices.ts — unwraps {success,invoice}/{group}, warnings en addBalanceMember, +dissolveBalanceGroup, +searchExpectedInvoices, +listBatches/getBatchStats, import tipado (union Mis Comprobantes/Emitidos). TDD red->green: tsc clean, full 808/808. Pendiente: T8b (UI lista) y T8c (UI detalle + tests)."
+        },
+        {
+          "at": "2026-12-14T14:05:57Z",
+          "by": "hermes",
+          "text": "T8 COMPLETA: T8a (#160 contrato), T8b (#161 lista+import), T8c (#162 detalle match/balance/desglose). Full 826/826, tsc clean."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Estado corregido: las notas ya marcaban T8 COMPLETA (#160-#162); el state quedó en 'proposed' por error."
+        }
+      ]
+    },
+    {
+      "id": "DA-11",
+      "title": "T9: vista de facturas",
+      "state": "completed",
+      "group": "DA",
+      "deps": [
+        "DA-10"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente.",
+      "notes": [
+        {
+          "at": "2026-12-14T14:36:12Z",
+          "by": "agent",
+          "text": "CERRADA 2026-12-14: T9a lista (PR #163, base expected-ui-detail) + T9b detalle (PR #164, base invoices-list, commit 65ace7c). T9b incluye fix de contrato real de consistency (ack/unack por field+source, copy-category por source, Divergence tipado completo). Suite 840/840, tsc OK. Pendiente: merge de la cadena. Siguiente: DA-12 (T10)."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Estado corregido: la nota ya marcaba CERRADA (T9a #163 + T9b #164); el state quedó en 'proposed' por error."
+        }
+      ]
+    },
+    {
+      "id": "DA-12",
+      "title": "T10: gestión — reconciliación + emisores",
+      "state": "completed",
+      "group": "DA",
+      "deps": [
+        "DA-11"
+      ],
+      "at": "2026-12-14T11:59:18Z",
+      "by": "hermes",
+      "desc": "Consistencia (divergencias, copy category, ack) ya en el detalle de facturas (T9b); tax breakdown + emisores + categorías cerrados. Cierre de la cadena ARCA.",
+      "notes": [
+        {
+          "at": "2026-12-14T12:30:00Z",
+          "by": "hermes",
+          "text": "T10a CERRADA (PR #165 + f11e20f): contratos reales de reconciliación y emisores — normalize/ack exigen arcaFingerprint, responses {success,item}, complete {applied,skipped}, PATCH emisor name/aliases[]/personType/active, :id = CUIT (no id numérico). 38 tests módulo. T10b CERRADA (PR #166, e949d0b, base #165): /admin/arca/emisores con CRUD completo + categorías, 8 tests TDD, tsc limpio, suite full 860/860. Pendiente: T10c (reconciliación + estadísticas)."
+        },
+        {
+          "at": "2026-12-14T12:40:00Z",
+          "by": "hermes",
+          "text": "CERRADA 2026-12-14: T10c (PR #167, fc737b5, base #166): /admin/arca/reconciliacion con lista por período, conteos por estado, completar desde ARCA en lote, detalle con buckets (factura vs ARCA + diferencia), normalizar/reconocer/quitar ack con huella vigente, 10 tests TDD, tsc limpio, suite full 870/870, 750 líneas propias. Cadena T10 completa: #165 → #166 → #167 (todos draft)."
+        },
+        {
+          "at": "2026-12-14T16:16:34Z",
+          "by": "hermes",
+          "text": "Cadena lista para main (2026-12-14): fix lint react-hooks/set-state-in-effect en los 10 fetch iniciales de la cadena (3c2ec68, convencion del repo: disable-next-line con '-- descripcion'), kanvas restaurado al formato original (e5b8e6b). CI de #167 VERDE 3/3 (frontend lint/tsc/test/build, lighthouse, backend pytest). Merge: #167 -> main directo (su head contiene toda la cadena T7-T10); cerrar #157-#166 como 'merged via #167' (los intermedios siguen rojos en CI por lint y no deben mergiarse sin rebase). Pendiente post-merge: env vars NEXT_PUBLIC_ARCA_URL/TOKEN + rebuild del frontend, y docker compose build/up del arca-processor en el host (sin docker en el LXC)."
+        }
+      ]
+    },
+    {
+      "id": "GS-04",
+      "title": "Auth: cierre de huecos (gate prod /auth/login + enlace Google autenticado)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [],
+      "at": "2026-12-16T00:35:00Z",
+      "by": "hermes",
+      "desc": "Dos huecos de seguridad en auth: (1) POST /auth/login auto-creaba cuenta por email sin probar propiedad (chocaba con RF-P1-11 registro gated por compra) → ahora 404 en prod, solo dev/test. (2) 409 link_pending era calle sin salida: no había forma de enlazar Google a una cuenta existente → POST /auth/google/link (sesión activa + token Google verificado + match de email en servidor, idempotente, 409 si ya enlazada). Decisión de Gaspar: enlace autenticado (no magic link); el magic link completo queda diferido con GS-03 (decisión de proveedor de email).",
+      "notes": [
+        {
+          "at": "2026-12-16T00:35:00Z",
+          "by": "hermes",
+          "text": "Backend listo en feature/auth-login-guard-google-link (4 commits: fix gate prod, feat /auth/google/link con refactor del helper de verificación, docs p01_auth: UC-07 + RF-P1-10 + RF-P1-13, board). 38 tests auth verdes; suite completa con 2 fallos preexistentes en test_order_window_api (verificados en origin/main). Faltan: push + PR, y UI (botón Google con sesión activa → /link; estado link_pending accionable)."
+        }
+      ]
+    },
+    {
+      "id": "GS-05",
+      "title": "Auth email/password — backend (registro, login, recuperación, reset)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-04"
+      ],
+      "at": "2026-12-16T12:27:28Z",
+      "by": "hermes",
+      "desc": "Registro público (rol customer) + login email/password (argon2id, argon2-cffi) + recuperación/reset por email (Resend via httpx) + fuerza bruta por email+IP. Migración 0030. Supera el gate prod de GS-04 (el login sin credencial deja de existir).",
+      "notes": [
+        {
+          "at": "2026-12-16T12:27:28Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar: argon2-cffi + Resend via httpx (sin aiosmtplib), registro público con rol customer, WIP de link_pending absorbido al PR frontend. ODD: odd/tasks/auth-email-password.md."
+        },
+        {
+          "at": "2026-12-16T15:02:19Z",
+          "by": "hermes",
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): la capa servidor (score ≥ 2, user_inputs=[email, first_name], 422 password_too_weak) viaja en este PR — T1-T3. La dep zxcvbn (PyPI) queda pendiente de aprobación de Gaspar."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Backend COMPLETO y commiteado (4559986): dep zxcvbn 4.5.0 aprobada, STRENGTH_MIN_SCORE=2 con user_inputs, 422 password_too_weak evaluado ANTES que email-dup (anti-enumeración), reset pre-lee usuario sin consumir el token (user_id_for_token), verify_password/check_needs_rehash hardened (InvalidHashError → ValueError). Tests: targeted 46 verdes, test_user_profile 18 verdes. PENDIENTE: re-run limpio de la suite completa (esperado baseline 2710/2 con solo los 2 order-window preexistentes) + push + PR #1 (rama feature/auth-email-password sobre PR #169)."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Push + PR #170 abierto (base feature/auth-login-guard-google-link, apilado sobre #169). Re-run limpio de la suite completa backend en marcha — resultado se reporta en el PR (baseline esperado 2710/2 con solo los 2 order-window preexistentes)."
+        },
+        {
+          "at": "2026-12-16T21:46:32Z",
+          "by": "hermes",
+          "text": "Review PR #170 posteo (1 medium, 1 low): medium = identidad zxcvbn del reset desarmada en caracteres (star-expansion en reset_password.py:45) dejaba pasar contraseñas derivadas del nombre bajo el piso 2; fix + test de regresión (falla con el código viejo, pasa con el fix; scope auth 227/227). Low = rate limiter sin purga de claves dormidas (deuda PR #111, no bloquea)."
+        },
+        {
+          "at": "2026-12-16T22:05:00Z",
+          "by": "hermes",
+          "text": "Fix push-eado (f2c4adb), CI verde (run 49913042523), review APPROVED. PR #170 listo para merge."
+        }
+      ]
+    },
+    {
+      "id": "GS-06",
+      "title": "Auth email/password — frontend (login, registro, recuperación)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-04",
+        "GS-05"
+      ],
+      "at": "2026-12-16T12:27:28Z",
+      "by": "hermes",
+      "desc": "Form email+password en /login (zod + Chakra, botón Google intacto), /registro, /recuperar (solicitar + reset con token). Primer commit: WIP de link_pending (frontend de GS-04).",
+      "notes": [
+        {
+          "at": "2026-12-16T15:02:19Z",
+          "by": "hermes",
+          "text": "Spec zxcvbn (odd/tasks/password-strength-zxcvbn.md): @zxcvbn-ts core+common+language-es-es, PasswordStrengthMeter score ≥ 3 con feedback ES (lazy + debounce 300 ms) en /registro y /recuperar — T4."
+        },
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "PENDIENTE (checkpoint 2026-12-16 16:09): (1) fix 2 tests del meter — 'rerenderWithProviders' sin definido (bug de reemplazo, debe ser 'rerender') y aserción 'antes del debounce: nada' inválida (el meter se pinta con el valor inicial: la aserción sobra); test de identidad: zxcvbn-ts casi no penaliza 'Gaspar2026' con el email (base 3 → conId 3 en los candidatos probados) → cambiar a aserción derived ≤ base. (2) Suite completa de vitest + next build. (3) Commit final del frontend + push + PR #2. (4) Corregir 'language-es' → 'language-es-es' en odd/tasks/password-strength-zxcvbn.md, docs/specs/p01_auth.md (RF-P1-19) y esta nota. (5) Re-run limpio de la suite backend completa."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Pendientes (1)-(4) resueltos: meter tests fijos (test-utils: rerender preserva el wrapper de providers; identidad asertera monotonicidad derived<=base; asercion 'antes del debounce: nada' eliminada), contrato register alineado a la API real (sin 'state'), language-es-es corregido en ODD + p01_auth + board. Gates: eslint 0 errores, tsc verde, vitest 961/961, next build verde. 4 commits; push + PR #171 (base feature/auth-email-password, apilado sobre #170)."
+        },
+        {
+          "at": "2026-12-16T19:24:00Z",
+          "by": "hermes",
+          "text": "Review PR #171 posteo (1 low): la rama 400 de PasswordResetForm comparaba detail contra el string 'invalid_token' (contrato inexistente: la API devuelve objeto {code, message}) — código muerto, el mensaje salía por el fallback genérico; fix leyendo detail.code (mismo patrón que describeRegisterError) + test mockeando el payload real. Notas no bloqueantes: suggestions de 422 sin mostrar (UX) y nonce Google stale >10 min en /login (pre-existente, follow-up)."
+        },
+        {
+          "at": "2026-12-16T22:05:00Z",
+          "by": "hermes",
+          "text": "Fix push-eado (f00f229) + merge de base (d7c7f1c, kanvas resuelto en union de notas), CI verde (run 49921136360), review APPROVED. PR #171 listo para merge."
+        }
+      ]
+    },
+    {
+      "id": "GS-07",
+      "title": "Flujo de recuperación de contraseña (solicitud por email + reset con token)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-05",
+        "GS-06"
+      ],
+      "at": "2026-12-16T16:09:12Z",
+      "by": "hermes",
+      "desc": "Flujo completo de recuperación: POST /auth/password-recovery (202 genérico, anti-enumeración, rate-limited) → email con token single-use con expiración (Resend) → /recuperar?token= con nueva contraseña (doble ingreso idéntico + meter zxcvbn score ≥ 3, piso servidor ≥ 2, 400 invalid_token sin quemar el token) → estado de éxito con link a /login. Pedido explícito de Gaspar como tarea separada (2026-12-16).",
+      "notes": [
+        {
+          "at": "2026-12-16T16:09:12Z",
+          "by": "hermes",
+          "text": "Implementado en ambas capas sobre la rama de auth: backend en feature/auth-email-password (4559986: use cases request_password_recovery/reset_password, repo user_id_for_token, f-string del link corregido, tests de integración) y frontend en feature/auth-email-password-frontend (PasswordRecoveryForm + PasswordResetForm + RecuperarContent + authService + tests). PENDIENTE: verificación completa (tests meter, vitest, next build, suite backend), commit + PR #2, y template del email de recuperación (pende de los env vars de Resend — from_email por definir con Gaspar)."
+        },
+        {
+          "at": "2026-12-16T16:36:30Z",
+          "by": "hermes",
+          "text": "Codigo en ambos PRs (#170 backend, #171 frontend). Pendiente: suite verde + merge. Template del email de recuperacion bloqueado por env vars de Resend (from_email por definir con Gaspar)."
+        }
+      ]
+    },
+    {
+      "id": "GS-08",
+      "title": "Login email/password — lockout de cuenta (10 fallos → 1 h)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-05"
+      ],
+      "at": "2026-12-16T23:56:15Z",
+      "by": "hermes",
+      "desc": "Lockout de cuenta por fuerza bruta en POST /auth/login: 10 intentos fallidos por email → bloqueo de 1 h (429 + Retry-After exacto), éxito resetea, expiración implícita. Reemplaza el limiter 5/300 s por email|ip. Estado in-memory (deuda declarada: persistencia). ODD: odd/tasks/login-email-password.md.",
+      "notes": [
+        {
+          "at": "2026-12-16T23:56:15Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar (2026-12-16): 10 intentos incorrectos → bloqueo de 1 h. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T2–T6): lockout AccountLockout en dominio + API (T2/T3), FE api/authService/LoginForm con hint genérico y countdown en sessionStorage (T4/T5); verificación verde: BE 2666 passed (2 preexistentes order-window), FE 971 passed + tsc + next build. PR por abrir; estados en proposed hasta el flip de Gaspar."
+        },
+        {
+          "at": "2026-12-17T00:37:00",
+          "by": "hermes",
+          "text": "UI verificada en vivo con Camofox (192.168.0.112) contra /login: form email+password, hint 401 genérica y countdown de lockout (29:29, CTA deshabilitado). Capturas en /root/.hermes/browser_screenshots/. next.config.ts temporariamente con allowedDevOrigins para hidratar desde la red; revertido."
+        }
+      ]
+    },
+    {
+      "id": "GS-09",
+      "title": "Login email/password — UI (form en /login + hint + countdown)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-06",
+        "GS-08"
+      ],
+      "at": "2026-12-16T23:56:15Z",
+      "by": "hermes",
+      "desc": "Form email+contraseña en /login para todos los ambientes (mismo patrón Chakra que /registro), hint genérico 401 \"Email o contraseña incorrectos.\", 429 con countdown de Retry-After y botón disabled. Completa el form que el desc de GS-06 planeaba y no se implementó. ODD: odd/tasks/login-email-password.md.",
+      "notes": [
+        {
+          "at": "2026-12-16T23:56:15Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar (2026-12-16): login email+password en la UI + hint de error al fallar. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T4–T6): ApiError.retryAfter + loginWithPassword + form email/password en /login (hint 401 genérico, countdown 429 persistido en sessionStorage, doble submit bloqueado, post-login por rol); FE 971 passed + tsc + next build verdes. PR por abrir."
+        }
+      ]
+    },
+    {
+      "id": "GS-10",
+      "title": "Deuda: is_active / desactivación de cuentas (auditoría senior-backend F5)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "El template fastapi/full-stack-fastapi-template rechaza el login de cuentas inactivas (is_active en el modelo + chequeo en login y en cada request auth). Toscana no tiene el campo: no hay forma de banear/desactivar una cuenta ni invalidar sesiones al instante; el lockout temporal (GS-08) no la sustituye. Migración + flag en User + chequeo en AuthenticateWithPassword y get_current_user. Definida por la auditoría senior-backend de 2026-12-16 (odd/tasks/login-email-password.md, F5).",
+      "notes": []
+    },
+    {
+      "id": "GS-11",
+      "title": "Deuda: aviso por email al iniciar lockout (auditoría senior-backend F4)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09.",
+      "notes": []
     }
   ]
 }

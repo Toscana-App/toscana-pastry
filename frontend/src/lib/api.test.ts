@@ -1,12 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiFetch, apiPath, AUTH_SESSION_CLEARED_EVENT } from "./api";
+import { apiFetch, ApiError, apiPath, AUTH_SESSION_CLEARED_EVENT } from "./api";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
-function jsonResponse(status: number, body: unknown = {}) {
+function jsonResponse(
+  status: number,
+  body: unknown = {},
+  headers: Record<string, string> = {},
+) {
   return {
     ok: status >= 200 && status < 300,
     status,
+    headers: {
+      get: (name: string) =>
+        headers[name.toLowerCase()] ?? headers[name] ?? null,
+    },
     json: async () => body,
   };
 }
@@ -72,6 +80,48 @@ describe("apiFetch session handling", () => {
 
     expect(onCleared).toHaveBeenCalledTimes(1);
     window.removeEventListener(AUTH_SESSION_CLEARED_EVENT, onCleared);
+  });
+});
+
+describe("apiFetch Retry-After (RF-P1-21/22)", () => {
+  it("exposes the 429 Retry-After header as a number on ApiError", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(429, { detail: "bloqueada" }, { "Retry-After": "3600" }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    let caught: unknown;
+    try {
+      await apiFetch("/auth/login");
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ApiError);
+    const error = caught as ApiError;
+    expect(error.status).toBe(429);
+    expect(error.retryAfter).toBe(3600);
+  });
+
+  it("leaves retryAfter undefined when the header is absent", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(401, { detail: "Email o contrase\u00f1a incorrectos" }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    let caught: unknown;
+    try {
+      await apiFetch("/auth/login");
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ApiError);
+    expect((caught as ApiError).retryAfter).toBeUndefined();
   });
 });
 

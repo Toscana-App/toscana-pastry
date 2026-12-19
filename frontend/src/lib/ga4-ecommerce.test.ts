@@ -10,6 +10,7 @@ function product(overrides: Partial<Product> = {}): Product {
     category: "Tortas",
     description: "",
     image_url: null,
+    image_placeholder: null,
     price: "17500",
     price_per_serving: null,
     complete: true,

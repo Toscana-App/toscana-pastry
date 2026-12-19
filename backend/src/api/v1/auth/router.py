@@ -1,29 +1,82 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+import logging
+import math
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from domain.models import User
-from domain.repositories import RefreshTokenRepository, UserRepository
-from domain.use_cases import AuthenticateUser
+from domain.repositories import (
+    PasswordResetTokenRepository,
+    RefreshTokenRepository,
+    UserRepository,
+)
+from domain.email import EmailSender, MailNotConfiguredError
+from domain.auth.passwords import WeakPasswordError
+from domain.use_cases import (
+    AuthenticateWithPassword,
+    InvalidCredentialsError,
+    InvalidResetTokenError,
+    RegisterUser,
+    EmailAlreadyRegisteredError,
+    RequestPasswordRecovery,
+    ResetPassword,
+)
 from domain.auth.sessions import (
     InvalidRefreshToken,
     end_session,
     rotate_session,
     start_session,
 )
+from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter
+from domain.auth.device_trust import (
+    create_device_token,
+    device_trust_seconds,
+    trusted_device_id,
+)
+from domain.auth.emails import normalize_email
+from domain.auth.lockout import AccountLockout
 from api.v1.auth.cookies import (
+    LOGIN_DEVICE_COOKIE,
     REFRESH_COOKIE,
     clear_session_cookies,
+    set_login_device_cookie,
     set_session_cookies,
 )
 from api.v1.auth.dependencies import (
     get_business_application_repository,
+    get_email_sender,
+    get_password_reset_token_repository,
     get_refresh_token_repository,
     get_user_repository,
 )
-from api.v1.auth.schemas import AuthRequest, AuthResponse, UserInfo
+from api.v1.auth.schemas import (
+    AuthResponse,
+    LoginRequest,
+    PasswordRecoveryRequest,
+    PasswordResetRequest,
+    PasswordResetResponse,
+    RecoveryAcceptedResponse,
+    RegisterRequest,
+    UserInfo,
+)
 from domain.business_application import BusinessApplicationRepository
 
+logger = logging.getLogger(__name__)
+
+# 30 req/120 s por IP sobre /auth/* (security §6).
 auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
+# Login lockout (RF-P1-20): 10 failures within 1 h → 1 h lock. Replaces the
+# 5/300 s email+IP limiter of #170 (RF-P1-18, obsolete). Unknown clients share
+# one budget per email, whatever their IP (a multi-IP attack still tests at
+# most 10 passwords); a browser with a valid login_device cookie for that
+# email has its own budget, so those failures never lock the owner out.
+# In-memory per process (RNF-P1-10, debt declared in the ODD), bounded.
+account_lockout = AccountLockout(
+    max_failures=app_settings.LOGIN_MAX_FAILURES,
+    lockout_seconds=app_settings.LOGIN_LOCKOUT_SECONDS,
+    max_entries=app_settings.LOGIN_LOCKOUT_MAX_ENTRIES,
+)
+LOCKOUT_429_DETAIL = "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
 
 router = APIRouter(
     prefix="/auth",
@@ -32,18 +85,86 @@ router = APIRouter(
 )
 
 
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _lockout_429(wait_seconds: float) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=LOCKOUT_429_DETAIL,
+        headers={"Retry-After": str(max(1, math.ceil(wait_seconds)))},
+    )
+
+
+def _log_lockout(
+    message: str, email: str, request: Request, device: str | None, wait: float
+) -> None:
+    logger.warning(
+        "%s: email=%s ip=%s trusted_device=%s retry_after=%ss",
+        message,
+        normalize_email(email),
+        _client_ip(request),
+        device is not None,
+        max(1, math.ceil(wait)),
+    )
+
+
+def _trust_device(response: Response, email: str, password_hash: str) -> None:
+    """Mark this browser as one where the owner proved the password."""
+    set_login_device_cookie(
+        response, create_device_token(email, password_hash), device_trust_seconds()
+    )
+
+
 @router.post("/login", response_model=AuthResponse)
 async def login(
-    request: AuthRequest,
+    payload: LoginRequest,
+    request: Request,
     response: Response,
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
 ):
-    user_use_case = AuthenticateUser(user_repo)
+    # The device token is bound to the current password hash: a password
+    # change revokes every browser trusted before it.
+    known = await user_repo.get_by_email(normalize_email(payload.email))
+    device = trusted_device_id(
+        request.cookies.get(LOGIN_DEVICE_COOKIE),
+        payload.email,
+        known.password_hash if known is not None else None,
+    )
+    # Check and count in one synchronous step (no await in between): an
+    # admitted attempt uses the budget until its verdict, so concurrent
+    # requests cannot test more than LOGIN_MAX_FAILURES passwords. A
+    # blocked attempt answers 429 without argon2id (no timing leak).
+    wait = account_lockout.begin(payload.email, device)
+    if wait is not None:
+        _log_lockout("login lockout activo", payload.email, request, device, wait)
+        raise _lockout_429(wait)
+    use_case = AuthenticateWithPassword(user_repo)
     try:
-        user = await user_use_case.execute(email=request.email, google_id=request.google_id)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        user = await use_case.execute(
+            email=payload.email, password=payload.password
+        )
+    except InvalidCredentialsError:
+        wait = account_lockout.fail(payload.email, device)
+        if wait is not None:
+            # The failure that locks already answers 429, with the real
+            # time left (RF-P1-20).
+            _log_lockout("login lockout iniciado", payload.email, request, device, wait)
+            raise _lockout_429(wait)
+        # 401 genérico: no revela si el email existe o no tiene contraseña.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email o contraseña incorrectos",
+        )
+    except BaseException:
+        # No verdict (DB error, cancelled request): free the slot.
+        account_lockout.abandon(payload.email, device)
+        raise
+    account_lockout.succeed(payload.email, device)
+    if device is None and user.password_hash:
+        _trust_device(response, user.email, user.password_hash)
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
@@ -52,8 +173,133 @@ async def login(
         user_id=str(user.id),
         email=user.email,
         role=user.role,
-        google_id=user.google_id
+        google_id=user.google_id,
     )
+
+
+@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+async def register(
+    payload: RegisterRequest,
+    response: Response,
+    user_repo: UserRepository = Depends(get_user_repository),
+    token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
+):
+    use_case = RegisterUser(user_repo)
+    try:
+        user = await use_case.execute(
+            email=payload.email,
+            password=payload.password,
+            first_name=payload.first_name,
+        )
+    except EmailAlreadyRegisteredError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "email_already_registered",
+                "message": "Ese email ya tiene una cuenta. Entrá o recuperá tu contraseña.",
+            },
+        )
+    except WeakPasswordError as exc:
+        # RF-P1-19: fortaleza por debajo del piso de servidor (spec
+        # odd/tasks/password-strength-zxcvbn.md). Se evalúa antes que el
+        # email duplicado: sin fuga de existencia.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "password_too_weak",
+                "message": "La contraseña es demasiado débil para una cuenta segura.",
+                "suggestions": exc.suggestions,
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+
+    # Registro = sesión iniciada (cookie httpOnly, sin paso extra en el cliente).
+    tokens = await start_session(token_repo, str(user.id))
+    set_session_cookies(response, tokens.access_token, tokens.refresh_token)
+
+    return AuthResponse(
+        user_id=str(user.id),
+        email=user.email,
+        role=user.role,
+        google_id=user.google_id,
+    )
+
+
+@router.post(
+    "/password-recovery",
+    response_model=RecoveryAcceptedResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def password_recovery(
+    payload: PasswordRecoveryRequest,
+    user_repo: UserRepository = Depends(get_user_repository),
+    reset_repo: PasswordResetTokenRepository = Depends(
+        get_password_reset_token_repository
+    ),
+    mail_sender: EmailSender = Depends(get_email_sender),
+):
+    # 202 siempre (202 también para email inexistente): anti-enumeración.
+    use_case = RequestPasswordRecovery(
+        user_repo, reset_repo, mail_sender, app_settings.PUBLIC_APP_URL
+    )
+    try:
+        await use_case.execute(email=payload.email)
+    except MailNotConfiguredError:
+        # Sin proveedor configurado: 503 explícita (RF-P1-16), nunca 500.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "mail_not_configured",
+                "message": "No podemos enviar el correo ahora. Probá de nuevo más tarde.",
+            },
+        )
+    return RecoveryAcceptedResponse(sent=True)
+
+
+@router.post("/reset-password", response_model=PasswordResetResponse)
+async def reset_password(
+    payload: PasswordResetRequest,
+    response: Response,
+    user_repo: UserRepository = Depends(get_user_repository),
+    reset_repo: PasswordResetTokenRepository = Depends(
+        get_password_reset_token_repository
+    ),
+    token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
+):
+    use_case = ResetPassword(user_repo, reset_repo, token_repo)
+    try:
+        user_id = await use_case.execute(
+            token=payload.token, new_password=payload.new_password
+        )
+    except InvalidResetTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "invalid_token",
+                "message": "El enlace de recuperación es inválido o expiró. Solicitá uno nuevo.",
+            },
+        )
+    except WeakPasswordError as exc:
+        # RF-P1-19: mismo contrato que register (422 + suggestions).
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "password_too_weak",
+                "message": "La contraseña es demasiado débil para una cuenta segura.",
+                "suggestions": exc.suggestions,
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    user = await user_repo.get_by_id(user_id)
+    if user is not None and user.password_hash:
+        # The reset proved the email: unlock the account everywhere and trust
+        # this browser (PR #172 review, point 4). Device tokens issued before
+        # it no longer match the new hash (review 2, point 2).
+        account_lockout.clear_email(user.email)
+        _trust_device(response, user.email, user.password_hash)
+    return PasswordResetResponse(reset=True)
 
 @router.get("/me", response_model=UserInfo)
 async def get_me(
