@@ -2,15 +2,16 @@
 
 Complementa test_password_strength_api.py (piso 422 de fortaleza):
 - login: 200 + cookies httpOnly; pw incorrecta 401 genérico; email inexistente
-  o cuenta Google sin contraseña → 401 idéntico (anti-enumeración); fuerza
-  bruta: 5 fallos → 429 + Retry-After (RF-P1-18).
+  o cuenta Google sin contraseña → 401 idéntico (anti-enumeración); lockout
+  de cuenta: 10 fallos por email → 429 + Retry-After (RF-P1-20/21).
 - recuperación: email inexistente → 202 sin efectos (sin email, sin token);
-  sender sin configurar → 503 mail_not_configured; error de entrega → 202
+  sender sin configurado → 503 mail_not_configured; error de entrega → 202
   logueado, NUNCA 500 genérico (security §10 / RF-P1-16).
 - reset: revoca TODAS las sesiones del usuario (la cookie vieja deja de servir).
 """
 
 import re
+from datetime import datetime, timezone
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -21,7 +22,7 @@ from data.db import get_db
 from data.models import PasswordResetTokenORM
 from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.router import (
-    login_failure_limiter,
+    account_lockout,
     get_email_sender,
 )
 from domain.auth.passwords import hash_password
@@ -33,6 +34,7 @@ STRONG_B = "CabraVieja#47tostado"
 
 TOKEN_RE = re.compile(r"token=([A-Za-z0-9_\-]+)")
 GENERIC_401 = "Email o contraseña incorrectos"
+LOCKOUT_429 = "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
 
 
 class _CapturingSender:
@@ -66,7 +68,7 @@ class _UnconfiguredSender:
 @pytest.fixture
 def auth_app(db_session):
     sender = _CapturingSender()
-    login_failure_limiter.reset()
+    account_lockout.reset()
 
     async def override_get_db():
         async with db_session as session:
@@ -180,23 +182,149 @@ async def test_login_google_account_without_password_401_generic(auth_app, db_se
 
 
 @pytest.mark.asyncio
-async def test_login_brute_force_429_after_5_failures(auth_app):
-    """RF-P1-18: 5 fallos por email+IP → 429 + Retry-After (aunque la pw sea buena)."""
+async def test_login_lockout_tenth_failure_429(auth_app):
+    """RF-P1-20: 9 fallos → 401; el 10.º YA responde 429 (el usuario queda
+    notificado) con Retry-After = duración completa del lockout."""
     app_, _ = auth_app
     await _register(app_, "brute@example.com")
     async with _client(app_) as ac:
-        for _ in range(5):
+        for _ in range(9):
             r = await ac.post(
                 "/api/v1/auth/login",
                 json={"email": "brute@example.com", "password": "Mala#12345"},
             )
             assert r.status_code == 401
-        r_blocked = await ac.post(
+        r_locked = await ac.post(
             "/api/v1/auth/login",
-            json={"email": "brute@example.com", "password": STRONG_A},
+            json={"email": "brute@example.com", "password": "Mala#12345"},
         )
-    assert r_blocked.status_code == 429
-    assert r_blocked.headers.get("retry-after")
+    assert r_locked.status_code == 429
+    assert r_locked.json()["detail"] == LOCKOUT_429
+    assert r_locked.headers.get("retry-after") == "3600"
+
+
+@pytest.mark.asyncio
+async def test_login_lockout_eleventh_failure_429_even_with_correct_password(
+    auth_app,
+):
+    """El 11.º intento responde 429 aunque la contraseña sea la correcta:
+    la espera ES el lockout (sin verificar argon2id, sin timing leak)."""
+    app_, _ = auth_app
+    await _register(app_, "brute2@example.com")
+    async with _client(app_) as ac:
+        for _ in range(10):
+            await ac.post(
+                "/api/v1/auth/login",
+                json={"email": "brute2@example.com", "password": "Mala#12345"},
+            )
+        r_correct = await ac.post(
+            "/api/v1/auth/login",
+            json={"email": "brute2@example.com", "password": STRONG_A},
+        )
+    assert r_correct.status_code == 429
+    assert r_correct.headers.get("retry-after")
+    assert 0 < int(r_correct.headers["retry-after"]) <= 3600
+
+
+@pytest.mark.asyncio
+async def test_login_lockout_expiration_unlocks(auth_app):
+    """RNF-P1-11: expiración implícita — al vencer el reloj (comparación por
+    request, sin cron) la cuenta vuelve al conteo normal."""
+    app_, _ = auth_app
+    await _register(app_, "expira@example.com")
+    fake_now = [datetime(2026, 12, 17, 2, 0, 0, tzinfo=timezone.utc)]
+    original_now = account_lockout._now  # noqa: SLF001
+    account_lockout._now = lambda: fake_now[0]  # noqa: SLF001
+    try:
+        async with _client(app_) as ac:
+            for _ in range(10):
+                await ac.post(
+                    "/api/v1/auth/login",
+                    json={"email": "expira@example.com", "password": "Mala#12345"},
+                )
+            r_locked = await ac.post(
+                "/api/v1/auth/login",
+                json={"email": "expira@example.com", "password": STRONG_A},
+            )
+            assert r_locked.status_code == 429
+            # Vence el lockout (3601 s después) → login correcto pasa.
+            from datetime import timedelta
+
+            fake_now[0] += timedelta(seconds=3601)
+            r_unlocked = await ac.post(
+                "/api/v1/auth/login",
+                json={"email": "expira@example.com", "password": STRONG_A},
+            )
+    finally:
+        account_lockout._now = original_now  # noqa: SLF001
+    assert r_unlocked.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_login_lockout_success_resets_counter(auth_app):
+    """Éxito entre fallos resetea: 9 fallos → login ok → otros 9 fallos NO
+    bloquean (el contador volvió a cero)."""
+    app_, _ = auth_app
+    await _register(app_, "reset-counter@example.com")
+    async with _client(app_) as ac:
+        for _ in range(9):
+            await ac.post(
+                "/api/v1/auth/login",
+                json={"email": "reset-counter@example.com", "password": "Mala#12345"},
+            )
+        r_ok = await ac.post(
+            "/api/v1/auth/login",
+            json={"email": "reset-counter@example.com", "password": STRONG_A},
+        )
+        assert r_ok.status_code == 200
+        r_tenth = None
+        for _ in range(9):
+            r_tenth = await ac.post(
+                "/api/v1/auth/login",
+                json={
+                    "email": "reset-counter@example.com",
+                    "password": "Mala#12345",
+                },
+            )
+    assert r_tenth.status_code == 401  # 9.º del nuevo conteo: sigue 401
+
+
+@pytest.mark.asyncio
+async def test_login_lockout_counts_google_only_account(auth_app, db_session):
+    """RF-P1-20 (alcance): una cuenta solo-Google (sin password) SÍ acumula
+    fallos de email+password — el 401 genérico ya no revela nada, el lockout
+    tampoco puede distinguir la causa."""
+    app_, _ = auth_app
+    async with db_session as session:
+        repo = SQLUserRepository(session)
+        await repo.save(User(email="google-only-lock@example.com", role=UserRole.CUSTOMER))
+    async with _client(app_) as ac:
+        for _ in range(10):
+            r = await ac.post(
+                "/api/v1/auth/login",
+                json={"email": "google-only-lock@example.com", "password": STRONG_A},
+            )
+    assert r.status_code == 429
+    assert r.headers.get("retry-after") == "3600"
+
+
+@pytest.mark.asyncio
+async def test_per_ip_429_emits_retry_after(auth_app):
+    """RF-P1-21 (F1 de la auditoría): el 429 por IP también emite Retry-After
+    (la FE lo asume para el countdown). Ya no hay límite global de /auth/*
+    (US-SEC-04): se agota el de /auth/password-recovery (5/h por IP)."""
+    app_, _ = auth_app
+    async with _client(app_) as ac:
+        responses = [
+            await ac.post(
+                "/api/v1/auth/password-recovery",
+                json={"email": f"nadie{i}@example.com"},
+            )
+            for i in range(6)
+        ]
+    r = responses[-1]
+    assert r.status_code == 429
+    assert 0 < int(r.headers["retry-after"]) <= 3600
 
 
 # --- recuperación (UC-10) ---------------------------------------------------

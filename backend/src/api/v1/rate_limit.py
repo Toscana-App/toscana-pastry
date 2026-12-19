@@ -5,8 +5,8 @@ function: by default the signed-in user's id, or the client IP for anonymous
 requests (US-SEC-04). The client IP is the one uvicorn leaves in
 ``request.client``; behind a proxy, uvicorn must run with ``--proxy-headers``.
 
-The 429 carries no ``Retry-After`` nor ``X-RateLimit-*`` headers: the repository
-documents the 429 without them (PR #107/#108, P5).
+The 429 carries ``Retry-After`` (RF-P1-21, #172: the frontend uses it for the
+countdown) and no ``X-RateLimit-*`` headers.
 """
 
 import time
@@ -164,10 +164,14 @@ class SlidingWindowRateLimiter:
 
     def dependency(self) -> Callable[[Request], Awaitable[None]]:
         async def check(request: Request) -> None:
-            if not self.allow(self._key_func(request)):
+            key = self._key_func(request)
+            if not self.allow(key):
+                # RF-P1-21 (#172): every 429 carries Retry-After; the frontend
+                # uses it for the lockout countdown.
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     detail=RATE_LIMITED_DETAIL,
+                    headers={"Retry-After": str(self.retry_after(key))},
                 )
 
         return check

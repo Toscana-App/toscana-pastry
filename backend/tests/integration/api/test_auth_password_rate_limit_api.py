@@ -48,7 +48,8 @@ def _client():
 def _assert_rate_limited(response):
     assert response.status_code == 429
     assert response.json() == {"detail": RATE_LIMITED_DETAIL}
-    assert "retry-after" not in response.headers
+    # RF-P1-21 (#172): every 429 carries Retry-After for the frontend countdown.
+    assert int(response.headers["retry-after"]) > 0
 
 
 @pytest.mark.asyncio

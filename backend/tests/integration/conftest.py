@@ -14,7 +14,6 @@ from api.v1.auth.google import (
     google_signin_limiter,
 )
 from api.v1.auth.router import (
-    login_failure_limiter,
     login_limiter,
     password_recovery_limiter,
     password_reset_limiter,
@@ -27,7 +26,6 @@ _PER_IP_LIMITERS = (
     google_signin_limiter,
     google_link_limiter,
     login_limiter,
-    login_failure_limiter,
     register_limiter,
     password_recovery_limiter,
     password_reset_limiter,

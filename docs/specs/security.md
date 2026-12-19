@@ -116,7 +116,7 @@
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
   | `POST /auth/google/link` | 10/h por usuario |
-  | `POST /auth/login` | **5 fallos/5 min por email+IP** (incrementa solo en fallo) · 30/h por IP |
+  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea e invalida las cookies de confianza anteriores (van atadas al hash vigente); estado in-memory por proceso, con tope de entradas que nunca desaloja un bloqueo activo · 30/h por IP |
   | `POST /auth/register` | 10/h por IP |
   | `POST /auth/password-recovery` | 5/h por IP |
   | `POST /auth/reset-password` | 10/h por IP |
@@ -126,6 +126,7 @@
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |
   | Global | 300/min por IP |
   - Exceso → **429** + `Retry-After` + headers `X-RateLimit-*`.
+- **Riesgos aceptados del lockout de cuenta** (2026-12, `odd/tasks/login-email-password.md`): por **cuenta y no por IP** (un ataque multi-IP no bloquea a la víctima; el límite global por IP sigue cubriendo barridos); **sin email de aviso** al bloquearse (confirmaría existencia de cuentas al atacante, contradice la anti-enumeración — aviso solo por UI: 429 + countdown; deuda GS-11); **single-worker** (uvicorn default): restart resetea lockouts activos (fail-open) y multi-worker no comparte estado (deuda declarada D8/RNF-P1-10); la IP se toma de `request.client.host` sin headers de proxy (afecta solo al límite global por IP, F6).
 - **Dónde**: `api/presentation/rate_limit.py` (dependency por endpoint) · F0 (auth) → F4 (todas las escrituras).
 - **Verificación**: pytest (TestClient): agotar el límite → 429 con `Retry-After`; test manual en staging.
 
@@ -209,6 +210,16 @@
   - Probadores internos (`/health`) accesibles solo desde la red interna de Docker.
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: CI: `http://…` devuelve 301 a `https://…`; header HSTS presente; grep del bundle sin URLs `http://` absolutas.
+
+### CORS (US-SEC-12)
+- **Control**: la API solo acepta pedidos con credenciales desde los orígenes de Toscana.
+- **Implementación**:
+  - `CORS_ORIGINS` (variable de entorno, separada por comas) es la única lista de orígenes. `Settings.validate_for_startup()` corta el arranque si tiene `*` (en cualquier entorno) y, en `prod`, si está vacía o si algún origen no es exactamente `https://host[:puerto]`, en minúsculas, sin path, query ni barra final.
+  - `CORSMiddleware` con métodos (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) y headers (`Content-Type`, `Idempotency-Key`) explícitos, `Content-Disposition` expuesto para las descargas y preflight cacheado 600 s. Constantes en `backend/src/core/config.py`.
+  - Un origen fuera de la lista no recibe `Access-Control-Allow-Origin`; el navegador bloquea la respuesta. Starlette igual manda `Access-Control-Allow-Credentials: true`, que sin el origen no tiene efecto.
+  - El login con Google usa la misma lista cuando falta `Sec-Fetch-Site`.
+- **Dónde**: `backend/src/core/config.py`, `backend/src/main.py`.
+- **Verificación**: `backend/tests/unit/test_startup_config.py`, `backend/tests/integration/api/test_cors.py`, `backend/tests/unit/domain/test_google_csrf.py`.
 
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.

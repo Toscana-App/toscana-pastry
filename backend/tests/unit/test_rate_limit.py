@@ -217,12 +217,15 @@ class TestDependencyKeys:
             )
 
     @pytest.mark.asyncio
-    async def test_el_429_tiene_detail_en_espanol_sin_headers_de_cuota(self):
-        limiter = SlidingWindowRateLimiter(max_requests=0, window_seconds=60)
+    async def test_el_429_tiene_detail_en_espanol_y_solo_retry_after(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=60, clock=_FakeClock(0.0)
+        )
+        await limiter.dependency()(_request())
         with pytest.raises(HTTPException) as exc:
             await limiter.dependency()(_request())
         assert exc.value.detail.startswith("Demasiadas solicitudes")
-        assert not exc.value.headers
+        assert exc.value.headers == {"Retry-After": "61"}
 
 
 class TestFailureCounting:

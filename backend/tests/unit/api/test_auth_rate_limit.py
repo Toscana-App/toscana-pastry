@@ -1,4 +1,7 @@
 import pytest
+from types import SimpleNamespace
+
+from fastapi import HTTPException
 
 from api.v1.auth import router as auth_router_module
 from api.v1.auth.google import (
@@ -22,7 +25,11 @@ from api.v1.auth.router import (
     register_limiter,
 )
 from api.v1.pdf.router import public_pdf_limiter
-from api.v1.rate_limit import client_ip_key, user_or_ip_key
+from api.v1.rate_limit import (
+    SlidingWindowRateLimiter,
+    client_ip_key,
+    user_or_ip_key,
+)
 
 _ENDPOINT_LIMITERS = (
     google_nonce_limiter,
@@ -118,3 +125,22 @@ def test_auth_router_has_no_router_wide_limiter():
     assert not hasattr(auth_router_module, "auth_limiter")
     assert auth_router_module.router.dependencies == []
     assert google_router.dependencies == []
+
+
+@pytest.mark.asyncio
+async def test_limiter_dependency_429_emits_retry_after():
+    """RF-P1-21 (#172): the 429 carries Retry-After; the frontend uses it for
+    the countdown."""
+    limiter = SlidingWindowRateLimiter(
+        max_requests=2, window_seconds=120, key_func=client_ip_key
+    )
+    check = limiter.dependency()
+    fake_request = SimpleNamespace(client=SimpleNamespace(host="1.2.3.4"))
+    await check(fake_request)
+    await check(fake_request)
+    with pytest.raises(HTTPException) as exc_info:
+        await check(fake_request)
+
+    assert exc_info.value.status_code == 429
+    headers = exc_info.value.headers or {}
+    assert 0 < int(headers["Retry-After"]) <= 120
