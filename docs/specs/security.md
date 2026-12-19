@@ -206,6 +206,16 @@
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: CI: `http://…` devuelve 301 a `https://…`; header HSTS presente; grep del bundle sin URLs `http://` absolutas.
 
+### CORS (US-SEC-12)
+- **Control**: la API solo acepta pedidos con credenciales desde los orígenes de Toscana.
+- **Implementación**:
+  - `CORS_ORIGINS` (variable de entorno, separada por comas) es la única lista de orígenes. `Settings.validate_for_startup()` corta el arranque si tiene `*` (en cualquier entorno) y, en `prod`, si está vacía o si algún origen no es exactamente `https://host[:puerto]`, en minúsculas, sin path, query ni barra final.
+  - `CORSMiddleware` con métodos (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) y headers (`Content-Type`, `Idempotency-Key`) explícitos, `Content-Disposition` expuesto para las descargas y preflight cacheado 600 s. Constantes en `backend/src/core/config.py`.
+  - Un origen fuera de la lista no recibe `Access-Control-Allow-Origin`; el navegador bloquea la respuesta. Starlette igual manda `Access-Control-Allow-Credentials: true`, que sin el origen no tiene efecto.
+  - El login con Google usa la misma lista cuando falta `Sec-Fetch-Site`.
+- **Dónde**: `backend/src/core/config.py`, `backend/src/main.py`.
+- **Verificación**: `backend/tests/unit/test_startup_config.py`, `backend/tests/integration/api/test_cors.py`, `backend/tests/unit/domain/test_google_csrf.py`.
+
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.
 - **Implementación**:

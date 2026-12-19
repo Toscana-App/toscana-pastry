@@ -1,20 +1,30 @@
+import importlib
+from collections.abc import Callable, Iterator
 
 import pytest
 
-from core.config import DEV_SECRET_KEY, Settings, validate_startup
+import core.config as cfg
+from core.config import DEV_SECRET_KEY, MIN_SECRET_BYTES, Settings, validate_startup
+
+STRONG_SECRET = "s" * MIN_SECRET_BYTES
+STRONG_REFRESH_SECRET = "r" * MIN_SECRET_BYTES
+PROD_ORIGIN = "https://toscana.app"
 
 
 def _settings(**kw) -> Settings:
     s = Settings()
     s.ENVIRONMENT = "dev"
-    s.SECRET_KEY = "a-real-secret"
-    s.REFRESH_SECRET_KEY = "a-real-refresh-secret"
+    s.SECRET_KEY = STRONG_SECRET
+    s.REFRESH_SECRET_KEY = STRONG_REFRESH_SECRET
+    s.DATABASE_URL = "postgresql+asyncpg://toscana_app@db.internal:5432/toscana_db"
+    s.FORWARDED_ALLOW_IPS = "127.0.0.1"
     s.MP_WEBHOOK_SECRET = "whsec"
     s.AFIP_ENV = "prod"
     s.AFIP_PRIVATE_KEY_PATH = "/run/secrets/afip_key.pem"
     s.AFIP_CERT_PATH = "/run/secrets/afip_cert.pem"
     s.AFRELAY_URL = "http://afrelay.internal:8110"
     s.AFRELAY_JWT_SECRET = "jwt-secret"
+    s.CORS_ORIGINS = [PROD_ORIGIN]
     s.IMAGE_STORAGE = "local"
     s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"
     for k, v in kw.items():
@@ -22,17 +32,55 @@ def _settings(**kw) -> Settings:
     return s
 
 
-def test_environment_defaults_to_dev(monkeypatch):
-    monkeypatch.delenv("ENVIRONMENT", raising=False)
-    import importlib
+@pytest.fixture
+def reload_config(monkeypatch) -> Iterator[Callable[..., type[Settings]]]:
+    """Re-read Settings from a patched environment, then restore the module."""
 
-    import core.config as cfg
+    def _reload(**env: "str | None") -> type[Settings]:
+        for name, value in env.items():
+            if value is None:
+                monkeypatch.delenv(name, raising=False)
+            else:
+                monkeypatch.setenv(name, value)
+        return importlib.reload(cfg).Settings
 
-    assert importlib.reload(cfg).Settings.ENVIRONMENT == "dev"
+    yield _reload
+    monkeypatch.undo()
+    importlib.reload(cfg)
+
+
+def test_environment_defaults_to_prod(reload_config):
+    assert reload_config(ENVIRONMENT=None).ENVIRONMENT == "prod"
+
+
+def test_db_echo_defaults_to_false(reload_config):
+    assert reload_config(DB_ECHO=None).DB_ECHO is False
+
+
+def test_db_echo_reads_true_from_env(reload_config):
+    assert reload_config(DB_ECHO="true").DB_ECHO is True
+
+
+def test_database_url_falls_back_to_local_outside_prod(reload_config):
+    settings = reload_config(DATABASE_URL=None)()
+    assert settings.DATABASE_URL == ""
+    assert settings.database_url.startswith("postgresql+asyncpg://")
+
+
+def test_database_url_reads_env(reload_config):
+    url = "postgresql+asyncpg://toscana_app@db.internal:5432/toscana_db"
+    assert reload_config(DATABASE_URL=url)().database_url == url
 
 
 def test_dev_allows_defaults():
-    validate_startup(_settings(SECRET_KEY=DEV_SECRET_KEY, MP_WEBHOOK_SECRET=""))
+    validate_startup(
+        _settings(
+            SECRET_KEY=DEV_SECRET_KEY,
+            MP_WEBHOOK_SECRET="",
+            DATABASE_URL="",
+            FORWARDED_ALLOW_IPS="*",
+        )
+    )
 
 
 def test_prod_refuses_dev_secret_key():
@@ -45,8 +93,89 @@ def test_prod_refuses_missing_webhook_secret():
         validate_startup(_settings(ENVIRONMENT="prod", MP_WEBHOOK_SECRET=""))
 
 
+def test_prod_refuses_short_secret_key():
+    short = "x" * (MIN_SECRET_BYTES - 1)
+    with pytest.raises(RuntimeError, match="SECRET_KEY must be at least"):
+        validate_startup(_settings(ENVIRONMENT="prod", SECRET_KEY=short))
+
+
+def test_prod_refuses_short_refresh_secret_key():
+    short = "x" * (MIN_SECRET_BYTES - 1)
+    with pytest.raises(RuntimeError, match="REFRESH_SECRET_KEY must be at least"):
+        validate_startup(_settings(ENVIRONMENT="prod", REFRESH_SECRET_KEY=short))
+
+
+def test_secret_length_counts_bytes_not_characters():
+    # 16 two-byte characters are 32 bytes.
+    multibyte = "ñ" * (MIN_SECRET_BYTES // 2)
+    validate_startup(_settings(ENVIRONMENT="prod", SECRET_KEY=multibyte))
+
+
+def test_prod_refuses_missing_database_url():
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        validate_startup(_settings(ENVIRONMENT="prod", DATABASE_URL=""))
+
+
+@pytest.mark.parametrize("value", ["*", "127.0.0.1, *"])
+def test_prod_refuses_wildcard_forwarded_allow_ips(value):
+    with pytest.raises(RuntimeError, match="FORWARDED_ALLOW_IPS"):
+        validate_startup(_settings(ENVIRONMENT="prod", FORWARDED_ALLOW_IPS=value))
+
+
 def test_prod_with_safe_config_starts():
     validate_startup(_settings(ENVIRONMENT="prod"))
+
+
+def test_cors_origins_read_from_env(reload_config):
+    settings = reload_config(
+        CORS_ORIGINS="https://toscana.app, https://www.toscana.app"
+    )()
+    assert settings.CORS_ORIGINS == ["https://toscana.app", "https://www.toscana.app"]
+
+
+@pytest.mark.parametrize(
+    "origins",
+    [
+        pytest.param([], id="empty"),
+        pytest.param(["*"], id="wildcard"),
+        pytest.param([PROD_ORIGIN, "*"], id="wildcard-among-others"),
+        pytest.param(["http://toscana.app"], id="plain-http"),
+        pytest.param(["https://toscana.app/"], id="trailing-slash"),
+        pytest.param(["https://toscana.app/app"], id="with-path"),
+        pytest.param(["https://toscana.app?x=1"], id="with-query"),
+        pytest.param(["https://user@toscana.app"], id="with-userinfo"),
+        pytest.param(["https://Toscana.app"], id="not-lowercase"),
+        pytest.param(["toscana.app"], id="no-scheme"),
+        pytest.param(["https://"], id="no-host"),
+        pytest.param(["https://toscana.app:99999"], id="bad-port"),
+    ],
+)
+def test_prod_refuses_unsafe_cors_origins(origins):
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        validate_startup(_settings(ENVIRONMENT="prod", CORS_ORIGINS=origins))
+
+
+@pytest.mark.parametrize(
+    "origins",
+    [
+        pytest.param([PROD_ORIGIN], id="single"),
+        pytest.param([PROD_ORIGIN, "https://www.toscana.app"], id="two"),
+        pytest.param(["https://toscana.app:8443"], id="with-port"),
+    ],
+)
+def test_prod_accepts_exact_https_origins(origins):
+    validate_startup(_settings(ENVIRONMENT="prod", CORS_ORIGINS=origins))
+
+
+def test_dev_refuses_wildcard_cors_origin():
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        validate_startup(_settings(CORS_ORIGINS=["http://localhost:3000", "*"]))
+
+
+def test_dev_accepts_local_http_origins():
+    validate_startup(
+        _settings(CORS_ORIGINS=["http://localhost:3000", "http://127.0.0.1:3000"])
+    )
 
 
 # --- US-IMG-01 T3: image storage settings ---------------------------------
