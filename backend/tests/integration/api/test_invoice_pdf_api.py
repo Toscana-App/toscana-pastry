@@ -31,6 +31,7 @@ from domain.invoicing import (
 )
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 CAE = "75123456789012"
 FECHA = datetime.date(2026, 11, 11)
@@ -134,9 +135,8 @@ async def client(db_session, fake_renderer):
 
 
 async def _token(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict:

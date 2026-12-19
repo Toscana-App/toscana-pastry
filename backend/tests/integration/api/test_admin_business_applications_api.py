@@ -17,6 +17,7 @@ from data.repositories.sql_business_application_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 BA_PATH = "/api/v1/business-applications"
 ADMIN_LIST_PATH = "/api/v1/admin/business-applications"
@@ -51,9 +52,8 @@ async def client(db_session):
 
 
 async def _auth(client: AsyncClient, email: str) -> dict[str, str]:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.cookies['auth_token']}"}
+    tokens = await login_as(client, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 async def _make_user(db_session, email: str, role: UserRole) -> User:
