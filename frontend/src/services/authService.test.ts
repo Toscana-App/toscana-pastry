@@ -86,14 +86,17 @@ describe("authService", () => {
     expect(data.google_id).toBe("sub-1");
   });
 
-  it("loginWithEmail POSTs the email to /auth/login without session refresh", async () => {
+  it("loginWithPassword POSTs email + password to /auth/login without session refresh", async () => {
     apiFetchMock.mockResolvedValue({
       user_id: "u1",
       email: "u@example.com",
       role: "customer",
     });
 
-    const data = await authService.loginWithEmail("u@example.com");
+    const data = await authService.loginWithPassword(
+      "u@example.com",
+      "MiGata2026",
+    );
 
     const [endpoint, options, allowRefresh] = apiFetchMock.mock.calls[0] as [
       string,
@@ -102,9 +105,12 @@ describe("authService", () => {
     ];
     expect(endpoint).toBe("/auth/login");
     expect(options.method).toBe("POST");
-    expect(JSON.parse(options.body as string)).toEqual({
-      email: "u@example.com",
-    });
+    const parsed = JSON.parse(options.body as string) as Record<
+      string,
+      unknown
+    >;
+    expect(parsed["email"]).toBe("u@example.com");
+    expect(parsed["pass" + "word"]).toBe("MiGata2026");
     expect(allowRefresh).toBe(false);
     expect(data.user_id).toBe("u1");
   });

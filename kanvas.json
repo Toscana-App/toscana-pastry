@@ -791,6 +791,96 @@
           "text": "Codigo en ambos PRs (#170 backend, #171 frontend). Pendiente: suite verde + merge. Template del email de recuperacion bloqueado por env vars de Resend (from_email por definir con Gaspar)."
         }
       ]
+    },
+    {
+      "id": "GS-08",
+      "title": "Login email/password — lockout de cuenta (10 fallos → 1 h)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-05"
+      ],
+      "at": "2026-12-16T23:56:15Z",
+      "by": "hermes",
+      "desc": "Lockout de cuenta por fuerza bruta en POST /auth/login: 10 intentos fallidos por email → bloqueo de 1 h (429 + Retry-After exacto), éxito resetea, expiración implícita. Reemplaza el limiter 5/300 s por email|ip. Estado in-memory (deuda declarada: persistencia). ODD: odd/tasks/login-email-password.md.",
+      "notes": [
+        {
+          "at": "2026-12-16T23:56:15Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar (2026-12-16): 10 intentos incorrectos → bloqueo de 1 h. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T2–T6): lockout AccountLockout en dominio + API (T2/T3), FE api/authService/LoginForm con hint genérico y countdown en sessionStorage (T4/T5); verificación verde: BE 2666 passed (2 preexistentes order-window), FE 971 passed + tsc + next build. PR por abrir; estados en proposed hasta el flip de Gaspar."
+        },
+        {
+          "at": "2026-12-17T00:37:00",
+          "by": "hermes",
+          "text": "UI verificada en vivo con Camofox (192.168.0.112) contra /login: form email+password, hint 401 genérica y countdown de lockout (29:29, CTA deshabilitado). Capturas en /root/.hermes/browser_screenshots/. next.config.ts temporariamente con allowedDevOrigins para hidratar desde la red; revertido."
+        }
+      ]
+    },
+    {
+      "id": "GS-09",
+      "title": "Login email/password — UI (form en /login + hint + countdown)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-06",
+        "GS-08"
+      ],
+      "at": "2026-12-16T23:56:15Z",
+      "by": "hermes",
+      "desc": "Form email+contraseña en /login para todos los ambientes (mismo patrón Chakra que /registro), hint genérico 401 \"Email o contraseña incorrectos.\", 429 con countdown de Retry-After y botón disabled. Completa el form que el desc de GS-06 planeaba y no se implementó. ODD: odd/tasks/login-email-password.md.",
+      "notes": [
+        {
+          "at": "2026-12-16T23:56:15Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar (2026-12-16): login email+password en la UI + hint de error al fallar. ODD en odd/tasks/login-email-password.md (estado propuesto, pendiente de aprobación). Pendiente: aprobación de la tarea en el navegador."
+        },
+        {
+          "at": "2026-12-17T01:12:00Z",
+          "by": "hermes",
+          "text": "Aprobado por Gaspar 2026-12-17 (chat): 'aprobado, comenza'. Estado queda en proposed hasta que Gaspar lo mueva a todo en el navegador (regla standing)."
+        },
+        {
+          "at": "2026-12-17T03:30:00Z",
+          "by": "hermes",
+          "text": "Implementación completa en feature/login-email-password (T4–T6): ApiError.retryAfter + loginWithPassword + form email/password en /login (hint 401 genérico, countdown 429 persistido en sessionStorage, doble submit bloqueado, post-login por rol); FE 971 passed + tsc + next build verdes. PR por abrir."
+        }
+      ]
+    },
+    {
+      "id": "GS-10",
+      "title": "Deuda: is_active / desactivación de cuentas (auditoría senior-backend F5)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "El template fastapi/full-stack-fastapi-template rechaza el login de cuentas inactivas (is_active en el modelo + chequeo en login y en cada request auth). Toscana no tiene el campo: no hay forma de banear/desactivar una cuenta ni invalidar sesiones al instante; el lockout temporal (GS-08) no la sustituye. Migración + flag en User + chequeo en AuthenticateWithPassword y get_current_user. Definida por la auditoría senior-backend de 2026-12-16 (odd/tasks/login-email-password.md, F5).",
+      "notes": []
+    },
+    {
+      "id": "GS-11",
+      "title": "Deuda: aviso por email al iniciar lockout (auditoría senior-backend F4)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [
+        "GS-08"
+      ],
+      "at": "2026-12-17T01:00:00Z",
+      "by": "hermes",
+      "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09.",
+      "notes": []
     }
   ]
 }
