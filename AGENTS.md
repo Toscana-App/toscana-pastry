@@ -51,7 +51,7 @@ cd backend
 uv sync --frozen
 uv run pytest -q                      # full suite, what CI runs
 uv run pytest -q tests/unit/domain    # domain unit tests only
-PYTHONPATH=src uv run uvicorn main:app --reload --port 8000
+./dev.sh                              # API on :8000 with ENVIRONMENT=dev (the API defaults to prod)
 
 # Frontend (Node 22)
 cd frontend
