@@ -61,6 +61,8 @@ class Settings:
     PROJECT_NAME: str = "Toscana Pastry"
     # Fail-closed: without an explicit ENVIRONMENT=dev the API runs as prod.
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "prod").strip().lower()
+    # False when ENVIRONMENT was not set and prod is only the default.
+    ENVIRONMENT_IS_EXPLICIT: bool = "ENVIRONMENT" in os.environ
     # Raw value; outside prod an empty one falls back to the local database.
     DATABASE_URL: str = os.getenv("DATABASE_URL", "").strip()
     DB_ECHO: bool = _parse_flag(os.getenv("DB_ECHO"))
@@ -193,7 +195,13 @@ class Settings:
         if not self.MEDIA_PUBLIC_BASE_URL.startswith("https://"):
             problems.append("MEDIA_PUBLIC_BASE_URL must be an https URL")
         if problems:
-            raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
+            message = "Unsafe production configuration: " + "; ".join(problems)
+            if not self.ENVIRONMENT_IS_EXPLICIT:
+                message += (
+                    ". ENVIRONMENT is not set, so the API runs as prod; for local"
+                    " development set ENVIRONMENT=dev (backend/dev.sh does it)"
+                )
+            raise RuntimeError(message)
 
 
 
