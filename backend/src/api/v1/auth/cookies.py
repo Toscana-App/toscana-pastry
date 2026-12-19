@@ -40,3 +40,18 @@ def set_google_preauth_cookie(response: Response, nonce_id: str, max_age: int) -
         secure=True,
         samesite="lax",
     )
+
+
+def set_login_device_cookie(response: Response, token: str, max_age: int) -> None:
+    """Trusted-device cookie for the login lockout (only /api/v1/auth sees it).
+
+    It is not cleared on logout: it says "the owner logged in from here", so
+    an attacker's failures elsewhere never lock this browser out.
+    """
+    response.set_cookie(
+        LOGIN_DEVICE_COOKIE,
+        token,
+        max_age=max_age,
+        path=REFRESH_COOKIE_PATH,
+        **_FLAGS,
+    )

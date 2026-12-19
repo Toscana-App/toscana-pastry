@@ -5,7 +5,7 @@ idéntico si el email no existe o si la cuenta no tiene contraseña.
 Rehash transparente de parámetros de argon2 en el próximo login exitoso.
 """
 
-from domain.auth.lockout import normalize_email
+from domain.auth.emails import normalize_email
 from domain.auth.passwords import (
     DUMMY_HASH,
     check_needs_rehash,

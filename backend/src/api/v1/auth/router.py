@@ -29,10 +29,18 @@ from domain.auth.sessions import (
 from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter
-from domain.auth.lockout import AccountLockout, normalize_email
+from domain.auth.device_trust import (
+    create_device_token,
+    device_trust_seconds,
+    trusted_device_id,
+)
+from domain.auth.emails import normalize_email
+from domain.auth.lockout import AccountLockout
 from api.v1.auth.cookies import (
+    LOGIN_DEVICE_COOKIE,
     REFRESH_COOKIE,
     clear_session_cookies,
+    set_login_device_cookie,
     set_session_cookies,
 )
 from api.v1.auth.dependencies import (
@@ -58,13 +66,16 @@ logger = logging.getLogger(__name__)
 
 # 30 req/120 s por IP sobre /auth/* (security §6).
 auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
-# Lockout de cuenta (RF-P1-20): 10 fallos por email normalizado → 1 h.
-# Reemplaza al limitador 5/300 s por email+IP (RF-P1-18, obsoleto): por
-# usuario, no por IP — un ataque multi-IP no bloquea a la víctima.
-# Estado in-memory por proceso (RNF-P1-10, deuda declarada en el ODD).
+# Login lockout (RF-P1-20): 10 failures within 1 h → 1 h lock. Replaces the
+# 5/300 s email+IP limiter of #170 (RF-P1-18, obsolete). Unknown clients share
+# one budget per email, whatever their IP (a multi-IP attack still tests at
+# most 10 passwords); a browser with a valid login_device cookie for that
+# email has its own budget, so those failures never lock the owner out.
+# In-memory per process (RNF-P1-10, debt declared in the ODD), bounded.
 account_lockout = AccountLockout(
     max_failures=app_settings.LOGIN_MAX_FAILURES,
     lockout_seconds=app_settings.LOGIN_LOCKOUT_SECONDS,
+    max_entries=app_settings.LOGIN_LOCKOUT_MAX_ENTRIES,
 )
 LOCKOUT_429_DETAIL = "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
 
@@ -77,6 +88,34 @@ router = APIRouter(
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def _lockout_429(wait_seconds: float) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=LOCKOUT_429_DETAIL,
+        headers={"Retry-After": str(max(1, math.ceil(wait_seconds)))},
+    )
+
+
+def _log_lockout(
+    message: str, email: str, request: Request, device: str | None, wait: float
+) -> None:
+    logger.warning(
+        "%s: email=%s ip=%s trusted_device=%s retry_after=%ss",
+        message,
+        normalize_email(email),
+        _client_ip(request),
+        device is not None,
+        max(1, math.ceil(wait)),
+    )
+
+
+def _trust_device(response: Response, email: str) -> None:
+    """Mark this browser as one where the owner proved the account."""
+    set_login_device_cookie(
+        response, create_device_token(email), device_trust_seconds()
+    )
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -99,50 +138,41 @@ async def login(
         except ValueError:
             raise HTTPException(status_code=422, detail="Email inválido")
     else:
-        # Lockout de cuenta (RF-P1-20): bloqueada → 429 inmediato, SIN
-        # verificar argon2id: la espera ES el lockout (sin timing leak).
-        remaining = account_lockout.check(payload.email)
-        if remaining is not None:
-            retry_after = max(1, math.ceil(remaining))
-            logger.warning(
-                "login lockout activo: email=%s ip=%s retry_after=%ss",
-                normalize_email(payload.email),
-                _client_ip(request),
-                retry_after,
-            )
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=LOCKOUT_429_DETAIL,
-                headers={"Retry-After": str(retry_after)},
-            )
+        device = trusted_device_id(
+            request.cookies.get(LOGIN_DEVICE_COOKIE), payload.email
+        )
+        # Check and count in one synchronous step (no await in between): an
+        # admitted attempt uses the budget until its verdict, so concurrent
+        # requests cannot test more than LOGIN_MAX_FAILURES passwords. A
+        # blocked attempt answers 429 without argon2id (no timing leak).
+        wait = account_lockout.begin(payload.email, device)
+        if wait is not None:
+            _log_lockout("login lockout activo", payload.email, request, device, wait)
+            raise _lockout_429(wait)
         use_case = AuthenticateWithPassword(user_repo)
         try:
             user = await use_case.execute(
                 email=payload.email, password=payload.password
             )
         except InvalidCredentialsError:
-            locked = account_lockout.record_failure(payload.email)
-            if locked:
-                # La 10.ª fallida ya responde 429: el usuario queda notificado
-                # en el intento que dispara el lockout (RF-P1-20).
-                logger.warning(
-                    "login lockout iniciado: email=%s ip=%s seconds=%s",
-                    normalize_email(payload.email),
-                    _client_ip(request),
-                    app_settings.LOGIN_LOCKOUT_SECONDS,
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail=LOCKOUT_429_DETAIL,
-                    headers={"Retry-After": str(app_settings.LOGIN_LOCKOUT_SECONDS)},
-                )
+            wait = account_lockout.fail(payload.email, device)
+            if wait is not None:
+                # The failure that locks already answers 429, with the real
+                # time left (RF-P1-20).
+                _log_lockout("login lockout iniciado", payload.email, request, device, wait)
+                raise _lockout_429(wait)
             # 401 genérico: no revela si el email existe o no tiene contraseña.
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Email o contraseña incorrectos",
             )
-        # La verificación pasó: resetea el contador (idempotente).
-        account_lockout.record_success(payload.email)
+        except BaseException:
+            # No verdict (DB error, cancelled request): free the slot.
+            account_lockout.abandon(payload.email, device)
+            raise
+        account_lockout.succeed(payload.email, device)
+        if device is None:
+            _trust_device(response, user.email)
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
@@ -238,6 +268,7 @@ async def password_recovery(
 @router.post("/reset-password", response_model=PasswordResetResponse)
 async def reset_password(
     payload: PasswordResetRequest,
+    response: Response,
     user_repo: UserRepository = Depends(get_user_repository),
     reset_repo: PasswordResetTokenRepository = Depends(
         get_password_reset_token_repository
@@ -246,7 +277,9 @@ async def reset_password(
 ):
     use_case = ResetPassword(user_repo, reset_repo, token_repo)
     try:
-        await use_case.execute(token=payload.token, new_password=payload.new_password)
+        user_id = await use_case.execute(
+            token=payload.token, new_password=payload.new_password
+        )
     except InvalidResetTokenError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -267,6 +300,12 @@ async def reset_password(
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    user = await user_repo.get_by_id(user_id)
+    if user is not None:
+        # The reset proved the email: unlock the account everywhere and trust
+        # this browser (PR #172 review, point 4).
+        account_lockout.clear_email(user.email)
+        _trust_device(response, user.email)
     return PasswordResetResponse(reset=True)
 
 @router.get("/me", response_model=UserInfo)

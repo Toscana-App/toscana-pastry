@@ -325,8 +325,7 @@ async def test_login_bootstrap_dev_does_not_count_failures(auth_app):
         )
     assert r_dev.status_code == 200
     assert r_new.status_code == 200  # bootstrap dev crea al vuelo (dev-only)
-    assert account_lockout.check("bootstrap@example.com") is None
-    assert account_lockout.check("fantasma-dev@example.com") is None
+    assert len(account_lockout) == 0
 
 
 @pytest.mark.asyncio

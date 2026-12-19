@@ -59,6 +59,11 @@ class Settings:
     # duración del bloqueo en segundos. Env-overridable.
     LOGIN_MAX_FAILURES: int = int(os.getenv("LOGIN_MAX_FAILURES", "10"))
     LOGIN_LOCKOUT_SECONDS: int = int(os.getenv("LOGIN_LOCKOUT_SECONDS", "3600"))
+    # Upper bound on lockout entries kept in memory (PR #172 review, point 2).
+    LOGIN_LOCKOUT_MAX_ENTRIES: int = int(os.getenv("LOGIN_LOCKOUT_MAX_ENTRIES", "10000"))
+    # Lifetime of the trusted-device cookie that exempts a browser where the
+    # user already logged in from the per-email lockout (review, point 3).
+    LOGIN_DEVICE_TRUST_DAYS: int = int(os.getenv("LOGIN_DEVICE_TRUST_DAYS", "90"))
     CORS_ORIGINS: list = [
         origin.strip()
         for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")

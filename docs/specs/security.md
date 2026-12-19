@@ -115,7 +115,7 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
-  | `POST /auth/login` | **10 fallos por email → lockout 1 h por cuenta** (incrementa solo en fallo; estado in-memory, por proceso) · 30/120 s por IP (router `/auth/*`) |
+  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea; estado in-memory por proceso, con tope de entradas · 30/120 s por IP (router `/auth/*`) |
   | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
