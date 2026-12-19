@@ -43,7 +43,7 @@ If these sources disagree with each other or with the code, do not pick one sile
 Run from the repository root unless noted. These mirror `.github/workflows/ci.yml`.
 
 ```bash
-# Database for local work and tests
+# Database for local work and tests (needs POSTGRES_PASSWORD in the root .env, see .env.example)
 docker compose up -d db
 
 # Backend (Python 3.12, uv)
