@@ -223,3 +223,55 @@ class TestDependencyKeys:
             await limiter.dependency()(_request())
         assert exc.value.detail.startswith("Demasiadas solicitudes")
         assert not exc.value.headers
+
+
+class TestFailureCounting:
+    """record / is_blocked / retry_after, used by the failed-login counter."""
+
+    def test_record_counts_without_checking_and_blocks_at_the_budget(self):
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=2, window_seconds=300, clock=clock
+        )
+
+        assert limiter.is_blocked("k") is False
+        limiter.record("k")
+        assert limiter.is_blocked("k") is False
+        limiter.record("k")
+        assert limiter.is_blocked("k") is True
+
+    def test_is_blocked_does_not_count(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=_FakeClock(0.0)
+        )
+
+        for _ in range(5):
+            assert limiter.is_blocked("k") is False
+
+    def test_hits_leave_the_window_with_the_injected_clock(self):
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=clock
+        )
+        limiter.record("k")
+        clock.now = 120.0
+
+        assert limiter.is_blocked("k") is True
+        assert limiter.retry_after("k") == 181
+
+        clock.now = 300.0
+        assert limiter.is_blocked("k") is False
+        assert limiter.retry_after("k") == 0
+
+    def test_record_respects_the_key_cap(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=_FakeClock(0.0), max_keys=2
+        )
+
+        limiter.record("a")
+        limiter.record("b")
+        limiter.record("c")
+
+        assert len(limiter._hits) == 2
+        assert limiter.is_blocked("a") is False
+        assert limiter.is_blocked("c") is True

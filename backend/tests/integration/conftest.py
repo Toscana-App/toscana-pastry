@@ -8,10 +8,31 @@ from main import app
 from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from data.pdf.client import budget_pdf_payload
-from api.v1.auth.google import google_nonce_limiter, google_signin_limiter
+from api.v1.auth.google import (
+    google_link_limiter,
+    google_nonce_limiter,
+    google_signin_limiter,
+)
+from api.v1.auth.router import (
+    login_failure_limiter,
+    login_limiter,
+    password_recovery_limiter,
+    password_reset_limiter,
+    register_limiter,
+)
 from api.v1.leads.router import public_lead_limiter
 
-_PER_IP_LIMITERS = (google_nonce_limiter, google_signin_limiter, public_lead_limiter)
+_PER_IP_LIMITERS = (
+    google_nonce_limiter,
+    google_signin_limiter,
+    google_link_limiter,
+    login_limiter,
+    login_failure_limiter,
+    register_limiter,
+    password_recovery_limiter,
+    password_reset_limiter,
+    public_lead_limiter,
+)
 
 
 @pytest.fixture(autouse=True)
