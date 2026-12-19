@@ -13,32 +13,6 @@ async def test_health():
         assert response.json() == {"status": "healthy"}
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "payload",
-    [
-        {"email": "admin@example.com"},
-        {"google_id": "any-google-id"},
-        {"email": "admin@example.com", "google_id": "any-google-id"},
-        {},
-    ],
-)
-async def test_credentialless_login_endpoint_does_not_exist(db_session, payload):
-    async def override_get_db():
-        async with db_session as session:
-            yield session
-    app.dependency_overrides[get_db] = override_get_db
-
-    try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as ac:
-            response = await ac.post("/api/v1/auth/login", json=payload)
-    finally:
-        app.dependency_overrides = {}
-
-    assert response.status_code in (404, 405)
-    assert "auth_token" not in response.cookies
-    assert "refresh_token" not in response.cookies
-
-@pytest.mark.asyncio
 async def test_me_unauthorized(db_session):
     async def override_get_db():
         async with db_session as session:

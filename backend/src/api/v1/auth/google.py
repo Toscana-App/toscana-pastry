@@ -1,6 +1,7 @@
 import hmac
 import logging
 import secrets
+from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
@@ -11,12 +12,18 @@ from domain.auth.google import (
     google_json_flow_csrf_trusted,
     verify_google_id_token,
 )
+from domain.models import User
 from domain.repositories import (
     GoogleNonceRepository,
     RefreshTokenRepository,
     UserRepository,
 )
-from domain.use_cases import GoogleSignIn
+from domain.use_cases import (
+    GoogleLink,
+    GoogleLinkAlreadyLinkedError,
+    GoogleLinkEmailMismatchError,
+    GoogleSignIn,
+)
 from domain.auth.sessions import start_session
 from api.v1.auth.cookies import (
     GOOGLE_PREAUTH_COOKIE,
@@ -29,10 +36,12 @@ from api.v1.auth.dependencies import (
     get_user_repository,
 )
 from api.v1.auth.schemas import (
+    GoogleLinkResponse,
     GoogleNonceResponse,
     GoogleSignInRequest,
     GoogleSignInResponse,
 )
+from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 
 logger = logging.getLogger(__name__)
@@ -97,19 +106,9 @@ async def google_nonce(
     return GoogleNonceResponse(nonce=nonce)
 
 
-@router.post(
-    "/signin",
-    response_model=GoogleSignInResponse,
-    dependencies=[Depends(google_signin_limiter.dependency())],
-)
-async def google_signin(
-    request: Request,
-    body: GoogleSignInRequest,
-    response: Response,
-    nonce_repo: GoogleNonceRepository = Depends(get_google_nonce_repository),
-    user_repo: UserRepository = Depends(get_user_repository),
-    token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
-):
+async def _verified_google_payload(
+    request: Request, credential: str, nonce_repo: GoogleNonceRepository
+) -> Dict[str, Any]:
     if not google_json_flow_csrf_trusted(
         request.headers.get("sec-fetch-site"),
         request.headers.get("origin"),
@@ -132,9 +131,9 @@ async def google_signin(
         )
 
     try:
-        payload = verify_google_id_token(body.credential, app_settings.GOOGLE_CLIENT_ID)
+        payload = verify_google_id_token(credential, app_settings.GOOGLE_CLIENT_ID)
     except InvalidGoogleTokenError as exc:
-        logger.warning("google sign-in: invalid token: %s", exc)
+        logger.warning("google: invalid token: %s", exc)
         raise _unauthorized_google() from exc
     except GoogleSignInNotConfiguredError:
         raise HTTPException(
@@ -150,9 +149,25 @@ async def google_signin(
         or not isinstance(token_nonce, str)
         or not hmac.compare_digest(expected, token_nonce)
     ):
-        logger.warning("google sign-in: nonce missing, expired or replayed")
+        logger.warning("google: nonce missing, expired or replayed")
         raise _unauthorized_google()
+    return payload
 
+
+@router.post(
+    "/signin",
+    response_model=GoogleSignInResponse,
+    dependencies=[Depends(google_signin_limiter.dependency())],
+)
+async def google_signin(
+    request: Request,
+    body: GoogleSignInRequest,
+    response: Response,
+    nonce_repo: GoogleNonceRepository = Depends(get_google_nonce_repository),
+    user_repo: UserRepository = Depends(get_user_repository),
+    token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
+):
+    payload = await _verified_google_payload(request, body.credential, nonce_repo)
     outcome = await GoogleSignIn(
         user_repo, auto_create=app_settings.google_auto_create
     ).execute(payload)
@@ -177,4 +192,34 @@ async def google_signin(
         email=user.email,
         role=user.role,
         state="signed_in",
+    )
+
+
+@router.post("/link", response_model=GoogleLinkResponse)
+async def google_link(
+    request: Request,
+    body: GoogleSignInRequest,
+    current_user: User = Depends(get_current_user),
+    nonce_repo: GoogleNonceRepository = Depends(get_google_nonce_repository),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    payload = await _verified_google_payload(request, body.credential, nonce_repo)
+    try:
+        user = await GoogleLink(user_repo).execute(
+            current_user, payload["sub"], payload.get("email")
+        )
+    except GoogleLinkEmailMismatchError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)
+        )
+    except GoogleLinkAlreadyLinkedError as exc:
+        raise _conflict("already_linked", str(exc))
+    logger.info("google link success user_id=%s", user.id)
+    assert user.google_id is not None
+    return GoogleLinkResponse(
+        user_id=str(user.id),
+        email=user.email,
+        role=user.role,
+        google_id=user.google_id,
+        state="linked",
     )

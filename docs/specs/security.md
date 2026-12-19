@@ -8,14 +8,15 @@
 ---
 
 ## 1. Ocultar API keys
-- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`) vive en el frontend ni en el repo.
+- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`, token de arca-processor) vive en el frontend ni en el repo. Si el navegador necesita un servicio que pide una credencial, lo llama a través de un endpoint del backend que agrega la credencial (ej.: `/api/v1/admin/arca/*` con `ARCA_API_TOKEN`).
 - **Implementación**:
   - Secrets solo en variables de entorno del runtime del backend (inyectadas en deploy; `env_file` fuera del repo).
-  - **Cero `NEXT_PUBLIC_*` en v1** (whitelist vacía). hCaptcha: `sitekey` es pública por diseño; `secretkey` solo server-side.
+  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_MEDIA_BASE_URL` (origen público de las fotos de producto), públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
   - Login Google: `GOOGLE_CLIENT_ID` es **pública por diseño** (inyectada server-side, única fuente de verdad); el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
-  - CI: escaneo del build de producción (`.next/static`, bundle) con `gitleaks` + patrón de claves (`sk-`, `AIza`, `xoxb`, `Bearer`, connection strings).
-- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (step `secret-scan-build`) · F0.
-- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle; PR bloqueado.
+  - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre `.next/static` y el HTML prerenderizado, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
+  - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `NEXT_PUBLIC_*`.
+- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (job `frontend`, step `secret-scan-build`), `frontend/gitleaks-build.toml`, `frontend/src/public-env.test.ts` · F0.
+- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle, y `public-env.test.ts` falla si el front lee una `NEXT_PUBLIC_*` fuera de la allow-list; PR bloqueado.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
@@ -63,7 +64,7 @@
 ## 6. Forzar la autenticación
 - **Control**: autenticado por defecto; lo público es la excepción explícita.
 - **Implementación**:
-  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (9)**: `GET /health`, `GET /ready`, `POST /auth/magic-link`, `POST /auth/verify`, `POST /auth/purchase/redeem`, `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
+  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
   - Web: `middleware.ts` de Next.js redirige a `/auth` sin sesión; guard de rutas por pantalla.
   - Respuesta 401 genérica (sin revelar por qué falló): `get_current_user` responde siempre `"Sesión inválida o vencida"` (`INVALID_SESSION_DETAIL`) y deja el motivo en el log, sin el token. Los guards de rol responden 403 `FORBIDDEN_DETAIL` sin nombrar roles. El login con Google responde un único 401 (`GOOGLE_SIGNIN_FAILED_DETAIL`) para token inválido, nonce o identidad, y el texto de google-auth solo va al log (US-SEC-13).
   - Errores no controlados: `UnhandledErrorMiddleware` (`api/v1/unhandled_errors.py`, dentro de CORS) responde 500 `{"detail": "<texto genérico en español>", "error_id": "<uuid>"}`, sin tipo, mensaje ni traza; la traza va al log con el mismo `error_id`, el método y el path. El front muestra "Ocurrió un error. Código: <error_id>" (US-SEC-13).
@@ -100,15 +101,14 @@
 ## 10. Hashear contraseñas
 - **Control**: nada en plaintext; regla explícita para el futuro.
 - **Implementación**:
-  - **Decisión v1: no hay contraseñas** (auth por magic link) → no existe password de usuario que almacenar. Queda documentada como premisa.
-  - Tokens magic link / compra: generación con `secrets.token_urlsafe(32)` (≥256 bits) y almacenamiento **solo como hash SHA-256** (ítem 5).
-  - Regla de futuro: si se introduce auth por contraseña → **argon2id** (`argon2-cffi`), salt por usuario, comparación en tiempo constante. Prohibido MD5/SHA-1/SHA-256-sin-salt para passwords.
-- **Dónde**: `api/presentation/auth.py` + `api/domain/tokens.py` · F0.
-- **Verificación**: pytest: `magic_tokens` sin plaintext; entropía del token ≥256 bits; (test condicional) si existe campo password → verificación de parámetros argon2id.
+  - **Auth por contraseña implementada (2026-12)**: passwords con **argon2id** (`argon2-cffi`, `PasswordHasher` defaults), salt por usuario, comparación en tiempo constante, **rehash transparente** (`check_needs_rehash` tras verify exitoso). Prohibido MD5/SHA-1/SHA-256-sin-salt para passwords. Cuenta solo-Google: `users.password_hash` NULL (login por contraseña responde 401 genérico contra hash dummy, timing igualado).
+  - Tokens (magic link / compra / **reset de password**): generación con `secrets.token_urlsafe(32)` (≥256 bits) y almacenamiento **solo como hash SHA-256** (ítem 5). Reset: TTL 1 h, single-use, revoca todas las sesiones del user al canjear.
+- **Dónde**: `domain/auth/passwords.py` + `api/v1/auth/router.py` + `data/mail/` (Resend) · P1.
+- **Verificación**: pytest: `password_reset_tokens` sin plaintext (solo hash); entropía del token ≥256 bits; parámetros argon2id verificados; reset single-use + replay rechazado.
 
 ## 11. Rate limiting
 - **Control**: throttling por endpoint, por email/usuario/IP.
-- **Implementación** (`slowapi`; tabla de límites en `api_endpoints.md` §0):
+- **Implementación** (limitador propio `SlidingWindowRateLimiter` in-memory; tabla de límites en `api_endpoints.md` §0):
   | Endpoint | Límite |
   |---|---|
   | `POST /auth/magic-link` | 3/h por email · 10/h por IP |
@@ -116,6 +116,8 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
+  | `POST /auth/login` | **5 fallos/5 min por email+IP** (incrementa solo en fallo) · 30/120 s por IP (router `/auth/*`) |
+  | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |
@@ -301,7 +303,7 @@
 
 ## Checklist de conformidad (20/20)
 
-- [x] 1. Ocultar API keys — §1 (build scan en CI, cero `NEXT_PUBLIC_*`)
+- [x] 1. Ocultar API keys — §1 (build scan en CI, allow-list de `NEXT_PUBLIC_*`)
 - [x] 2. Eliminar secretos de Git — §2 (gitleaks pre-commit + CI + runbook)
 - [x] 3. Key pública para DB — §3 (red interna, usuario dedicado, sin puerto expuesto)
 - [x] 4. Row-Level Security — §4 (RLS por rol + `set_config`, tests cross-customer)

@@ -32,3 +32,44 @@ def test_auth_router_has_no_router_wide_limiter():
     assert not hasattr(auth_router_module, "auth_limiter")
     assert auth_router_module.router.dependencies == []
     assert google_router.dependencies == []
+
+
+
+CREDENTIAL_ROUTES = (
+    "/auth/login",
+    "/auth/register",
+    "/auth/password-recovery",
+    "/auth/reset-password",
+)
+
+
+def _limiters_on(router, path: str) -> list:
+    """Rate limiters that a route's own dependencies close over."""
+    from api.v1.rate_limit import SlidingWindowRateLimiter
+
+    route = next(r for r in router.routes if r.path == path)
+    return [
+        cell.cell_contents
+        for dep in route.dependant.dependencies
+        for cell in (getattr(dep.call, "__closure__", None) or ())
+        if isinstance(cell.cell_contents, SlidingWindowRateLimiter)
+    ]
+
+
+def test_credential_routes_share_a_per_ip_limiter():
+    from api.v1.auth import router as auth_router_module
+    from api.v1.rate_limit import client_ip_key
+
+    limiter = auth_router_module.credential_auth_limiter
+    assert limiter._key_func is client_ip_key
+    assert limiter.max_requests == auth_router_module.CREDENTIAL_AUTH_MAX_REQUESTS == 30
+    assert limiter.window_seconds == auth_router_module.CREDENTIAL_AUTH_WINDOW_SECONDS == 120
+    for path in CREDENTIAL_ROUTES:
+        assert _limiters_on(auth_router_module.router, path) == [limiter], path
+
+
+def test_session_routes_do_not_spend_the_credential_budget():
+    from api.v1.auth import router as auth_router_module
+
+    for path in ("/auth/me", "/auth/refresh", "/auth/logout"):
+        assert _limiters_on(auth_router_module.router, path) == [], path

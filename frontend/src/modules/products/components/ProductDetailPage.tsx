@@ -297,6 +297,7 @@ function InfoTab({
         </Text>
         <ProductImage
           src={product.image_url}
+          placeholder={product.image_placeholder}
           alt={`Imagen de ${product.name}`}
           sizes="160px"
           width={160}

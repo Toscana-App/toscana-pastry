@@ -35,7 +35,12 @@ from api.v1.products.dependencies import (
     get_image_storage,
     get_product_repository,
 )
-from domain.image_normalize import normalize_image
+from domain.image_normalize import (
+    PLACEHOLDER_DATA_URL_PREFIX,
+    make_blur_placeholder,
+    normalize_image,
+)
+from domain.image_storage import ImageStorageUnavailable
 from domain.models import User, UserRole
 from api.v1.unhandled_errors import GENERIC_500_DETAIL
 from session_support import login_as
@@ -71,9 +76,12 @@ class RecordingStorage(InMemoryImageStorage):
         super().__init__(MEDIA_BASE)
         self.events = events
         self.fail_delete = fail_delete
+        self.fail_put = False
 
     async def put(self, key, data, content_type):
         self.events.append(("put", key))
+        if self.fail_put:
+            raise ImageStorageUnavailable("garage unreachable")
         await super().put(key, data, content_type)
 
     async def delete(self, key):
@@ -259,7 +267,10 @@ async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(cl
     response = await _upload(client, product["id"], data, headers)
     assert response.status_code == 201, response.text
     key = _expected_key(product["id"], data)
-    assert response.json() == {"image_url": f"{MEDIA_BASE}/{key}"}
+    assert response.json() == {
+        "image_url": f"{MEDIA_BASE}/{key}",
+        "image_placeholder": make_blur_placeholder(normalize_image(data).data),
+    }
     assert key.endswith(".webp")
     assert storage.objects[key] == (normalize_image(data).data, "image/webp")
     detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
@@ -421,6 +432,33 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     assert new_key not in storage.objects
     stored = await SQLProductRepository(db_session).get(product["id"])
     assert stored.image_key == old_key
+
+
+@pytest.mark.asyncio
+async def test_storage_unavailable_is_503_in_spanish_and_keeps_old_photo(
+    client, storage, events, db_session, caplog
+):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    first = _png(300, 300)
+    await _upload(client, product["id"], first, headers)
+    old_key = _expected_key(product["id"], first)
+    storage.fail_put = True
+    events.clear()
+
+    with caplog.at_level(logging.WARNING):
+        response = await _upload(client, product["id"], _jpeg(400, 300), headers)
+
+    assert response.status_code == 503, response.text
+    assert response.json()["detail"] == (
+        "No se pudo guardar la foto. Reintentá en unos minutos."
+    )
+    assert "garage" not in response.text
+    assert [name for name, _ in events] == ["put"]
+    assert list(storage.objects) == [old_key]
+    stored = await SQLProductRepository(db_session).get(product["id"])
+    assert stored.image_key == old_key
+    assert any("image" in record.getMessage().lower() for record in caplog.records)
 
 
 @pytest.mark.asyncio
@@ -660,6 +698,114 @@ async def test_normalization_runs_in_a_worker_thread(client, storage, monkeypatc
     assert normalize_image in offloaded
 
 
+# --- US-IMG-06 T3: blur placeholder next to image_url -------------------------
+
+
+async def _store_placeholders(client, product_id: str) -> dict:
+    """image_placeholder as each read returns it: admin list/detail and both stores."""
+    admin = _bearer(await _admin_token(client))
+    seen = {}
+    listing = await client.get("/api/v1/products", headers=admin)
+    [item] = [i for i in listing.json()["items"] if i["id"] == product_id]
+    seen["admin_list"] = item["image_placeholder"]
+    seen["admin_detail"] = (
+        await client.get(f"/api/v1/products/{product_id}", headers=admin)
+    ).json()["image_placeholder"]
+    for token_of, audience in [
+        (_negocio_token, "revendedores"),
+        (_customer_token, "consumidor_final"),
+    ]:
+        headers = _bearer(await token_of(client))
+        catalog = await client.get(f"/api/v1/products?audience={audience}", headers=headers)
+        [row] = [r for r in catalog.json()["products"] if r["id"] == product_id]
+        seen[f"{audience}_catalog"] = row["image_placeholder"]
+        detail = await client.get(
+            f"/api/v1/products/{product_id}?audience={audience}", headers=headers
+        )
+        seen[f"{audience}_detail"] = detail.json()["image_placeholder"]
+    return seen
+
+
+@pytest.mark.asyncio
+async def test_upload_stores_placeholder_and_every_read_returns_it(client, db_session):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    await _publish_with_image(db_session, product["id"], None)
+    data = _png(600, 400)
+
+    response = await _upload(client, product["id"], data, headers)
+
+    assert response.status_code == 201, response.text
+    expected = make_blur_placeholder(normalize_image(data).data)
+    assert expected.startswith(PLACEHOLDER_DATA_URL_PREFIX)
+    assert response.json()["image_placeholder"] == expected
+    seen = await _store_placeholders(client, product["id"])
+    assert set(seen.values()) == {expected}, seen
+
+
+@pytest.mark.asyncio
+async def test_product_without_photo_has_null_placeholder(client, db_session):
+    product = await _create_product(client, _bearer(await _admin_token(client)))
+    await _publish_with_image(db_session, product["id"], None)
+    seen = await _store_placeholders(client, product["id"])
+    assert set(seen.values()) == {None}, seen
+
+
+@pytest.mark.asyncio
+async def test_replacing_the_photo_replaces_the_placeholder(client):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    first = (await _upload(client, product["id"], _png(300, 300, 0x10), headers)).json()
+    second = (await _upload(client, product["id"], _png(300, 300, 0xF0), headers)).json()
+    assert first["image_placeholder"] != second["image_placeholder"]
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
+    assert detail.json()["image_placeholder"] == second["image_placeholder"]
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_photo_clears_the_placeholder(client, db_session):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    await _upload(client, product["id"], _png(300, 300), headers)
+
+    deleted = await client.delete(f"/api/v1/products/{product['id']}/image", headers=headers)
+
+    assert deleted.status_code == 204
+    stored = await SQLProductRepository(db_session).get(product["id"])
+    assert (stored.image_key, stored.image_placeholder) == (None, None)
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
+    assert detail.json()["image_placeholder"] is None
+
+
+@pytest.mark.asyncio
+async def test_editing_the_product_keeps_its_placeholder(client):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    uploaded = (await _upload(client, product["id"], _png(300, 300), headers)).json()
+
+    patched = await client.patch(
+        f"/api/v1/products/{product['id']}", json={"name": "Budín de Limón"}, headers=headers
+    )
+
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["image_placeholder"] == uploaded["image_placeholder"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["post", "patch"])
+async def test_client_cannot_send_a_placeholder(client, method):
+    headers = _bearer(await _admin_token(client))
+    product = await _create_product(client, headers)
+    url = "/api/v1/products" if method == "post" else f"/api/v1/products/{product['id']}"
+    body = {"image_placeholder": "data:image/webp;base64,AA"}
+    if method == "post":
+        body |= {"name": "Otro", "category": "Budines", "recipe": []}
+
+    response = await getattr(client, method)(url, json=body, headers=headers)
+
+    assert response.status_code == 422
+
+
 @pytest.mark.asyncio
 async def test_normalization_uses_its_own_small_thread_limiter(client, storage, monkeypatch):
     # A 40 MP RGBA bitmap is ~160 MB, so only a couple of photos decode at once.
@@ -683,4 +829,5 @@ async def test_normalization_uses_its_own_small_thread_limiter(client, storage, 
     assert response.status_code == 201, response.text
     limiter = limiters[normalize_image]
     assert limiter is products_router.image_processing_limiter
+    assert limiters[make_blur_placeholder] is limiter
     assert limiter.total_tokens == products_router.IMAGE_PROCESSING_CONCURRENCY == 2

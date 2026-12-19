@@ -116,6 +116,29 @@ class TestInjectableClockAndKeyCap:
         assert limiter.allow("b")
         assert not limiter.allow("a")
 
+    def test_record_bloquea_una_clave_nueva_con_el_reloj_inyectado(self):
+        # Login failures (#170) record hits on keys never seen by allow().
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=2, window_seconds=60, clock=clock
+        )
+        limiter.record("a@b.c|1.1.1.1")
+        assert not limiter.is_blocked("a@b.c|1.1.1.1")
+        limiter.record("a@b.c|1.1.1.1")
+        assert limiter.is_blocked("a@b.c|1.1.1.1")
+        assert limiter.retry_after("a@b.c|1.1.1.1") == 61
+        clock.now = 61.0
+        assert not limiter.is_blocked("a@b.c|1.1.1.1")
+
+    def test_record_respeta_el_tope_de_claves(self):
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=5, window_seconds=60, clock=clock, max_keys=2
+        )
+        for key in ["a", "b", "c"]:
+            limiter.record(key)
+        assert set(limiter._hits) == {"b", "c"}
+
     def test_tope_de_claves_invalido(self):
         with pytest.raises(ValueError):
             SlidingWindowRateLimiter(max_requests=1, window_seconds=60, max_keys=0)
