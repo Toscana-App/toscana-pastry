@@ -8,10 +8,10 @@
 ---
 
 ## 1. Ocultar API keys
-- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`) vive en el frontend ni en el repo.
+- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`, token de arca-processor) vive en el frontend ni en el repo. Si el navegador necesita un servicio que pide una credencial, lo llama a través de un endpoint del backend que agrega la credencial (ej.: `/api/v1/admin/arca/*` con `ARCA_API_TOKEN`).
 - **Implementación**:
   - Secrets solo en variables de entorno del runtime del backend (inyectadas en deploy; `env_file` fuera del repo).
-  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID` y `NEXT_PUBLIC_SITE_URL`, públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
+  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_MEDIA_BASE_URL` (origen público de las fotos de producto), públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
   - Login Google: `GOOGLE_CLIENT_ID` es **pública por diseño** (inyectada server-side, única fuente de verdad); el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
   - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre `.next/static` y el HTML prerenderizado, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
   - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `NEXT_PUBLIC_*`.
