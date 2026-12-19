@@ -8,6 +8,7 @@ from core.config import DEV_SECRET_KEY, MIN_SECRET_BYTES, Settings, validate_sta
 
 STRONG_SECRET = "s" * MIN_SECRET_BYTES
 STRONG_REFRESH_SECRET = "r" * MIN_SECRET_BYTES
+PROD_ORIGIN = "https://toscana.app"
 
 
 def _settings(**kw) -> Settings:
@@ -23,6 +24,7 @@ def _settings(**kw) -> Settings:
     s.AFIP_CERT_PATH = "/run/secrets/afip_cert.pem"
     s.AFRELAY_URL = "http://afrelay.internal:8110"
     s.AFRELAY_JWT_SECRET = "jwt-secret"
+    s.CORS_ORIGINS = [PROD_ORIGIN]
     s.IMAGE_STORAGE = "local"
     s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"
     for k, v in kw.items():
@@ -142,6 +144,58 @@ def test_prod_refuses_wildcard_forwarded_allow_ips(value):
 
 def test_prod_with_safe_config_starts():
     validate_startup(_settings(ENVIRONMENT="prod"))
+
+
+def test_cors_origins_read_from_env(reload_config):
+    settings = reload_config(
+        CORS_ORIGINS="https://toscana.app, https://www.toscana.app"
+    )()
+    assert settings.CORS_ORIGINS == ["https://toscana.app", "https://www.toscana.app"]
+
+
+@pytest.mark.parametrize(
+    "origins",
+    [
+        pytest.param([], id="empty"),
+        pytest.param(["*"], id="wildcard"),
+        pytest.param([PROD_ORIGIN, "*"], id="wildcard-among-others"),
+        pytest.param(["http://toscana.app"], id="plain-http"),
+        pytest.param(["https://toscana.app/"], id="trailing-slash"),
+        pytest.param(["https://toscana.app/app"], id="with-path"),
+        pytest.param(["https://toscana.app?x=1"], id="with-query"),
+        pytest.param(["https://user@toscana.app"], id="with-userinfo"),
+        pytest.param(["https://Toscana.app"], id="not-lowercase"),
+        pytest.param(["toscana.app"], id="no-scheme"),
+        pytest.param(["https://"], id="no-host"),
+        pytest.param(["https://toscana.app:99999"], id="bad-port"),
+    ],
+)
+def test_prod_refuses_unsafe_cors_origins(origins):
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        validate_startup(_settings(ENVIRONMENT="prod", CORS_ORIGINS=origins))
+
+
+@pytest.mark.parametrize(
+    "origins",
+    [
+        pytest.param([PROD_ORIGIN], id="single"),
+        pytest.param([PROD_ORIGIN, "https://www.toscana.app"], id="two"),
+        pytest.param(["https://toscana.app:8443"], id="with-port"),
+    ],
+)
+def test_prod_accepts_exact_https_origins(origins):
+    validate_startup(_settings(ENVIRONMENT="prod", CORS_ORIGINS=origins))
+
+
+def test_dev_refuses_wildcard_cors_origin():
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        validate_startup(_settings(CORS_ORIGINS=["http://localhost:3000", "*"]))
+
+
+def test_dev_accepts_local_http_origins():
+    validate_startup(
+        _settings(CORS_ORIGINS=["http://localhost:3000", "http://127.0.0.1:3000"])
+    )
 
 
 # --- US-IMG-01 T3: image storage settings ---------------------------------
