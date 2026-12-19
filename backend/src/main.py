@@ -45,6 +45,7 @@ from api.v1.whatsapp.router import router as whatsapp_router
 from data.db import (
     DatabaseQueryTimeoutError,
     assert_restricted_role,
+    assert_schema_ready,
     engine,
     init_db,
 )
@@ -65,8 +66,10 @@ from data.models import Base
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
     if app_settings.ENVIRONMENT == "prod":
-        # In prod the schema comes from the migrations, applied by hand.
+        # In prod the schema is built once by scripts/init_schema.py (as the
+        # owner) plus the migrations; the API's role can't create tables.
         await assert_restricted_role(engine)
+        await assert_schema_ready(Base, engine)
     else:
         await init_db(Base)
     yield

@@ -24,6 +24,7 @@ def startup_spies(monkeypatch) -> tuple[AsyncMock, AsyncMock]:
     assert_role = AsyncMock()
     monkeypatch.setattr(main, "init_db", init_db)
     monkeypatch.setattr(main, "assert_restricted_role", assert_role)
+    monkeypatch.setattr(main, "assert_schema_ready", AsyncMock())
     return init_db, assert_role
 
 
@@ -44,6 +45,14 @@ async def test_prod_startup_checks_the_database_role(monkeypatch, startup_spies)
     monkeypatch.setattr(main, "app_settings", _settings("prod"))
     await _run_lifespan()
     assert_role.assert_awaited_once_with(main.engine)
+
+
+async def test_prod_startup_checks_the_schema_exists(monkeypatch, startup_spies):
+    schema_check = AsyncMock()
+    monkeypatch.setattr(main, "assert_schema_ready", schema_check)
+    monkeypatch.setattr(main, "app_settings", _settings("prod"))
+    await _run_lifespan()
+    schema_check.assert_awaited_once_with(main.Base, main.engine)
 
 
 async def test_dev_startup_builds_the_schema_without_role_check(
