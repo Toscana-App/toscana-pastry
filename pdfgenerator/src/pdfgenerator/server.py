@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.responses import Response
 
 from . import __version__
+from .body_size import MaxBodySizeMiddleware
 from .renderers import (
     build_budget_pdf,
     render_budgets_export_pdf,
@@ -31,9 +32,21 @@ from .schemas import (
 
 PDF_RESPONSE = "application/pdf"
 
+# The API sends flat JSON DTOs (rows of text, no images); the biggest real
+# payloads are the orders and budgets exports, far below 1 MiB. 6 MiB matches the
+# API's own request cap (US-SEC-06) so nothing the API accepts can be refused here.
+PDFGEN_MAX_REQUEST_BYTES = 6 * 1024 * 1024
+
+# Renders are CPU-bound and run in the threadpool; past this many open requests
+# uvicorn answers 503 at once instead of queueing work without bound (US-SEC-10,
+# P12). 8 covers the API's realistic burst (a few admins exporting at once) and
+# keeps memory bounded on a small VPS, where each render can take tens of MB.
+PDFGEN_LIMIT_CONCURRENCY = 8
+
 
 def create_app() -> FastAPI:
     app = FastAPI(title="pdfgenerator", version=__version__)
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=PDFGEN_MAX_REQUEST_BYTES)
 
     @app.get("/healthz")
     async def healthz() -> dict:
@@ -128,4 +141,10 @@ def run() -> None:
 
     host = os.environ.get("PDFGEN_HOST", "127.0.0.1")
     port = int(os.environ.get("PDFGEN_PORT", "8100"))
-    uvicorn.run(app, host=host, port=port, log_level="info")
+    uvicorn.run(
+        app,
+        host=host,
+        port=port,
+        log_level="info",
+        limit_concurrency=PDFGEN_LIMIT_CONCURRENCY,
+    )

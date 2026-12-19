@@ -1,5 +1,4 @@
 
-import asyncio
 import dataclasses
 import datetime
 import hashlib
@@ -1082,7 +1081,7 @@ async def weekly_summary_pdf(
         "business_name": settings.business_name or "",
         "footer_text": settings.footer_text or "",
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_weekly, payload)
+    pdf_bytes = await pdf.render_weekly(payload)
     iso_week = monday.isocalendar()
     filename = f"resumen_semanal_{iso_week[0]}-W{iso_week[1]:02d}.pdf"
     return Response(
@@ -1133,7 +1132,7 @@ async def export_orders(
             for o in orders
         ],
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_orders_export, payload)
+    pdf_bytes = await pdf.render_orders_export(payload)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

@@ -1,4 +1,3 @@
-import asyncio
 import datetime
 import io
 from csv import writer as csv_writer
@@ -295,7 +294,7 @@ async def export_budgets(
             )
         ],
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_budgets_export, payload)
+    pdf_bytes = await pdf.render_budgets_export(payload)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
