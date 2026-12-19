@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Dict, Literal, Optional
 
+from domain.auth.emails import normalize_email
 from domain.models import User
 from domain.repositories import UserRepository
 
@@ -25,7 +26,7 @@ class GoogleSignIn:
         if user is not None:
             return GoogleSignInOutcome(state="signed_in", user=user)
 
-        email = (payload.get("email") or "").strip().lower()
+        email = normalize_email(payload.get("email") or "")
         if email:
             existing = await self.user_repository.get_by_email(email)
             if existing is not None:
