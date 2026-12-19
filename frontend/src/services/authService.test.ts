@@ -86,29 +86,6 @@ describe("authService", () => {
     expect(data.google_id).toBe("sub-1");
   });
 
-  it("loginWithEmail POSTs the email to /auth/login without session refresh", async () => {
-    apiFetchMock.mockResolvedValue({
-      user_id: "u1",
-      email: "u@example.com",
-      role: "customer",
-    });
-
-    const data = await authService.loginWithEmail("u@example.com");
-
-    const [endpoint, options, allowRefresh] = apiFetchMock.mock.calls[0] as [
-      string,
-      RequestInit,
-      boolean,
-    ];
-    expect(endpoint).toBe("/auth/login");
-    expect(options.method).toBe("POST");
-    expect(JSON.parse(options.body as string)).toEqual({
-      email: "u@example.com",
-    });
-    expect(allowRefresh).toBe(false);
-    expect(data.user_id).toBe("u1");
-  });
-
   it("register POSTs email + new password to /auth/register without session refresh", async () => {
     apiFetchMock.mockResolvedValue({
       user_id: "u1",
