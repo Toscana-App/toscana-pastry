@@ -23,6 +23,20 @@ class UnsafeDatabaseRoleError(RuntimeError):
     """The API is connected with a role that skips Row Level Security."""
 
 
+class SchemaNotReadyError(RuntimeError):
+    """The database has no tables yet (or some are missing)."""
+
+
+# One-off command that builds the schema on a new database, run as its owner.
+SCHEMA_BOOTSTRAP_COMMAND = "uv run python scripts/init_schema.py"
+
+_TABLES_IN_CURRENT_SCHEMA = text(
+    "SELECT c.relname FROM pg_class c"
+    " JOIN pg_namespace n ON n.oid = c.relnamespace"
+    " WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p')"
+)
+
+
 _CURRENT_ROLE_ATTRIBUTES = text(
     "SELECT current_user, rolsuper, rolbypassrls FROM pg_roles"
     " WHERE rolname = current_user"
@@ -92,6 +106,24 @@ async def init_db(base, bind=engine) -> None:
         for statement in _ACCENT_FOLD_DDL:
             await conn.execute(text(statement))
         await conn.run_sync(base.metadata.create_all)
+
+
+async def assert_schema_ready(base, bind=engine) -> None:
+    """Refuse to start when the tables the models need don't exist.
+
+    In prod the API can't create them (its role has no CREATE): a new database
+    is built once with SCHEMA_BOOTSTRAP_COMMAND, connected as the owner.
+    """
+    async with bind.connect() as conn:
+        existing = set((await conn.execute(_TABLES_IN_CURRENT_SCHEMA)).scalars())
+    missing = sorted(set(base.metadata.tables) - existing)
+    if missing:
+        shown = ", ".join(missing[:5])
+        raise SchemaNotReadyError(
+            f"Database schema not ready: {len(missing)} tables missing ({shown}). "
+            f"Build it once as the database owner with `{SCHEMA_BOOTSTRAP_COMMAND}`, "
+            "then apply the role and RLS migrations (0018, 0026, 0027)."
+        )
 
 
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
