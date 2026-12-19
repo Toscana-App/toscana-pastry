@@ -1,14 +1,22 @@
+import importlib
+from collections.abc import Callable, Iterator
 
 import pytest
 
-from core.config import DEV_SECRET_KEY, Settings, validate_startup
+import core.config as cfg
+from core.config import DEV_SECRET_KEY, MIN_SECRET_BYTES, Settings, validate_startup
+
+STRONG_SECRET = "s" * MIN_SECRET_BYTES
+STRONG_REFRESH_SECRET = "r" * MIN_SECRET_BYTES
 
 
 def _settings(**kw) -> Settings:
     s = Settings()
     s.ENVIRONMENT = "dev"
-    s.SECRET_KEY = "a-real-secret"
-    s.REFRESH_SECRET_KEY = "a-real-refresh-secret"
+    s.SECRET_KEY = STRONG_SECRET
+    s.REFRESH_SECRET_KEY = STRONG_REFRESH_SECRET
+    s.DATABASE_URL = "postgresql+asyncpg://toscana_app@db.internal:5432/toscana_db"
+    s.FORWARDED_ALLOW_IPS = "127.0.0.1"
     s.MP_WEBHOOK_SECRET = "whsec"
     s.AFIP_ENV = "prod"
     s.AFIP_PRIVATE_KEY_PATH = "/run/secrets/afip_key.pem"
@@ -22,17 +30,75 @@ def _settings(**kw) -> Settings:
     return s
 
 
-def test_environment_defaults_to_dev(monkeypatch):
-    monkeypatch.delenv("ENVIRONMENT", raising=False)
-    import importlib
+@pytest.fixture
+def reload_config(monkeypatch) -> Iterator[Callable[..., type[Settings]]]:
+    """Re-read Settings from a patched environment, then restore the module."""
 
-    import core.config as cfg
+    def _reload(**env: "str | None") -> type[Settings]:
+        for name, value in env.items():
+            if value is None:
+                monkeypatch.delenv(name, raising=False)
+            else:
+                monkeypatch.setenv(name, value)
+        return importlib.reload(cfg).Settings
 
-    assert importlib.reload(cfg).Settings.ENVIRONMENT == "dev"
+    yield _reload
+    monkeypatch.undo()
+    importlib.reload(cfg)
+
+
+def test_environment_defaults_to_prod(reload_config):
+    assert reload_config(ENVIRONMENT=None).ENVIRONMENT == "prod"
+
+
+def test_implicit_prod_failure_explains_how_to_run_locally(reload_config):
+    settings_cls = reload_config(
+        ENVIRONMENT=None, SECRET_KEY=None, DATABASE_URL=None
+    )
+
+    with pytest.raises(RuntimeError, match="ENVIRONMENT=dev"):
+        settings_cls().validate_for_startup()
+
+
+def test_explicit_prod_failure_has_no_local_hint(reload_config):
+    settings_cls = reload_config(
+        ENVIRONMENT="prod", SECRET_KEY=None, DATABASE_URL=None
+    )
+
+    with pytest.raises(RuntimeError) as raised:
+        settings_cls().validate_for_startup()
+
+    assert "ENVIRONMENT=dev" not in str(raised.value)
+
+
+def test_db_echo_defaults_to_false(reload_config):
+    assert reload_config(DB_ECHO=None).DB_ECHO is False
+
+
+def test_db_echo_reads_true_from_env(reload_config):
+    assert reload_config(DB_ECHO="true").DB_ECHO is True
+
+
+def test_database_url_falls_back_to_local_outside_prod(reload_config):
+    settings = reload_config(DATABASE_URL=None)()
+    assert settings.DATABASE_URL == ""
+    assert settings.database_url.startswith("postgresql+asyncpg://")
+
+
+def test_database_url_reads_env(reload_config):
+    url = "postgresql+asyncpg://toscana_app@db.internal:5432/toscana_db"
+    assert reload_config(DATABASE_URL=url)().database_url == url
 
 
 def test_dev_allows_defaults():
-    validate_startup(_settings(SECRET_KEY=DEV_SECRET_KEY, MP_WEBHOOK_SECRET=""))
+    validate_startup(
+        _settings(
+            SECRET_KEY=DEV_SECRET_KEY,
+            MP_WEBHOOK_SECRET="",
+            DATABASE_URL="",
+            FORWARDED_ALLOW_IPS="*",
+        )
+    )
 
 
 def test_prod_refuses_dev_secret_key():
@@ -43,6 +109,35 @@ def test_prod_refuses_dev_secret_key():
 def test_prod_refuses_missing_webhook_secret():
     with pytest.raises(RuntimeError, match="MP_WEBHOOK_SECRET"):
         validate_startup(_settings(ENVIRONMENT="prod", MP_WEBHOOK_SECRET=""))
+
+
+def test_prod_refuses_short_secret_key():
+    short = "x" * (MIN_SECRET_BYTES - 1)
+    with pytest.raises(RuntimeError, match="SECRET_KEY must be at least"):
+        validate_startup(_settings(ENVIRONMENT="prod", SECRET_KEY=short))
+
+
+def test_prod_refuses_short_refresh_secret_key():
+    short = "x" * (MIN_SECRET_BYTES - 1)
+    with pytest.raises(RuntimeError, match="REFRESH_SECRET_KEY must be at least"):
+        validate_startup(_settings(ENVIRONMENT="prod", REFRESH_SECRET_KEY=short))
+
+
+def test_secret_length_counts_bytes_not_characters():
+    # 16 two-byte characters are 32 bytes.
+    multibyte = "ñ" * (MIN_SECRET_BYTES // 2)
+    validate_startup(_settings(ENVIRONMENT="prod", SECRET_KEY=multibyte))
+
+
+def test_prod_refuses_missing_database_url():
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        validate_startup(_settings(ENVIRONMENT="prod", DATABASE_URL=""))
+
+
+@pytest.mark.parametrize("value", ["*", "127.0.0.1, *"])
+def test_prod_refuses_wildcard_forwarded_allow_ips(value):
+    with pytest.raises(RuntimeError, match="FORWARDED_ALLOW_IPS"):
+        validate_startup(_settings(ENVIRONMENT="prod", FORWARDED_ALLOW_IPS=value))
 
 
 def test_prod_with_safe_config_starts():

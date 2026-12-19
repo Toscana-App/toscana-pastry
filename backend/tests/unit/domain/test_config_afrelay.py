@@ -19,8 +19,10 @@ from core.config import (
 def _settings(**overrides) -> Settings:
     s = Settings()
     s.ENVIRONMENT = "dev"
-    s.SECRET_KEY = "a-real-secret"
-    s.REFRESH_SECRET_KEY = "a-real-refresh-secret"
+    s.SECRET_KEY = "a-real-secret-of-at-least-32-bytes"
+    s.REFRESH_SECRET_KEY = "a-real-refresh-secret-of-32-bytes!"
+    s.DATABASE_URL = "postgresql+asyncpg://toscana_app@db.internal:5432/toscana_db"
+    s.FORWARDED_ALLOW_IPS = "127.0.0.1"
     s.MP_WEBHOOK_SECRET = "whsec"
     s.AFIP_ENV = "homo"
     s.AFIP_PRIVATE_KEY_PATH = ""
