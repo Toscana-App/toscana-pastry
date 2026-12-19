@@ -42,6 +42,7 @@ def assemble_product(
         difficulty = settings.default_difficulty if difficulty is None else difficulty
         available = False
         image_key = None
+        image_placeholder = None
         resolved_tags: Sequence[str] = tags if tags is not None else ()
     else:
         name = name if name is not None else existing.name
@@ -54,6 +55,7 @@ def assemble_product(
         difficulty = difficulty if difficulty is not None else existing.difficulty
         available = available if available is not None else existing.available
         image_key = image_key if image_key is not None else existing.image_key
+        image_placeholder = existing.image_placeholder
         resolved_tags = tags if tags is not None else existing.tags
 
     if recipe is not None:
@@ -100,6 +102,7 @@ def assemble_product(
             difficulty=difficulty,
             available=available,
             image_key=image_key,
+            image_placeholder=image_placeholder,
             tags=tuple(resolved_tags),
             variants=resolved_variants,
             **({"id": existing.id, "deleted_at": existing.deleted_at} if existing else {}),

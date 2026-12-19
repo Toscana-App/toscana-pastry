@@ -6,6 +6,7 @@ export interface Product {
   category: string;
   description: string;
   image_url: string | null;
+  image_placeholder: string | null;
   price: string;
   price_per_serving: string | null;
   complete: boolean;
@@ -29,6 +30,7 @@ export interface StoreProductDetail {
   category: string;
   description: string;
   image_url: string | null;
+  image_placeholder: string | null;
   price: string;
   servings: number;
   prep_time_min: number;

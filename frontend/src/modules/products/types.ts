@@ -20,6 +20,7 @@ export interface ProductListItem {
   complete: boolean;
   available: boolean;
   image_url: string | null;
+  image_placeholder: string | null;
   tags: string[];
   variant_count?: number;
 }
@@ -115,6 +116,7 @@ export interface ProductDetail {
   missing_ingredients: string[];
   available: boolean;
   image_url: string | null;
+  image_placeholder: string | null;
   tags: string[];
   price: PriceBreakdown | null;
   price_per_serving: number | null;
@@ -156,6 +158,7 @@ export interface ProductUpdateInput
 
 export interface ProductImageResponse {
   image_url: string;
+  image_placeholder: string | null;
 }
 
 export interface ProductDeleteImpact {

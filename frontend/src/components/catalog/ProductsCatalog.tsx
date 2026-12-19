@@ -356,6 +356,7 @@ export function ProductsCatalog() {
                       >
                         <ProductImage
                           src={product.image_url}
+                          placeholder={product.image_placeholder}
                           alt={`Imagen de ${product.name}`}
                           sizes="40px"
                           width={40}

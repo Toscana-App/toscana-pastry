@@ -33,12 +33,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
+const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD";
+
 const DETAIL = {
   id: "p1",
   name: "Torta de chocolate",
   category: "Tortas",
   description: "Bizcochuel húmedo, cobertura de chocolate.",
   image_url: "/media/products/p1.jpg",
+  image_placeholder: null,
   price: "17500",
   servings: 12,
   prep_time_min: 90,
@@ -163,7 +166,11 @@ describe("ProductStoreDetail (portal)", () => {
 
   it("muestra la foto por el optimizador de Next, cuadrada y con sizes responsivo (US-IMG-03)", async () => {
     const url = "https://img.example.com/media/products/p1/0123456789abcdef.webp";
-    store.detail.mockResolvedValueOnce({ ...DETAIL, image_url: url });
+    store.detail.mockResolvedValueOnce({
+      ...DETAIL,
+      image_url: url,
+      image_placeholder: BLUR,
+    });
 
     renderWithProviders(<ProductStoreDetail id="p1" />);
 
@@ -179,6 +186,7 @@ describe("ProductStoreDetail (portal)", () => {
     expect(img.getAttribute("src")).toContain(
       `/_next/image?url=${encodeURIComponent(url)}`,
     );
+    expect(img.getAttribute("style")).toContain(BLUR.split(",")[1]);
   });
 
   it("sin foto muestra la caja vacía y ninguna imagen (US-IMG-03)", async () => {

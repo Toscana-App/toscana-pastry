@@ -41,12 +41,15 @@ vi.mock("next/link", async (importOriginal) => {
   }
 })
 
+const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD"
+
 const ROW = {
   id: "p1",
   name: "Torta de chocolate",
   category: "Tortas",
   description: "",
   image_url: null,
+  image_placeholder: null,
   price: "17500",
   price_per_serving: "1458.33",
   complete: true,
@@ -241,7 +244,7 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     const url = "https://img.example.com/media/products/p1/0123456789abcdef.webp"
     store.list.mockResolvedValue({
       audience: "consumidor_final",
-      products: [{ ...ROW, image_url: url }],
+      products: [{ ...ROW, image_url: url, image_placeholder: BLUR }],
       total: 1,
       categories: ["Tortas"],
     })
@@ -251,6 +254,7 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     expect(img).toHaveAttribute("sizes", "40px")
     expect(img).toHaveAttribute("loading", "lazy")
     expect(img.getAttribute("src")).toContain(`/_next/image?url=${encodeURIComponent(url)}`)
+    expect(img.getAttribute("style")).toContain(BLUR.split(",")[1])
   })
 
   it("sin foto deja la caja vacía y no pide imagen (US-IMG-03)", async () => {

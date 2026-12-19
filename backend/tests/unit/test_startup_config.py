@@ -77,7 +77,7 @@ def test_unknown_image_storage_fails_in_prod_too():
         validate_startup(
             _settings(
                 ENVIRONMENT="prod",
-                IMAGE_STORAGE="s3",
+                IMAGE_STORAGE="gcs",
                 MEDIA_PUBLIC_BASE_URL="https://img.example.com/media",
             )
         )
@@ -101,3 +101,87 @@ def test_prod_with_https_media_base_url_starts():
     validate_startup(
         _settings(ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="https://img.example.com/media")
     )
+
+
+# --- US-IMG-04 T3: IMAGE_STORAGE=s3 (Garage) ----------------------------------
+
+_S3_VARS = {
+    "S3_ENDPOINT_URL": "http://garage.internal:3900",
+    "S3_REGION": "garage",
+    "S3_BUCKET": "fotos.tienda.example.com",
+    "S3_ACCESS_KEY_ID": "GKexample",
+    "S3_SECRET_ACCESS_KEY": "secret-example",
+}
+
+
+def _s3_settings(**kw) -> Settings:
+    return _settings(IMAGE_STORAGE="s3", **{**_S3_VARS, **kw})
+
+
+def test_s3_settings_default_to_empty_and_path_style(monkeypatch):
+    for name in [*_S3_VARS, "S3_ADDRESSING_STYLE"]:
+        monkeypatch.delenv(name, raising=False)
+    import importlib
+
+    import core.config as cfg
+
+    reloaded = importlib.reload(cfg)
+    try:
+        for name in _S3_VARS:
+            assert getattr(reloaded.Settings, name) == "", name
+        # Garage always supports path-style; there is no default region.
+        assert reloaded.Settings.S3_ADDRESSING_STYLE == "path"
+    finally:
+        importlib.reload(cfg)
+
+
+@pytest.mark.parametrize("environment", ["dev", "prod"])
+def test_s3_with_every_variable_starts(environment):
+    validate_startup(_s3_settings(ENVIRONMENT=environment))
+
+
+@pytest.mark.parametrize("environment", ["dev", "prod"])
+@pytest.mark.parametrize("missing", list(_S3_VARS))
+def test_s3_missing_variable_fails_naming_it(environment, missing):
+    with pytest.raises(RuntimeError, match=missing):
+        validate_startup(_s3_settings(ENVIRONMENT=environment, **{missing: ""}))
+
+
+def test_s3_failure_lists_every_missing_variable():
+    with pytest.raises(RuntimeError) as error:
+        validate_startup(_s3_settings(S3_REGION="", S3_BUCKET=""))
+    assert "S3_REGION" in str(error.value) and "S3_BUCKET" in str(error.value)
+
+
+def test_s3_secret_never_appears_in_the_error():
+    with pytest.raises(RuntimeError) as error:
+        validate_startup(_s3_settings(S3_BUCKET=""))
+    assert _S3_VARS["S3_SECRET_ACCESS_KEY"] not in str(error.value)
+    assert _S3_VARS["S3_ACCESS_KEY_ID"] not in str(error.value)
+
+
+@pytest.mark.parametrize("style", ["path", "virtual"])
+def test_s3_addressing_style_accepts_path_and_virtual(style):
+    validate_startup(_s3_settings(S3_ADDRESSING_STYLE=style))
+
+
+def test_s3_unknown_addressing_style_fails_naming_it():
+    with pytest.raises(RuntimeError, match="S3_ADDRESSING_STYLE"):
+        validate_startup(_s3_settings(S3_ADDRESSING_STYLE="auto"))
+
+
+@pytest.mark.parametrize("endpoint", ["garage.internal:3900", "ftp://garage", "https://"])
+def test_s3_endpoint_must_be_an_http_url(endpoint):
+    with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL"):
+        validate_startup(_s3_settings(S3_ENDPOINT_URL=endpoint))
+
+
+def test_prod_s3_still_requires_https_media_base_url():
+    with pytest.raises(RuntimeError, match="MEDIA_PUBLIC_BASE_URL"):
+        validate_startup(
+            _s3_settings(ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="http://fotos.example.com")
+        )
+
+
+def test_local_storage_ignores_s3_variables():
+    validate_startup(_settings(ENVIRONMENT="prod", IMAGE_STORAGE="local", S3_BUCKET=""))

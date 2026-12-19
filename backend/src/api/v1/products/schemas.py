@@ -93,6 +93,7 @@ class ProductListItem(BaseModel):
     complete: bool
     available: bool
     image_url: Optional[str] = None
+    image_placeholder: Optional[str] = None
     tags: List[str] = []
     variant_count: int = 0
 
@@ -167,6 +168,7 @@ class ProductDetailResponse(BaseModel):
     missing_ingredients: List[str]
     available: bool
     image_url: Optional[str] = None
+    image_placeholder: Optional[str] = None
     tags: List[str] = []
     price: Optional[PriceBreakdownResponse] = None
     price_per_serving: Optional[Money] = None
