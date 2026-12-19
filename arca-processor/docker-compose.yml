@@ -9,8 +9,8 @@
 #   cp .env.example .env
 #   docker compose up -d --build
 #
-# El frontend de toscana-pastry lo consume vía NEXT_PUBLIC_ARCA_URL
-# (default http://127.0.0.1:8200/api) + NEXT_PUBLIC_ARCA_TOKEN.
+# El backend de toscana-pastry lo consume vía ARCA_PROCESSOR_URL
+# (default http://127.0.0.1:8200/api) + ARCA_API_TOKEN, solo de servidor.
 
 services:
   arca-processor:
@@ -20,7 +20,7 @@ services:
     container_name: toscana-arca-processor
     restart: unless-stopped
     ports:
-      # Solo loopback: el admin (frontend en el mismo host) lo consume.
+      # Solo loopback: lo consume el backend de toscana-pastry en el mismo host.
       - "127.0.0.1:${ARCA_PORT:-8200}:3000"
     environment:
       - NODE_ENV=production
