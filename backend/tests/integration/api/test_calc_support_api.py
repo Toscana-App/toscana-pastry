@@ -32,6 +32,7 @@ from domain.models import User, UserRole
 from sqlalchemy import event
 
 from main import app
+from session_support import login_as
 
 
 
@@ -103,9 +104,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
