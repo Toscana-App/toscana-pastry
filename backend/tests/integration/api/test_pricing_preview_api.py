@@ -9,6 +9,8 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from domain.models import User, UserRole
+from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 
 @pytest_asyncio.fixture
@@ -38,11 +40,8 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, headers) -> None:
@@ -105,17 +104,15 @@ async def test_preview_uses_persisted_settings(client):
 
 @pytest.mark.asyncio
 async def test_preview_forbidden_for_customer(client):
-    login = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    token = login.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    token = tokens.access_token
     response = await client.post(
         "/api/v1/pricing/preview",
         json={"line_items": TORTA_ITEMS, "prep_minutes": 30},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio

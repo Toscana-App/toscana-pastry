@@ -21,7 +21,7 @@ from data.db import get_db
 from data.models import PasswordResetTokenORM
 from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.router import (
-    auth_limiter,
+    credential_auth_limiter,
     login_failure_limiter,
     get_email_sender,
 )
@@ -67,7 +67,7 @@ class _UnconfiguredSender:
 @pytest.fixture
 def auth_app(db_session):
     sender = _CapturingSender()
-    auth_limiter.reset()
+    credential_auth_limiter.reset()
     login_failure_limiter.reset()
 
     async def override_get_db():

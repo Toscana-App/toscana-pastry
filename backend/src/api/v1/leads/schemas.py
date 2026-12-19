@@ -3,18 +3,22 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LeadCreateRequest(BaseModel):
 
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=1, max_length=200)
-    email: str = Field(..., min_length=1, max_length=320)
+    email: EmailStr = Field(..., max_length=320)
     customer_type: str = Field(..., pattern="^(consumer|business)$")
     message: str = Field(..., min_length=1, max_length=2000)
     phone: str | None = Field(default=None, max_length=50)
     business_name: str | None = Field(default=None, max_length=200)
     location: str | None = Field(default=None, max_length=300)
+    # Honeypot: hidden from people in the form, so only bots fill it in.
+    website: str | None = Field(default=None, max_length=300)
 
 
 class LeadResponse(BaseModel):

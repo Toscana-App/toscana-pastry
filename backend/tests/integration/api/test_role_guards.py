@@ -8,6 +8,8 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from domain.models import User, UserRole
+from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 
 @pytest_asyncio.fixture
@@ -30,9 +32,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 
@@ -49,7 +50,7 @@ async def test_require_role_negocio_allows_negocio(db_session, client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert "Admin" in response.json()["detail"] or "admin" in response.json()["detail"].lower()
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -89,4 +90,4 @@ async def test_require_role_admin_blocks_negocio(db_session, client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert "Admin" in response.json()["detail"] or "admin" in response.json()["detail"].lower()
+    assert response.json()["detail"] == FORBIDDEN_DETAIL

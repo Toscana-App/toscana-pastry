@@ -42,6 +42,8 @@ from domain.image_normalize import (
 )
 from domain.image_storage import ImageStorageUnavailable
 from domain.models import User, UserRole
+from api.v1.unhandled_errors import GENERIC_500_DETAIL
+from session_support import login_as
 from image_storage_fakes import InMemoryImageStorage
 
 
@@ -157,27 +159,18 @@ async def client(db_session, storage, events, repo_state):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _negocio_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "negocio@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="negocio@example.com")
+    return tokens.access_token
 
 
 def _bearer(token: str) -> dict:
@@ -430,9 +423,11 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     new_key = _expected_key(product["id"], second)
     repo_state["fail_update"] = True
 
-    with pytest.raises(RuntimeError, match="database write failed"):
-        await _upload(client, product["id"], second, headers)
+    response = await _upload(client, product["id"], second, headers)
 
+    assert response.status_code == 500
+    assert response.json()["detail"] == GENERIC_500_DETAIL
+    assert "database write failed" not in response.text
     assert list(storage.objects) == [old_key]
     assert new_key not in storage.objects
     stored = await SQLProductRepository(db_session).get(product["id"])

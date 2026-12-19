@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import Cookie, Depends, HTTPException, Query, status, Header
 from domain.models import User, UserRole
 from data.repositories.sql_user_repository import SQLUserRepository
@@ -6,6 +8,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from data.db import get_db
 from domain.auth.logic import decode_access_token
 from api.v1.auth.cookies import ACCESS_COOKIE
+
+logger = logging.getLogger(__name__)
+
+# One answer for every failed session check (docs/specs/security.md §6): the
+# reason only goes to the log, so a client cannot tell which check failed.
+INVALID_SESSION_DETAIL = "Sesión inválida o vencida"
+# Role guards do not say which roles would have been allowed.
+FORBIDDEN_DETAIL = "No tenés permiso para hacer esto"
+
+
+def _invalid_session(reason: str) -> HTTPException:
+    logger.info("auth rejected: %s", reason)
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_SESSION_DETAIL
+    )
+
+
+def _forbidden() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_DETAIL)
 
 async def set_rls_context(db: AsyncSession, user: User) -> None:
     bind = getattr(db, "bind", None)
@@ -39,42 +60,27 @@ async def get_current_user(
     elif access_cookie:
         token = access_cookie
     else:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing token",
-        )
-    
+        raise _invalid_session("missing token")
+
     try:
         payload = decode_access_token(token)
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token payload",
-            )
-    except (ValueError, KeyError):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-        )
+    except (ValueError, KeyError) as exc:
+        raise _invalid_session(f"undecodable token ({exc})") from exc
+    user_id: str | None = payload.get("sub")
+    if user_id is None:
+        raise _invalid_session("token without sub")
 
     user_repo = SQLUserRepository(db)
     user = await user_repo.get_by_id(user_id)
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
-        )
+        raise _invalid_session(f"unknown user_id={user_id}")
     await set_rls_context(db, user)
     return user
 
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
-        )
+        raise _forbidden()
     return current_user
 
 
@@ -83,22 +89,14 @@ def require_admin_or_audience(
     current_user: User = Depends(get_current_user),
 ) -> User:
     if audience is None and current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
-        )
+        raise _forbidden()
     return current_user
 
 
 def require_role(*roles: UserRole):
-    role_names = ", ".join(r.value for r in roles)
-
     def _guard(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Permission required: {role_names}",
-            )
+            raise _forbidden()
         return current_user
 
     return _guard

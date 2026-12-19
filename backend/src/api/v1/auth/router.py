@@ -8,7 +8,6 @@ from domain.repositories import (
 from domain.email import EmailSender, MailNotConfiguredError
 from domain.auth.passwords import WeakPasswordError
 from domain.use_cases import (
-    AuthenticateUser,
     AuthenticateWithPassword,
     InvalidCredentialsError,
     InvalidResetTokenError,
@@ -25,7 +24,7 @@ from domain.auth.sessions import (
 )
 from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
-from api.v1.rate_limit import SlidingWindowRateLimiter
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from api.v1.auth.cookies import (
     REFRESH_COOKIE,
     clear_session_cookies,
@@ -50,23 +49,27 @@ from api.v1.auth.schemas import (
 )
 from domain.business_application import BusinessApplicationRepository
 
-# 30 req/120 s por IP sobre /auth/* (security §6).
-auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
-# Fuerza bruta (RF-P1-18): 5 fallos/5 min por email+IP. Suma al límite global.
+# Per client IP over the routes that take credentials (security §6). /me,
+# /refresh and /logout run on every page load and must not spend it (US-SEC-04).
+CREDENTIAL_AUTH_MAX_REQUESTS = 30
+CREDENTIAL_AUTH_WINDOW_SECONDS = 120
+credential_auth_limiter = SlidingWindowRateLimiter(
+    max_requests=CREDENTIAL_AUTH_MAX_REQUESTS,
+    window_seconds=CREDENTIAL_AUTH_WINDOW_SECONDS,
+    key_func=client_ip_key,
+)
+_credential_limit = [Depends(credential_auth_limiter.dependency())]
+# Fuerza bruta (RF-P1-18): 5 fallos/5 min por email+IP. Suma al límite por IP.
 login_failure_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=300)
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["auth"],
-    dependencies=[Depends(auth_limiter.dependency())],
-)
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post("/login", response_model=AuthResponse, dependencies=_credential_limit)
 async def login(
     payload: LoginRequest,
     request: Request,
@@ -74,35 +77,23 @@ async def login(
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
 ):
-    if payload.password is None:
-        # Bootstrap por email sin credencial: solo dev (RF-P1-13, gate PR #169).
-        # En prod la sesión se crea solo por email+password o Google GIS.
-        if app_settings.ENVIRONMENT == "prod":
-            raise HTTPException(status_code=404, detail="Not Found")
-        try:
-            user = await AuthenticateUser(user_repo).execute(
-                email=payload.email, google_id=None
-            )
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Email inválido")
-    else:
-        key = f"{payload.email.strip().lower()}|{_client_ip(request)}"
-        if login_failure_limiter.is_blocked(key):
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Demasiados intentos fallidos. Intentá de nuevo en unos minutos.",
-                headers={"Retry-After": str(login_failure_limiter.retry_after(key))},
-            )
-        use_case = AuthenticateWithPassword(user_repo)
-        try:
-            user = await use_case.execute(email=payload.email, password=payload.password)
-        except InvalidCredentialsError:
-            login_failure_limiter.record(key)
-            # 401 genérico: no revela si el email existe o no tiene contraseña.
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Email o contraseña incorrectos",
-            )
+    key = f"{payload.email.strip().lower()}|{_client_ip(request)}"
+    if login_failure_limiter.is_blocked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiados intentos fallidos. Intentá de nuevo en unos minutos.",
+            headers={"Retry-After": str(login_failure_limiter.retry_after(key))},
+        )
+    use_case = AuthenticateWithPassword(user_repo)
+    try:
+        user = await use_case.execute(email=payload.email, password=payload.password)
+    except InvalidCredentialsError:
+        login_failure_limiter.record(key)
+        # 401 genérico: no revela si el email existe o no tiene contraseña.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email o contraseña incorrectos",
+        )
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
@@ -115,7 +106,12 @@ async def login(
     )
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_credential_limit,
+)
 async def register(
     payload: RegisterRequest,
     response: Response,
@@ -168,6 +164,7 @@ async def register(
     "/password-recovery",
     response_model=RecoveryAcceptedResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=_credential_limit,
 )
 async def password_recovery(
     payload: PasswordRecoveryRequest,
@@ -195,7 +192,11 @@ async def password_recovery(
     return RecoveryAcceptedResponse(sent=True)
 
 
-@router.post("/reset-password", response_model=PasswordResetResponse)
+@router.post(
+    "/reset-password",
+    response_model=PasswordResetResponse,
+    dependencies=_credential_limit,
+)
 async def reset_password(
     payload: PasswordResetRequest,
     user_repo: UserRepository = Depends(get_user_repository),

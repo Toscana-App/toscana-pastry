@@ -8,6 +8,8 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
 from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from api.v1.auth.google import GOOGLE_SIGNIN_FAILED_DETAIL
+from session_support import login_as
 
 NONCE_PATH = "/api/v1/auth/google/nonce"
 SIGNIN_PATH = "/api/v1/auth/google/signin"
@@ -80,8 +82,7 @@ async def _fetch_nonce(ac) -> str:
 
 
 async def _login_local(ac, email=LOCAL_EMAIL) -> None:
-    response = await ac.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
+    await login_as(ac, email=email)
 
 
 @pytest.mark.asyncio
@@ -257,7 +258,9 @@ async def test_link_invalid_token_is_401(link_app, monkeypatch):
         )
 
     assert response.status_code == 401
-    assert "Invalid Google token" in response.json()["detail"]
+    # US-SEC-13: one generic Spanish answer; google-auth's text stays in the log.
+    assert response.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
+    assert "invalid" not in response.text.lower()
 
 
 @pytest.mark.asyncio
@@ -292,7 +295,8 @@ async def test_link_replay_with_same_cookie_is_401(link_app, monkeypatch):
 
     assert first.status_code == 200
     assert second.status_code == 401
-    assert "nonce" in second.json()["detail"].lower()
+    assert second.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
+    assert "nonce" not in second.text.lower()
 
 
 @pytest.mark.asyncio

@@ -60,3 +60,7 @@ def test_unknown_sec_fetch_site_value_is_rejected():
         google_json_flow_csrf_trusted("weird", "http://localhost:3000", ALLOWED)
         is False
     )
+
+
+def test_wildcard_in_allowed_origins_never_trusts_an_origin():
+    assert google_json_flow_csrf_trusted(None, "https://evil.example", ["*"]) is False

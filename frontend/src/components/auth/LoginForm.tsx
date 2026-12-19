@@ -27,6 +27,7 @@ import {
   getMyBusinessApplication,
   getMyProfile,
   getTenant,
+  serverErrorMessage,
 } from "@/lib/api";
 import { gooeyToast } from "goey-toast";
 import { GoogleIcon } from "@/components/ui/google-icon";
@@ -40,7 +41,9 @@ import type { GoogleGsiCredentialResponse } from "@/types/google";
 
 const describeApiError = (error: unknown): string => {
   if (error instanceof ApiError && error.status >= 500)
-    return "Algo salió mal en el servidor. Intenta de nuevo.";
+    return error.errorId
+      ? serverErrorMessage(error.errorId)
+      : "Algo salió mal en el servidor. Intenta de nuevo.";
   if (error instanceof Error && error.message) return error.message;
   return "Intenta de nuevo.";
 };

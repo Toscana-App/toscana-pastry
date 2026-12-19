@@ -10,6 +10,8 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.order_window.router import get_order_repository
 from domain.models import User, UserRole
+from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 WINDOW_PATH = "/api/v1/tenant/order-window"
 
@@ -41,9 +43,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
@@ -67,7 +68,7 @@ async def test_get_order_window_forbidden_for_customer(client):
         WINDOW_PATH, headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio

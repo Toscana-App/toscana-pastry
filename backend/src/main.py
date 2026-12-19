@@ -14,6 +14,7 @@ from api.v1.body_size import (
     PRODUCT_IMAGE_UPLOAD_LIMIT,
     MaxBodySizeMiddleware,
 )
+from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
 from api.v1.business_applications.router import (
@@ -41,28 +42,56 @@ from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import DatabaseQueryTimeoutError, init_db
+from data.db import (
+    DatabaseQueryTimeoutError,
+    assert_restricted_role,
+    engine,
+    init_db,
+)
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
-from core.config import settings as app_settings
+from core.config import (
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
+    CORS_EXPOSED_HEADERS,
+    CORS_MAX_AGE_SECONDS,
+    settings as app_settings,
+)
 from data.models import Base
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
-    await init_db(Base)
+    if app_settings.ENVIRONMENT == "prod":
+        # In prod the schema comes from the migrations, applied by hand.
+        await assert_restricted_role(engine)
+    else:
+        await init_db(Base)
     yield
+
+
+def _api_docs_urls(environment: str) -> dict[str, "str | None"]:
+    """Interactive docs and the OpenAPI schema are dev-only."""
+    if environment == "prod":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
 
 
 DATABASE_TIMEOUT_DETAIL = (
     "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
 )
 
-app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
+app = FastAPI(
+    title="Toscana Pastry API",
+    lifespan=lifespan,
+    **_api_docs_urls(app_settings.ENVIRONMENT),
+)
 
-# Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
+# Added before CORS so CORS stays outermost and the 413 and the generic 500
+# keep their CORS headers.
+app.add_middleware(UnhandledErrorMiddleware)
 app.add_middleware(
     MaxBodySizeMiddleware,
     max_bytes=MAX_REQUEST_BYTES,
@@ -72,8 +101,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=CORS_ALLOWED_METHODS,
+    allow_headers=CORS_ALLOWED_HEADERS,
+    expose_headers=CORS_EXPOSED_HEADERS,
+    max_age=CORS_MAX_AGE_SECONDS,
 )
 
 app.include_router(auth_router, prefix="/api/v1")

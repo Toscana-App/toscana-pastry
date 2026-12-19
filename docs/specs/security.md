@@ -66,9 +66,10 @@
 - **Implementación**:
   - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
   - Web: `middleware.ts` de Next.js redirige a `/auth` sin sesión; guard de rutas por pantalla.
-  - Respuesta 401 genérica (sin revelar por qué falló).
+  - Respuesta 401 genérica (sin revelar por qué falló): `get_current_user` responde siempre `"Sesión inválida o vencida"` (`INVALID_SESSION_DETAIL`) y deja el motivo en el log, sin el token. Los guards de rol responden 403 `FORBIDDEN_DETAIL` sin nombrar roles. El login con Google responde un único 401 (`GOOGLE_SIGNIN_FAILED_DETAIL`) para token inválido, nonce o identidad, y el texto de google-auth solo va al log (US-SEC-13).
+  - Errores no controlados: `UnhandledErrorMiddleware` (`api/v1/unhandled_errors.py`, dentro de CORS) responde 500 `{"detail": "<texto genérico en español>", "error_id": "<uuid>"}`, sin tipo, mensaje ni traza; la traza va al log con el mismo `error_id`, el método y el path. El front muestra "Ocurrió un error. Código: <error_id>" (US-SEC-13).
 - **Dónde**: `api/presentation/auth.py`, `web/middleware.ts` · F0.
-- **Verificación**: pytest iterativo: cada ruta del OpenAPI no incluida en el allow-list, sin cookie → **401**.
+- **Verificación**: pytest iterativo: cada ruta del OpenAPI no incluida en el allow-list, sin cookie → **401**. `tests/integration/api/test_auth_error_details.py` (mismo 401 en los cuatro casos, 403 sin roles) y `test_unhandled_errors.py` (500 sin fugas, `error_id` en el log, headers CORS).
 
 ## 7. Restringir el acceso a registros (IDOR)
 - **Control**: todo objeto pertenece al tenant de la sesión; imposible leer/modificar registros de otro tenant.
@@ -205,6 +206,16 @@
   - Probadores internos (`/health`) accesibles solo desde la red interna de Docker.
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: CI: `http://…` devuelve 301 a `https://…`; header HSTS presente; grep del bundle sin URLs `http://` absolutas.
+
+### CORS (US-SEC-12)
+- **Control**: la API solo acepta pedidos con credenciales desde los orígenes de Toscana.
+- **Implementación**:
+  - `CORS_ORIGINS` (variable de entorno, separada por comas) es la única lista de orígenes. `Settings.validate_for_startup()` corta el arranque si tiene `*` (en cualquier entorno) y, en `prod`, si está vacía o si algún origen no es exactamente `https://host[:puerto]`, en minúsculas, sin path, query ni barra final.
+  - `CORSMiddleware` con métodos (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) y headers (`Content-Type`, `Idempotency-Key`) explícitos, `Content-Disposition` expuesto para las descargas y preflight cacheado 600 s. Constantes en `backend/src/core/config.py`.
+  - Un origen fuera de la lista no recibe `Access-Control-Allow-Origin`; el navegador bloquea la respuesta. Starlette igual manda `Access-Control-Allow-Credentials: true`, que sin el origen no tiene efecto.
+  - El login con Google usa la misma lista cuando falta `Sec-Fetch-Site`.
+- **Dónde**: `backend/src/core/config.py`, `backend/src/main.py`.
+- **Verificación**: `backend/tests/unit/test_startup_config.py`, `backend/tests/integration/api/test_cors.py`, `backend/tests/unit/domain/test_google_csrf.py`.
 
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.

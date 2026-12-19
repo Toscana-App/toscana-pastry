@@ -11,6 +11,8 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from domain.models import User, UserRole
+from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 
@@ -94,9 +96,8 @@ async def negocio_client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
@@ -167,7 +168,7 @@ async def test_put_consumer_markup_forbidden_for_customer(customer_client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
