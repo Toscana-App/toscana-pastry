@@ -377,6 +377,11 @@ api/presentation/routers/
 | GET | `/api/v1/invoicing/settings` | Datos del emisor (admin). | — → `{cuit, punto_venta, razon_social, domicilio, condicion_iva, categoria_monotributo, ingresos_brutos, inicio_actividades}` (o `{configured:false}`) | 200 | Fila única; sin CUIT+PV no hay emisión (503 en POST /invoices). |
 | PUT | `/api/v1/invoicing/settings` | Configura/actualiza el emisor (admin). | `{cuit* (11 dígitos), punto_venta* (int), razon_social, domicilio, condicion_iva, categoria_monotributo ∈ A–K, ingresos_brutos, inicio_actividades}` → `{settings}` | 200 / 422 | `extra="forbid"`. CUIT y punto de venta no son secretos (van en todo comprobante): viven en la DB, no en env. |
 
+### Documentos ARCA (proxy a arca-processor)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| GET/POST/PUT/PATCH/DELETE | `/api/v1/admin/arca/{path}` | Proxy del panel `/admin/arca` a arca-processor (admin). | Lo que espere el processor en `/api/{path}` → su respuesta tal cual (JSON, PDF, Excel). | 401 / 403 / 404 / 413 / 502 / 503 + los del processor | El backend agrega `ARCA_API_TOKEN` (solo servidor); no reenvía cookies ni el `Authorization` del usuario. Respuestas con `Cache-Control: no-store`. 404 `arca_invalid_path` si el path, decodificado hasta que no cambie (cubre doble encoding), trae `..`, `.`, segmentos vacíos (`//`, `%2F` al inicio de un segmento: ruta absoluta), `\`, NUL o `~`. arca-processor además solo sirve archivos dentro de su `data/`. 502 `arca_unauthorized` si el processor rechaza el token del servidor (no 401, para no cerrar la sesión del admin). 503 `arca_unavailable` si no responde o supera `ARCA_PROCESSOR_TIMEOUT_SECONDS`. Tope de cuerpo 50 MB solo en `POST invoices/upload` y `POST expected-invoices/import`; el resto, 6 MB global. |
+
 **Criterio de salida F6**: el admin configura el emisor → elige un pedido entregado → "Facturar" → confirma el alert de irreversibilidad → ve número `PV-NNNNNNNN` + CAE + vencimiento y descarga el PDF con QR. Cliente/negocio en cualquiera de los 6 endpoints → 403 (matriz en `security.md`).
 
 ---
