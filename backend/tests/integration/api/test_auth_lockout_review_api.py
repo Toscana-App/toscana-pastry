@@ -20,7 +20,7 @@ from data.db import get_db
 from api.v1.auth import router as auth_router
 from api.v1.auth.cookies import LOGIN_DEVICE_COOKIE
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.auth.router import account_lockout, credential_auth_limiter, get_email_sender
+from api.v1.auth.router import account_lockout, get_email_sender
 from domain.email import EmailMessage
 from domain.use_cases import InvalidCredentialsError
 
@@ -43,7 +43,6 @@ class _CapturingSender:
 @pytest.fixture
 def auth_app(db_session):
     sender = _CapturingSender()
-    credential_auth_limiter.reset()
     account_lockout.reset()
 
     async def override_get_db():

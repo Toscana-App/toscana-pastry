@@ -23,7 +23,6 @@ from data.models import PasswordResetTokenORM
 from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.router import (
     account_lockout,
-    credential_auth_limiter,
     get_email_sender,
 )
 from domain.auth.passwords import hash_password
@@ -69,7 +68,6 @@ class _UnconfiguredSender:
 @pytest.fixture
 def auth_app(db_session):
     sender = _CapturingSender()
-    credential_auth_limiter.reset()
     account_lockout.reset()
 
     async def override_get_db():
@@ -311,22 +309,22 @@ async def test_login_lockout_counts_google_only_account(auth_app, db_session):
 
 
 @pytest.mark.asyncio
-async def test_auth_router_429_emits_retry_after(auth_app):
-    """RF-P1-21 (F1 de la auditoría): el 429 del límite por IP 30/120 s de las
-    rutas con credenciales también emite Retry-After (la FE lo asume para el
-    countdown). /me no gasta ese límite (US-SEC-04)."""
+async def test_per_ip_429_emits_retry_after(auth_app):
+    """RF-P1-21 (F1 de la auditoría): el 429 por IP también emite Retry-After
+    (la FE lo asume para el countdown). Ya no hay límite global de /auth/*
+    (US-SEC-04): se agota el de /auth/password-recovery (5/h por IP)."""
     app_, _ = auth_app
     async with _client(app_) as ac:
         responses = [
             await ac.post(
-                "/api/v1/auth/password-recovery", json={"email": "nadie@example.com"}
+                "/api/v1/auth/password-recovery",
+                json={"email": f"nadie{i}@example.com"},
             )
-            for _ in range(31)
+            for i in range(6)
         ]
     r = responses[-1]
     assert r.status_code == 429
-    assert r.headers.get("retry-after")
-    assert 0 < int(r.headers["retry-after"]) <= 120
+    assert 0 < int(r.headers["retry-after"]) <= 3600
 
 
 # --- recuperación (UC-10) ---------------------------------------------------

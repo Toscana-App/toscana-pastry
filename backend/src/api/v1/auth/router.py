@@ -63,16 +63,36 @@ from domain.business_application import BusinessApplicationRepository
 
 logger = logging.getLogger(__name__)
 
-# Per client IP over the routes that take credentials (security §6). /me,
-# /refresh and /logout run on every page load and must not spend it (US-SEC-04).
-CREDENTIAL_AUTH_MAX_REQUESTS = 30
-CREDENTIAL_AUTH_WINDOW_SECONDS = 120
-credential_auth_limiter = SlidingWindowRateLimiter(
-    max_requests=CREDENTIAL_AUTH_MAX_REQUESTS,
-    window_seconds=CREDENTIAL_AUTH_WINDOW_SECONDS,
+ONE_HOUR_SECONDS = 3600
+# Per-IP budgets for the anonymous password routes (US-SEC-04, Dec 19 decision).
+# Each route has its own bucket; /me, /refresh and /logout have none, because
+# they run on every page load and must not spend the sign-in budget.
+LOGIN_MAX_PER_HOUR = 30
+REGISTER_MAX_PER_HOUR = 10
+# Every recovery request can send an email, so it gets the tightest budget.
+PASSWORD_RECOVERY_MAX_PER_HOUR = 5
+PASSWORD_RESET_MAX_PER_HOUR = 10
+
+login_limiter = SlidingWindowRateLimiter(
+    max_requests=LOGIN_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
     key_func=client_ip_key,
 )
-_credential_limit = [Depends(credential_auth_limiter.dependency())]
+register_limiter = SlidingWindowRateLimiter(
+    max_requests=REGISTER_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+password_recovery_limiter = SlidingWindowRateLimiter(
+    max_requests=PASSWORD_RECOVERY_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+password_reset_limiter = SlidingWindowRateLimiter(
+    max_requests=PASSWORD_RESET_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
 # Login lockout (RF-P1-20): 10 failures within 1 h → 1 h lock. Replaces the
 # 5/300 s email+IP limiter of #170 (RF-P1-18, obsolete). Unknown clients share
 # one budget per email, whatever their IP (a multi-IP attack still tests at
@@ -121,7 +141,11 @@ def _trust_device(response: Response, email: str, password_hash: str) -> None:
     )
 
 
-@router.post("/login", response_model=AuthResponse, dependencies=_credential_limit)
+@router.post(
+    "/login",
+    response_model=AuthResponse,
+    dependencies=[Depends(login_limiter.dependency())],
+)
 async def login(
     payload: LoginRequest,
     request: Request,
@@ -185,7 +209,7 @@ async def login(
     "/register",
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=_credential_limit,
+    dependencies=[Depends(register_limiter.dependency())],
 )
 async def register(
     payload: RegisterRequest,
@@ -239,7 +263,7 @@ async def register(
     "/password-recovery",
     response_model=RecoveryAcceptedResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=_credential_limit,
+    dependencies=[Depends(password_recovery_limiter.dependency())],
 )
 async def password_recovery(
     payload: PasswordRecoveryRequest,
@@ -270,7 +294,7 @@ async def password_recovery(
 @router.post(
     "/reset-password",
     response_model=PasswordResetResponse,
-    dependencies=_credential_limit,
+    dependencies=[Depends(password_reset_limiter.dependency())],
 )
 async def reset_password(
     payload: PasswordResetRequest,

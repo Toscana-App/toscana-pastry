@@ -116,29 +116,6 @@ class TestInjectableClockAndKeyCap:
         assert limiter.allow("b")
         assert not limiter.allow("a")
 
-    def test_record_bloquea_una_clave_nueva_con_el_reloj_inyectado(self):
-        # Login failures (#170) record hits on keys never seen by allow().
-        clock = _FakeClock(0.0)
-        limiter = SlidingWindowRateLimiter(
-            max_requests=2, window_seconds=60, clock=clock
-        )
-        limiter.record("a@b.c|1.1.1.1")
-        assert not limiter.is_blocked("a@b.c|1.1.1.1")
-        limiter.record("a@b.c|1.1.1.1")
-        assert limiter.is_blocked("a@b.c|1.1.1.1")
-        assert limiter.retry_after("a@b.c|1.1.1.1") == 61
-        clock.now = 61.0
-        assert not limiter.is_blocked("a@b.c|1.1.1.1")
-
-    def test_record_respeta_el_tope_de_claves(self):
-        clock = _FakeClock(0.0)
-        limiter = SlidingWindowRateLimiter(
-            max_requests=5, window_seconds=60, clock=clock, max_keys=2
-        )
-        for key in ["a", "b", "c"]:
-            limiter.record(key)
-        assert set(limiter._hits) == {"b", "c"}
-
     def test_tope_de_claves_invalido(self):
         with pytest.raises(ValueError):
             SlidingWindowRateLimiter(max_requests=1, window_seconds=60, max_keys=0)
@@ -240,10 +217,64 @@ class TestDependencyKeys:
             )
 
     @pytest.mark.asyncio
-    async def test_el_429_tiene_detail_en_espanol_sin_headers_de_cuota(self):
-        limiter = SlidingWindowRateLimiter(max_requests=0, window_seconds=60)
+    async def test_el_429_tiene_detail_en_espanol_y_solo_retry_after(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=60, clock=_FakeClock(0.0)
+        )
+        await limiter.dependency()(_request())
         with pytest.raises(HTTPException) as exc:
             await limiter.dependency()(_request())
         assert exc.value.detail.startswith("Demasiadas solicitudes")
-        # Only Retry-After (RF-P1-21, #172); nothing about the remaining quota.
-        assert set(exc.value.headers or {}) == {"Retry-After"}
+        assert exc.value.headers == {"Retry-After": "61"}
+
+
+class TestFailureCounting:
+    """record / is_blocked / retry_after, used by the failed-login counter."""
+
+    def test_record_counts_without_checking_and_blocks_at_the_budget(self):
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=2, window_seconds=300, clock=clock
+        )
+
+        assert limiter.is_blocked("k") is False
+        limiter.record("k")
+        assert limiter.is_blocked("k") is False
+        limiter.record("k")
+        assert limiter.is_blocked("k") is True
+
+    def test_is_blocked_does_not_count(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=_FakeClock(0.0)
+        )
+
+        for _ in range(5):
+            assert limiter.is_blocked("k") is False
+
+    def test_hits_leave_the_window_with_the_injected_clock(self):
+        clock = _FakeClock(0.0)
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=clock
+        )
+        limiter.record("k")
+        clock.now = 120.0
+
+        assert limiter.is_blocked("k") is True
+        assert limiter.retry_after("k") == 181
+
+        clock.now = 300.0
+        assert limiter.is_blocked("k") is False
+        assert limiter.retry_after("k") == 0
+
+    def test_record_respects_the_key_cap(self):
+        limiter = SlidingWindowRateLimiter(
+            max_requests=1, window_seconds=300, clock=_FakeClock(0.0), max_keys=2
+        )
+
+        limiter.record("a")
+        limiter.record("b")
+        limiter.record("c")
+
+        assert len(limiter._hits) == 2
+        assert limiter.is_blocked("a") is False
+        assert limiter.is_blocked("c") is True
