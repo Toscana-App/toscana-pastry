@@ -12,7 +12,12 @@
   them): attempts in flight use the budget, so concurrent requests cannot
   test more passwords than the limit.
 - Memory is bounded: idle, expired and forgotten entries are dropped, and at
-  ``max_entries`` the least recently seen entry is evicted.
+  ``max_entries`` the least recently seen entry is evicted. A locked entry or
+  one with attempts in flight is never evicted, so a flood of random emails
+  cannot free an active lock; if every entry is protected, new untrusted
+  scopes are refused (429) until one frees up. Trusted-device scopes may go
+  over the cap: they need a token from a real login, so they cannot be
+  flooded.
 
 State lives in the process memory (RNF-P1-10): a restart resets it and with
 N workers the effective limit is N×max_failures — debt declared in
@@ -33,6 +38,9 @@ DEFAULT_MAX_ENTRIES = 10_000
 # Wait suggested when the budget is fully taken by attempts still in flight
 # (no lock yet): their result decides whether the scope locks.
 IN_FLIGHT_RETRY_SECONDS = 1.0
+# Wait suggested to a new untrusted scope when every tracked entry is locked
+# or in flight (the table is full and nothing can be evicted).
+TABLE_FULL_RETRY_SECONDS = 60.0
 
 LockoutKey = tuple[str, str | None]
 
@@ -86,7 +94,8 @@ class AccountLockout:
         """
         now = self._now()
         state = self._state(self._key(email, device), now, create=True)
-        assert state is not None
+        if state is None:
+            return TABLE_FULL_RETRY_SECONDS
         if state.locked_until is not None:
             return self._remaining(state, now)
         if state.failures + state.in_flight >= self.max_failures:
@@ -103,7 +112,8 @@ class AccountLockout:
         """
         now = self._now()
         state = self._state(self._key(email, device), now, create=True)
-        assert state is not None
+        if state is None:
+            return None
         state.in_flight = max(0, state.in_flight - 1)
         if state.locked_until is not None:
             return self._remaining(state, now)
@@ -183,13 +193,26 @@ class AccountLockout:
             return state
         if not create:
             return None
-        # Full table: evict the least recently seen entry. No sweep here, so a
-        # flood of new emails costs O(1) per request, not a scan of the table.
-        while len(self._states) >= self.max_entries:
-            self._states.popitem(last=False)
+        trusted = key[1] is not None
+        if len(self._states) >= self.max_entries and not self._evict_one() and not trusted:
+            return None
         state = LockoutState()
         self._states[key] = state
         return state
+
+    def _evict_one(self) -> bool:
+        """Evict the least recently seen entry that holds no active lock.
+
+        Locked entries and entries with attempts in flight are skipped: losing
+        them would let an attacker reset a lock by flooding new emails.
+        """
+        now = self._now()
+        for key, state in self._states.items():
+            self._refresh(state, now)
+            if state.locked_until is None and state.in_flight == 0:
+                del self._states[key]
+                return True
+        return False
 
     def _sweep(self, now: datetime) -> None:
         """Drop idle entries, at most once per window (amortized cost)."""

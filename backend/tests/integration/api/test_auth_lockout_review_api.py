@@ -19,6 +19,7 @@ from main import app
 from data.db import get_db
 from api.v1.auth import router as auth_router
 from api.v1.auth.cookies import LOGIN_DEVICE_COOKIE
+from api.v1.auth.dependencies import get_user_repository
 from api.v1.auth.router import account_lockout, auth_limiter, get_email_sender
 from domain.email import EmailMessage
 from domain.use_cases import InvalidCredentialsError
@@ -102,7 +103,14 @@ async def test_concurrent_logins_test_at_most_ten_passwords(auth_app, monkeypatc
             await asyncio.sleep(0.05)
             raise InvalidCredentialsError()
 
+    class _NoUsers:
+        async def get_by_email(self, email: str):
+            await asyncio.sleep(0)
+            return None
+
     monkeypatch.setattr(auth_router, "AuthenticateWithPassword", _SlowFailingAuth)
+    # No shared DB session across the concurrent requests.
+    app_.dependency_overrides[get_user_repository] = lambda: _NoUsers()
     async with _client(app_) as ac:
         responses = await asyncio.gather(
             *(_login(ac, "race@example.com", f"guess-{i}") for i in range(25))

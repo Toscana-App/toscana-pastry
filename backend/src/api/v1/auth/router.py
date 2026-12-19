@@ -110,10 +110,10 @@ def _log_lockout(
     )
 
 
-def _trust_device(response: Response, email: str) -> None:
-    """Mark this browser as one where the owner proved the account."""
+def _trust_device(response: Response, email: str, password_hash: str) -> None:
+    """Mark this browser as one where the owner proved the password."""
     set_login_device_cookie(
-        response, create_device_token(email), device_trust_seconds()
+        response, create_device_token(email, password_hash), device_trust_seconds()
     )
 
 
@@ -125,8 +125,13 @@ async def login(
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
 ):
+    # The device token is bound to the current password hash: a password
+    # change revokes every browser trusted before it.
+    known = await user_repo.get_by_email(normalize_email(payload.email))
     device = trusted_device_id(
-        request.cookies.get(LOGIN_DEVICE_COOKIE), payload.email
+        request.cookies.get(LOGIN_DEVICE_COOKIE),
+        payload.email,
+        known.password_hash if known is not None else None,
     )
     # Check and count in one synchronous step (no await in between): an
     # admitted attempt uses the budget until its verdict, so concurrent
@@ -158,8 +163,8 @@ async def login(
         account_lockout.abandon(payload.email, device)
         raise
     account_lockout.succeed(payload.email, device)
-    if device is None:
-        _trust_device(response, user.email)
+    if device is None and user.password_hash:
+        _trust_device(response, user.email, user.password_hash)
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
@@ -288,11 +293,12 @@ async def reset_password(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     user = await user_repo.get_by_id(user_id)
-    if user is not None:
+    if user is not None and user.password_hash:
         # The reset proved the email: unlock the account everywhere and trust
-        # this browser (PR #172 review, point 4).
+        # this browser (PR #172 review, point 4). Device tokens issued before
+        # it no longer match the new hash (review 2, point 2).
         account_lockout.clear_email(user.email)
-        _trust_device(response, user.email)
+        _trust_device(response, user.email, user.password_hash)
     return PasswordResetResponse(reset=True)
 
 @router.get("/me", response_model=UserInfo)
