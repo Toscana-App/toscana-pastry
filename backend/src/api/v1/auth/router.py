@@ -8,7 +8,6 @@ from domain.repositories import (
 from domain.email import EmailSender, MailNotConfiguredError
 from domain.auth.passwords import WeakPasswordError
 from domain.use_cases import (
-    AuthenticateUser,
     AuthenticateWithPassword,
     InvalidCredentialsError,
     InvalidResetTokenError,
@@ -78,35 +77,23 @@ async def login(
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
 ):
-    if payload.password is None:
-        # Bootstrap por email sin credencial: solo dev (RF-P1-13, gate PR #169).
-        # En prod la sesión se crea solo por email+password o Google GIS.
-        if app_settings.ENVIRONMENT == "prod":
-            raise HTTPException(status_code=404, detail="Not Found")
-        try:
-            user = await AuthenticateUser(user_repo).execute(
-                email=payload.email, google_id=None
-            )
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Email inválido")
-    else:
-        key = f"{payload.email.strip().lower()}|{_client_ip(request)}"
-        if login_failure_limiter.is_blocked(key):
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Demasiados intentos fallidos. Intentá de nuevo en unos minutos.",
-                headers={"Retry-After": str(login_failure_limiter.retry_after(key))},
-            )
-        use_case = AuthenticateWithPassword(user_repo)
-        try:
-            user = await use_case.execute(email=payload.email, password=payload.password)
-        except InvalidCredentialsError:
-            login_failure_limiter.record(key)
-            # 401 genérico: no revela si el email existe o no tiene contraseña.
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Email o contraseña incorrectos",
-            )
+    key = f"{payload.email.strip().lower()}|{_client_ip(request)}"
+    if login_failure_limiter.is_blocked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiados intentos fallidos. Intentá de nuevo en unos minutos.",
+            headers={"Retry-After": str(login_failure_limiter.retry_after(key))},
+        )
+    use_case = AuthenticateWithPassword(user_repo)
+    try:
+        user = await use_case.execute(email=payload.email, password=payload.password)
+    except InvalidCredentialsError:
+        login_failure_limiter.record(key)
+        # 401 genérico: no revela si el email existe o no tiene contraseña.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email o contraseña incorrectos",
+        )
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
