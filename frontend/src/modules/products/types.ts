@@ -5,6 +5,12 @@ export type ProductDifficulty = (typeof PRODUCT_DIFFICULTIES)[number];
 export const RECIPE_UNITS = ["kg", "g", "L", "ml", "unidad"] as const;
 export type RecipeUnit = (typeof RECIPE_UNITS)[number];
 
+// Same limits as the backend (domain/models.py). Shown on screen as "sabores".
+export const MAX_RECIPE_LINES = 30;
+export const MAX_PRODUCT_VARIANTS = 10;
+export const VARIANT_NAME_MIN_LENGTH = 2;
+export const VARIANT_NAME_MAX_LENGTH = 40;
+
 export interface ProductListItem {
   id: string;
   name: string;
@@ -16,6 +22,7 @@ export interface ProductListItem {
   image_url: string | null;
   image_placeholder: string | null;
   tags: string[];
+  variant_count?: number;
 }
 
 export interface ProductListResponse {
@@ -75,6 +82,28 @@ export interface RecipeItemDetail {
   missing: boolean;
 }
 
+export interface AudiencePrices {
+  revendedores: number;
+  consumidor_final: number;
+}
+
+export interface VariantDetail {
+  id: string;
+  name: string;
+  available: boolean;
+  position: number;
+  extras: RecipeItemDetail[];
+  complete: boolean;
+  missing_ingredients: string[];
+  price: PriceBreakdown | null;
+  price_per_serving: number | null;
+  prices: AudiencePrices | null;
+}
+
+export interface VariantNamesResponse {
+  names: string[];
+}
+
 export interface ProductDetail {
   id: string;
   name: string;
@@ -92,6 +121,7 @@ export interface ProductDetail {
   price: PriceBreakdown | null;
   price_per_serving: number | null;
   recipe: RecipeItemDetail[];
+  variants?: VariantDetail[];
 }
 
 export interface RecipeItemInput {
@@ -109,6 +139,15 @@ export interface ProductCreateInput {
   difficulty?: ProductDifficulty;
   tags?: string[];
   recipe: RecipeItemInput[];
+  variants?: VariantInput[];
+}
+
+/** A variant as the admin sends it: keep `id` for an existing one, omit it to add. */
+export interface VariantInput {
+  id?: string;
+  name: string;
+  available: boolean;
+  extras: RecipeItemInput[];
 }
 
 export interface ProductUpdateInput

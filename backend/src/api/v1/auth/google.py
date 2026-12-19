@@ -35,7 +35,6 @@ from api.v1.auth.dependencies import (
     get_refresh_token_repository,
     get_user_repository,
 )
-from api.v1.auth.router import auth_limiter
 from api.v1.auth.schemas import (
     GoogleLinkResponse,
     GoogleNonceResponse,
@@ -43,6 +42,7 @@ from api.v1.auth.schemas import (
     GoogleSignInResponse,
 )
 from api.v1.dependencies import get_current_user
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 
 logger = logging.getLogger(__name__)
 
@@ -50,11 +50,23 @@ NOT_CONFIGURED_DETAIL = "Google Sign-In no está configurado"
 NO_ACCOUNT_DETAIL = "Revisá tu email de compra para crear tu cuenta."
 LINK_PENDING_DETAIL = "Confirmá tu cuenta para enlazar Google."
 
-router = APIRouter(
-    prefix="/auth/google",
-    tags=["auth"],
-    dependencies=[Depends(auth_limiter.dependency())],
+ONE_HOUR_SECONDS = 3600
+# Budgets from docs/specs/security.md §11, per client IP.
+GOOGLE_NONCE_MAX_PER_HOUR = 60
+GOOGLE_SIGNIN_MAX_PER_HOUR = 10
+
+google_nonce_limiter = SlidingWindowRateLimiter(
+    max_requests=GOOGLE_NONCE_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
 )
+google_signin_limiter = SlidingWindowRateLimiter(
+    max_requests=GOOGLE_SIGNIN_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+
+router = APIRouter(prefix="/auth/google", tags=["auth"])
 
 
 def _unauthorized_google(detail: str) -> HTTPException:
@@ -68,7 +80,11 @@ def _conflict(state: str, message: str) -> HTTPException:
     )
 
 
-@router.get("/nonce", response_model=GoogleNonceResponse)
+@router.get(
+    "/nonce",
+    response_model=GoogleNonceResponse,
+    dependencies=[Depends(google_nonce_limiter.dependency())],
+)
 async def google_nonce(
     response: Response,
     nonce_repo: GoogleNonceRepository = Depends(get_google_nonce_repository),
@@ -129,7 +145,11 @@ async def _verified_google_payload(
     return payload
 
 
-@router.post("/signin", response_model=GoogleSignInResponse)
+@router.post(
+    "/signin",
+    response_model=GoogleSignInResponse,
+    dependencies=[Depends(google_signin_limiter.dependency())],
+)
 async def google_signin(
     request: Request,
     body: GoogleSignInRequest,

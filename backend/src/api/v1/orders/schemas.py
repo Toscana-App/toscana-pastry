@@ -5,6 +5,8 @@ from typing import List, Literal, Optional
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
+
 
 class PaidResponse(BaseModel):
 
@@ -50,6 +52,9 @@ class OrderItemSchema(BaseModel):
 
     product_id: str
     product_name: str
+    variant_id: str | None = None
+    variant_name: str | None = None
+    display_name: str
     quantity: int
     unit_price: Decimal
     portion_note: str = ""
@@ -105,6 +110,13 @@ class PortalOrderItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(..., min_length=1, max_length=MAX_PRODUCT_ID_LENGTH)
+    # Left out of the dump when null so the idempotency hash of a body without
+    # flavors stays the same as before US-SAB-04.
+    variant_id: str | None = Field(
+        default=None,
+        max_length=MAX_ID_LENGTH,
+        exclude_if=lambda value: value is None,
+    )
     quantity: int = Field(..., ge=1, le=MAX_ITEM_QUANTITY)
     portion_note: str = Field(default="", max_length=MAX_PORTION_NOTE_LENGTH)
 
@@ -144,6 +156,7 @@ class OrderItemInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
+    variant_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     qty: int = Field(ge=1)
     portions: Optional[int] = Field(default=None, ge=1, le=999)
     note: str = Field(default="", max_length=200)
@@ -155,7 +168,7 @@ class OrderCreate(BaseModel):
     customer_id: str = Field(min_length=1, max_length=36)
     date: dt.date
     margin_pct: Optional[Pct] = None
-    items: List[OrderItemInput] = Field(min_length=1)
+    items: List[OrderItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
 
 
 class OrderUpdate(BaseModel):
@@ -165,7 +178,9 @@ class OrderUpdate(BaseModel):
     customer_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     date: Optional[dt.date] = None
     margin_pct: Optional[Pct] = None
-    items: Optional[List[OrderItemInput]] = Field(default=None, min_length=1)
+    items: Optional[List[OrderItemInput]] = Field(
+        default=None, min_length=1, max_length=MAX_ADMIN_LIST_ITEMS
+    )
 
 
 class OrderStatusPatch(BaseModel):
@@ -179,7 +194,7 @@ class OrderPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     margin_pct: Optional[Pct] = None
-    items: List[OrderItemInput] = Field(min_length=1)
+    items: List[OrderItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
 
 
 class SnapshotLineResponse(BaseModel):
@@ -207,6 +222,9 @@ class OrderItemBreakdown(BaseModel):
 class OrderItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     portions: int
     note: str
@@ -277,6 +295,9 @@ class OrderDetailResponse(BaseModel):
 class OrderPreviewItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     portions: int
     complete: bool
@@ -338,8 +359,21 @@ class WeeklyTotals(BaseModel):
     unpaid: Money
 
 
+class WeeklyProductRow(BaseModel):
+    """Units of one product + flavor to prepare in the week (US-SAB-05)."""
+
+    product_id: str
+    product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
+    qty: int
+    orders: int
+
+
 class WeeklySummaryResponse(BaseModel):
 
     week: WeeklyRange
     items: List[WeeklyItem]
+    products: List[WeeklyProductRow] = []
     totals: WeeklyTotals

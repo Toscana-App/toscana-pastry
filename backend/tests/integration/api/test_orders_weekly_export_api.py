@@ -1,5 +1,7 @@
+import csv
 import datetime
 import json
+from io import StringIO
 
 import pytest
 import pytest_asyncio
@@ -14,6 +16,7 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.orders.router import get_order_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 ORDER_SNAPSHOT = {
     "lines": [],
@@ -59,19 +62,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _seed_customer(session: AsyncSession, cid: str, name: str, phone: str):
@@ -318,7 +315,11 @@ async def test_orders_export_csv_default(client, db_session):
     assert "text/csv" in response.headers["content-type"]
     assert "attachment" in response.headers["content-disposition"]
     body = response.text
-    assert "id,cliente,fecha,items,total,estado,pago,metodo" in body
+    assert (
+        "id,cliente,fecha,estado,pago,metodo,producto,sabor,cantidad,"
+        "precio_unitario,subtotal,total_pedido"
+    ) in body
+    assert "Tortín de vainilla" in body
     assert "Juan Pérez" in body
     assert "confirmed" in body
     assert "$12.345,67" in body
@@ -427,3 +428,50 @@ async def test_budgets_export_pdf(client, db_session):
 @pytest.mark.asyncio
 async def test_budgets_export_requires_authentication(client, db_session):
     assert (await client.get("/api/v1/budgets/export")).status_code == 401
+
+
+_EVIL_NAME = '=HYPERLINK("http://evil","x")'
+
+
+def _csv_rows(text: str) -> list[list[str]]:
+    return list(csv.reader(StringIO(text)))
+
+
+@pytest.mark.asyncio
+async def test_orders_export_csv_neutralizes_formulas(client, db_session):
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-1", "c1", _EVIL_NAME, "+54 9 11 5555-0001",
+                      monday, "confirmed", -50000, paid=True, method="@cash")
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["metodo"] == "'@cash"
+    assert by_column["total_pedido"] == "-$500,00"
+    assert by_column["producto"] == "Tortín de vainilla"
+    assert by_column["sabor"] == ""
+
+
+@pytest.mark.asyncio
+async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
+    created = datetime.date(2026, 11, 1)
+    await _seed_budget(db_session, "bud-1", "00042", "c1", _EVIL_NAME,
+                       "+5491155550100", created, "enviado", 452000)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/budgets/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["telefono"] == "'+5491155550100"
+    assert by_column["seq"] == "#00042"
+    assert by_column["total_venta"] == "$4.520,00"
+    assert by_column["iva"] == "$949,20"

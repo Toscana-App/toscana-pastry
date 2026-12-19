@@ -16,6 +16,7 @@ export const PRODUCT_CREATE_DEFAULTS: ProductFormValues = {
   tags: [],
   recipe: [],
   available: false,
+  variants: [],
 };
 
 interface UseProductDraftArgs {
