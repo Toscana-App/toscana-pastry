@@ -19,6 +19,7 @@ from data.models import Base
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 PROCESSOR_BASE = "http://arca-processor.test/api"
 SERVER_TOKEN = "server-only-token"
@@ -126,9 +127,8 @@ async def client(db_session, processor: Recorder):
 
 
 async def _auth_for(client: AsyncClient, email: str) -> dict:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.cookies['auth_token']}"}
+    tokens = await login_as(client, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 @pytest.mark.asyncio

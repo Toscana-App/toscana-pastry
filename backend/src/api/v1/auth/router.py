@@ -11,7 +11,6 @@ from domain.repositories import (
 from domain.email import EmailSender, MailNotConfiguredError
 from domain.auth.passwords import WeakPasswordError
 from domain.use_cases import (
-    AuthenticateUser,
     AuthenticateWithPassword,
     InvalidCredentialsError,
     InvalidResetTokenError,
@@ -126,53 +125,41 @@ async def login(
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: RefreshTokenRepository = Depends(get_refresh_token_repository),
 ):
-    if payload.password is None:
-        # Bootstrap por email sin credencial: solo dev (RF-P1-13, gate PR #169).
-        # En prod la sesión se crea solo por email+password o Google GIS.
-        if app_settings.ENVIRONMENT == "prod":
-            raise HTTPException(status_code=404, detail="Not Found")
-        try:
-            user = await AuthenticateUser(user_repo).execute(
-                email=payload.email, google_id=None
-            )
-        except ValueError:
-            raise HTTPException(status_code=422, detail="Email inválido")
-    else:
-        device = trusted_device_id(
-            request.cookies.get(LOGIN_DEVICE_COOKIE), payload.email
+    device = trusted_device_id(
+        request.cookies.get(LOGIN_DEVICE_COOKIE), payload.email
+    )
+    # Check and count in one synchronous step (no await in between): an
+    # admitted attempt uses the budget until its verdict, so concurrent
+    # requests cannot test more than LOGIN_MAX_FAILURES passwords. A
+    # blocked attempt answers 429 without argon2id (no timing leak).
+    wait = account_lockout.begin(payload.email, device)
+    if wait is not None:
+        _log_lockout("login lockout activo", payload.email, request, device, wait)
+        raise _lockout_429(wait)
+    use_case = AuthenticateWithPassword(user_repo)
+    try:
+        user = await use_case.execute(
+            email=payload.email, password=payload.password
         )
-        # Check and count in one synchronous step (no await in between): an
-        # admitted attempt uses the budget until its verdict, so concurrent
-        # requests cannot test more than LOGIN_MAX_FAILURES passwords. A
-        # blocked attempt answers 429 without argon2id (no timing leak).
-        wait = account_lockout.begin(payload.email, device)
+    except InvalidCredentialsError:
+        wait = account_lockout.fail(payload.email, device)
         if wait is not None:
-            _log_lockout("login lockout activo", payload.email, request, device, wait)
+            # The failure that locks already answers 429, with the real
+            # time left (RF-P1-20).
+            _log_lockout("login lockout iniciado", payload.email, request, device, wait)
             raise _lockout_429(wait)
-        use_case = AuthenticateWithPassword(user_repo)
-        try:
-            user = await use_case.execute(
-                email=payload.email, password=payload.password
-            )
-        except InvalidCredentialsError:
-            wait = account_lockout.fail(payload.email, device)
-            if wait is not None:
-                # The failure that locks already answers 429, with the real
-                # time left (RF-P1-20).
-                _log_lockout("login lockout iniciado", payload.email, request, device, wait)
-                raise _lockout_429(wait)
-            # 401 genérico: no revela si el email existe o no tiene contraseña.
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Email o contraseña incorrectos",
-            )
-        except BaseException:
-            # No verdict (DB error, cancelled request): free the slot.
-            account_lockout.abandon(payload.email, device)
-            raise
-        account_lockout.succeed(payload.email, device)
-        if device is None:
-            _trust_device(response, user.email)
+        # 401 genérico: no revela si el email existe o no tiene contraseña.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email o contraseña incorrectos",
+        )
+    except BaseException:
+        # No verdict (DB error, cancelled request): free the slot.
+        account_lockout.abandon(payload.email, device)
+        raise
+    account_lockout.succeed(payload.email, device)
+    if device is None:
+        _trust_device(response, user.email)
 
     tokens = await start_session(token_repo, str(user.id))
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)

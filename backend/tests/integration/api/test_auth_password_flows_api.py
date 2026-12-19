@@ -311,24 +311,6 @@ async def test_login_lockout_counts_google_only_account(auth_app, db_session):
 
 
 @pytest.mark.asyncio
-async def test_login_bootstrap_dev_does_not_count_failures(auth_app):
-    """RF-P1-20 (alcance): el bootstrap dev (sin password) no toca el lockout,
-    ni en éxito ni en creación de cuenta al vuelo."""
-    app_, _ = auth_app
-    await _register(app_, "bootstrap@example.com")
-    async with _client(app_) as ac:
-        r_dev = await ac.post(
-            "/api/v1/auth/login", json={"email": "bootstrap@example.com"}
-        )
-        r_new = await ac.post(
-            "/api/v1/auth/login", json={"email": "fantasma-dev@example.com"}
-        )
-    assert r_dev.status_code == 200
-    assert r_new.status_code == 200  # bootstrap dev crea al vuelo (dev-only)
-    assert len(account_lockout) == 0
-
-
-@pytest.mark.asyncio
 async def test_auth_router_429_emits_retry_after(auth_app):
     """RF-P1-21 (F1 de la auditoría): el 429 del límite global 30/120 s por IP
     también emite Retry-After (la FE lo asume para el countdown)."""

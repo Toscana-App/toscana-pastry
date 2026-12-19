@@ -43,6 +43,7 @@ from domain.image_normalize import (
 from domain.image_storage import ImageStorageUnavailable
 from domain.models import User, UserRole
 from image_storage_fakes import InMemoryImageStorage
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -157,27 +158,18 @@ async def client(db_session, storage, events, repo_state):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _negocio_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "negocio@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="negocio@example.com")
+    return tokens.access_token
 
 
 def _bearer(token: str) -> dict:
