@@ -42,7 +42,11 @@ from api.v1.auth.schemas import (
     GoogleSignInResponse,
 )
 from api.v1.dependencies import get_current_user
-from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
+from api.v1.rate_limit import (
+    SlidingWindowRateLimiter,
+    client_ip_key,
+    user_or_ip_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +62,8 @@ ONE_HOUR_SECONDS = 3600
 # Budgets from docs/specs/security.md §11, per client IP.
 GOOGLE_NONCE_MAX_PER_HOUR = 60
 GOOGLE_SIGNIN_MAX_PER_HOUR = 10
+# Linking needs a session, so the budget follows the signed-in user.
+GOOGLE_LINK_MAX_PER_HOUR = 10
 
 google_nonce_limiter = SlidingWindowRateLimiter(
     max_requests=GOOGLE_NONCE_MAX_PER_HOUR,
@@ -68,6 +74,12 @@ google_signin_limiter = SlidingWindowRateLimiter(
     max_requests=GOOGLE_SIGNIN_MAX_PER_HOUR,
     window_seconds=ONE_HOUR_SECONDS,
     key_func=client_ip_key,
+)
+
+google_link_limiter = SlidingWindowRateLimiter(
+    max_requests=GOOGLE_LINK_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=user_or_ip_key,
 )
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
@@ -195,7 +207,11 @@ async def google_signin(
     )
 
 
-@router.post("/link", response_model=GoogleLinkResponse)
+@router.post(
+    "/link",
+    response_model=GoogleLinkResponse,
+    dependencies=[Depends(google_link_limiter.dependency())],
+)
 async def google_link(
     request: Request,
     body: GoogleSignInRequest,

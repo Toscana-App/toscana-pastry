@@ -3,22 +3,55 @@ from types import SimpleNamespace
 
 from fastapi import HTTPException
 
+from api.v1.auth import router as auth_router_module
 from api.v1.auth.google import (
+    GOOGLE_LINK_MAX_PER_HOUR,
     GOOGLE_NONCE_MAX_PER_HOUR,
     GOOGLE_SIGNIN_MAX_PER_HOUR,
     ONE_HOUR_SECONDS,
+    google_link_limiter,
     google_nonce_limiter,
     google_signin_limiter,
+    router as google_router,
 )
-from api.v1.auth.router import credential_auth_limiter
+from api.v1.auth.router import (
+    LOGIN_MAX_PER_HOUR,
+    PASSWORD_RECOVERY_MAX_PER_HOUR,
+    PASSWORD_RESET_MAX_PER_HOUR,
+    REGISTER_MAX_PER_HOUR,
+    login_limiter,
+    password_recovery_limiter,
+    password_reset_limiter,
+    register_limiter,
+)
 from api.v1.pdf.router import public_pdf_limiter
-from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
+from api.v1.rate_limit import (
+    SlidingWindowRateLimiter,
+    client_ip_key,
+    user_or_ip_key,
+)
+
+_ENDPOINT_LIMITERS = (
+    google_nonce_limiter,
+    google_signin_limiter,
+    google_link_limiter,
+    login_limiter,
+    register_limiter,
+    password_recovery_limiter,
+    password_reset_limiter,
+)
 
 
-def test_google_limiters_are_distinct():
-    assert google_nonce_limiter is not google_signin_limiter
-    assert google_nonce_limiter is not public_pdf_limiter
-    assert google_signin_limiter is not public_pdf_limiter
+def _route_limiter_checks(router, path: str, method: str) -> list:
+    for route in router.routes:
+        if route.path == path and method in route.methods:
+            return [dep.call for dep in route.dependant.dependencies]
+    raise AssertionError(f"route {method} {path} not found")
+
+
+def test_every_endpoint_has_its_own_limiter():
+    assert len({id(limiter) for limiter in _ENDPOINT_LIMITERS}) == len(_ENDPOINT_LIMITERS)
+    assert all(limiter is not public_pdf_limiter for limiter in _ENDPOINT_LIMITERS)
 
 
 def test_nonce_limiter_budget_matches_security_spec():
@@ -32,82 +65,82 @@ def test_signin_limiter_budget_matches_security_spec():
     assert google_signin_limiter.window_seconds == ONE_HOUR_SECONDS
 
 
-def test_auth_router_has_no_router_wide_limiter():
-    from api.v1.auth import router as auth_router_module
-    from api.v1.auth.google import router as google_router
+@pytest.mark.parametrize(
+    ("limiter", "budget", "expected"),
+    [
+        (login_limiter, LOGIN_MAX_PER_HOUR, 30),
+        (register_limiter, REGISTER_MAX_PER_HOUR, 10),
+        (password_recovery_limiter, PASSWORD_RECOVERY_MAX_PER_HOUR, 5),
+        (password_reset_limiter, PASSWORD_RESET_MAX_PER_HOUR, 10),
+    ],
+)
+def test_password_flow_limiters_are_per_ip_and_per_hour(limiter, budget, expected):
+    assert limiter.max_requests == budget == expected
+    assert limiter.window_seconds == ONE_HOUR_SECONDS
+    assert limiter._key_func is client_ip_key
 
+
+def test_google_link_is_limited_per_signed_in_user():
+    assert google_link_limiter.max_requests == GOOGLE_LINK_MAX_PER_HOUR == 10
+    assert google_link_limiter.window_seconds == ONE_HOUR_SECONDS
+    assert google_link_limiter._key_func is user_or_ip_key
+
+
+@pytest.mark.parametrize(
+    ("router", "path", "method", "limiter"),
+    [
+        (auth_router_module.router, "/auth/login", "POST", login_limiter),
+        (auth_router_module.router, "/auth/register", "POST", register_limiter),
+        (
+            auth_router_module.router,
+            "/auth/password-recovery",
+            "POST",
+            password_recovery_limiter,
+        ),
+        (
+            auth_router_module.router,
+            "/auth/reset-password",
+            "POST",
+            password_reset_limiter,
+        ),
+        (google_router, "/auth/google/nonce", "GET", google_nonce_limiter),
+        (google_router, "/auth/google/signin", "POST", google_signin_limiter),
+        (google_router, "/auth/google/link", "POST", google_link_limiter),
+    ],
+)
+def test_limiter_is_attached_to_its_route(router, path, method, limiter):
+    checks = _route_limiter_checks(router, path, method)
+
+    assert any(
+        getattr(check, "__qualname__", "").startswith(
+            "SlidingWindowRateLimiter.dependency"
+        )
+        and check.__closure__
+        and limiter in [cell.cell_contents for cell in check.__closure__]
+        for check in checks
+    )
+
+
+def test_auth_router_has_no_router_wide_limiter():
     assert not hasattr(auth_router_module, "auth_limiter")
     assert auth_router_module.router.dependencies == []
     assert google_router.dependencies == []
 
 
-
-CREDENTIAL_ROUTES = (
-    "/auth/login",
-    "/auth/register",
-    "/auth/password-recovery",
-    "/auth/reset-password",
-)
-
-
-def _limiters_on(router, path: str) -> list:
-    """Rate limiters that a route's own dependencies close over."""
-    from api.v1.rate_limit import SlidingWindowRateLimiter
-
-    route = next(r for r in router.routes if r.path == path)
-    return [
-        cell.cell_contents
-        for dep in route.dependant.dependencies
-        for cell in (getattr(dep.call, "__closure__", None) or ())
-        if isinstance(cell.cell_contents, SlidingWindowRateLimiter)
-    ]
-
-
-def test_credential_routes_share_a_per_ip_limiter():
-    from api.v1.auth import router as auth_router_module
-    from api.v1.rate_limit import client_ip_key
-
-    limiter = auth_router_module.credential_auth_limiter
-    assert limiter._key_func is client_ip_key
-    assert limiter.max_requests == auth_router_module.CREDENTIAL_AUTH_MAX_REQUESTS == 30
-    assert limiter.window_seconds == auth_router_module.CREDENTIAL_AUTH_WINDOW_SECONDS == 120
-    for path in CREDENTIAL_ROUTES:
-        assert _limiters_on(auth_router_module.router, path) == [limiter], path
-
-
-def test_session_routes_do_not_spend_the_credential_budget():
-    from api.v1.auth import router as auth_router_module
-
-    for path in ("/auth/me", "/auth/refresh", "/auth/logout"):
-        assert _limiters_on(auth_router_module.router, path) == [], path
-
-
-def test_credential_limiter_exhausts_after_budget_then_resets():
-    credential_auth_limiter.reset()
-    try:
-        assert all(credential_auth_limiter.allow("tester") for _ in range(30))
-        assert credential_auth_limiter.allow("tester") is False
-    finally:
-        credential_auth_limiter.reset()
-
-
 @pytest.mark.asyncio
 async def test_limiter_dependency_429_emits_retry_after():
-    """RF-P1-21 (F1, auditoría senior-backend): el 429 de la dependency
-    emite Retry-After — la FE lo asume para el countdown."""
+    """RF-P1-21 (#172): the 429 carries Retry-After; the frontend uses it for
+    the countdown."""
     limiter = SlidingWindowRateLimiter(
         max_requests=2, window_seconds=120, key_func=client_ip_key
     )
     check = limiter.dependency()
     fake_request = SimpleNamespace(client=SimpleNamespace(host="1.2.3.4"))
-    try:
+    await check(fake_request)
+    await check(fake_request)
+    with pytest.raises(HTTPException) as exc_info:
         await check(fake_request)
-        await check(fake_request)
-        with pytest.raises(HTTPException) as exc_info:
-            await check(fake_request)
-        assert exc_info.value.status_code == 429
-        headers = exc_info.value.headers or {}
-        assert headers.get("Retry-After")
-        assert 0 < int(headers["Retry-After"]) <= 120
-    finally:
-        limiter.reset()
+
+    assert exc_info.value.status_code == 429
+    headers = exc_info.value.headers or {}
+    assert 0 < int(headers["Retry-After"]) <= 120

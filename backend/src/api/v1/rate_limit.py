@@ -5,8 +5,8 @@ function: by default the signed-in user's id, or the client IP for anonymous
 requests (US-SEC-04). The client IP is the one uvicorn leaves in
 ``request.client``; behind a proxy, uvicorn must run with ``--proxy-headers``.
 
-The 429 carries no ``Retry-After`` nor ``X-RateLimit-*`` headers: the repository
-documents the 429 without them (PR #107/#108, P5).
+The 429 carries ``Retry-After`` (RF-P1-21, #172: the frontend uses it for the
+countdown) and no ``X-RateLimit-*`` headers.
 """
 
 import time
@@ -98,35 +98,34 @@ class SlidingWindowRateLimiter:
         return True
 
     def record(self, key: str) -> None:
-        """Registra un hit sin chequear (p. ej. solo los fallos de login)."""
+        """Count a hit without checking the budget (e.g. only failed logins)."""
         now = self._now()
         self._sweep_stale(now)
         self._hits_for(key).append(now)
 
     def is_blocked(self, key: str) -> bool:
-        """Peek sin registrar: ¿el key ya agotó el presupuesto de la ventana?"""
-        now = self._now()
-        hits = self._hits.get(key)
-        if not hits:
-            return False
-        while hits and now - hits[0] >= self.window_seconds:
-            hits.popleft()
-        if not hits:
-            self._hits.pop(key, None)
-            return False
-        return len(hits) >= self.max_requests
+        """Peek without counting: has the key used up its budget?"""
+        hits = self._live_hits(key, self._now())
+        return hits is not None and len(hits) >= self.max_requests
 
     def retry_after(self, key: str) -> int:
-        """Segundos hasta que el hit más antiguo salga de la ventana."""
+        """Seconds until the oldest hit leaves the window (0 when not blocked)."""
         now = self._now()
-        hits = self._hits.get(key)
-        if not hits:
-            return 0
-        while hits and now - hits[0] >= self.window_seconds:
-            hits.popleft()
+        hits = self._live_hits(key, now)
         if not hits:
             return 0
         return max(1, int(self.window_seconds - (now - hits[0])) + 1)
+
+    def _live_hits(self, key: str, now: float) -> deque[float] | None:
+        hits = self._hits.get(key)
+        if hits is None:
+            return None
+        while hits and now - hits[0] >= self.window_seconds:
+            hits.popleft()
+        if not hits:
+            del self._hits[key]
+            return None
+        return hits
 
     def reset(self) -> None:
         self._hits.clear()
@@ -167,8 +166,8 @@ class SlidingWindowRateLimiter:
         async def check(request: Request) -> None:
             key = self._key_func(request)
             if not self.allow(key):
-                # RF-P1-21: every 429 carries Retry-After; the front end uses it
-                # for the lockout countdown.
+                # RF-P1-21 (#172): every 429 carries Retry-After; the frontend
+                # uses it for the lockout countdown.
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     detail=RATE_LIMITED_DETAIL,
