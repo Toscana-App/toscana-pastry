@@ -9,9 +9,10 @@ from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.accent import build_search_pattern
-from data.models import ProductORM, RecipeItemORM
+from data.models import IngredientORM, ProductORM, RecipeItemORM
 from domain.models import Product, RecipeItem
 from domain.repositories import ProductRepository
+from domain.use_cases.product_assembly import ProductValidationError
 
 
 def _item_to_domain(orm: RecipeItemORM) -> RecipeItem:
@@ -113,6 +114,34 @@ class SQLProductRepository(ProductRepository):
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
 
+    async def _lock_live_ingredients(self, ingredient_ids: set[str]) -> None:
+        """Hold the recipe's ingredients FOR SHARE until this transaction ends.
+
+        A concurrent ingredient delete locks the row FOR UPDATE, so it either
+        waits for this write and then sees the recipe, or commits first and
+        the ingredient is missing here.
+        """
+        if not ingredient_ids:
+            return
+        live = set(
+            (
+                await self.session.execute(
+                    select(IngredientORM.id)
+                    .where(
+                        IngredientORM.id.in_(ingredient_ids),
+                        IngredientORM.deleted_at.is_(None),
+                    )
+                    .order_by(IngredientORM.id)
+                    .with_for_update(read=True)
+                )
+            ).scalars()
+        )
+        missing = sorted(ingredient_ids - live)
+        if missing:
+            raise ProductValidationError(
+                f"Insumo desconocido en la receta: {missing[0]}"
+            )
+
     async def create(self, product: Product) -> Product:
         orm = ProductORM(
             id=product.id,
@@ -137,8 +166,15 @@ class SQLProductRepository(ProductRepository):
             )
             for index, item in enumerate(product.recipe)
         ]
-        self.session.add(orm)
-        await self.session.commit()
+        try:
+            await self._lock_live_ingredients(
+                {item.ingredient_id for item in product.recipe}
+            )
+            self.session.add(orm)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
         return product
 
     async def update(self, product: Product) -> Product | None:
@@ -151,6 +187,16 @@ class SQLProductRepository(ProductRepository):
         orm = result.scalars().first()
         if orm is None:
             return None
+        # Lines already in the recipe keep working even if their ingredient was
+        # deleted before this guard existed; only new ingredients must be live.
+        kept = {item.ingredient_id for item in orm.recipe_items}
+        try:
+            await self._lock_live_ingredients(
+                {item.ingredient_id for item in product.recipe} - kept
+            )
+        except Exception:
+            await self.session.rollback()
+            raise
         orm.name = product.name
         orm.category = product.category
         orm.description = product.description
