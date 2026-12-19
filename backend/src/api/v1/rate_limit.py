@@ -59,9 +59,13 @@ class SlidingWindowRateLimiter:
         async def check(request: Request) -> None:
             ip = request.client.host if request.client else "unknown"
             if not self.allow(ip):
+                # RF-P1-21 (F1, auditoría senior-backend 2026-12): el 429
+                # SIEMPRE emite Retry-After — la FE lo usa para el countdown
+                # de lockout y un 429 sin header lo rompería.
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     detail="Demasiadas solicitudes. Intentá de nuevo en un minuto.",
+                    headers={"Retry-After": str(self.retry_after(ip))},
                 )
 
         return check

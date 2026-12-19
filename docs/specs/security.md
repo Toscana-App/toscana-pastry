@@ -115,13 +115,14 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
-  | `POST /auth/login` | **5 fallos/5 min por email+IP** (incrementa solo en fallo) · 30/120 s por IP (router `/auth/*`) |
+  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea e invalida las cookies de confianza anteriores (van atadas al hash vigente); estado in-memory por proceso, con tope de entradas que nunca desaloja un bloqueo activo · 30/120 s por IP (router `/auth/*`) |
   | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |
   | Global | 300/min por IP |
   - Exceso → **429** + `Retry-After` + headers `X-RateLimit-*`.
+- **Riesgos aceptados del lockout de cuenta** (2026-12, `odd/tasks/login-email-password.md`): por **cuenta y no por IP** (un ataque multi-IP no bloquea a la víctima; el límite global por IP sigue cubriendo barridos); **sin email de aviso** al bloquearse (confirmaría existencia de cuentas al atacante, contradice la anti-enumeración — aviso solo por UI: 429 + countdown; deuda GS-11); **single-worker** (uvicorn default): restart resetea lockouts activos (fail-open) y multi-worker no comparte estado (deuda declarada D8/RNF-P1-10); la IP se toma de `request.client.host` sin headers de proxy (afecta solo al límite global por IP, F6).
 - **Dónde**: `api/presentation/rate_limit.py` (dependency por endpoint) · F0 (auth) → F4 (todas las escrituras).
 - **Verificación**: pytest (TestClient): agotar el límite → 429 con `Retry-After`; test manual en staging.
 
