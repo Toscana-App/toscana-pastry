@@ -115,8 +115,12 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
-  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea e invalida las cookies de confianza anteriores (van atadas al hash vigente); estado in-memory por proceso, con tope de entradas que nunca desaloja un bloqueo activo · 30/120 s por IP (router `/auth/*`) |
-  | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
+  | `POST /auth/google/link` | 10/h por usuario |
+  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea e invalida las cookies de confianza anteriores (van atadas al hash vigente); estado in-memory por proceso, con tope de entradas que nunca desaloja un bloqueo activo · 30/h por IP |
+  | `POST /auth/register` | 10/h por IP |
+  | `POST /auth/password-recovery` | 5/h por IP |
+  | `POST /auth/reset-password` | 10/h por IP |
+  | `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` | sin límite (corren en cada carga de página; US-SEC-04) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |

@@ -45,8 +45,12 @@
 | `GET /auth/google/nonce` | 60/h por IP | 429 |
 | `POST /auth/google/signin` | 10/h por IP | 429 |
 | `POST /auth/purchase/redeem` | 5/h por IP | 429 |
-| `POST /auth/login` | **10 fallos en 1 h → lockout 1 h** por email para clientes desconocidos (todas las IPs comparten el cupo) y aparte por navegador de confianza (cookie `login_device`) · intentos en vuelo cuentan · 30/120 s por IP (router `/auth/*`, implementado) | 429 + `Retry-After` |
-| `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) | 429 + `Retry-After` |
+| `POST /auth/google/link` | 10/h por usuario | 429 + `Retry-After` |
+| `POST /auth/login` | **10 fallos en 1 h → lockout 1 h** por email para clientes desconocidos (todas las IPs comparten el cupo) y aparte por navegador de confianza (cookie `login_device`) · intentos en vuelo cuentan · 30/h por IP | 429 + `Retry-After` |
+| `POST /auth/register` | 10/h por IP | 429 + `Retry-After` |
+| `POST /auth/password-recovery` | 5/h por IP | 429 + `Retry-After` |
+| `POST /auth/reset-password` | 10/h por IP | 429 + `Retry-After` |
+| `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` | sin límite (US-SEC-04) | — |
 | `POST /contact` (si existe) | 5/h por IP | 429 |
 | `POST /ingredients/import` | 10/h por usuario | 429 |
 | Todas las escrituras (POST/PATCH/DELETE) | 60/min por usuario | 429 |
@@ -344,7 +348,7 @@ api/presentation/routers/
 ### Leads (contacto público + admin)
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|
-| POST | `/api/v1/leads` | Crea lead (público, hCaptcha + rate limit). | `{name*, email*, phone?, customer_type ∈ {consumer,business}*, business_name?, location?, message*}` → `{id}` | 202 / 429 / 403 | 403 si falla hCaptcha. (RF-P11-13) |
+| POST | `/api/v1/leads` | Crea lead (público, honeypot + rate limit). | `{name*, email*, phone?, customer_type ∈ {consumer,business}*, business_name?, location?, message*, website?}` → `{id}` | 202 / 422 / 429 | Rate: 5/h por IP (sin headers de cuota). `website` es el honeypot: con valor responde 202 y no guarda. Campos de más o email inválido → 422. hCaptcha diferido (US-SEC-04, P4). (RF-P11-13) |
 | GET | `/api/v1/leads` | Lista (admin). | `?q,read,customer_type,page,page_size` → `{items,total,...}` | 200 | Item: `id,name,customer_type,business_name?,location?,message,read,created_at`. |
 | PATCH | `/api/v1/leads/{id}/read` | Marca leído/no leído (admin). | `{read}` → `{lead}` | 200 / 404 | |
 | POST | `/api/v1/leads/read-all` | Marca todos leídos (admin). | — → `{updated:N}` | 200 | |

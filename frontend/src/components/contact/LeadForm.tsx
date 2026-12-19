@@ -25,6 +25,7 @@ function LeadForm() {
   const [phone, setPhone] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [location, setLocation] = useState("");
+  const [website, setWebsite] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +45,7 @@ function LeadForm() {
           customerType === "business" ? businessName.trim() || null : null,
         location:
           customerType === "business" ? location.trim() || null : null,
+        website,
       });
       setSent(true);
     } catch (err) {
@@ -193,6 +195,28 @@ function LeadForm() {
                 onChange={(e) => setPhone(e.target.value)}
               />
             </Field.Root>
+          </Box>
+
+          {/* Honeypot for bots: kept off-screen (not display:none) so bots still fill it. */}
+          <Box
+            aria-hidden="true"
+            position="absolute"
+            left="-10000px"
+            top="auto"
+            width="1px"
+            height="1px"
+            overflow="hidden"
+          >
+            <label htmlFor="lead-website">Sitio web</label>
+            <input
+              id="lead-website"
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
           </Box>
 
           {error && (

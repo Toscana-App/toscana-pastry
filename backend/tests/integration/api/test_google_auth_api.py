@@ -8,6 +8,10 @@ from main import app
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from api.v1.auth.google import (
+    GOOGLE_NONCE_MAX_PER_HOUR,
+    GOOGLE_SIGNIN_MAX_PER_HOUR,
+)
 
 NONCE_PATH = "/api/v1/auth/google/nonce"
 SIGNIN_PATH = "/api/v1/auth/google/signin"
@@ -328,13 +332,71 @@ async def test_signin_link_pending_when_email_exists_without_google_id(
 
 
 @pytest.mark.asyncio
-async def test_auth_surface_is_rate_limited(google_app):
+async def test_nonce_is_limited_to_60_per_hour_per_ip(google_app):
     async with _client() as ac:
         statuses = [
             (await ac.get(NONCE_PATH, headers=SAME_ORIGIN)).status_code
-            for _ in range(30)
+            for _ in range(GOOGLE_NONCE_MAX_PER_HOUR)
         ]
         blocked = await ac.get(NONCE_PATH, headers=SAME_ORIGIN)
 
+    assert GOOGLE_NONCE_MAX_PER_HOUR == 60
     assert all(code == 200 for code in statuses)
     assert blocked.status_code == 429
+    assert blocked.json()["detail"].startswith("Demasiadas solicitudes")
+
+
+@pytest.mark.asyncio
+async def test_signin_is_limited_to_10_per_hour_per_ip(google_app, monkeypatch):
+    verify = _FakeVerify(exc=ValueError("Invalid JWT signature"))
+    monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
+    async with _client() as ac:
+        statuses = [
+            (
+                await ac.post(
+                    SIGNIN_PATH, json={"credential": "jwt"}, headers=SAME_ORIGIN
+                )
+            ).status_code
+            for _ in range(GOOGLE_SIGNIN_MAX_PER_HOUR)
+        ]
+        blocked = await ac.post(
+            SIGNIN_PATH, json={"credential": "jwt"}, headers=SAME_ORIGIN
+        )
+
+    assert GOOGLE_SIGNIN_MAX_PER_HOUR == 10
+    assert all(code == 401 for code in statuses)
+    assert blocked.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_signin_and_nonce_have_separate_buckets(google_app, monkeypatch):
+    verify = _FakeVerify(exc=ValueError("Invalid JWT signature"))
+    monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
+    async with _client() as ac:
+        for _ in range(GOOGLE_SIGNIN_MAX_PER_HOUR):
+            await ac.post(SIGNIN_PATH, json={"credential": "jwt"}, headers=SAME_ORIGIN)
+        nonce = await ac.get(NONCE_PATH, headers=SAME_ORIGIN)
+
+    assert nonce.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_me_and_refresh_do_not_spend_the_signin_bucket(
+    google_app, monkeypatch
+):
+    verify = _FakeVerify(exc=ValueError("Invalid JWT signature"))
+    monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
+    async with _client() as ac:
+        me_statuses = [
+            (await ac.get("/api/v1/auth/me")).status_code for _ in range(40)
+        ]
+        refresh_statuses = [
+            (await ac.post("/api/v1/auth/refresh")).status_code for _ in range(40)
+        ]
+        signin = await ac.post(
+            SIGNIN_PATH, json={"credential": "jwt"}, headers=SAME_ORIGIN
+        )
+
+    assert set(me_statuses) == {401}
+    assert set(refresh_statuses) == {401}
+    assert signin.status_code == 401
