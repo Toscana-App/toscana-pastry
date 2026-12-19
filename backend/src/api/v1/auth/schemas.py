@@ -5,10 +5,10 @@ from domain.models import UserRole
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    # Opcional: sin password rige el bootstrap dev legacy (RF-P1-13, 404 en prod).
-    # La validación real (8..72) vive en el dominio: un password corto debe
-    # responder 401 genérico, no 422 (anti-enumeración RF-P1-15).
-    password: Optional[str] = Field(None, min_length=1, max_length=128)
+    # Required: there is no credentialless login in any environment (US-SEC-01).
+    # The real 8..72 rule lives in the domain: a short password must answer a
+    # generic 401, not 422 (anti-enumeration, RF-P1-15).
+    password: str = Field(min_length=1, max_length=128)
 
 
 class RegisterRequest(BaseModel):
