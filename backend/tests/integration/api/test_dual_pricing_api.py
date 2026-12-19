@@ -13,6 +13,7 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 
@@ -59,9 +60,8 @@ def _override_deps(session_factory):
 
 
 async def _token_for(ac: AsyncClient, email: str) -> str:
-    resp = await ac.post("/api/v1/auth/login", json={"email": email})
-    assert resp.status_code == 200
-    return resp.cookies["auth_token"]
+    tokens = await login_as(ac, email=email)
+    return tokens.access_token
 
 
 async def _put_settings(ac: AsyncClient, token: str, markup: str = "40") -> None:
