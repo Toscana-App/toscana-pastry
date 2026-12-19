@@ -53,6 +53,26 @@ def test_environment_defaults_to_prod(reload_config):
     assert reload_config(ENVIRONMENT=None).ENVIRONMENT == "prod"
 
 
+def test_implicit_prod_failure_explains_how_to_run_locally(reload_config):
+    settings_cls = reload_config(
+        ENVIRONMENT=None, SECRET_KEY=None, DATABASE_URL=None
+    )
+
+    with pytest.raises(RuntimeError, match="ENVIRONMENT=dev"):
+        settings_cls().validate_for_startup()
+
+
+def test_explicit_prod_failure_has_no_local_hint(reload_config):
+    settings_cls = reload_config(
+        ENVIRONMENT="prod", SECRET_KEY=None, DATABASE_URL=None
+    )
+
+    with pytest.raises(RuntimeError) as raised:
+        settings_cls().validate_for_startup()
+
+    assert "ENVIRONMENT=dev" not in str(raised.value)
+
+
 def test_db_echo_defaults_to_false(reload_config):
     assert reload_config(DB_ECHO=None).DB_ECHO is False
 

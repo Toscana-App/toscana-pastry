@@ -9,6 +9,9 @@
 -- Hasta correr ese paso, toscana_app no puede iniciar sesión con password:
 -- aplicar esta migración y el runbook juntos.
 -- Idempotente: crea el rol si no existe (sin password) y se puede repetir.
+-- La password se borra una sola vez: la primera corrida deja una marca en el
+-- comentario del rol, y las siguientes no tocan la password que puso el
+-- runbook.
 -- Se aplica a mano en producción como superuser, después de 0018.
 
 -- Upgrade
@@ -20,9 +23,20 @@ BEGIN
 END
 $$;
 
-ALTER ROLE toscana_app WITH PASSWORD NULL;
+DO $$
+BEGIN
+    IF shobj_description(
+        (SELECT oid FROM pg_roles WHERE rolname = 'toscana_app'), 'pg_authid'
+    ) IS DISTINCT FROM '0027: placeholder password removed' THEN
+        ALTER ROLE toscana_app WITH PASSWORD NULL;
+        COMMENT ON ROLE toscana_app IS '0027: placeholder password removed';
+    END IF;
+END
+$$;
+
 REVOKE CREATE ON SCHEMA public FROM toscana_app;
 
 -- Downgrade
 -- GRANT CREATE ON SCHEMA public TO toscana_app;
+-- COMMENT ON ROLE toscana_app IS NULL;
 -- La password no se restaura: la asigna el runbook de deploy desde un secreto.

@@ -51,7 +51,7 @@ cd backend
 uv sync --frozen
 uv run pytest -q                      # full suite, what CI runs
 uv run pytest -q tests/unit/domain    # domain unit tests only
-PYTHONPATH=src uv run uvicorn main:app --reload --port 8000
+./dev.sh                              # API on :8000 with ENVIRONMENT=dev (the API defaults to prod)
 
 # Frontend (Node 22)
 cd frontend
@@ -79,6 +79,7 @@ Known traps:
 - **TDD Mandatory:** No implementation without a passing test.
 - **Code Style:** Python (PEP8, type hints), TypeScript (strict mode, functional).
 - **Security:** Strict adherence to `docs/specs/security.md`.
+- **No secrets in the frontend:** API keys, tokens, passwords and any other credential live only in backend env vars. Next.js inlines every `NEXT_PUBLIC_*` variable into the JavaScript the browser downloads, so `NEXT_PUBLIC_*` is only for non-secret values in the allow-list of `frontend/src/public-env.test.ts` (enforced in CI, together with the `secret-scan-build` gitleaks step). When the browser needs a service that requires a credential, call a backend endpoint that adds it (example: `/api/v1/admin/arca/*` adds `ARCA_API_TOKEN`). Never hard-code a key in frontend source, not even a made-up one; test files may use obviously fake values.
 - **Naming:** English identifiers. Python files and dirs in snake_case; React component files in PascalCase (`ProductsCatalog.tsx`); other frontend files follow the existing names in their folder.
 - **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Never use `grep`, `rg`, or the Grep tool.
 - **Gaps:** When something is unclear, check the code and the conversation first. If still unclear, ask the user. Never invent requirements or make changes outside the requested specifications.
@@ -93,6 +94,7 @@ Known traps:
 | Accept computed fields from the client (costs, totals, line totals, `*_snapshot`) | Compute them on the server; Pydantic schemas with `extra="forbid"` | `security.md` §8 |
 | Return end-consumer prices to `negocio` or reseller prices to `cliente` | Resolve the price list by role in the backend and test both roles | A cross-list leak is a critical failure, not cosmetic |
 | Import the database layer from `domain` | Put SQL/ORM in `data` repositories behind domain interfaces | Layer rule below |
+| Put an API key, token or secret in a `NEXT_PUBLIC_*` variable or in frontend code | Keep it in a backend env var and expose a backend endpoint that uses it; add a `NEXT_PUBLIC_*` name to the allow-list in `frontend/src/public-env.test.ts` only for public values | Every `NEXT_PUBLIC_*` value ships in the browser bundle (`security.md` §1) |
 | Search with `grep`, `rg` or the Grep tool | CodeGraph (`codegraph_explore` or the CLI) | Repository rule |
 | Write absolute machine paths (`C:\...`, `E:\...`) in docs, briefs or agent files | Repository-relative paths | Other machines and cloud agents cannot resolve them |
 

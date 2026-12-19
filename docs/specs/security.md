@@ -8,14 +8,15 @@
 ---
 
 ## 1. Ocultar API keys
-- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`) vive en el frontend ni en el repo.
+- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`, token de arca-processor) vive en el frontend ni en el repo. Si el navegador necesita un servicio que pide una credencial, lo llama a través de un endpoint del backend que agrega la credencial (ej.: `/api/v1/admin/arca/*` con `ARCA_API_TOKEN`).
 - **Implementación**:
   - Secrets solo en variables de entorno del runtime del backend (inyectadas en deploy; `env_file` fuera del repo).
-  - **Cero `NEXT_PUBLIC_*` en v1** (whitelist vacía). hCaptcha: `sitekey` es pública por diseño; `secretkey` solo server-side.
+  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_MEDIA_BASE_URL` (origen público de las fotos de producto), públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
   - Login Google: `GOOGLE_CLIENT_ID` es **pública por diseño** (inyectada server-side, única fuente de verdad); el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
-  - CI: escaneo del build de producción (`.next/static`, bundle) con `gitleaks` + patrón de claves (`sk-`, `AIza`, `xoxb`, `Bearer`, connection strings).
-- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (step `secret-scan-build`) · F0.
-- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle; PR bloqueado.
+  - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre `.next/static` y el HTML prerenderizado, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
+  - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `NEXT_PUBLIC_*`.
+- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (job `frontend`, step `secret-scan-build`), `frontend/gitleaks-build.toml`, `frontend/src/public-env.test.ts` · F0.
+- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle, y `public-env.test.ts` falla si el front lee una `NEXT_PUBLIC_*` fuera de la allow-list; PR bloqueado.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
@@ -301,7 +302,7 @@
 
 ## Checklist de conformidad (20/20)
 
-- [x] 1. Ocultar API keys — §1 (build scan en CI, cero `NEXT_PUBLIC_*`)
+- [x] 1. Ocultar API keys — §1 (build scan en CI, allow-list de `NEXT_PUBLIC_*`)
 - [x] 2. Eliminar secretos de Git — §2 (gitleaks pre-commit + CI + runbook)
 - [x] 3. Key pública para DB — §3 (red interna, usuario dedicado, sin puerto expuesto)
 - [x] 4. Row-Level Security — §4 (RLS por rol + `set_config`, tests cross-customer)

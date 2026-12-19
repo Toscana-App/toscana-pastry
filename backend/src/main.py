@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.v1.admin.router import router as admin_router
+from api.v1.arca.router import router as arca_router
 from api.v1.media import mount_local_media
 from api.v1.body_size import (
+    ARCA_UPLOAD_LIMIT,
     MAX_REQUEST_BYTES,
     PRODUCT_IMAGE_UPLOAD_LIMIT,
     MaxBodySizeMiddleware,
@@ -42,6 +44,7 @@ from api.v1.whatsapp.router import router as whatsapp_router
 from data.db import (
     DatabaseQueryTimeoutError,
     assert_restricted_role,
+    assert_schema_ready,
     engine,
     init_db,
 )
@@ -62,8 +65,10 @@ from data.models import Base
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
     if app_settings.ENVIRONMENT == "prod":
-        # In prod the schema comes from the migrations, applied by hand.
+        # In prod the schema is built once by scripts/init_schema.py (as the
+        # owner) plus the migrations; the API's role can't create tables.
         await assert_restricted_role(engine)
+        await assert_schema_ready(Base, engine)
     else:
         await init_db(Base)
     yield
@@ -90,7 +95,7 @@ app = FastAPI(
 app.add_middleware(
     MaxBodySizeMiddleware,
     max_bytes=MAX_REQUEST_BYTES,
-    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT,),
+    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT, ARCA_UPLOAD_LIMIT),
 )
 app.add_middleware(
     CORSMiddleware,
@@ -105,6 +110,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(arca_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(tenant_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
