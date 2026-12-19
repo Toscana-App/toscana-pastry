@@ -20,7 +20,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Google sign-in: nonce (login CSRF) and the ID token exchange.
         ("GET", "/api/v1/auth/google/nonce"),
         ("POST", "/api/v1/auth/google/signin"),
-        # Email + password (#170): sign in, sign up and password recovery.
+        # Email and password: login (password required), sign-up and recovery.
         ("POST", "/api/v1/auth/login"),
         ("POST", "/api/v1/auth/register"),
         ("POST", "/api/v1/auth/password-recovery"),

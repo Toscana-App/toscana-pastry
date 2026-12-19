@@ -1,4 +1,3 @@
-from .authenticate_user import AuthenticateUser
 from .authenticate_with_password import (
     AuthenticateWithPassword,
     InvalidCredentialsError,
@@ -36,7 +35,6 @@ from .business_application import (
 )
 
 __all__ = [
-    "AuthenticateUser",
     "AuthenticateWithPassword",
     "InvalidCredentialsError",
     "RegisterUser",
