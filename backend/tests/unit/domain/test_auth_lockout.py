@@ -249,3 +249,39 @@ def test_clear_email_unlocks_every_scope():
     assert lo.begin(EMAIL) is None
     assert lo.begin(EMAIL, "device-1") is None
     assert lo.failures("other@example.com") == 1
+
+
+# --- review 2 (Dec 19), point 1: the cap never frees an active lock ----------
+
+
+def test_flood_of_random_emails_never_evicts_a_locked_entry():
+    lo = _lockout(FakeClock(T0), max_entries=50)
+    _lock(lo, "victim@example.com")
+    for i in range(10_000):
+        lo.begin(f"random{i}@example.com")
+    assert lo.begin("victim@example.com") is not None
+
+
+def test_flood_never_evicts_an_attempt_in_flight():
+    lo = _lockout(FakeClock(T0), max_failures=1, max_entries=50)
+    assert lo.begin("victim@example.com") is None
+    for i in range(10_000):
+        lo.begin(f"random{i}@example.com")
+    # The in-flight attempt still holds the whole budget.
+    assert lo.begin("victim@example.com") is not None
+    assert lo.fail("victim@example.com") is not None
+
+
+def test_table_full_of_locks_blocks_new_untrusted_keys():
+    lo = _lockout(FakeClock(T0), max_entries=2)
+    _lock(lo, "a@x.com")
+    _lock(lo, "b@x.com")
+    assert lo.begin("c@x.com") is not None
+    assert len(lo) == 2
+
+
+def test_table_full_of_locks_still_admits_trusted_devices():
+    lo = _lockout(FakeClock(T0), max_entries=2)
+    _lock(lo, "a@x.com")
+    _lock(lo, "b@x.com")
+    assert lo.begin("a@x.com", "device-1") is None

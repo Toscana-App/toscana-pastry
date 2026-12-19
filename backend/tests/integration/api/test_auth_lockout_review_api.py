@@ -267,3 +267,49 @@ async def test_user_registered_with_sharp_s_can_log_in(auth_app):
         r = await _login(ac, "straße@example.de", STRONG_A)
     assert r.status_code == 200, r.text
     assert r.json()["email"] == "straße@example.de"
+
+
+# --- review 2 (Dec 19), point 2: a password change revokes trusted devices ------
+
+
+@pytest.mark.asyncio
+async def test_password_reset_revokes_old_trusted_devices(auth_app):
+    """A browser trusted before the reset counts on the shared budget after it."""
+    app_, sender = auth_app
+    await _register(app_, "revoke@example.com")
+    async with _client(app_, ip="198.51.100.20") as old_browser:
+        assert (await _login(old_browser, "revoke@example.com", STRONG_A)).status_code == 200
+        async with _client(app_) as owner:
+            await owner.post(
+                "/api/v1/auth/password-recovery", json={"email": "revoke@example.com"}
+            )
+            token = TOKEN_RE.search(sender.sent[0].html).group(1)
+            r_reset = await owner.post(
+                "/api/v1/auth/reset-password",
+                json={"token": token, "new_password": STRONG_B},
+            )
+            assert r_reset.status_code == 200
+        for _ in range(10):
+            r = await _login(old_browser, "revoke@example.com", WRONG)
+    assert r.status_code == 429
+    async with _client(app_, ip="192.0.2.77") as fresh:
+        r_fresh = await _login(fresh, "revoke@example.com", STRONG_B)
+    assert r_fresh.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_new_trusted_device_after_reset_works(auth_app):
+    app_, sender = auth_app
+    await _register(app_, "after-reset@example.com")
+    async with _client(app_) as owner:
+        await owner.post(
+            "/api/v1/auth/password-recovery", json={"email": "after-reset@example.com"}
+        )
+        token = TOKEN_RE.search(sender.sent[0].html).group(1)
+        await owner.post(
+            "/api/v1/auth/reset-password",
+            json={"token": token, "new_password": STRONG_B},
+        )
+        await _lock_untrusted(app_, "after-reset@example.com")
+        r = await _login(owner, "after-reset@example.com", STRONG_B)
+    assert r.status_code == 200
