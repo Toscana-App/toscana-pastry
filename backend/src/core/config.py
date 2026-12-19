@@ -89,6 +89,11 @@ class Settings:
     )
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
+    RESEND_API_BASE: str = os.getenv(
+        "RESEND_API_BASE", "https://api.resend.com"
+    ).strip()
+    EMAILS_FROM_EMAIL: str = os.getenv("EMAILS_FROM_EMAIL", "").strip()
     DB_STATEMENT_TIMEOUT_MS: int = int(
         os.getenv("DB_STATEMENT_TIMEOUT_MS", str(DEFAULT_DB_STATEMENT_TIMEOUT_MS))
     )

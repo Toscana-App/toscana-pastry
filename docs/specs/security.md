@@ -63,7 +63,7 @@
 ## 6. Forzar la autenticación
 - **Control**: autenticado por defecto; lo público es la excepción explícita.
 - **Implementación**:
-  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (9)**: `GET /health`, `GET /ready`, `POST /auth/magic-link`, `POST /auth/verify`, `POST /auth/purchase/redeem`, `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
+  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
   - Web: `middleware.ts` de Next.js redirige a `/auth` sin sesión; guard de rutas por pantalla.
   - Respuesta 401 genérica (sin revelar por qué falló).
 - **Dónde**: `api/presentation/auth.py`, `web/middleware.ts` · F0.
@@ -99,15 +99,14 @@
 ## 10. Hashear contraseñas
 - **Control**: nada en plaintext; regla explícita para el futuro.
 - **Implementación**:
-  - **Decisión v1: no hay contraseñas** (auth por magic link) → no existe password de usuario que almacenar. Queda documentada como premisa.
-  - Tokens magic link / compra: generación con `secrets.token_urlsafe(32)` (≥256 bits) y almacenamiento **solo como hash SHA-256** (ítem 5).
-  - Regla de futuro: si se introduce auth por contraseña → **argon2id** (`argon2-cffi`), salt por usuario, comparación en tiempo constante. Prohibido MD5/SHA-1/SHA-256-sin-salt para passwords.
-- **Dónde**: `api/presentation/auth.py` + `api/domain/tokens.py` · F0.
-- **Verificación**: pytest: `magic_tokens` sin plaintext; entropía del token ≥256 bits; (test condicional) si existe campo password → verificación de parámetros argon2id.
+  - **Auth por contraseña implementada (2026-12)**: passwords con **argon2id** (`argon2-cffi`, `PasswordHasher` defaults), salt por usuario, comparación en tiempo constante, **rehash transparente** (`check_needs_rehash` tras verify exitoso). Prohibido MD5/SHA-1/SHA-256-sin-salt para passwords. Cuenta solo-Google: `users.password_hash` NULL (login por contraseña responde 401 genérico contra hash dummy, timing igualado).
+  - Tokens (magic link / compra / **reset de password**): generación con `secrets.token_urlsafe(32)` (≥256 bits) y almacenamiento **solo como hash SHA-256** (ítem 5). Reset: TTL 1 h, single-use, revoca todas las sesiones del user al canjear.
+- **Dónde**: `domain/auth/passwords.py` + `api/v1/auth/router.py` + `data/mail/` (Resend) · P1.
+- **Verificación**: pytest: `password_reset_tokens` sin plaintext (solo hash); entropía del token ≥256 bits; parámetros argon2id verificados; reset single-use + replay rechazado.
 
 ## 11. Rate limiting
 - **Control**: throttling por endpoint, por email/usuario/IP.
-- **Implementación** (`slowapi`; tabla de límites en `api_endpoints.md` §0):
+- **Implementación** (limitador propio `SlidingWindowRateLimiter` in-memory; tabla de límites en `api_endpoints.md` §0):
   | Endpoint | Límite |
   |---|---|
   | `POST /auth/magic-link` | 3/h por email · 10/h por IP |
@@ -115,6 +114,8 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
+  | `POST /auth/login` | **5 fallos/5 min por email+IP** (incrementa solo en fallo) · 30/120 s por IP (router `/auth/*`) |
+  | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |

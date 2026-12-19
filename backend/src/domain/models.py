@@ -57,6 +57,7 @@ class User:
     last_name: Optional[str] = None
     birthdate: Optional[datetime.date] = None
     phone: Optional[str] = None
+    password_hash: Optional[str] = None
 
 
 @dataclass
