@@ -11,7 +11,7 @@ from pathlib import Path
 
 import anyio
 
-from domain.image_storage import validate_storage_key
+from domain.image_storage import ImageStorageUnavailable, validate_storage_key
 
 # mkstemp creates files as 0600; photos are public, and in production a web
 # server running as another user (Caddy) may serve MEDIA_ROOT directly.
@@ -28,14 +28,21 @@ class LocalImageStorage:
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         target = self._path(key)
-        await anyio.to_thread.run_sync(_write_atomically, target, data)
+        await _run(_write_atomically, target, data)
 
     async def delete(self, key: str) -> None:
         target = self._path(key)
-        await anyio.to_thread.run_sync(_unlink_if_present, target)
+        await _run(_unlink_if_present, target)
 
     def public_url(self, key: str) -> str:
         return f"{self.public_base_url}/{validate_storage_key(key)}"
+
+
+async def _run(func, *args) -> None:
+    try:
+        await anyio.to_thread.run_sync(func, *args)
+    except OSError as error:
+        raise ImageStorageUnavailable(type(error).__name__) from error
 
 
 def _write_atomically(target: Path, data: bytes) -> None:

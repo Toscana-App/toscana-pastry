@@ -97,6 +97,36 @@ class SlidingWindowRateLimiter:
         hits.append(now)
         return True
 
+    def record(self, key: str) -> None:
+        """Count a hit without checking the budget (e.g. only failed logins)."""
+        now = self._now()
+        self._sweep_stale(now)
+        self._hits_for(key).append(now)
+
+    def is_blocked(self, key: str) -> bool:
+        """Peek without counting: has the key used up its budget?"""
+        hits = self._live_hits(key, self._now())
+        return hits is not None and len(hits) >= self.max_requests
+
+    def retry_after(self, key: str) -> int:
+        """Seconds until the oldest hit leaves the window (0 when not blocked)."""
+        now = self._now()
+        hits = self._live_hits(key, now)
+        if not hits:
+            return 0
+        return max(1, int(self.window_seconds - (now - hits[0])) + 1)
+
+    def _live_hits(self, key: str, now: float) -> deque[float] | None:
+        hits = self._hits.get(key)
+        if hits is None:
+            return None
+        while hits and now - hits[0] >= self.window_seconds:
+            hits.popleft()
+        if not hits:
+            del self._hits[key]
+            return None
+        return hits
+
     def reset(self) -> None:
         self._hits.clear()
         self._last_sweep = None

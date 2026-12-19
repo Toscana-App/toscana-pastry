@@ -22,7 +22,7 @@ async def test_health():
         {},
     ],
 )
-async def test_credentialless_login_endpoint_does_not_exist(db_session, payload):
+async def test_login_without_password_never_creates_a_session(db_session, payload):
     async def override_get_db():
         async with db_session as session:
             yield session
@@ -34,7 +34,7 @@ async def test_credentialless_login_endpoint_does_not_exist(db_session, payload)
     finally:
         app.dependency_overrides = {}
 
-    assert response.status_code in (404, 405)
+    assert response.status_code == 422
     assert "auth_token" not in response.cookies
     assert "refresh_token" not in response.cookies
 

@@ -1038,14 +1038,19 @@ async def case_i1(ctx: Ctx) -> None:
         f"/api/v1/products/{ctx.product_id}/image",
         files={"file": ("foto.png", data, "image/png")},
     )
-    # THEN 201 con URL absoluta y clave versionada; /media la sirve inmutable
+    # THEN 201 con URL absoluta y clave versionada del WebP normalizado
+    # (US-IMG-02); /media lo sirve inmutable
     check(resp.status_code == 201, f"I1: upload {resp.status_code} {resp.text[:200]}")
     url = resp.json()["image_url"]
-    expected_tail = f"/media/products/{ctx.product_id}/{hashlib.sha256(data).hexdigest()[:16]}.png"
-    check(url == f"{ctx.base_url}{expected_tail}", f"I1: image_url {url!r}")
+    prefix = f"{ctx.base_url}/media/products/{ctx.product_id}/"
+    check(url.startswith(prefix) and url.endswith(".webp"), f"I1: image_url {url!r}")
     check(await _catalog_image_url(ctx.cust_a, ctx.product_id) == url, "I1: catalogo con otra URL")
     served = await ctx.public.get(url)
-    check(served.status_code == 200 and served.content == data, f"I1: GET media {served.status_code}")
+    check(served.status_code == 200, f"I1: GET media {served.status_code}")
+    body = served.content
+    check(body[:4] == b"RIFF" and body[8:12] == b"WEBP", "I1: el archivo servido no es WebP")
+    stem = url[len(prefix) : -len(".webp")]
+    check(stem == hashlib.sha256(body).hexdigest()[:16], f"I1: clave {stem!r} no es el hash del WebP")
     check(
         served.headers.get("cache-control") == "public, max-age=31536000, immutable",
         f"I1: cache-control {served.headers.get('cache-control')!r}",
