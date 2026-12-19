@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
@@ -16,7 +16,6 @@ const h = vi.hoisted(() => ({
   fetchNonce: vi.fn(),
   login: vi.fn(),
   link: vi.fn(),
-  emailLogin: vi.fn(),
   refresh: vi.fn(),
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
@@ -43,7 +42,6 @@ vi.mock("@/services/authService", () => ({
     fetchGoogleNonce: (...a: unknown[]) => h.fetchNonce(...a),
     loginWithGoogleCredential: (...a: unknown[]) => h.login(...a),
     linkGoogleCredential: (...a: unknown[]) => h.link(...a),
-    loginWithEmail: (...a: unknown[]) => h.emailLogin(...a),
     getUser: vi.fn(),
     logout: vi.fn(),
   },
@@ -444,61 +442,7 @@ describe("LoginForm", () => {
     expect(h.routerReplace).not.toHaveBeenCalled();
   });
 
-  it("link_pending with devEmailLogin: message + dev email form", async () => {
-    h.login.mockRejectedValue(
-      new ApiError(409, "conflict", {
-        detail: {
-          message: "Confirmá tu cuenta para enlazar Google.",
-          state: "link_pending",
-        },
-      }),
-    );
-    renderWithProviders(
-      <LoginForm googleClientId="client-123" devEmailLogin />,
-    );
-    await waitFor(() => expect(h.callback).not.toBeNull());
-
-    await act(async () => {
-      h.callback!({ credential: "jwt-1" });
-    });
-
-    expect(
-      screen.getByText("Confirmá tu cuenta para enlazar Google."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Email (solo desarrollo)"),
-    ).toBeInTheDocument();
-  });
-
-  it("dev email form: POSTs /auth/login, refreshes, asks to re-auth with Google", async () => {
-    h.emailLogin.mockResolvedValue({
-      user_id: "u1",
-      email: "u@example.com",
-      role: "customer",
-    });
-    renderWithProviders(
-      <LoginForm googleClientId="client-123" devEmailLogin />,
-    );
-
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText("Email (solo desarrollo)"), {
-        target: { value: "u@example.com" },
-      });
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Ingresar/ }));
-    });
-
-    expect(h.emailLogin).toHaveBeenCalledWith("u@example.com");
-    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
-    expect(
-      screen.getByText(
-        "Ahora volvé a ingresar con Google para enlazar tu cuenta.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("link_pending without devEmailLogin: message only, no form", async () => {
+  it("link_pending: message only, no email login form", async () => {
     h.login.mockRejectedValue(
       new ApiError(409, "conflict", {
         detail: {
@@ -517,8 +461,7 @@ describe("LoginForm", () => {
     expect(
       screen.getByText("Confirmá tu cuenta para enlazar Google."),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText("Email (solo desarrollo)"),
-    ).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ingresar/ })).toBeNull();
   });
 });
