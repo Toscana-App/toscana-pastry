@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.v1.admin.router import router as admin_router
+from api.v1.arca.router import router as arca_router
 from api.v1.media import mount_local_media
 from api.v1.body_size import (
+    ARCA_UPLOAD_LIMIT,
     MAX_REQUEST_BYTES,
     PRODUCT_IMAGE_UPLOAD_LIMIT,
     MaxBodySizeMiddleware,
@@ -64,7 +66,7 @@ app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
 app.add_middleware(
     MaxBodySizeMiddleware,
     max_bytes=MAX_REQUEST_BYTES,
-    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT,),
+    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT, ARCA_UPLOAD_LIMIT),
 )
 app.add_middleware(
     CORSMiddleware,
@@ -77,6 +79,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(arca_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(tenant_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")

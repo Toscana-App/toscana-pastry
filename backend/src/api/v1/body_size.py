@@ -34,6 +34,17 @@ IMAGE_TOO_LARGE_DETAIL = (
 )
 PRODUCT_IMAGE_UPLOAD_PATH = re.compile(r"^/api/v1/products/[^/]+/image$")
 
+# ARCA document uploads (admin only, forwarded to arca-processor): several
+# files of up to 10 MB each in one request.
+MAX_ARCA_UPLOAD_REQUEST_BYTES = 50 * 1024 * 1024
+ARCA_UPLOAD_TOO_LARGE_DETAIL = (
+    "Los archivos superan el tamaño máximo permitido por envío (50 MB). "
+    "Subilos en tandas más chicas."
+)
+ARCA_UPLOAD_PATH = re.compile(
+    r"^/api/v1/admin/arca/(?:invoices/upload|expected-invoices/import)$"
+)
+
 _STATUS_TOO_LARGE = 413
 
 
@@ -61,6 +72,14 @@ PRODUCT_IMAGE_UPLOAD_LIMIT = RouteBodyLimit(
     path=PRODUCT_IMAGE_UPLOAD_PATH,
     max_bytes=MAX_IMAGE_REQUEST_BYTES,
     detail=IMAGE_TOO_LARGE_DETAIL,
+)
+
+
+ARCA_UPLOAD_LIMIT = RouteBodyLimit(
+    method="POST",
+    path=ARCA_UPLOAD_PATH,
+    max_bytes=MAX_ARCA_UPLOAD_REQUEST_BYTES,
+    detail=ARCA_UPLOAD_TOO_LARGE_DETAIL,
 )
 
 
