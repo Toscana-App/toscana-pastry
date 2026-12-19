@@ -6,6 +6,7 @@ ACCESS_COOKIE = "auth_token"
 REFRESH_COOKIE = "refresh_token"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 GOOGLE_PREAUTH_COOKIE = "google_preauth"
+LOGIN_DEVICE_COOKIE = "login_device"
 
 _FLAGS = {"httponly": True, "secure": True, "samesite": "strict"}
 
