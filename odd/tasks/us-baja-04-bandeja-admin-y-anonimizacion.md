@@ -45,6 +45,7 @@ PARA cumplir el plazo legal sin dejar pedidos ni pagos sin cliente.
 - S6. `GET /admin/users` excluye `deleted`. Aprobar una `business_application` de un usuario no `active` → 409.
 - S7. Todo detrás de `require_admin` (403 para el resto). Logs con `user_id` y `request_id`, nunca email.
 - S8. Front (Pantalla 4): tarjeta "Bajas de cuenta" **primera** en `/admin`; contador "{n} bajas pendientes" (singular "1 baja pendiente") con `aria-live="polite"`; con 0, una línea "No hay bajas pendientes."; tabla en desktop y tarjetas apiladas debajo de `md`; badges Urgente (orange), Vencida (red), Pospuesta (gray) con texto; "Completar baja" con `aria-disabled` y motivo visible ligado por `aria-describedby` ("Tiene pedidos en curso: …" o "Se puede completar desde el {fecha}"), nunca `disabled` + tooltip; diálogo Completar (alertdialog, foco en Cancelar, sin escribir nada, "Pedida el {fecha}"); diálogo Posponer (Dialog común, Textarea 10-500 con contador sin `aria-live`). Éxito: toast "Baja completada." y la fila sale.
+- S9. Pedidos de una cuenta borrada (PB4, cerrada): en v1 se ven con el texto "Cliente eliminado" de `orders.customer_name`, sin estilo especial ni dato extra del backend. El gris y el link quitado del diseño quedan fuera de alcance.
 
 ## Tasks
 
@@ -79,8 +80,9 @@ PARA cumplir el plazo legal sin dejar pedidos ni pagos sin cliente.
 
 ## Preguntas abiertas
 
-- PB4: los pedidos de una cuenta borrada se ven como "Cliente eliminado" porque así queda el texto en `orders.customer_name`. El diseño pide además mostrarlo en gris y sin link, y eso necesita un dato extra del backend. Recomendación: en v1 solo el texto, sin estilo especial.
+- Ninguna. PB4 cerrada (2026-12-19): en v1 "Cliente eliminado" se muestra solo como texto (el que queda en `orders.customer_name`), sin gris ni link quitado; el estilo del diseño queda fuera de alcance.
 
 ## Log
 
 - L1 (2026-12-19): backlog creado por el Scrum Master. Agregado frente a la arquitectura: `password_hash` a NULL y borrar `password_reset_tokens` (llegaron con 0030), y borrar `leads` con el mismo email (D6 cerrada por Gaspar). D3 cerrada: se conservan todos los comprobantes, también de pedidos no pagados.
+- L2 (2026-12-19): Gaspar aprobó las recomendaciones ("Sí, todo como recomendás", 04:01 UTC). PB4 cerrada: "Cliente eliminado" solo como texto en v1 (S9).

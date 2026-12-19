@@ -66,12 +66,13 @@ PARA que Toscana deje de usar mis datos personales sin tener que escribir a nadi
 
 - **Bloqueada por US-BAJA-01.**
 - `auth/router.py` y `LoginForm.tsx` también los tocan #136 y #172: esta US va después de ambos.
-- Va a producción junto con US-BAJA-03 (PB1): sin 03, quien pidió la baja no tiene cómo recuperar la cuenta al volver a entrar.
+- **Sale a producción junto con US-BAJA-03** (PB1, cerrada por Gaspar el 2026-12-19): sin 03, quien pidió la baja no tiene cómo recuperar la cuenta al volver a entrar. Se puede mergear antes, pero no desplegar sola.
 
 ## Preguntas abiertas
 
-- PB1: ¿US-BAJA-02 y 03 salen juntas a producción? Recomendación: sí.
+- Ninguna. PB1 cerrada (2026-12-19): 02 y 03 salen juntas a producción.
 
 ## Log
 
 - L1 (2026-12-19): backlog creado por el Scrum Master. Tomado de la arquitectura: sin `Idempotency-Key` (el diseño lo mencionaba para el reintento). Agregado frente a la arquitectura: el login con contraseña (en `main` desde 0030) también responde `deletion_pending`. Decisión por defecto (reversible): las fechas de 3a van por query string porque la sesión ya está cerrada al llegar.
+- L2 (2026-12-19): Gaspar aprobó las recomendaciones ("Sí, todo como recomendás", 04:01 UTC). PB1 cerrada: 02 y 03 salen juntas a producción.

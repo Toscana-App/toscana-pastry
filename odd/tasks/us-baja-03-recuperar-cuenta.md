@@ -55,7 +55,7 @@ PARA recuperar mi cuenta si fue un error, un apuro o si alguien la pidió sin qu
 
 - **Bloqueada por US-BAJA-02** (login 409 y repositorio).
 - `LoginForm.tsx` y `lib/api.ts`: #136, #172 y #114 los tocan; ir después de ellos.
-- Sale a producción junto con US-BAJA-02 (PB1).
+- **Sale a producción junto con US-BAJA-02** (PB1, cerrada por Gaspar el 2026-12-19).
 
 ## Preguntas abiertas
 
@@ -64,3 +64,4 @@ PARA recuperar mi cuenta si fue un error, un apuro o si alguien la pidió sin qu
 ## Log
 
 - L1 (2026-12-19): backlog creado por el Scrum Master desde la arquitectura y el diseño, contra `main` 2d9243d.
+- L2 (2026-12-19): Gaspar aprobó las recomendaciones ("Sí, todo como recomendás", 04:01 UTC). PB1 cerrada: sale a producción junto con US-BAJA-02.

@@ -28,10 +28,10 @@ PARA no prometer plazos que no cumplimos y que quien mantenga el código sepa qu
 
 - S1. `api_endpoints.md`: las seis rutas nuevas (preview, solicitud, restore, listado admin, completar, posponer) con rol, códigos de respuesta y `code` donde aplica; en Auth, el 409 `deletion_pending` de `/auth/login` y `/auth/google/signin` y la cookie `account_restore`; rate limits nuevos en la tabla.
 - S2. `security.md`: §4 las tablas `account_deletion_requests` y `account_deletion_events` con política dueño + admin; §9 la cookie `account_restore`; §11 los límites de solicitud y restore (3/h); matriz RBAC con las rutas nuevas; chequeo de `users.status` en `get_current_user` y `/auth/refresh`.
-- S3. Política de privacidad: "Cuánto los guardamos" con 5 días hábiles desde la solicitud y el botón "Eliminar mi cuenta" en Mi cuenta; qué se conserva (pedidos, facturas y comprobantes de pago sin datos personales; backups hasta 90 días); "Tus derechos" alineado con el plazo de supresión. **Texto final: lo aprueba Gaspar en el PR** (PB2).
+- S3. Política de privacidad: "Cuánto los guardamos" con 5 días hábiles desde la solicitud y el botón "Eliminar mi cuenta" en Mi cuenta; qué se conserva (pedidos, facturas y comprobantes de pago sin datos personales; backups hasta 90 días); "Tus derechos" alineado con el plazo de supresión. Texto: el propuesto en PB2, aprobado por Gaspar el 2026-12-19; antes del merge lo revisa quien lo asesore en lo legal.
 - S4. Términos §9: cerrar la cuenta desde "Eliminar mi cuenta" en Mi cuenta, sin escribir a un mail; 5 días hábiles; recuperación durante el plazo de gracia.
 - S5. `p01_auth.md`: caso de uso de login con baja pendiente (pantalla 3b) y de recuperación.
-- S6. `PREGUNTAS.md`: una entrada cerrada por decisión con D2-D8, D10-D14 y ADR 0004, con fecha y fuente.
+- S6. `PREGUNTAS.md`: una entrada cerrada por decisión con D2-D8, D10-D14, ADR 0004 y PB1-PB4, con fecha y fuente.
 
 ## Tasks
 
@@ -39,14 +39,14 @@ PARA no prometer plazos que no cumplimos y que quien mantenga el código sepa qu
 |----|------|-----|----------|------------|------------------------|--------|
 | T1 | docs | Endpoints (S1) | `docs/specs/api_endpoints.md` | US-BAJA-02, 03, 04 (contratos finales) | Cada ruta nueva figura con método, ruta, rol, respuestas y rate limit, igual que en el código mergeado | pending |
 | T2 | docs | Seguridad (S2) | `docs/specs/security.md` | US-BAJA-01..04 | §4, §9, §11 y la matriz RBAC listan las piezas nuevas; la matriz coincide con `test_admin_rbac_matrix.py` | pending |
-| T3 | docs | Política de privacidad (S3) | `docs/specs/legal_privacy_policy.md` | PB2 | Ya no dice "30 días"; dice 5 días hábiles y nombra el botón; la frase de los 10 días hábiles queda como la apruebe Gaspar; sin prometer borrado total | pending |
-| T4 | docs | Términos §9 (S4) | `docs/specs/legal_terms_and_conditions.md` | PB2 | §9 sin "Escribinos a [EMAIL]" para cerrar la cuenta y sin "30 días"; coherente con la política | pending |
+| T3 | docs | Política de privacidad (S3) | `docs/specs/legal_privacy_policy.md` | — | Ya no dice "30 días"; "Cuánto los guardamos" usa el texto aprobado de PB2; "Tus derechos" deja el mail para ver, corregir u oponerse y manda la eliminación a Mi cuenta con 5 días hábiles; sin prometer borrado total | pending |
+| T4 | docs | Términos §9 (S4) | `docs/specs/legal_terms_and_conditions.md` | — | §9 sin "Escribinos a [EMAIL]" para cerrar la cuenta y sin "30 días"; coherente con la política | pending |
 | T5 | docs | Spec de auth (S5) | `docs/specs/p01_auth.md` | US-BAJA-03 | Caso de uso nuevo con el 409 `deletion_pending`, la pantalla 3b y la recuperación | pending |
 | T6 | docs | Registro de decisiones (S6) | `PREGUNTAS.md` | — | Entrada `[CERRADA por decisión] 2026-12-19` con cada decisión y su fuente | pending |
 
 ## DoD
 
-- [ ] Textos legales aprobados por Gaspar en el PR antes del merge (PB2).
+- [ ] Textos legales con el texto aprobado de PB2 y revisados por quien asesore a Gaspar en lo legal antes del merge.
 - [ ] Specs coinciden con el código mergeado de US-BAJA-01..04 (rutas, códigos, roles, límites).
 - [ ] Un PR, revisado por code-reviewer. El merge lo hace Gaspar.
 - [ ] Log actualizado.
@@ -58,8 +58,9 @@ PARA no prometer plazos que no cumplimos y que quien mantenga el código sepa qu
 
 ## Preguntas abiertas
 
-- PB2: texto final de la política y los términos. Propuesta para "Cuánto los guardamos": "Mientras tengas cuenta. Podés eliminarla cuando quieras desde Mi cuenta, con el botón Eliminar mi cuenta. Completamos la eliminación dentro de los 5 días hábiles desde tu solicitud. Guardamos sin tus datos personales lo que la ley nos obliga a conservar (pedidos, facturas y comprobantes de pago), y la copia de respaldo se elimina al expirar su ciclo (máximo 90 días)." Para "Tus derechos": dejar el mail para ver, corregir u oponerse, y aclarar que la eliminación se pide desde Mi cuenta y se completa en 5 días hábiles. Que lo confirme quien asesore en lo legal.
+- Ninguna. PB2 cerrada (2026-12-19): Gaspar aprobó el texto propuesto, con revisión de quien lo asesore en lo legal antes del merge. Texto aprobado para "Cuánto los guardamos": "Mientras tengas cuenta. Podés eliminarla cuando quieras desde Mi cuenta, con el botón Eliminar mi cuenta. Completamos la eliminación dentro de los 5 días hábiles desde tu solicitud. Guardamos sin tus datos personales lo que la ley nos obliga a conservar (pedidos, facturas y comprobantes de pago), y la copia de respaldo se elimina al expirar su ciclo (máximo 90 días)." Para "Tus derechos": dejar el mail para ver, corregir u oponerse, y aclarar que la eliminación se pide desde Mi cuenta y se completa en 5 días hábiles.
 
 ## Log
 
 - L1 (2026-12-19): backlog creado por el Scrum Master desde la arquitectura, la US de producto y las decisiones de Gaspar.
+- L2 (2026-12-19): Gaspar aprobó las recomendaciones ("Sí, todo como recomendás", 04:01 UTC). PB2 cerrada: se usa el texto propuesto, con revisión legal antes del merge.

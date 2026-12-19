@@ -67,8 +67,9 @@ PARA que pedir la baja deje a la persona sin acceso en el momento, sin esperar l
 
 ## Preguntas abiertas
 
-- Ninguna propia. Orden de merge de #172 respecto de esta US: ver PB3 en el backlog.
+- Ninguna. PB3 cerrada (2026-12-19): #172 se mergea antes de esta US.
 
 ## Log
 
 - L1 (2026-12-19): backlog creado por el Scrum Master desde la arquitectura, la US de producto y el diseño UI/UX, contra `main` 2d9243d. Diferencias con la arquitectura: `revoke_all_for_user` ya existe; `main` ya tiene 0030-0032 y login con contraseña.
+- L2 (2026-12-19): Gaspar aprobó las recomendaciones ("Sí, todo como recomendás", 04:01 UTC). PB3 cerrada: #172 entra a `main` antes de esta US.
