@@ -487,3 +487,25 @@ async def test_create_rejects_non_integer_money(client, bad_price):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_import_line_rejected_by_the_domain_is_reported_not_500(client):
+    token = await _token_for(client)
+    long_name = "h" * 121
+    response = await client.post(
+        "/api/v1/ingredients/import",
+        json={
+            "lines": [
+                "harina 0000, 5, 2800",
+                f"{long_name}, 1, 100",
+                "aceite, 1 L, 300",
+            ]
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["created"] == 2
+    assert [error["line"] for error in body["errors"]] == [2]
+    assert body["errors"][0]["message"]
