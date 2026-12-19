@@ -14,6 +14,7 @@ from api.v1.settings.dependencies import get_settings_repository
 from api.v1.imports.adapters.ingredients_adapter import IngredientsAdapter
 from api.v1.imports.router import MAX_FILE_BYTES
 from domain.models import User, UserRole
+from session_support import login_as
 
 INGREDIENTS_CSV = (
     "nombre,cantidad,unidad,precio\n"
@@ -67,9 +68,8 @@ async def client(db_session):
 
 
 async def _login(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _upload_body(client: AsyncClient, token: str, csv_text: str, entity: str):

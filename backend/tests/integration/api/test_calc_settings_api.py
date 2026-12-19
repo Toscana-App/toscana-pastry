@@ -15,6 +15,7 @@ from api.v1.calc.dependencies import get_calc_settings_repository
 from data.repositories.calc.sql_calc_settings_repository import SQLCalcSettingsRepository
 from data.db import get_db
 from domain.models import User, UserRole
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/calc/settings"
 
@@ -53,9 +54,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
