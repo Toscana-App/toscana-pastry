@@ -68,6 +68,7 @@ const BASE: ProductDetail = {
   missing_ingredients: [],
   available: true,
   image_url: null,
+  image_placeholder: null,
   tags: [],
   price: price(100000),
   price_per_serving: null,
