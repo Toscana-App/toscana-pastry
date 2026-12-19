@@ -10,6 +10,11 @@ def _settings(monkeypatch, environment, secret=None):
     monkeypatch.setattr(Settings, "SECRET_KEY", secret or DEFAULT_DEV_SECRET_KEY)
     monkeypatch.setattr(Settings, "AFRELAY_URL", "http://afrelay.internal:8110")
     monkeypatch.setattr(Settings, "AFRELAY_JWT_SECRET", "jwt-secret")
+    monkeypatch.setattr(
+        Settings, "DATABASE_URL", "postgresql+asyncpg://toscana_app@db:5432/toscana_db"
+    )
+    monkeypatch.setattr(Settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
+    monkeypatch.setattr(Settings, "MEDIA_PUBLIC_BASE_URL", "https://img.example.com/media")
     return Settings()
 
 

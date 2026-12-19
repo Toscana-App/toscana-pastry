@@ -133,3 +133,80 @@ async def test_request_without_body_passes():
 def test_invalid_limit_is_rejected():
     with pytest.raises(ValueError):
         MaxBodySizeMiddleware(_app(), max_bytes=0)
+
+
+# --- US-IMG-02 T3 (DI7): a larger cap for one route only -------------------
+
+import re  # noqa: E402
+
+from api.v1.body_size import RouteBodyLimit  # noqa: E402
+
+ROUTE_LIMIT = 4096
+ROUTE_DETAIL = "La imagen supera el tamaño máximo permitido."
+
+
+def _app_with_route_limit() -> FastAPI:
+    app = FastAPI()
+    app.add_middleware(
+        MaxBodySizeMiddleware,
+        max_bytes=LIMIT,
+        route_limits=(
+            RouteBodyLimit(
+                method="POST",
+                path=re.compile(r"^/items/[^/]+/image$"),
+                max_bytes=ROUTE_LIMIT,
+                detail=ROUTE_DETAIL,
+            ),
+        ),
+    )
+
+    @app.post("/items/{item_id}/image")
+    async def image(item_id: str, request: Request) -> dict[str, int]:
+        return {"size": len(await request.body())}
+
+    @app.put("/items/{item_id}/image")
+    async def replace_image(item_id: str, request: Request) -> dict[str, int]:
+        return {"size": len(await request.body())}
+
+    @app.post("/echo")
+    async def echo(request: Request) -> dict[str, int]:
+        return {"size": len(await request.body())}
+
+    return app
+
+
+@pytest.mark.asyncio
+async def test_route_limit_lets_a_bigger_body_through_on_that_route():
+    async with _client(_app_with_route_limit()) as client:
+        response = await client.post("/items/a1/image", content=b"x" * ROUTE_LIMIT)
+
+    assert response.status_code == 200
+    assert response.json() == {"size": ROUTE_LIMIT}
+
+
+@pytest.mark.asyncio
+async def test_route_limit_still_cuts_over_its_own_cap_with_its_detail():
+    async with _client(_app_with_route_limit()) as client:
+        declared = await client.post("/items/a1/image", content=b"x" * (ROUTE_LIMIT + 1))
+        chunked = await client.post("/items/a1/image", content=_chunks(ROUTE_LIMIT + 1))
+
+    for response in (declared, chunked):
+        assert response.status_code == 413
+        assert response.json() == {"detail": ROUTE_DETAIL}
+
+
+@pytest.mark.asyncio
+async def test_route_limit_does_not_widen_other_routes_or_methods():
+    async with _client(_app_with_route_limit()) as client:
+        other_route = await client.post("/echo", content=b"x" * (LIMIT + 1))
+        other_method = await client.put("/items/a1/image", content=b"x" * (LIMIT + 1))
+        nested = await client.post("/items/a1/image/extra", content=b"x" * (LIMIT + 1))
+
+    for response in (other_route, other_method, nested):
+        assert response.status_code == 413
+        assert response.json() == {"detail": BODY_TOO_LARGE_DETAIL}
+
+
+def test_route_limit_must_be_positive():
+    with pytest.raises(ValueError):
+        RouteBodyLimit(method="POST", path=re.compile("^/x$"), max_bytes=0, detail="d")

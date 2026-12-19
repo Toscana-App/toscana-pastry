@@ -1,14 +1,19 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from api.v1.admin.router import router as admin_router
-from api.v1.body_size import MAX_REQUEST_BYTES, MaxBodySizeMiddleware
+from api.v1.arca.router import router as arca_router
+from api.v1.media import mount_local_media
+from api.v1.body_size import (
+    ARCA_UPLOAD_LIMIT,
+    MAX_REQUEST_BYTES,
+    PRODUCT_IMAGE_UPLOAD_LIMIT,
+    MaxBodySizeMiddleware,
+)
 from api.v1.auth.router import router as auth_router
 from api.v1.auth.google import router as auth_google_router
 from api.v1.business_applications.router import (
@@ -36,7 +41,13 @@ from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import DatabaseQueryTimeoutError, init_db
+from data.db import (
+    DatabaseQueryTimeoutError,
+    assert_restricted_role,
+    assert_schema_ready,
+    engine,
+    init_db,
+)
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
@@ -47,18 +58,39 @@ from data.models import Base
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
-    await init_db(Base)
+    if app_settings.ENVIRONMENT == "prod":
+        # In prod the schema is built once by scripts/init_schema.py (as the
+        # owner) plus the migrations; the API's role can't create tables.
+        await assert_restricted_role(engine)
+        await assert_schema_ready(Base, engine)
+    else:
+        await init_db(Base)
     yield
+
+
+def _api_docs_urls(environment: str) -> dict[str, "str | None"]:
+    """Interactive docs and the OpenAPI schema are dev-only."""
+    if environment == "prod":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
 
 
 DATABASE_TIMEOUT_DETAIL = (
     "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
 )
 
-app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
+app = FastAPI(
+    title="Toscana Pastry API",
+    lifespan=lifespan,
+    **_api_docs_urls(app_settings.ENVIRONMENT),
+)
 
 # Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
-app.add_middleware(MaxBodySizeMiddleware, max_bytes=MAX_REQUEST_BYTES)
+app.add_middleware(
+    MaxBodySizeMiddleware,
+    max_bytes=MAX_REQUEST_BYTES,
+    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT, ARCA_UPLOAD_LIMIT),
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
@@ -70,6 +102,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(arca_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(tenant_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
@@ -96,9 +129,7 @@ app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(delivery_router, prefix="/api/v1")
 app.include_router(delivery_public_router, prefix="/api/v1")
 
-_media_dir = Path(app_settings.MEDIA_ROOT)
-_media_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/media", StaticFiles(directory=_media_dir), name="media")
+mount_local_media(app, app_settings)
 
 
 @app.exception_handler(PdfServiceError)
