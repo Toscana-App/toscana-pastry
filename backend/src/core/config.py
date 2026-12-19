@@ -1,5 +1,5 @@
 import os
-from urllib.parse import urlsplit
+from urllib.parse import urlparse, urlsplit
 
 DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"
 DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
@@ -12,9 +12,20 @@ DEFAULT_DEV_DATABASE_URL = (
 )
 # Shortest JWT signing secret accepted in prod (HS256 wants >= 256 bits).
 MIN_SECRET_BYTES = 32
-# Product image storage (US-IMG-01). Only the local disk adapter exists today.
+# Product image storage: local disk (US-IMG-01) or S3 compatible, Garage in prod (US-IMG-04).
 IMAGE_STORAGE_LOCAL = "local"
-SUPPORTED_IMAGE_STORAGES = (IMAGE_STORAGE_LOCAL,)
+IMAGE_STORAGE_S3 = "s3"
+SUPPORTED_IMAGE_STORAGES = (IMAGE_STORAGE_LOCAL, IMAGE_STORAGE_S3)
+# US-IMG-04: Garage always answers path-style; virtual-hosted needs DNS per bucket.
+S3_ADDRESSING_STYLES = ("path", "virtual")
+DEFAULT_S3_ADDRESSING_STYLE = "path"
+S3_REQUIRED_SETTINGS = (
+    "S3_ENDPOINT_URL",
+    "S3_REGION",
+    "S3_BUCKET",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+)
 DEFAULT_MEDIA_PUBLIC_BASE_URL = "http://localhost:8000/media"
 
 _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
@@ -131,8 +142,23 @@ class Settings:
     MEDIA_PUBLIC_BASE_URL: str = os.getenv(
         "MEDIA_PUBLIC_BASE_URL", DEFAULT_MEDIA_PUBLIC_BASE_URL
     ).strip()
+    # S3 compatible image storage (IMAGE_STORAGE=s3; Garage in production).
+    # The region has no default: it must match Garage's s3_region.
+    S3_ENDPOINT_URL: str = os.getenv("S3_ENDPOINT_URL", "").strip()
+    S3_REGION: str = os.getenv("S3_REGION", "").strip()
+    S3_BUCKET: str = os.getenv("S3_BUCKET", "").strip()
+    S3_ACCESS_KEY_ID: str = os.getenv("S3_ACCESS_KEY_ID", "").strip()
+    S3_SECRET_ACCESS_KEY: str = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
+    S3_ADDRESSING_STYLE: str = (
+        os.getenv("S3_ADDRESSING_STYLE", DEFAULT_S3_ADDRESSING_STYLE).strip().lower()
+    )
     AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
     AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
+    RESEND_API_BASE: str = os.getenv(
+        "RESEND_API_BASE", "https://api.resend.com"
+    ).strip()
+    EMAILS_FROM_EMAIL: str = os.getenv("EMAILS_FROM_EMAIL", "").strip()
     DB_STATEMENT_TIMEOUT_MS: int = int(
         os.getenv("DB_STATEMENT_TIMEOUT_MS", str(DEFAULT_DB_STATEMENT_TIMEOUT_MS))
     )
@@ -146,6 +172,23 @@ class Settings:
         if self.GOOGLE_AUTO_CREATE is not None:
             return self.GOOGLE_AUTO_CREATE
         return self.ENVIRONMENT != "prod"
+
+    def _validate_s3(self) -> None:
+        """Fail closed in any environment: a half-set S3 config loses uploads."""
+        problems = [
+            f"{name} is missing" for name in S3_REQUIRED_SETTINGS if not getattr(self, name)
+        ]
+        endpoint = urlparse(self.S3_ENDPOINT_URL)
+        if self.S3_ENDPOINT_URL and (
+            endpoint.scheme not in ("http", "https") or not endpoint.netloc
+        ):
+            problems.append("S3_ENDPOINT_URL must be an http(s) URL")
+        if self.S3_ADDRESSING_STYLE not in S3_ADDRESSING_STYLES:
+            problems.append(
+                f"S3_ADDRESSING_STYLE must be one of {', '.join(S3_ADDRESSING_STYLES)}"
+            )
+        if problems:
+            raise RuntimeError("Invalid S3 image storage configuration: " + "; ".join(problems))
 
     def validate_for_startup(self) -> None:
         if self.ENVIRONMENT not in ("dev", "prod"):
@@ -162,6 +205,8 @@ class Settings:
                 f"IMAGE_STORAGE inválido: {self.IMAGE_STORAGE!r} "
                 f"(usar uno de {', '.join(SUPPORTED_IMAGE_STORAGES)})"
             )
+        if self.IMAGE_STORAGE == IMAGE_STORAGE_S3:
+            self._validate_s3()
         problems = _cors_origin_problems(self.CORS_ORIGINS, self.ENVIRONMENT)
         if self.ENVIRONMENT != "prod":
             if problems:

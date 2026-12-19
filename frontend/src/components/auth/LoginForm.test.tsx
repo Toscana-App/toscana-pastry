@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
@@ -15,11 +15,17 @@ const h = vi.hoisted(() => ({
   callback: null as GsiCallback | null,
   fetchNonce: vi.fn(),
   login: vi.fn(),
+  link: vi.fn(),
+  emailLogin: vi.fn(),
   refresh: vi.fn(),
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
   getMyProfile: vi.fn(),
   getMyBusinessApplication: vi.fn(),
+  authState: {
+    user: null,
+    isAuthenticated: false,
+  } as { user: unknown; isAuthenticated: boolean },
 }));
 
 vi.mock("@/lib/api", async (importActual) => {
@@ -36,6 +42,8 @@ vi.mock("@/services/authService", () => ({
   authService: {
     fetchGoogleNonce: (...a: unknown[]) => h.fetchNonce(...a),
     loginWithGoogleCredential: (...a: unknown[]) => h.login(...a),
+    linkGoogleCredential: (...a: unknown[]) => h.link(...a),
+    loginWithEmail: (...a: unknown[]) => h.emailLogin(...a),
     getUser: vi.fn(),
     logout: vi.fn(),
   },
@@ -43,8 +51,8 @@ vi.mock("@/services/authService", () => ({
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
-    user: null,
-    isAuthenticated: false,
+    user: h.authState.user,
+    isAuthenticated: h.authState.isAuthenticated,
     loading: false,
     logout: vi.fn(),
     refresh: (...a: unknown[]) => h.refresh(...a),
@@ -85,6 +93,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.initOptions = null;
   h.callback = null;
+  h.authState = { user: null, isAuthenticated: false };
   h.fetchNonce.mockResolvedValue({ nonce: "nonce-1" });
   h.refresh.mockResolvedValue(null);
   h.getTenant.mockResolvedValue({
@@ -354,5 +363,162 @@ describe("LoginForm", () => {
     expect(vi.mocked(gooeyToast.error)).toHaveBeenCalled();
     expect(h.refresh).not.toHaveBeenCalled();
     expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("when authenticated: credential goes to /link, not /signin", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    h.link.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      google_id: "sub-1",
+      state: "linked",
+    });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: "González",
+      birthdate: "1990-05-14",
+      phone: "3574123456",
+      onboarding_complete: true,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(h.link).toHaveBeenCalledWith("jwt-1");
+    expect(h.login).not.toHaveBeenCalled();
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(h.routerReplace).toHaveBeenCalledWith("/products"));
+  });
+
+  it("when authenticated: link 409 already_linked shows the backend message", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    h.link.mockRejectedValue(
+      new ApiError(409, "conflict", {
+        detail: {
+          message: "Tu cuenta de Google ya está enlazada a otra cuenta.",
+          state: "already_linked",
+        },
+      }),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(
+      screen.getByText("Tu cuenta de Google ya está enlazada a otra cuenta."),
+    ).toBeInTheDocument();
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("when authenticated: link 403 email mismatch shows the backend message", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    const msg =
+      "El email de tu cuenta de Google no coincide con el de esta cuenta.";
+    h.link.mockRejectedValue(new ApiError(403, msg, { detail: msg }));
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(screen.getByText(msg)).toBeInTheDocument();
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("link_pending with devEmailLogin: message + dev email form", async () => {
+    h.login.mockRejectedValue(
+      new ApiError(409, "conflict", {
+        detail: {
+          message: "Confirmá tu cuenta para enlazar Google.",
+          state: "link_pending",
+        },
+      }),
+    );
+    renderWithProviders(
+      <LoginForm googleClientId="client-123" devEmailLogin />,
+    );
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(
+      screen.getByText("Confirmá tu cuenta para enlazar Google."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Email (solo desarrollo)"),
+    ).toBeInTheDocument();
+  });
+
+  it("dev email form: POSTs /auth/login, refreshes, asks to re-auth with Google", async () => {
+    h.emailLogin.mockResolvedValue({
+      user_id: "u1",
+      email: "u@example.com",
+      role: "customer",
+    });
+    renderWithProviders(
+      <LoginForm googleClientId="client-123" devEmailLogin />,
+    );
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Email (solo desarrollo)"), {
+        target: { value: "u@example.com" },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Ingresar/ }));
+    });
+
+    expect(h.emailLogin).toHaveBeenCalledWith("u@example.com");
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
+    expect(
+      screen.getByText(
+        "Ahora volvé a ingresar con Google para enlazar tu cuenta.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("link_pending without devEmailLogin: message only, no form", async () => {
+    h.login.mockRejectedValue(
+      new ApiError(409, "conflict", {
+        detail: {
+          message: "Confirmá tu cuenta para enlazar Google.",
+          state: "link_pending",
+        },
+      }),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(
+      screen.getByText("Confirmá tu cuenta para enlazar Google."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Email (solo desarrollo)"),
+    ).toBeNull();
   });
 });

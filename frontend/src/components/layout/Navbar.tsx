@@ -46,6 +46,7 @@ const ADMIN_LINKS = [
   { value: "catalog", href: "/products", label: "Catálogo" },
   { value: "products", href: "/productos", label: "Productos" },
   { value: "ingredients", href: "/admin/ingredients", label: "Ingredientes" },
+  { value: "arca", href: "/admin/arca", label: "Documentos ARCA" },
   { value: "calculator", href: "/admin/calculator/products", label: "Calculator" },
   { value: "dashboard", href: "/admin", label: "Panel de control" },
   { value: "settings", href: "/admin/settings", label: "Settings" },
