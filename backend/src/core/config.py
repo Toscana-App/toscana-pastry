@@ -1,5 +1,5 @@
 import os
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"
 DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
@@ -36,6 +36,18 @@ _GOOGLE_AUTO_CREATE_TRUE = {"1", "true", "yes", "on"}
 _GOOGLE_AUTO_CREATE_FALSE = {"0", "false", "no", "off"}
 # uvicorn trusts X-Forwarded-* from every peer with this value.
 _FORWARDED_ALLOW_ANY = "*"
+# A CORS origin that would let any site send credentialed requests.
+CORS_WILDCARD = "*"
+# Only browsers on TLS may call the API with the session in prod (security.md §19).
+CORS_PROD_SCHEME = "https"
+# What the frontend sends: the verbs of its services and the headers that
+# lib/api.ts and ordersService.ts set. Anything else fails the preflight.
+CORS_ALLOWED_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+CORS_ALLOWED_HEADERS = ["Content-Type", "Idempotency-Key"]
+# lib/download.ts reads the file name of exports from this header.
+CORS_EXPOSED_HEADERS = ["Content-Disposition"]
+# Browsers cache a successful preflight for this long.
+CORS_MAX_AGE_SECONDS = 600
 
 
 def _parse_google_auto_create(value: "str | None") -> "bool | None":
@@ -58,6 +70,37 @@ def _parse_flag(value: "str | None") -> bool:
 
 def _is_short_secret(secret: str) -> bool:
     return len(secret.encode("utf-8")) < MIN_SECRET_BYTES
+
+
+def _is_exact_https_origin(origin: str) -> bool:
+    """True for ``https://host[:port]`` written exactly as a browser sends it."""
+    try:
+        parts = urlsplit(origin)
+        port = parts.port
+    except ValueError:
+        return False
+    if parts.scheme != CORS_PROD_SCHEME or not parts.hostname:
+        return False
+    expected = f"{CORS_PROD_SCHEME}://{parts.hostname}"
+    if port is not None:
+        expected += f":{port}"
+    return origin == expected
+
+
+def _cors_origin_problems(origins: "list[str]", environment: str) -> "list[str]":
+    if CORS_WILDCARD in origins:
+        return ["CORS_ORIGINS must not contain '*'"]
+    if environment != "prod":
+        return []
+    if not origins:
+        return ["CORS_ORIGINS is missing"]
+    bad = [origin for origin in origins if not _is_exact_https_origin(origin)]
+    if bad:
+        return [
+            "CORS_ORIGINS must be exact https://host[:port] origins "
+            f"without path (got {', '.join(bad)})"
+        ]
+    return []
 
 
 
@@ -88,7 +131,7 @@ class Settings:
     # Lifetime of the trusted-device cookie that exempts a browser where the
     # user already logged in from the per-email lockout (review, point 3).
     LOGIN_DEVICE_TRUST_DAYS: int = int(os.getenv("LOGIN_DEVICE_TRUST_DAYS", "90"))
-    CORS_ORIGINS: list = [
+    CORS_ORIGINS: "list[str]" = [
         origin.strip()
         for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
         if origin.strip()
@@ -198,9 +241,11 @@ class Settings:
             )
         if self.IMAGE_STORAGE == IMAGE_STORAGE_S3:
             self._validate_s3()
+        problems = _cors_origin_problems(self.CORS_ORIGINS, self.ENVIRONMENT)
         if self.ENVIRONMENT != "prod":
+            if problems:
+                raise RuntimeError("Unsafe configuration: " + "; ".join(problems))
             return
-        problems = []
         if self.SECRET_KEY == DEFAULT_DEV_SECRET_KEY:
             problems.append("SECRET_KEY is the dev default")
         elif _is_short_secret(self.SECRET_KEY):
