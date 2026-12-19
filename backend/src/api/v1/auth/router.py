@@ -24,7 +24,7 @@ from domain.auth.sessions import (
 )
 from core.config import settings as app_settings
 from api.v1.dependencies import get_current_user
-from api.v1.rate_limit import SlidingWindowRateLimiter
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from api.v1.auth.cookies import (
     REFRESH_COOKIE,
     clear_session_cookies,
@@ -49,23 +49,52 @@ from api.v1.auth.schemas import (
 )
 from domain.business_application import BusinessApplicationRepository
 
-# 30 req/120 s por IP sobre /auth/* (security §6).
-auth_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=120)
-# Fuerza bruta (RF-P1-18): 5 fallos/5 min por email+IP. Suma al límite global.
+ONE_HOUR_SECONDS = 3600
+# Per-IP budgets for the anonymous password routes (US-SEC-04, Dec 19 decision).
+# Each route has its own bucket; /me, /refresh and /logout have none, because
+# they run on every page load and must not spend the sign-in budget.
+LOGIN_MAX_PER_HOUR = 30
+REGISTER_MAX_PER_HOUR = 10
+# Every recovery request can send an email, so it gets the tightest budget.
+PASSWORD_RECOVERY_MAX_PER_HOUR = 5
+PASSWORD_RESET_MAX_PER_HOUR = 10
+
+login_limiter = SlidingWindowRateLimiter(
+    max_requests=LOGIN_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+register_limiter = SlidingWindowRateLimiter(
+    max_requests=REGISTER_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+password_recovery_limiter = SlidingWindowRateLimiter(
+    max_requests=PASSWORD_RECOVERY_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+password_reset_limiter = SlidingWindowRateLimiter(
+    max_requests=PASSWORD_RESET_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
+# Brute force (RF-P1-18): 5 failures per 5 min per email+IP, on top of the
+# per-IP login budget.
 login_failure_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=300)
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["auth"],
-    dependencies=[Depends(auth_limiter.dependency())],
-)
+router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post(
+    "/login",
+    response_model=AuthResponse,
+    dependencies=[Depends(login_limiter.dependency())],
+)
 async def login(
     payload: LoginRequest,
     request: Request,
@@ -102,7 +131,12 @@ async def login(
     )
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(register_limiter.dependency())],
+)
 async def register(
     payload: RegisterRequest,
     response: Response,
@@ -155,6 +189,7 @@ async def register(
     "/password-recovery",
     response_model=RecoveryAcceptedResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(password_recovery_limiter.dependency())],
 )
 async def password_recovery(
     payload: PasswordRecoveryRequest,
@@ -182,7 +217,11 @@ async def password_recovery(
     return RecoveryAcceptedResponse(sent=True)
 
 
-@router.post("/reset-password", response_model=PasswordResetResponse)
+@router.post(
+    "/reset-password",
+    response_model=PasswordResetResponse,
+    dependencies=[Depends(password_reset_limiter.dependency())],
+)
 async def reset_password(
     payload: PasswordResetRequest,
     user_repo: UserRepository = Depends(get_user_repository),

@@ -38,7 +38,7 @@ _ENDPOINT_LIMITERS = (
 def _route_limiter_checks(router, path: str, method: str) -> list:
     for route in router.routes:
         if route.path == path and method in route.methods:
-            return [dep.dependency for dep in route.dependant.dependencies]
+            return [dep.call for dep in route.dependant.dependencies]
     raise AssertionError(f"route {method} {path} not found")
 
 
