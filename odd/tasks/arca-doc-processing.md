@@ -246,3 +246,9 @@ notes de progreso mientras tanto.
   arca-processor con `ARCA_API_TOKEN`, variable solo de servidor. El frontend
   llama al proxy con la cookie de sesión; se borran `NEXT_PUBLIC_ARCA_URL` y
   `NEXT_PUBLIC_ARCA_TOKEN`.
+- **L4 (2026-12-19):** revisión de #176: el proxy dejaba pasar `files/%2Fproc/...`
+  y `GET /api/files/*` del processor servía rutas absolutas (podía leer
+  `/proc/self/environ` con el token). Fix: el proxy rechaza rutas absolutas,
+  codificadas (también doble encoding) y con `..`; el processor solo sirve
+  archivos dentro de `data/` (`utils/data-file-path.ts`). La descarga cortada a
+  mitad ahora cierra siempre la conexión con el processor.

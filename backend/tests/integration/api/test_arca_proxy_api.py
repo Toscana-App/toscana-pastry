@@ -25,6 +25,34 @@ SERVER_TOKEN = "server-only-token"
 PREFIX = "/api/v1/admin/arca"
 
 
+class ClosingTransport(httpx.MockTransport):
+    """MockTransport that records whether the client closed it."""
+
+    def __init__(self, handler) -> None:
+        super().__init__(handler)
+        self.closed = False
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+class TrackedStream(httpx.AsyncByteStream):
+    """Response body that yields one chunk, then optionally fails mid-way."""
+
+    def __init__(self, fail: bool) -> None:
+        self.fail = fail
+        self.closed = False
+
+    async def __aiter__(self):
+        yield b"%PDF-1.4 first chunk"
+        if self.fail:
+            raise httpx.ReadError("connection reset mid-download")
+        yield b" last chunk"
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
 class Recorder:
     """Fake arca-processor: records the forwarded request, answers a canned response."""
 
@@ -33,6 +61,7 @@ class Recorder:
         self.bodies: list[bytes] = []
         self.response = httpx.Response(200, json={"success": True})
         self.error: Exception | None = None
+        self.transport: ClosingTransport | None = None
 
     async def handler(self, request: httpx.Request) -> httpx.Response:
         self.bodies.append(await request.aread())
@@ -61,11 +90,12 @@ def processor() -> Recorder:
 
 
 def _client_for(recorder: Recorder, token: str = SERVER_TOKEN) -> ArcaProcessorClient:
+    recorder.transport = ClosingTransport(recorder.handler)
     return ArcaProcessorClient(
         base_url=PROCESSOR_BASE,
         token=token,
         timeout_seconds=5.0,
-        transport=httpx.MockTransport(recorder.handler),
+        transport=recorder.transport,
     )
 
 
@@ -272,9 +302,20 @@ async def test_processor_down_or_slow_is_a_503(client, processor, error):
         "/files/%2e%2e/secret",
         "/files/a/%2E%2E/%2e%2e/secret",
         "/files/..%5C..%5Csecret",
+        # Absolute paths: arca-processor would read any container file.
+        "/files/%2Fproc/self/environ",
+        "/files/%2Fproc%2Fself%2Fenviron",
+        "/files/input//etc/passwd",
+        # Double-encoded.
+        "/files/%252Fproc/self/environ",
+        "/files/input/%252e%252e/%252e%252e/server/.env",
+        "/files/%25252Fetc/passwd",
+        # NUL and home shortcuts.
+        "/files/input/f%00.pdf",
+        "/files/~/secret",
     ],
 )
-async def test_parent_segments_are_rejected(client, processor, path):
+async def test_unsafe_paths_are_rejected(client, processor, path):
     headers = await _auth_for(client, "admin@example.com")
 
     response = await client.get(f"{PREFIX}{path}", headers=headers)
@@ -311,3 +352,64 @@ async def test_other_arca_routes_keep_the_global_cap(client, processor):
 
     assert response.status_code == 413
     assert processor.requests == []
+
+
+@pytest.mark.asyncio
+async def test_legit_nested_file_path_is_forwarded(client, processor):
+    headers = await _auth_for(client, "admin@example.com")
+
+    response = await client.get(
+        f"{PREFIX}/files/finalized%2F2026-11%2F30-12345678-9_1.pdf", headers=headers
+    )
+
+    assert response.status_code == 200
+    assert len(processor.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_finished_download_closes_the_upstream_client(client, processor):
+    headers = await _auth_for(client, "admin@example.com")
+    stream = TrackedStream(fail=False)
+    processor.response = httpx.Response(
+        200, stream=stream, headers={"content-type": "application/pdf"}
+    )
+
+    response = await client.get(f"{PREFIX}/comprobantes/factura:1/file", headers=headers)
+
+    assert response.content == b"%PDF-1.4 first chunk last chunk"
+    assert stream.closed
+    assert processor.transport is not None and processor.transport.closed
+
+
+@pytest.mark.asyncio
+async def test_download_cut_mid_stream_still_closes_the_upstream_client(client, processor):
+    headers = await _auth_for(client, "admin@example.com")
+    stream = TrackedStream(fail=True)
+    processor.response = httpx.Response(
+        200, stream=stream, headers={"content-type": "application/pdf"}
+    )
+
+    with pytest.raises(Exception):
+        await client.get(f"{PREFIX}/comprobantes/factura:1/file", headers=headers)
+
+    assert stream.closed
+    assert processor.transport is not None and processor.transport.closed
+
+
+@pytest.mark.asyncio
+async def test_client_disconnect_closes_the_upstream_client(processor):
+    """The browser closing the tab stops the body generator: it must clean up."""
+    from api.v1.arca.router import stream_and_close
+
+    stream = TrackedStream(fail=False)
+    processor.response = httpx.Response(200, stream=stream)
+    upstream = await _client_for(processor).open(
+        method="GET", raw_path="/files/x", raw_query="", headers={}, body=None
+    )
+
+    body = stream_and_close(upstream)
+    assert await body.__anext__() == b"%PDF-1.4 first chunk"
+    await body.aclose()  # what Starlette does when the client goes away
+
+    assert stream.closed
+    assert processor.transport is not None and processor.transport.closed
