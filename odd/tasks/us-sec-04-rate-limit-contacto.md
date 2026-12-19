@@ -88,3 +88,9 @@ PARA no quedar bloqueado por el tráfico de otros, mientras los bots siguen fren
   - Visto al pasar, fuera de alcance: `GET /leads` arma `LeadResponse` sin `created_at` (campo obligatorio); con datos el listado admin daría 500. No se tocó.
   - T7: hecho por frontend en la misma rama (d6f70b0), mergeado acá.
   - Pendiente: T8 (D1).
+- L3 (2026-12-19): `main` sumó login con email y contraseña, registro y recuperación (#169, #170), y volvió a poner el límite de 30/120 s sobre todo `/auth`. Gaspar decidió (19/12):
+  - #116 con la opción 1: sin login sin contraseña, tampoco en dev. Mergeado en esta rama junto con `main`.
+  - Límites por IP y por endpoint también en las rutas de contraseña: `POST /auth/login` 30/h, `POST /auth/register` 10/h, `POST /auth/password-recovery` 5/h (cada pedido puede mandar un email) y `POST /auth/reset-password` 10/h. `POST /auth/google/link` 10/h por usuario, porque necesita sesión.
+  - Sin límite global de `/auth`: `/me`, `/refresh` y `/logout` no tienen límite.
+  - No se suma otro bloqueo por intentos fallidos (lo trae #172). Se mantiene el de #170 (5 fallos en 5 min por email+IP, con `Retry-After`); ahora usa la tabla con tope de claves y el reloj inyectable.
+  - Tests de `test_arca_proxy_api.py` (#176) pasados a `login_as`, porque ya no existe `/auth/login` sin contraseña.

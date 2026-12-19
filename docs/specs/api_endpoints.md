@@ -45,8 +45,12 @@
 | `GET /auth/google/nonce` | 60/h por IP | 429 |
 | `POST /auth/google/signin` | 10/h por IP | 429 |
 | `POST /auth/purchase/redeem` | 5/h por IP | 429 |
-| `POST /auth/login` | 5 **fallos**/5 min por email+IP (limitador propio, solo en fallo) + 30/120 s por IP (router `/auth/*`, implementado) | 429 + `Retry-After` |
-| `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) | 429 + `Retry-After` |
+| `POST /auth/google/link` | 10/h por usuario | 429 |
+| `POST /auth/login` | 5 **fallos**/5 min por email+IP (limitador propio, solo en fallo) + 30/h por IP | 429 (+ `Retry-After` solo en el de fallos) |
+| `POST /auth/register` | 10/h por IP | 429 |
+| `POST /auth/password-recovery` | 5/h por IP | 429 |
+| `POST /auth/reset-password` | 10/h por IP | 429 |
+| `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` | sin límite (US-SEC-04) | — |
 | `POST /contact` (si existe) | 5/h por IP | 429 |
 | `POST /ingredients/import` | 10/h por usuario | 429 |
 | Todas las escrituras (POST/PATCH/DELETE) | 60/min por usuario | 429 |
