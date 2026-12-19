@@ -10,7 +10,7 @@ from domain.coupon import MAX_COUPON_CODE
 from api.v1.ingredients.schemas import MAX_IMPORT_LINE_LENGTH
 from api.v1.pricing.schemas import MAX_UNIT_LENGTH
 from api.v1.profile.schemas import MAX_BIRTHDATE_LENGTH, MAX_PHONE_INPUT_LENGTH
-from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_EMAIL_LENGTH, MAX_ID_LENGTH
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.business_application import (
@@ -192,6 +192,43 @@ async def test_google_signin_rejects_extra_fields_and_oversized_credentials(clie
         json={"credential": "x" * (MAX_GOOGLE_CREDENTIAL_LENGTH + 1)},
     )
     _assert_rejected(huge, ("credential",), "string_too_long")
+
+
+# --- Login con email y contraseña (#170) ---
+
+LONG_EMAIL = "a" * (MAX_EMAIL_LENGTH - len("@example.com") + 1) + "@example.com"
+EMAIL_BODIES = [
+    ("/auth/login", {"email": "a@example.com", "password": "secreta-larga-1"}),
+    ("/auth/register", {"email": "a@example.com", "password": "secreta-larga-1"}),
+    ("/auth/password-recovery", {"email": "a@example.com"}),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path,body", EMAIL_BODIES)
+async def test_email_auth_rejects_extra_fields(client, path, body):
+    response = await client.post(f"{API}{path}", json={**body, "role": "admin"})
+    _assert_rejected(response, ("role",), "extra_forbidden")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path,body", EMAIL_BODIES)
+async def test_email_auth_rejects_emails_over_the_rfc_cap(client, path, body):
+    assert len(LONG_EMAIL) == MAX_EMAIL_LENGTH + 1
+    response = await client.post(f"{API}{path}", json={**body, "email": LONG_EMAIL})
+    # The email validator may refuse it before the length cap does.
+    assert response.status_code == 422, response.text
+    locs = [tuple(e["loc"]) for e in response.json()["detail"]]
+    assert ("body", "email") in locs, locs
+
+
+@pytest.mark.asyncio
+async def test_password_reset_rejects_extra_fields(client):
+    response = await client.post(
+        f"{API}/auth/reset-password",
+        json={"token": "t" * 20, "new_password": "secreta-larga-1", "role": "admin"},
+    )
+    _assert_rejected(response, ("role",), "extra_forbidden")
 
 
 # --- Admin y catálogo (T4) ---

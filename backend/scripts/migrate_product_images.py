@@ -298,10 +298,10 @@ async def _run(args: argparse.Namespace) -> int:
     # Imported here so --help works without a configured environment.
     from api.v1.products.dependencies import get_image_storage
     from core.config import settings, validate_startup
-    from data.db import build_engine
+    from data.db import DATABASE_URL, build_engine
 
     validate_startup()
-    engine = build_engine(settings.database_url)
+    engine = build_engine(DATABASE_URL)
     try:
         sessions = async_sessionmaker(
             engine, expire_on_commit=False, class_=AsyncSession

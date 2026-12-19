@@ -11,3 +11,6 @@ MAX_ID_LENGTH = 36
 # cost recipes and price previews. Not taken from the database: a bound against
 # abuse, well above a real order.
 MAX_ADMIN_LIST_ITEMS = 200
+
+# Longest address RFC 3696 allows (64 local + @ + 255 domain).
+MAX_EMAIL_LENGTH = 320
