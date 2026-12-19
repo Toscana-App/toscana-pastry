@@ -1,3 +1,8 @@
+import os
+
+# The API defaults to ENVIRONMENT=prod (fail-closed). Tests run as dev unless
+# the caller sets it; this must happen before any import of core.config.
+os.environ.setdefault("ENVIRONMENT", "dev")
 
 import asyncio
 

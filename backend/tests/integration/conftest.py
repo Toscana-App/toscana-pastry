@@ -9,7 +9,7 @@ from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from data.pdf.client import budget_pdf_payload
 from api.v1.auth.google import google_nonce_limiter, google_signin_limiter
-from api.v1.auth.router import credential_auth_limiter, login_failure_limiter
+from api.v1.auth.router import account_lockout, credential_auth_limiter
 from api.v1.leads.router import public_lead_limiter
 
 _PER_IP_LIMITERS = (
@@ -17,7 +17,7 @@ _PER_IP_LIMITERS = (
     google_signin_limiter,
     public_lead_limiter,
     credential_auth_limiter,
-    login_failure_limiter,
+    account_lockout,
 )
 
 

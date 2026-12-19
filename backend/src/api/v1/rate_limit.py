@@ -165,10 +165,14 @@ class SlidingWindowRateLimiter:
 
     def dependency(self) -> Callable[[Request], Awaitable[None]]:
         async def check(request: Request) -> None:
-            if not self.allow(self._key_func(request)):
+            key = self._key_func(request)
+            if not self.allow(key):
+                # RF-P1-21: every 429 carries Retry-After; the front end uses it
+                # for the lockout countdown.
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     detail=RATE_LIMITED_DETAIL,
+                    headers={"Retry-After": str(self.retry_after(key))},
                 )
 
         return check

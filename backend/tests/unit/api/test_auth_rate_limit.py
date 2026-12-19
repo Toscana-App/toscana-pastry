@@ -1,3 +1,8 @@
+import pytest
+from types import SimpleNamespace
+
+from fastapi import HTTPException
+
 from api.v1.auth.google import (
     GOOGLE_NONCE_MAX_PER_HOUR,
     GOOGLE_SIGNIN_MAX_PER_HOUR,
@@ -5,7 +10,9 @@ from api.v1.auth.google import (
     google_nonce_limiter,
     google_signin_limiter,
 )
+from api.v1.auth.router import credential_auth_limiter
 from api.v1.pdf.router import public_pdf_limiter
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 
 
 def test_google_limiters_are_distinct():
@@ -73,3 +80,34 @@ def test_session_routes_do_not_spend_the_credential_budget():
 
     for path in ("/auth/me", "/auth/refresh", "/auth/logout"):
         assert _limiters_on(auth_router_module.router, path) == [], path
+
+
+def test_credential_limiter_exhausts_after_budget_then_resets():
+    credential_auth_limiter.reset()
+    try:
+        assert all(credential_auth_limiter.allow("tester") for _ in range(30))
+        assert credential_auth_limiter.allow("tester") is False
+    finally:
+        credential_auth_limiter.reset()
+
+
+@pytest.mark.asyncio
+async def test_limiter_dependency_429_emits_retry_after():
+    """RF-P1-21 (F1, auditoría senior-backend): el 429 de la dependency
+    emite Retry-After — la FE lo asume para el countdown."""
+    limiter = SlidingWindowRateLimiter(
+        max_requests=2, window_seconds=120, key_func=client_ip_key
+    )
+    check = limiter.dependency()
+    fake_request = SimpleNamespace(client=SimpleNamespace(host="1.2.3.4"))
+    try:
+        await check(fake_request)
+        await check(fake_request)
+        with pytest.raises(HTTPException) as exc_info:
+            await check(fake_request)
+        assert exc_info.value.status_code == 429
+        headers = exc_info.value.headers or {}
+        assert headers.get("Retry-After")
+        assert 0 < int(headers["Retry-After"]) <= 120
+    finally:
+        limiter.reset()
