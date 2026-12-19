@@ -52,7 +52,7 @@ mano_obra       = horas_preparación × valor_hora
 gas             = costo_materials × gas%        (si include_gas)
 base            = costo_materials + mano_obra + gas
 precio_final    = base × (1 + margen%)
-precio_enviado  = round_up(precio_final, paso_redondeo)
+precio_enviado  = round_half_up(precio_final, paso_redondeo)   # al múltiplo del paso más cercano; .5 sube
 ```
 
 ### 1.4 Seguridad transversal (no negociable, detalle en `security.md`)
