@@ -1,0 +1,30 @@
+# Rules for the production build scan (CI step `secret-scan-build`).
+# security.md §1: gitleaks' default rules plus the key patterns listed there.
+# AIza (Google) and xoxb (Slack) are already default rules.
+title = "toscana-pastry production build scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sk-prefixed-key"
+description = "API key with an sk- prefix (OpenAI, Anthropic and similar)"
+regex = '''\b(sk-[A-Za-z0-9_-]{20,})'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["sk-"]
+
+[[rules]]
+id = "bearer-token"
+description = "Hard-coded bearer token"
+regex = '''(?i)\bbearer\s+([A-Za-z0-9._~+/-]{20,}=*)'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["bearer"]
+
+[[rules]]
+id = "connection-string-with-password"
+description = "Database or broker connection string with a password"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)(?:\+[a-z0-9]+)?://[^\s:/@"'`]+:([^\s:/@"'`]+)@[^\s/"'`]+'''
+secretGroup = 1
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp"]
