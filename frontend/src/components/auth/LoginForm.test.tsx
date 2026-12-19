@@ -1,5 +1,12 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
 import { gooeyToast } from "goey-toast";
@@ -16,7 +23,7 @@ const h = vi.hoisted(() => ({
   fetchNonce: vi.fn(),
   login: vi.fn(),
   link: vi.fn(),
-  emailLogin: vi.fn(),
+  passwordLogin: vi.fn(),
   refresh: vi.fn(),
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
@@ -43,7 +50,7 @@ vi.mock("@/services/authService", () => ({
     fetchGoogleNonce: (...a: unknown[]) => h.fetchNonce(...a),
     loginWithGoogleCredential: (...a: unknown[]) => h.login(...a),
     linkGoogleCredential: (...a: unknown[]) => h.link(...a),
-    loginWithEmail: (...a: unknown[]) => h.emailLogin(...a),
+    loginWithPassword: (...a: unknown[]) => h.passwordLogin(...a),
     getUser: vi.fn(),
     logout: vi.fn(),
   },
@@ -495,82 +502,173 @@ describe("LoginForm", () => {
     expect(h.refresh).not.toHaveBeenCalled();
     expect(h.routerReplace).not.toHaveBeenCalled();
   });
+});
 
-  it("link_pending with devEmailLogin: message + dev email form", async () => {
-    h.login.mockRejectedValue(
-      new ApiError(409, "conflict", {
-        detail: {
-          message: "Confirmá tu cuenta para enlazar Google.",
-          state: "link_pending",
-        },
-      }),
-    );
-    renderWithProviders(
-      <LoginForm googleClientId="client-123" devEmailLogin />,
-    );
-    await waitFor(() => expect(h.callback).not.toBeNull());
+describe("LoginForm email + password (RF-P1-22)", () => {
+  const PASSWORD = "MiGata2026";
 
-    await act(async () => {
-      h.callback!({ credential: "jwt-1" });
-    });
-
-    expect(
-      screen.getByText("Confirmá tu cuenta para enlazar Google."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Email (solo desarrollo)"),
-    ).toBeInTheDocument();
+  beforeEach(() => {
+    window.sessionStorage.clear();
   });
 
-  it("dev email form: POSTs /auth/login, refreshes, asks to re-auth with Google", async () => {
-    h.emailLogin.mockResolvedValue({
+  afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
+  });
+
+  function fillPasswordForm() {
+    fireEvent.change(screen.getByTestId("login-email"), {
+      target: { value: "u@example.com" },
+    });
+    fireEvent.change(screen.getByTestId("login-password"), {
+      target: { value: PASSWORD },
+    });
+  }
+
+  it("renders the email + password form even without a Google client id", () => {
+    renderWithProviders(<LoginForm />);
+
+    expect(screen.getByTestId("login-email")).toBeInTheDocument();
+    expect(screen.getByTestId("login-password")).toBeInTheDocument();
+    expect(screen.getByTestId("login-submit")).toBeInTheDocument();
+  });
+
+  it("submit: POSTs email + password, refreshes and redirects by role", async () => {
+    h.passwordLogin.mockResolvedValue({
       user_id: "u1",
       email: "u@example.com",
       role: "customer",
     });
-    renderWithProviders(
-      <LoginForm googleClientId="client-123" devEmailLogin />,
-    );
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: "González",
+      birthdate: "1990-05-14",
+      phone: "3574123456",
+      onboarding_complete: true,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText("Email (solo desarrollo)"), {
-        target: { value: "u@example.com" },
-      });
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Ingresar/ }));
+      fireEvent.click(screen.getByTestId("login-submit"));
     });
 
-    expect(h.emailLogin).toHaveBeenCalledWith("u@example.com");
+    expect(h.passwordLogin).toHaveBeenCalledWith("u@example.com", PASSWORD);
     await waitFor(() => expect(h.refresh).toHaveBeenCalled());
-    expect(
-      screen.getByText(
-        "Ahora volvé a ingresar con Google para enlazar tu cuenta.",
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/products"),
+    );
   });
 
-  it("link_pending without devEmailLogin: message only, no form", async () => {
-    h.login.mockRejectedValue(
-      new ApiError(409, "conflict", {
-        detail: {
-          message: "Confirmá tu cuenta para enlazar Google.",
-          state: "link_pending",
-        },
+  it("401: shows the identical generic hint, no redirect", async () => {
+    h.passwordLogin.mockRejectedValue(
+      new ApiError(401, "Email o contraseña incorrectos"),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("login-submit"));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("login-error")).toHaveTextContent(
+        "Email o contraseña incorrectos.",
+      ),
+    );
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("429: shows the mm:ss countdown, disables the CTA and persists to sessionStorage", async () => {
+    h.passwordLogin.mockRejectedValue(
+      new ApiError(429, "bloqueada", null, 3600),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("login-submit"));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("login-lockout")).toHaveTextContent(
+        "Volvé a intentar en 60:00",
+      ),
+    );
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+    const stored = Number(
+      window.sessionStorage.getItem("login-lockout:u@example.com"),
+    );
+    expect(stored).toBeGreaterThan(Date.now() + 3590 * 1000);
+    expect(stored).toBeLessThanOrEqual(Date.now() + 3600 * 1000);
+  });
+
+  it("lockout survives a remount for the same email (sessionStorage)", () => {
+    window.sessionStorage.setItem(
+      "login-lockout:u@example.com",
+      String(Date.now() + 300 * 1000),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    expect(
+      screen.getByTestId("login-lockout"),
+    ).toHaveTextContent("Volvé a intentar en 5:00");
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+  });
+
+  it("lockout countdown expires and re-enables the CTA", () => {
+    vi.useFakeTimers();
+    window.sessionStorage.setItem(
+      "login-lockout:u@example.com",
+      String(Date.now() + 2 * 1000),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    expect(screen.getByTestId("login-lockout")).toBeInTheDocument();
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.queryByTestId("login-lockout")).toBeNull();
+    expect(screen.getByTestId("login-submit")).toBeEnabled();
+    expect(
+      window.sessionStorage.getItem("login-lockout:u@example.com"),
+    ).toBeNull();
+  });
+
+  it("double submit: a second click while pending does not fire a second request", async () => {
+    let resolveLogin: (v: unknown) => void = () => undefined;
+    h.passwordLogin.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLogin = resolve;
       }),
     );
     renderWithProviders(<LoginForm googleClientId="client-123" />);
-    await waitFor(() => expect(h.callback).not.toBeNull());
+    fillPasswordForm();
+    const submit = screen.getByTestId("login-submit");
 
     await act(async () => {
-      h.callback!({ credential: "jwt-1" });
+      fireEvent.click(submit);
+      fireEvent.click(submit);
     });
 
-    expect(
-      screen.getByText("Confirmá tu cuenta para enlazar Google."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText("Email (solo desarrollo)"),
-    ).toBeNull();
+    expect(h.passwordLogin).toHaveBeenCalledTimes(1);
+    resolveLogin({
+      user_id: "u1",
+      email: "u@example.com",
+      role: "customer",
+    });
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
   });
 });

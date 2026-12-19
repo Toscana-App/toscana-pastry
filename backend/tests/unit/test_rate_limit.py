@@ -245,4 +245,5 @@ class TestDependencyKeys:
         with pytest.raises(HTTPException) as exc:
             await limiter.dependency()(_request())
         assert exc.value.detail.startswith("Demasiadas solicitudes")
-        assert not exc.value.headers
+        # Only Retry-After (RF-P1-21, #172); nothing about the remaining quota.
+        assert set(exc.value.headers or {}) == {"Retry-After"}

@@ -4,6 +4,7 @@ El registro crea una cuenta cliente; negocio/admin siguen siendo roles
 fijados a nivel de datos, nunca por API pública.
 """
 
+from domain.auth.emails import normalize_email
 from domain.auth.passwords import (
     hash_password,
     validate_password,
@@ -25,7 +26,7 @@ class RegisterUser:
         self, email: str, password: str, first_name: str | None = None
     ) -> User:
         validate_password(password)
-        normalized_email = email.strip().lower()
+        normalized_email = normalize_email(email)
         # RF-P1-19: fortaleza ANTES que el check de email duplicado —
         # password débil con email desconocido debe dar el mismo 422 (D6).
         validate_password_strength(password, [normalized_email, first_name])

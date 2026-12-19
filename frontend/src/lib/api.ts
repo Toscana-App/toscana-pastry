@@ -31,6 +31,8 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly payload: unknown = null,
+    /** Segundos restantes hasta que se levante el bloqueo (429, RF-P1-21). */
+    public readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -60,6 +62,15 @@ function errorMessageFrom(status: number, body: unknown): string {
     return firstMsg ?? "Solicitud inválida";
   }
   return JSON.stringify(candidate);
+}
+
+/** RF-P1-21: el backend emite Retry-After en TODOS los 429 de /auth — la FE
+ *  lo usa como fuente de verdad del countdown de lockout (RNF-P1-14). */
+function parseRetryAfter(response: Response): number | undefined {
+  const raw = response.headers?.get("Retry-After");
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
@@ -129,7 +140,12 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    throw new ApiError(response.status, errorMessageFrom(response.status, body), body);
+    throw new ApiError(
+      response.status,
+      errorMessageFrom(response.status, body),
+      body,
+      parseRetryAfter(response),
+    );
   }
 
   if (response.status === 204) return undefined as T;
@@ -146,7 +162,12 @@ export async function apiFetchText(
 
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    throw new ApiError(response.status, errorMessageFrom(response.status, body), body);
+    throw new ApiError(
+      response.status,
+      errorMessageFrom(response.status, body),
+      body,
+      parseRetryAfter(response),
+    );
   }
 
   return response.text();

@@ -1,6 +1,7 @@
 from dataclasses import replace
 from typing import Optional
 
+from domain.auth.emails import normalize_email
 from domain.models import User
 from domain.repositories import UserRepository
 
@@ -24,7 +25,7 @@ class GoogleLink:
             raise GoogleLinkAlreadyLinkedError(
                 "Esta cuenta ya está enlazada a otra cuenta de Google."
             )
-        if (google_email or "").strip().lower() != user.email.strip().lower():
+        if normalize_email(google_email or "") != normalize_email(user.email):
             raise GoogleLinkEmailMismatchError(
                 "El email de tu cuenta de Google no coincide con el de esta cuenta."
             )
