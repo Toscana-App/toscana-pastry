@@ -1,5 +1,5 @@
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import { CartResponse } from "@/types/orders";
 
 export const CART_CHANGED_EVENT = "cart:changed";
@@ -29,7 +29,7 @@ export async function addCartItem(
 export async function removeCartItem(
   product_id: string
 ): Promise<CartResponse> {
-  const cart = await apiFetch<CartResponse>(`/cart/items/${product_id}`, {
+  const cart = await apiFetch<CartResponse>(apiPath`/cart/items/${product_id}`, {
     method: "DELETE",
   });
   announceCartChanged();
