@@ -120,6 +120,77 @@ class TestPriceStoreVariants:
         assert [row.in_stock for row in rows] == [False, False]
 
 
+VAINILLA_OFF = Variant(name="Vainilla", available=False, position=1, id="v-vainilla-off")
+CHOCO_OFF = Variant(
+    name="Chocolate", extras=(_item("cocoa"),), available=False, position=0, id="v-choco-off"
+)
+
+
+class TestEveryFlavorTurnedOff:
+    """PS4: shown as "Sin stock" while some turned-off flavor has a complete price."""
+
+    def test_turned_off_flavors_with_a_price_are_shown_unsellable(self):
+        rows = price_store_variants(
+            _product(VAINILLA_OFF, CHOCO_OFF, LIMON_OFF),
+            _ingredients(),
+            SETTINGS,
+            "revendedores",
+        )
+        assert [(row.variant.id, row.price, row.sellable) for row in rows] == [
+            ("v-choco-off", Decimal(1300), False),
+            ("v-vainilla-off", Decimal(1000), False),
+            ("v-limon", Decimal(1200), False),
+        ]
+
+    def test_turned_off_flavors_are_never_in_stock(self):
+        rows = price_store_variants(
+            _product(CHOCO_OFF, VAINILLA_OFF),
+            _ingredients(),
+            SETTINGS,
+            "revendedores",
+            with_stock=True,
+        )
+        assert [row.in_stock for row in rows] == [False, False]
+
+    def test_turned_off_flavor_without_a_complete_price_is_left_out(self):
+        rows = price_store_variants(
+            _product(CHOCO_OFF, VAINILLA_OFF),
+            _ingredients(cocoa=_ingredient("cocoa", "0")),
+            SETTINGS,
+            "revendedores",
+        )
+        assert [row.variant.id for row in rows] == ["v-vainilla-off"]
+
+    def test_no_complete_price_anywhere_leaves_no_rows(self):
+        rows = price_store_variants(
+            _product(CHOCO_OFF, LIMON_OFF),
+            _ingredients(flour=_ingredient("flour", "0")),
+            SETTINGS,
+            "revendedores",
+        )
+        assert rows == ()
+
+    def test_one_sellable_flavor_hides_the_turned_off_ones(self):
+        rows = price_store_variants(
+            _product(CHOCO, VAINILLA_OFF, LIMON_OFF),
+            _ingredients(),
+            SETTINGS,
+            "revendedores",
+        )
+        assert [(row.variant.id, row.sellable) for row in rows] == [("v-choco", True)]
+
+    def test_turned_on_flavor_without_a_price_does_not_count_as_sellable(self):
+        rows = price_store_variants(
+            _product(CHOCO, VAINILLA_OFF),
+            _ingredients(cocoa=_ingredient("cocoa", "0")),
+            SETTINGS,
+            "revendedores",
+        )
+        assert [(row.variant.id, row.sellable) for row in rows] == [
+            ("v-vainilla-off", False)
+        ]
+
+
 class TestCheapest:
     def test_lowest_price_wins(self):
         rows = price_store_variants(

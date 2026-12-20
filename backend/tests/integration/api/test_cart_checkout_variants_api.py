@@ -344,6 +344,33 @@ class TestPortalOrder:
         assert (item["variant_id"], item["variant_name"]) == (None, None)
         assert item["display_name"] == "Torta"
 
+    async def test_product_with_every_flavor_off_cannot_be_bought(
+        self, client, db_session
+    ):
+        """PS4: the store shows it as "Sin stock"; cart and order still refuse it."""
+        await _seed(db_session)
+        for variant_id in ("v-choco", "v-vainilla"):
+            variant = await db_session.get(ProductVariantORM, variant_id)
+            variant.available = False
+        await db_session.commit()
+        cart = await client.post(
+            f"{CART}/items/batch",
+            json={"product_id": "budin", "lines": [{"variant_id": "v-vainilla", "qty": 1}]},
+        )
+        assert cart.status_code == 422, cart.text
+        assert cart.json()["detail"] == {
+            "code": "variant_not_available",
+            "variant_id": "v-vainilla",
+        }
+        order = await client.post(
+            ORDERS, json=_order_body(("budin", "v-vainilla", 1)), headers=_headers()
+        )
+        assert order.status_code == 422, order.text
+        assert order.json()["detail"] == {
+            "code": "variant_not_available",
+            "variant_id": "v-vainilla",
+        }
+
     async def test_flavor_errors(self, client, db_session):
         await _seed(db_session)
         cases = [

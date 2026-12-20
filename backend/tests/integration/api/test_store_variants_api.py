@@ -323,3 +323,99 @@ class TestPriceList:
         assert "Torta" in names
         chocolate = next(line for line in lines if "Chocolate" in line)
         assert chocolate.endswith(f"${CHOCOLATE[audience]}.00")
+
+
+@pytest_asyncio.fixture
+async def sold_out(client, admin, ids):
+    """Every flavor turned off; two of them with a complete price (PS4)."""
+    return await _published(
+        client,
+        admin,
+        _payload(
+            ids,
+            name="Budín agotado",
+            variants=[
+                {"name": "Chocolate", "available": False, "extras": [_line(ids["cocoa"])]},
+                {"name": "Vainilla", "available": False},
+                {
+                    "name": "Esencia",
+                    "available": False,
+                    "extras": [_line(ids["unpriced"])],
+                },
+            ],
+        ),
+    )
+
+
+@pytest.mark.parametrize("email", list(STORE_ROLES))
+class TestEveryFlavorTurnedOff:
+    async def test_detail_shows_the_priced_flavors_as_unavailable(
+        self, client, sold_out, email
+    ):
+        headers, audience = await _as(client, email)
+        response = await client.get(
+            f"{PRODUCTS}/{sold_out['id']}",
+            params={"audience": audience},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert [
+            (v["name"], _money(v["price"]), v["available"]) for v in body["variants"]
+        ] == [
+            ("Chocolate", CHOCOLATE[audience], False),
+            ("Vainilla", BASE[audience], False),
+        ]
+        assert _money(body["price"]) == BASE[audience]
+
+    async def test_listing_keeps_the_product_with_its_from_price(
+        self, client, sold_out, email
+    ):
+        headers, audience = await _as(client, email)
+        listing = (
+            await client.get(PRODUCTS, params={"audience": audience}, headers=headers)
+        ).json()
+        products = {p["id"]: p for p in listing["products"]}
+        assert sold_out["id"] in products
+        assert _money(products[sold_out["id"]]["price"]) == BASE[audience]
+        assert products[sold_out["id"]]["variant_count"] == 2
+
+    async def test_price_list_leaves_out_flavors_that_are_not_sold(
+        self, client, sold_out, budin, email
+    ):
+        headers, audience = await _as(client, email)
+        response = await client.get(
+            f"{PRODUCTS}/pricelist/csv", params={"audience": audience}, headers=headers
+        )
+        assert response.status_code == 200, response.text
+        names = [line.split(",")[0] for line in response.text.strip().splitlines()[1:]]
+        assert not [name for name in names if name.startswith("Budín agotado")]
+        assert "Budín mediano · Chocolate" in names
+
+
+class TestEveryFlavorTurnedOffWithoutPrice:
+    async def test_product_is_still_hidden(self, client, admin, ids):
+        product = await _published(
+            client,
+            admin,
+            _payload(
+                ids,
+                name="Budín sin precio",
+                variants=[
+                    {
+                        "name": "Esencia",
+                        "available": False,
+                        "extras": [_line(ids["unpriced"])],
+                    },
+                ],
+            ),
+        )
+        headers, audience = await _as(client, "negocio@example.com")
+        detail = await client.get(
+            f"{PRODUCTS}/{product['id']}", params={"audience": audience}, headers=headers
+        )
+        assert detail.status_code == 404
+        listing = (
+            await client.get(PRODUCTS, params={"audience": audience}, headers=headers)
+        ).json()
+        assert product["id"] not in {p["id"] for p in listing["products"]}

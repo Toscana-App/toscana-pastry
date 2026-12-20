@@ -204,7 +204,7 @@ def _store_row(
         product, ingredients_by_id, settings, audience, with_stock=with_stock
     )
     if not variants:
-        # PS4 (recommended): hidden only when no flavor has a complete price.
+        # PS4: hidden only when no flavor, on or off, has a complete price.
         return None
     best = cheapest(variants)
     return _StoreRow(product, best.price, best.product_price, variants)
@@ -251,13 +251,18 @@ async def _build_store_rows(
 
 
 def _pricelist_rows(rows: list[_StoreRow]) -> list[tuple[_StoreRow, str, Decimal]]:
-    """(row, name, price): one line per flavor, as "Producto · Sabor" (PS8)."""
+    """(row, name, price): one line per flavor, as "Producto · Sabor" (PS8).
+
+    Only flavors on sale: a product shown as "Sin stock" (PS4) has no lines.
+    """
     lines: list[tuple[_StoreRow, str, Decimal]] = []
     for row in rows:
         if not row.variants:
             lines.append((row, row.product.name, row.price))
             continue
         for flavor in row.variants:
+            if not flavor.sellable:
+                continue
             lines.append(
                 (
                     row,
