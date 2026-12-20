@@ -114,6 +114,31 @@ async def test_portal_order_rejects_a_variant_id_longer_than_an_id(client):
     _assert_rejected(response, ("items", 0, "variant_id"), "string_too_long")
 
 
+@pytest.mark.asyncio
+async def test_empty_variant_ids_are_rejected_like_in_orders_and_budgets(client):
+    await _as_customer(client)
+    item = await client.post(
+        f"{API}/cart/items", json={"product_id": "p", "variant_id": "", "qty": 1}
+    )
+    _assert_rejected(item, ("variant_id",), "string_too_short")
+
+    batch = await client.post(
+        f"{API}/cart/items/batch",
+        json={"product_id": "p", "lines": [{"variant_id": "", "qty": 1}]},
+    )
+    _assert_rejected(batch, ("lines", 0, "variant_id"), "string_too_short")
+
+    order = await client.post(
+        f"{API}/orders/",
+        json={
+            "items": [{"product_id": "p", "variant_id": "", "quantity": 1}],
+            "payment_method": "cash",
+            "delivery_mode": "pickup",
+        },
+    )
+    _assert_rejected(order, ("items", 0, "variant_id"), "string_too_short")
+
+
 # --- Solicitud de negocio y perfil (T3) ---
 
 _APPLICATION = {

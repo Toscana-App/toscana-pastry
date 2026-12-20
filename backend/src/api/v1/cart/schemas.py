@@ -13,14 +13,14 @@ class CartItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(max_length=MAX_ID_LENGTH)
-    variant_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    variant_id: str | None = Field(default=None, min_length=1, max_length=MAX_ID_LENGTH)
     qty: int = Field(ge=1, le=999, description="Cantidad 1-999 (RF-P11-03)")
 
 
 class CartBatchLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    variant_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    variant_id: str | None = Field(default=None, min_length=1, max_length=MAX_ID_LENGTH)
     qty: int = Field(ge=1, le=999)
 
 

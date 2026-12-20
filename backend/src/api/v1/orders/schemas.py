@@ -114,6 +114,7 @@ class PortalOrderItemRequest(BaseModel):
     # flavors stays the same as before US-SAB-04.
     variant_id: str | None = Field(
         default=None,
+        min_length=1,
         max_length=MAX_ID_LENGTH,
         exclude_if=lambda value: value is None,
     )
