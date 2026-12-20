@@ -38,6 +38,7 @@ _STORE_ROW_KEYS = {
     "price_per_serving",
     "complete",
     "tags",
+    "variant_count",  # US-SAB-02
 }
 
 _LEAKY_KEYS = {
@@ -451,6 +452,7 @@ _STORE_DETAIL_KEYS = {
     "servings",
     "prep_time_min",
     "tags",
+    "variants",  # US-SAB-02: [{id, name, price, available}]
 }
 
 

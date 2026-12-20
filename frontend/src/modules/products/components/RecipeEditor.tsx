@@ -13,14 +13,25 @@ import { RecipeLinesSkeleton } from "@/components/ui/skeleton";
 
 import type {
   Control,
+  FieldError,
   FieldErrors,
+  Path,
   UseFormRegister,
 } from "react-hook-form";
-import { useFieldArray } from "react-hook-form";
+import { get, useFieldArray } from "react-hook-form";
 import { EnumSelect } from "@/components/ui/enum-select";
 import type { Ingredient } from "@/modules/ingredients/types";
-import type { ProductFormValues } from "../schema";
+import type { ProductFormValues, RecipeItemValues } from "../schema";
 import { RECIPE_UNITS } from "../types";
+
+/** Field arrays that hold recipe lines: the base recipe or a variant's extras. */
+export type RecipeLinesName = "recipe" | `variants.${number}.extras`;
+
+type RecipeLineErrors = Partial<Record<keyof RecipeItemValues, FieldError>>;
+type RecipeListErrors = Array<RecipeLineErrors | undefined> & {
+  message?: string;
+  root?: FieldError;
+};
 
 const StyledSelect = chakra("select", {
   base: {
@@ -48,6 +59,13 @@ interface RecipeEditorProps {
   errors: FieldErrors<ProductFormValues>;
   ingredients: Ingredient[];
   ingredientsLoading: boolean;
+  name?: RecipeLinesName;
+  /** Completes the accessible names, e.g. "de la línea 2 del sabor Chocolate". */
+  lineLabelSuffix?: string;
+  intro?: string;
+  emptyText?: string;
+  addLabel?: string;
+  maxLines?: number;
 }
 
 export function RecipeEditor({
@@ -56,14 +74,24 @@ export function RecipeEditor({
   errors,
   ingredients,
   ingredientsLoading,
+  name = "recipe",
+  lineLabelSuffix = "",
+  intro = "Agregá los insumos con su cantidad. Podés usar g o kg, ml o L: el cálculo convierte a la unidad de compra del insumo.",
+  emptyText = "La receta está vacía: agregá al menos un insumo.",
+  addLabel = "+ Agregar insumo",
+  maxLines,
 }: RecipeEditorProps) {
-  const { fields, append, remove } = useFieldArray({ control, name: "recipe" });
+  const { fields, append, remove } = useFieldArray({ control, name });
+  const listErrors = get(errors, name) as RecipeListErrors | undefined;
+  const listMessage = listErrors?.message ?? listErrors?.root?.message;
+  const full = maxLines !== undefined && fields.length >= maxLines;
+  const field = (index: number, key: keyof RecipeItemValues) =>
+    `${name}.${index}.${key}` as Path<ProductFormValues>;
 
   return (
     <Flex direction="column" gap={4}>
       <Text fontSize="sm" color="fg.muted">
-        Agregá los insumos con su cantidad. Podés usar g o kg, ml o L: el
-        cálculo convierte a la unidad de compra del insumo.
+        {intro}
       </Text>
 
       {ingredientsLoading ? (
@@ -77,21 +105,22 @@ export function RecipeEditor({
 
       {fields.length === 0 ? (
         <Text fontSize="sm" color="fg.muted">
-          La receta está vacía: agregá al menos un insumo.
+          {emptyText}
         </Text>
       ) : null}
 
       <Flex direction="column" gap={3}>
-        {fields.map((field, index) => {
-          const rowErrors = errors.recipe?.[index];
+        {fields.map((line, index) => {
+          const rowErrors = listErrors?.[index];
+          const lineName = `de la línea ${index + 1}${lineLabelSuffix}`;
           return (
-            <Flex key={field.id} direction="column" gap={1}>
+            <Flex key={line.id} direction="column" gap={1}>
               <Flex gap={2} align="flex-end" flexWrap={{ base: "wrap", sm: "nowrap" }}>
                 <Field.Root flex="2 1 12rem" invalid={Boolean(rowErrors?.ingredient_id)}>
                   <Field.Label fontSize="xs">Insumo</Field.Label>
                   <StyledSelect
-                    {...register(`recipe.${index}.ingredient_id`)}
-                    aria-label={`Insumo de la línea ${index + 1}`}
+                    {...register(field(index, "ingredient_id"))}
+                    aria-label={`Insumo ${lineName}`}
                   >
                     <option value="">Elegí un insumo…</option>
                     {ingredients.map((ing) => (
@@ -112,8 +141,8 @@ export function RecipeEditor({
                     step="any"
                     min={0}
                     autoComplete="off"
-                    {...register(`recipe.${index}.qty`, { valueAsNumber: true })}
-                    aria-label={`Cantidad de la línea ${index + 1}`}
+                    {...register(field(index, "qty"), { valueAsNumber: true })}
+                    aria-label={`Cantidad ${lineName}`}
                   />
                 </Field.Root>
 
@@ -121,13 +150,13 @@ export function RecipeEditor({
                   <Field.Label fontSize="xs">Unidad</Field.Label>
                   <EnumSelect
                     options={RECIPE_UNITS}
-                    {...register(`recipe.${index}.unit`)}
-                    aria-label={`Unidad de la línea ${index + 1}`}
+                    {...register(field(index, "unit"))}
+                    aria-label={`Unidad ${lineName}`}
                   />
                 </Field.Root>
 
                 <IconButton
-                  aria-label={`Quitar la línea ${index + 1}`}
+                  aria-label={`Quitar la línea ${index + 1}${lineLabelSuffix}`}
                   variant="ghost"
                   colorPalette="red"
                   onClick={() => remove(index)}
@@ -151,14 +180,14 @@ export function RecipeEditor({
         variant="outline"
         alignSelf="flex-start"
         onClick={() => append({ ingredient_id: "", qty: 1, unit: "g" })}
-        disabled={ingredients.length === 0}
+        disabled={ingredients.length === 0 || full}
       >
-        + Agregar insumo
+        {addLabel}
       </Button>
 
-      {errors.recipe?.message ? (
+      {listMessage ? (
         <Text fontSize="sm" color="red.fg">
-          {errors.recipe.message}
+          {listMessage}
         </Text>
       ) : null}
     </Flex>

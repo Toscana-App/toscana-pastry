@@ -5,6 +5,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.v1.money import Money, Qty
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 ROUNDING_MODES = Literal["none", "integer", "multiple_10", "commercial_99"]
 DEFAULT_COST_TYPES = Literal["labor", "extra_cost"]
@@ -238,8 +239,8 @@ class MaterialCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=MAX_MATERIAL_NAME)
     internal_code: str | None = Field(default=None, max_length=MAX_MATERIAL_INTERNAL_CODE)
-    category_id: str | None = None
-    supplier_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    supplier_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     unit_of_measure: str | None = Field(default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE)
     purchase_total_price: Money | None = Field(default=None, ge=Decimal("0"))
     package_quantity: Qty | None = Field(default=None, gt=Decimal("0"))
@@ -259,8 +260,8 @@ class MaterialUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=MAX_MATERIAL_NAME)
     internal_code: str | None = Field(default=None, max_length=MAX_MATERIAL_INTERNAL_CODE)
-    category_id: str | None = None
-    supplier_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    supplier_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     unit_of_measure: str | None = Field(default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE)
     purchase_total_price: Money | None = Field(default=None, ge=Decimal("0"))
     package_quantity: Qty | None = Field(default=None, gt=Decimal("0"))
@@ -332,7 +333,7 @@ class ProductLineMaterialIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    material_id: str
+    material_id: str = Field(max_length=MAX_ID_LENGTH)
     quantity_used: Qty = Field(ge=Decimal("0"))
 
 
@@ -360,16 +361,16 @@ class ProductCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=MAX_PRODUCT_NAME)
     sku: str | None = Field(default=None, max_length=MAX_PRODUCT_SKU)
-    category_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     description: str | None = Field(default=None, max_length=MAX_PRODUCT_DESCRIPTION)
     notes: str | None = Field(default=None, max_length=MAX_PRODUCT_NOTES)
     margin_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     discount_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     tax_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     status: PRODUCT_STATUSES = "draft"
-    materials: list[ProductLineMaterialIn] = Field(default_factory=list)
-    labor: list[ProductLineLaborIn] = Field(default_factory=list)
-    extra_costs: list[ProductLineExtraCostIn] = Field(default_factory=list)
+    materials: list[ProductLineMaterialIn] = Field(default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS)
+    labor: list[ProductLineLaborIn] = Field(default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS)
+    extra_costs: list[ProductLineExtraCostIn] = Field(default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS)
 
     @field_validator("name")
     @classmethod
@@ -390,16 +391,16 @@ class ProductUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=MAX_PRODUCT_NAME)
     sku: str | None = Field(default=None, max_length=MAX_PRODUCT_SKU)
-    category_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     description: str | None = Field(default=None, max_length=MAX_PRODUCT_DESCRIPTION)
     notes: str | None = Field(default=None, max_length=MAX_PRODUCT_NOTES)
     margin_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     discount_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     tax_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
     status: PRODUCT_STATUSES | None = None
-    materials: list[ProductLineMaterialIn] | None = None
-    labor: list[ProductLineLaborIn] | None = None
-    extra_costs: list[ProductLineExtraCostIn] | None = None
+    materials: list[ProductLineMaterialIn] | None = Field(default=None, max_length=MAX_ADMIN_LIST_ITEMS)
+    labor: list[ProductLineLaborIn] | None = Field(default=None, max_length=MAX_ADMIN_LIST_ITEMS)
+    extra_costs: list[ProductLineExtraCostIn] | None = Field(default=None, max_length=MAX_ADMIN_LIST_ITEMS)
 
     @field_validator("name")
     @classmethod

@@ -34,6 +34,7 @@ const CART: CartResponse = {
   audience: "consumidor_final",
   items: [
     {
+      line_id: "line-p1",
       product_id: "p1",
       name: "Torta de chocolate",
       unit_price: "17500",

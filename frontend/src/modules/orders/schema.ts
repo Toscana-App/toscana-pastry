@@ -3,6 +3,7 @@ import { z } from "zod";
 
 export const orderItemInputSchema = z.object({
   product_id: z.string().min(1, "Elegí un producto"),
+  variant_id: z.string().min(1).max(36).nullable().optional(),
   qty: z
     .number({ message: "Cantidad inválida" })
     .int("Debe ser un entero")
@@ -31,6 +32,25 @@ export const orderCreateSchema = z.object({
 });
 
 export type OrderCreateValue = z.infer<typeof orderCreateSchema>;
+
+/**
+ * Order schema that also requires a flavor on every line whose product has
+ * flavors (`variantProductIds`). The API rejects those lines with a 422 too;
+ * this catches it before the request.
+ */
+export function orderCreateSchemaFor(variantProductIds: ReadonlySet<string>) {
+  return orderCreateSchema.superRefine((value, ctx) => {
+    value.items.forEach((item, idx) => {
+      if (variantProductIds.has(item.product_id) && !item.variant_id) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", idx, "variant_id"],
+          message: `Elegí un sabor en la línea ${idx + 1}`,
+        });
+      }
+    });
+  });
+}
 
 export const newCustomerSchema = z.object({
   name: z.string().trim().min(2, "Nombre muy corto").max(120),

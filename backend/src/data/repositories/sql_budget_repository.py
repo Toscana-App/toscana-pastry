@@ -27,6 +27,8 @@ from domain.budgets import (
 )
 
 BUDGET_SEQUENCE_KEY = "budget"
+# Advisory lock key for the daily WhatsApp send limit (transaction scoped).
+WHATSAPP_DAILY_LIMIT_LOCK_KEY = 7_311_090_001
 
 
 
@@ -42,6 +44,8 @@ def _budget_to_domain(orm: BudgetORM) -> Budget:
             price_overridden=item.price_overridden,
             tags=tuple(item.tags or []),
             id=item.id,
+            variant_id=item.variant_id,
+            variant_name=item.variant_name,
         )
         for item in orm.items
     )
@@ -88,6 +92,8 @@ def _snapshot_to_json(budget: Budget) -> str:
                     "unit_selling": str(item.unit_selling),
                     "price_overridden": item.price_overridden,
                     "tags": list(item.tags),
+                    "variant_id": item.variant_id,
+                    "variant_name": item.variant_name,
                 }
                 for item in budget.items
             ],
@@ -217,6 +223,8 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()
@@ -264,6 +272,8 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()
@@ -371,6 +381,14 @@ class SQLBudgetRepository:
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
         try:
+            # Serializes concurrent sends: without the lock, two READ COMMITTED
+            # transactions both count below the limit and both insert. SQLite
+            # (used by some API tests) already serializes writers and has no
+            # advisory locks.
+            if self.session.get_bind().dialect.name == "postgresql":
+                await self.session.execute(
+                    select(func.pg_advisory_xact_lock(WHATSAPP_DAILY_LIMIT_LOCK_KEY))
+                )
             now = datetime.now(timezone.utc)
             sent_count = (
                 select(func.count())

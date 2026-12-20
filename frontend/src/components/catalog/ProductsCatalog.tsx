@@ -34,6 +34,15 @@ function audienceLabel(audience: Audience): string {
   return audience === "revendedores" ? "Revendedores" : "Consumidor final";
 }
 
+/**
+ * A product with flavors ("sabores"): its price is the cheapest flavor, shown
+ * as "desde". Its row links to the detail, where the flavors are picked
+ * (US-SAB-03), so the row never sends a cart line without one.
+ */
+function hasVariants(product: Product): boolean {
+  return (product.variant_count ?? 0) > 0;
+}
+
 export function ProductsCatalog() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -383,7 +392,16 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
                     <Flex direction="column" gap={0.5} align="flex-end">
-                      <Text fontWeight="medium">{product.price === null ? "—" : <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />}</Text>
+                      <Text fontWeight="medium">
+                        {product.price === null ? (
+                          "—"
+                        ) : (
+                          <>
+                            {hasVariants(product) && "desde "}
+                            <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />
+                          </>
+                        )}
+                      </Text>
                       {product.price_per_serving && (
                         <Text fontSize="xs" color="fg.muted">
                           <FormatNumber value={Number(product.price_per_serving)} style="currency" currency="ARS" /> por porción
@@ -393,17 +411,34 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   {showCart && (
                     <Table.Cell textAlign="end">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        colorPalette="brand"
-                        minH="44px"
-                        disabled={addingId !== null}
-                        onClick={() => void addToCart(product.id, product.name)}
-                        aria-label={`Agregar ${product.name} al carrito`}
-                      >
-                        Agregar
-                      </Button>
+                      {hasVariants(product) ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="outline"
+                          colorPalette="brand"
+                          minH="44px"
+                        >
+                          <NextLink
+                            href={`/tienda/${product.id}`}
+                            aria-label={`Elegir sabor de ${product.name}`}
+                          >
+                            Elegir sabor
+                          </NextLink>
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          colorPalette="brand"
+                          minH="44px"
+                          disabled={addingId !== null}
+                          onClick={() => void addToCart(product.id, product.name)}
+                          aria-label={`Agregar ${product.name} al carrito`}
+                        >
+                          Agregar
+                        </Button>
+                      )}
                     </Table.Cell>
                   )}
                 </Table.Row>

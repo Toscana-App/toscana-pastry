@@ -3,6 +3,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.v1.money import Money, Pct
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS
 
 BudgetStatus = Literal["borrador", "enviado"]
 CalculationMode = Literal["cost_plus", "manual"]
@@ -13,6 +14,7 @@ class BudgetItemInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
+    variant_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     qty: int = Field(ge=1)
     price_override: Optional[Money] = None
 
@@ -23,7 +25,7 @@ class BudgetCreate(BaseModel):
     customer_id: str = Field(min_length=1, max_length=36)
     calculation_mode: CalculationMode = "cost_plus"
     margin_pct: Optional[Pct] = Field(default=None, ge=0, le=200)
-    items: List[BudgetItemInput] = Field(min_length=1)
+    items: List[BudgetItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
     delivery_address: Optional[str] = Field(default=None, max_length=500)
 
     @field_validator("delivery_address")
@@ -42,7 +44,9 @@ class BudgetUpdate(BaseModel):
     customer_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
     calculation_mode: Optional[CalculationMode] = None
     margin_pct: Optional[Pct] = Field(default=None, ge=0, le=200)
-    items: Optional[List[BudgetItemInput]] = Field(default=None, min_length=1)
+    items: Optional[List[BudgetItemInput]] = Field(
+        default=None, min_length=1, max_length=MAX_ADMIN_LIST_ITEMS
+    )
     delivery_address: Optional[str] = Field(default=None, max_length=500)
 
     @field_validator("delivery_address")
@@ -58,12 +62,15 @@ class BudgetItemsPatch(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    items: List[BudgetItemInput] = Field(min_length=1)
+    items: List[BudgetItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
 
 
 class BudgetItemResponse(BaseModel):
     product_id: str
     product_name: str
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+    display_name: str
     qty: int
     unit_cost: Money
     unit_selling: Money
