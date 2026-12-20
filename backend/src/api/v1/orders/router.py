@@ -994,13 +994,13 @@ def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
         rows.append(
             [
                 csv_safe(o.id or ""),
-                csv_safe(o.customer_name),
+                csv_safe(o.customer_name or ""),
                 o.date.isoformat(),
                 str(len(o.items)),
                 format_money_cents(decimal_to_cents(o.total)),
                 csv_safe(o.status),
                 "si" if o.paid else "no",
-                csv_safe(o.payment_method),
+                csv_safe(o.payment_method or ""),
             ]
         )
     return rows
