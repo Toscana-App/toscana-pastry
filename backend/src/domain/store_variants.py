@@ -4,9 +4,10 @@ Each available flavor is priced on its effective recipe (base + extras) with
 the audience's price list. A flavor whose price is incomplete is not sold, so
 it is left out. Stock for one unit is computed only when asked (store detail).
 
-When no turned-on flavor has a complete price, the turned-off flavors that do
-are shown instead, as not sellable, so the store lists the product as
-"Sin stock" (PS4). With none of those either, there are no rows.
+When every flavor is turned off, the ones with a complete price are shown
+instead, as not sellable, so the store lists the product as "Sin stock" (PS4).
+A turned-on flavor without a complete price does not trigger that: the product
+stays hidden, so a missing ingredient price is not masked as "Sin stock".
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ def price_store_variants(
 ) -> tuple[StoreVariant, ...]:
     """Flavors the store shows, with a complete price, ordered by position.
 
-    The turned-on ones; or, when none of those has a complete price, the
+    The turned-on ones; or, only when every flavor is turned off, the
     turned-off ones as not sellable (PS4).
     """
     ordered = sorted(product.variants, key=lambda v: v.position)
@@ -69,7 +70,7 @@ def price_store_variants(
         audience,
         with_stock=with_stock,
     )
-    if on_sale:
+    if on_sale or any(variant.available for variant in ordered):
         return on_sale
     return _priced(
         [v for v in ordered if not v.available],

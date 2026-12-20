@@ -379,6 +379,38 @@ class TestEveryFlavorTurnedOff:
         assert sold_out["id"] in products
         assert _money(products[sold_out["id"]]["price"]) == BASE[audience]
         assert products[sold_out["id"]]["variant_count"] == 2
+        assert products[sold_out["id"]]["sellable"] is False
+
+    async def test_listing_marks_products_on_sale_as_sellable(
+        self, client, sold_out, budin, email
+    ):
+        headers, audience = await _as(client, email)
+        listing = (
+            await client.get(PRODUCTS, params={"audience": audience}, headers=headers)
+        ).json()
+        products = {p["id"]: p for p in listing["products"]}
+        assert products[budin["id"]]["sellable"] is True
+
+    async def test_its_category_alone_is_not_a_filter(
+        self, client, admin, ids, budin, email
+    ):
+        seasonal = await _published(
+            client,
+            admin,
+            _payload(
+                ids,
+                name="Budín de temporada",
+                category="Temporada",
+                variants=[{"name": "Vainilla", "available": False}],
+            ),
+        )
+        headers, audience = await _as(client, email)
+        listing = (
+            await client.get(PRODUCTS, params={"audience": audience}, headers=headers)
+        ).json()
+        assert seasonal["id"] in {p["id"] for p in listing["products"]}
+        assert "Temporada" not in listing["categories"]
+        assert "Budines" in listing["categories"]
 
     async def test_price_list_leaves_out_flavors_that_are_not_sold(
         self, client, sold_out, budin, email
@@ -410,6 +442,43 @@ class TestEveryFlavorTurnedOffWithoutPrice:
                 ],
             ),
         )
+        headers, audience = await _as(client, "negocio@example.com")
+        detail = await client.get(
+            f"{PRODUCTS}/{product['id']}", params={"audience": audience}, headers=headers
+        )
+        assert detail.status_code == 404
+        listing = (
+            await client.get(PRODUCTS, params={"audience": audience}, headers=headers)
+        ).json()
+        assert product["id"] not in {p["id"] for p in listing["products"]}
+
+
+class TestTurnedOnFlavorWithoutPrice:
+    """Only every flavor off is "Sin stock": a missing price keeps it hidden."""
+
+    async def test_product_is_hidden_even_with_a_priced_flavor_turned_off(
+        self, client, admin, ids
+    ):
+        product = await _published(
+            client,
+            admin,
+            _payload(
+                ids,
+                name="Budín de pistacho",
+                variants=[
+                    {"name": "Pistacho", "extras": [_line(ids["cocoa"])]},
+                    {"name": "Limón", "available": False},
+                ],
+            ),
+        )
+        # The turned-on flavor loses its price after being published.
+        response = await client.patch(
+            f"/api/v1/ingredients/{ids['cocoa']}",
+            json={"price_per_unit": 0},
+            headers=admin,
+        )
+        assert response.status_code == 200, response.text
+
         headers, audience = await _as(client, "negocio@example.com")
         detail = await client.get(
             f"{PRODUCTS}/{product['id']}", params={"audience": audience}, headers=headers

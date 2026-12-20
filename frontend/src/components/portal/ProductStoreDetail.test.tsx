@@ -111,6 +111,7 @@ describe("ProductStoreDetail (portal)", () => {
       screen.queryByRole("button", { name: /agregar torta de chocolate al carrito/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeDisabled();
+    expect(screen.queryByText("Por ahora no hay sabores para comprar.")).not.toBeInTheDocument();
   });
 
   it("con todos los sabores apagados se ve el producto con \"Sin stock\" en cada uno y no se puede agregar (PS4)", async () => {
@@ -137,6 +138,7 @@ describe("ProductStoreDetail (portal)", () => {
     expect(
       screen.queryByRole("button", { name: /agregar torta de chocolate al carrito/i }),
     ).not.toBeInTheDocument();
+    expect(screen.getByText("Por ahora no hay sabores para comprar.")).toBeInTheDocument();
   });
 
   it("con sabores agrega las cantidades elegidas en un batch y manda GA4 por sabor (US-SAB-03)", async () => {

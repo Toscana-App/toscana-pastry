@@ -179,16 +179,15 @@ class TestEveryFlavorTurnedOff:
         )
         assert [(row.variant.id, row.sellable) for row in rows] == [("v-choco", True)]
 
-    def test_turned_on_flavor_without_a_price_does_not_count_as_sellable(self):
+    def test_turned_on_flavor_without_a_price_keeps_the_product_hidden(self):
+        """Only all-off shows "Sin stock": a missing price is not masked as it."""
         rows = price_store_variants(
             _product(CHOCO, VAINILLA_OFF),
             _ingredients(cocoa=_ingredient("cocoa", "0")),
             SETTINGS,
             "revendedores",
         )
-        assert [(row.variant.id, row.sellable) for row in rows] == [
-            ("v-vainilla-off", False)
-        ]
+        assert rows == ()
 
 
 class TestCheapest:
