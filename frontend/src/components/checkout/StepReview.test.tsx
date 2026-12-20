@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test-utils";
 import { StepReview, CheckoutSuccess } from "./StepReview";
+import { ApiError } from "@/lib/api";
 import type { CartResponse, OrderDetail } from "@/types/orders";
 
 const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
@@ -27,6 +28,7 @@ const CART: CartResponse = {
   audience: "consumidor_final",
   items: [
     {
+      line_id: "line-p1",
       product_id: "p1",
       name: "Torta de chocolate",
       unit_price: "17500",
@@ -62,7 +64,34 @@ const ORDER: OrderDetail = {
   receipt_viewed_at: null,
 };
 
-function renderReview() {
+const CART_WITH_VARIANTS: CartResponse = {
+  ...CART,
+  items: [
+    {
+      line_id: "l1",
+      product_id: "p2",
+      variant_id: "v1",
+      variant_name: "Chocolate",
+      name: "Budín mediano",
+      unit_price: "9000",
+      qty: 2,
+      total: "18000",
+    },
+    {
+      line_id: "l2",
+      product_id: "p2",
+      variant_id: "v2",
+      variant_name: "Vainilla",
+      name: "Budín mediano",
+      unit_price: "8500",
+      qty: 1,
+      total: "8500",
+    },
+    ...CART.items,
+  ],
+};
+
+function renderReview(cart: CartResponse = CART) {
   const onBack = vi.fn();
   const onConfirmed = vi.fn();
   renderWithProviders(
@@ -71,7 +100,7 @@ function renderReview() {
       address={null}
       delivery={{ date: "2026-11-25", delivery_mode: "pickup" }}
       payment={{ payment_method: "cash" }}
-      cart={CART}
+      cart={cart}
       onBack={onBack}
       onConfirmed={onConfirmed}
     />,
@@ -253,6 +282,59 @@ describe("CheckoutSuccess (comprobante de transferencia)", () => {
     await waitFor(() =>
       expect(toast.create).toHaveBeenCalledWith(
         expect.objectContaining({ type: "error" }),
+      ),
+    );
+  });
+});
+
+describe("StepReview con sabores (US-SAB-04)", () => {
+  beforeEach(() => {
+    analytics.trackEvent.mockClear();
+    orders.createPortalOrder.mockReset();
+    toast.create.mockClear();
+  });
+
+  it("muestra cada línea con su sabor y manda variant_id solo en las que tienen", async () => {
+    orders.createPortalOrder.mockResolvedValueOnce(ORDER);
+    const user = userEvent.setup();
+    renderReview(CART_WITH_VARIANTS);
+
+    expect(screen.getByText("Budín mediano · Chocolate × 2")).toBeInTheDocument();
+    expect(screen.getByText("Budín mediano · Vainilla × 1")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    await waitFor(() => expect(orders.createPortalOrder).toHaveBeenCalled());
+    const payload = orders.createPortalOrder.mock.calls[0][0] as {
+      items: Record<string, unknown>[];
+    };
+    expect(payload.items).toEqual([
+      { product_id: "p2", variant_id: "v1", quantity: 2, portion_note: "" },
+      { product_id: "p2", variant_id: "v2", quantity: 1, portion_note: "" },
+      { product_id: "p1", quantity: 1, portion_note: "" },
+    ]);
+    expect(analytics.trackEvent).toHaveBeenCalledWith(
+      "purchase",
+      expect.objectContaining({
+        items: expect.arrayContaining([
+          expect.objectContaining({ item_id: "p2", item_variant: "Chocolate", quantity: 2 }),
+        ]),
+      }),
+    );
+  });
+
+  it("si un sabor ya no está disponible, el aviso lo nombra", async () => {
+    orders.createPortalOrder.mockRejectedValueOnce(
+      new ApiError(422, "x", { detail: { code: "variant_not_available", variant_id: "v2" } }),
+    );
+    const user = userEvent.setup();
+    renderReview(CART_WITH_VARIANTS);
+
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    await waitFor(() =>
+      expect(toast.create).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Budín mediano · Vainilla ya no está disponible" }),
       ),
     );
   });

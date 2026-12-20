@@ -9,14 +9,20 @@ from domain.delivery import (
     DeliveryLinkState,
     OrderNotDeliverableError,
 )
+from domain.orders import OrderItem
 from domain.use_cases.issue_delivery_link import IssueDeliveryLink
 from domain.use_cases.resolve_delivery_link import ResolveDeliveryLink
 
 
-class _Item:
-    def __init__(self, name: str, qty: int):
-        self.product_name = name
-        self.qty = qty
+def _Item(name: str, qty: int, variant_name: str | None = None) -> OrderItem:
+    return OrderItem(
+        product_id="p1",
+        qty=qty,
+        portions=1,
+        product_name=name,
+        variant_id="v1" if variant_name else None,
+        variant_name=variant_name,
+    )
 
 
 class _Order:
@@ -207,6 +213,19 @@ async def test_resolve_delivered_link_still_exposes_item_descriptions():
 
     assert view.state is DeliveryLinkState.DELIVERED
     assert [i.name for i in view.items] == ["Cheesecake"]
+
+
+async def test_resolve_names_items_with_their_flavor():
+    links = FakeLinks(order_status="pending_delivery")
+    orders = FakeOrders(
+        [_Order(items=[_Item("Budín", 2, "Chocolate"), _Item("Brownie", 1)])]
+    )
+    token = str(uuid.uuid4())
+    await links.create("o1", token)
+
+    view = await ResolveDeliveryLink(links, orders).execute(token)
+
+    assert [i.name for i in view.items] == ["Budín · Chocolate", "Brownie"]
 
 
 async def test_resolve_exposes_no_items_without_an_order_repository():

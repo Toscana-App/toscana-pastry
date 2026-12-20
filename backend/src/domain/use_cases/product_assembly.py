@@ -1,7 +1,8 @@
 from typing import Dict, List, Optional, Sequence
 
-from domain.models import BusinessSettings, Ingredient, Product, RecipeItem
+from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Variant
 from domain.pricing import calculate_price
+from domain.variants import VariantDraft
 
 
 class ProductValidationError(ValueError):
@@ -28,6 +29,7 @@ def assemble_product(
     available: Optional[bool] = None,
     image_key: Optional[str] = None,
     tags: Optional[Sequence[str]] = None,
+    variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
     if existing is None:
         name = name or ""
@@ -81,7 +83,15 @@ def assemble_product(
             if item.ingredient_id in ingredients_by_id
         ]
 
+    if variants is not None:
+        _check_variant_drafts(variants, existing, ingredients_by_id)
+
     try:
+        resolved_variants = (
+            _build_variants(variants)
+            if variants is not None
+            else (existing.variants if existing is not None else ())
+        )
         product = Product(
             name=name,
             category=category,
@@ -94,9 +104,66 @@ def assemble_product(
             image_key=image_key,
             image_placeholder=image_placeholder,
             tags=tuple(resolved_tags),
+            variants=resolved_variants,
             **({"id": existing.id, "deleted_at": existing.deleted_at} if existing else {}),
         )
         calculate_price(line_items, product.prep_time_min, settings.to_pricing())
+        if variants is not None:
+            for variant in product.variants:
+                calculate_price(
+                    line_items + _line_items(variant.extras, ingredients_by_id),
+                    product.prep_time_min,
+                    settings.to_pricing(),
+                )
     except ValueError as e:
         raise ProductValidationError(str(e)) from e
     return product
+
+
+def _line_items(
+    items: Sequence[RecipeItem], ingredients_by_id: Dict[str, Ingredient]
+) -> List[tuple]:
+    return [
+        (
+            item.qty,
+            item.unit,
+            ingredients_by_id[item.ingredient_id].price_per_unit,
+            ingredients_by_id[item.ingredient_id].unit,
+        )
+        for item in items
+    ]
+
+
+def _check_variant_drafts(
+    drafts: Sequence[VariantDraft],
+    existing: Optional[Product],
+    ingredients_by_id: Dict[str, Ingredient],
+) -> None:
+    """Ids must name the product's own variants and extras known ingredients."""
+    own_ids = {v.id for v in existing.variants} if existing is not None else set()
+    seen_ids: set = set()
+    for draft in drafts:
+        if draft.id is not None:
+            if draft.id not in own_ids:
+                raise ProductValidationError(f"Sabor desconocido: {draft.id}")
+            if draft.id in seen_ids:
+                raise ProductValidationError(f"sabor repetido: {draft.id}")
+            seen_ids.add(draft.id)
+        for item in draft.extras:
+            if item.ingredient_id not in ingredients_by_id:
+                raise ProductValidationError(
+                    f"Insumo desconocido en la receta: {item.ingredient_id}"
+                )
+
+
+def _build_variants(drafts: Sequence[VariantDraft]) -> tuple:
+    return tuple(
+        Variant(
+            name=draft.name,
+            extras=tuple(draft.extras),
+            available=draft.available,
+            position=position,
+            **({"id": draft.id} if draft.id is not None else {}),
+        )
+        for position, draft in enumerate(drafts)
+    )

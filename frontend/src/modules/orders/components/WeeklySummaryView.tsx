@@ -8,6 +8,7 @@ import {
   Button,
   Flex,
   FormatNumber,
+  Heading,
   Input,
   Skeleton,
   Text,
@@ -15,7 +16,7 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { centsToPesos } from "@/lib/format";
 import { weeklyService } from "../weekly.service";
-import type { WeeklySummary } from "../types";
+import type { WeeklyProductRow, WeeklySummary } from "../types";
 
 export function WeeklySummaryView() {
   const [summary, setSummary] = useState<WeeklySummary | null>(null);
@@ -256,8 +257,61 @@ export function WeeklySummaryView() {
               </table>
             </Box>
           )}
+
+          {summary.products && summary.products.length > 0 ? (
+            <WeeklyProductsTable rows={summary.products} />
+          ) : null}
         </>
       ) : null}
     </Flex>
+  );
+}
+
+const CELL = { padding: "10px 14px" } as const;
+const HEADER_CELL = {
+  padding: "10px 14px",
+  borderBottom: "1px solid var(--chakra-colors-border)",
+  fontWeight: 600,
+  color: "var(--chakra-colors-fg-muted)",
+  whiteSpace: "nowrap",
+} as const;
+
+/** Units to prepare per product and flavor (US-SAB-05). */
+function WeeklyProductsTable({ rows }: { rows: WeeklyProductRow[] }) {
+  return (
+    <Box as="section" aria-labelledby="weekly-products-heading">
+      <Heading as="h2" size="sm" mb={2} id="weekly-products-heading">
+        Por producto y sabor
+      </Heading>
+      <Box overflowX="auto" borderWidth="1px" borderColor="border" rounded="md">
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
+          <thead>
+            <tr>
+              <th style={{ ...HEADER_CELL, textAlign: "left" }}>Producto</th>
+              <th style={{ ...HEADER_CELL, textAlign: "right" }}>Cantidad</th>
+              <th style={{ ...HEADER_CELL, textAlign: "right" }}>Pedidos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={`${row.product_id}:${row.variant_id ?? ""}`}
+                style={{ borderBottom: "1px solid var(--chakra-colors-border-muted)" }}
+              >
+                <td style={{ ...CELL, fontWeight: 500, overflowWrap: "anywhere" }}>
+                  {row.display_name}
+                </td>
+                <td style={{ ...CELL, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {row.qty}
+                </td>
+                <td style={{ ...CELL, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {row.orders}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+    </Box>
   );
 }

@@ -5,6 +5,7 @@ import type {
   BudgetDetail,
   BudgetExportParams,
   BudgetItem,
+  BudgetItemInput,
   BudgetListParams,
   BudgetListResponse,
   BudgetSummary,
@@ -20,10 +21,23 @@ import type {
 const BASE = "/budgets";
 
 
+/** Request body of one budget line; `variant_id` goes only when the line has a flavor. */
+function itemBodyOf(i: BudgetItemInput): Record<string, unknown> {
+  return {
+    product_id: i.product_id,
+    ...(i.variant_id ? { variant_id: i.variant_id } : {}),
+    qty: i.qty,
+    ...(i.price_override != null ? { price_override: i.price_override } : {}),
+  };
+}
+
 function itemOf(raw: Record<string, unknown>): BudgetItem {
   return {
     product_id: raw.product_id as string,
     product_name: raw.product_name as string,
+    variant_id: (raw.variant_id as string | null | undefined) ?? null,
+    variant_name: (raw.variant_name as string | null | undefined) ?? null,
+    display_name: (raw.display_name as string | undefined) ?? (raw.product_name as string),
     qty: raw.qty as number,
     unit_cost: raw.unit_cost as number,
     unit_selling: raw.unit_selling as number,
@@ -94,11 +108,7 @@ export const budgetsService = {
         ...(payload.delivery_address
           ? { delivery_address: payload.delivery_address }
           : {}),
-        items: payload.items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.price_override != null ? { price_override: i.price_override } : {}),
-        })),
+        items: payload.items.map(itemBodyOf),
       }),
     }).then(detailOf);
   },
@@ -109,11 +119,7 @@ export const budgetsService = {
     if (payload.calculation_mode != null) body.calculation_mode = payload.calculation_mode;
     if (payload.margin_pct !== undefined) body.margin_pct = payload.margin_pct;
     if (payload.items != null) {
-      body.items = payload.items.map((i) => ({
-        product_id: i.product_id,
-        qty: i.qty,
-        ...(i.price_override != null ? { price_override: i.price_override } : {}),
-      }));
+      body.items = payload.items.map(itemBodyOf);
     }
     return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}`, {
       method: "PUT",
@@ -125,11 +131,7 @@ export const budgetsService = {
     return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/items`, {
       method: "PATCH",
       body: JSON.stringify({
-        items: items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.price_override != null ? { price_override: i.price_override } : {}),
-        })),
+        items: items.map(itemBodyOf),
       }),
     }).then(detailOf);
   },
