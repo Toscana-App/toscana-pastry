@@ -31,12 +31,17 @@ def mask_phone(e164: str) -> str:
     return f"+{e164[:2]} ** ****{e164[-2:]}"
 
 
+def whatsapp_greeting(customer_name: str | None) -> str:
+    name = (customer_name or "").strip()
+    return f"Hola {name}:" if name else "Hola:"
+
+
 def budget_whatsapp_message(
     budget: Budget, business_name: str, share_url: str
 ) -> str:
     business = business_name.strip() or "Toscana Pastry"
     totals = budget.totals
-    lines = [f"Hola {budget.customer_name}:", ""]
+    lines = [whatsapp_greeting(budget.customer_name), ""]
     lines.append(f"Te enviamos el presupuesto {budget.seq} de {business}.")
     if budget.delivery_address:
         lines.append(f"Entrega: {budget.delivery_address}")

@@ -121,6 +121,7 @@ from domain.orders import (
 )
 from domain.orders import Order as P6Order
 from domain.orders import OrderItem as P6OrderItem
+from domain.whatsapp import whatsapp_greeting
 from domain.pricing import UnitConversionError, round_to_step
 from domain.repositories import (
     CustomerRepository,
@@ -813,7 +814,7 @@ def _price_items(
 
 
 def _whatsapp_message(order: P6Order) -> str:
-    lines = [f"Hola {order.customer_name}:", ""]
+    lines = [whatsapp_greeting(order.customer_name), ""]
     lines.append("Tu pedido:")
     for item in order.items:
         snapshot = order.snapshots[item.id or ""]
