@@ -349,6 +349,94 @@ async def test_orders_export_csv_with_no_customer_name(client, db_session):
     assert row["metodo"] == "cash"
 
 
+async def _seed_same_day_with_and_without_name(db_session) -> None:
+    """Two orders on the same day, the second with no customer name."""
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-a", "ca", "Beto", "+54 9 11 5555-0010",
+                      monday, "confirmed", 100000)
+    await _seed_order(db_session, "ord-b", "cb", "Carla", "+54 9 11 5555-0011",
+                      monday, "confirmed", 200000)
+    order = await db_session.get(OrderORM, "ord-b")
+    order.customer_name = None
+    await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/orders/weekly",
+        "/api/v1/orders/weekly/pdf",
+        "/api/v1/orders/export",
+        "/api/v1/orders/export?format=pdf",
+        "/api/v1/orders",
+    ],
+)
+async def test_same_day_order_with_no_customer_name_does_not_fail(
+    client, db_session, path
+):
+    # Sorting by (date, customer_name) compared None with text and answered 500.
+    await _seed_same_day_with_and_without_name(db_session)
+
+    token = await _admin_token(client)
+    response = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_orders_list_shows_an_empty_name_for_an_order_without_one(
+    client, db_session
+):
+    await _seed_same_day_with_and_without_name(db_session)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    names = {item["id"]: item["customer_name"] for item in response.json()["items"]}
+    assert names == {"ord-a": "Beto", "ord-b": ""}
+
+
+@pytest.mark.asyncio
+async def test_weekly_and_export_put_the_order_without_a_name_first_that_day(
+    client, db_session
+):
+    await _seed_same_day_with_and_without_name(db_session)
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    weekly = await client.get("/api/v1/orders/weekly", headers=headers)
+    export = await client.get("/api/v1/orders/export", headers=headers)
+
+    assert [o["id"] for o in weekly.json()["items"]] == ["ord-b", "ord-a"]
+    assert [o["customer"] for o in weekly.json()["items"]] == ["", "Beto"]
+    rows = list(csv.DictReader(io.StringIO(export.text)))
+    assert [r["id"] for r in rows] == ["ord-b", "ord-a"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path,call",
+    [
+        ("/api/v1/orders/weekly/pdf", "render_weekly"),
+        ("/api/v1/orders/export?format=pdf", "render_orders_export"),
+    ],
+)
+async def test_pdfs_get_an_empty_name_for_an_order_without_one(
+    client, db_session, pdf_fake, path, call
+):
+    await _seed_same_day_with_and_without_name(db_session)
+    token = await _admin_token(client)
+
+    response = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200, response.text
+    payload = next(p for name, p in pdf_fake.calls if name == call)
+    assert [o["cliente"] for o in payload["orders"]] == ["", "Beto"]
+
+
 @pytest.mark.asyncio
 async def test_orders_export_filters(client, db_session):
     monday, _ = _this_week()

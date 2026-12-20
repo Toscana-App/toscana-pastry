@@ -861,7 +861,7 @@ async def list_orders(
         items=[
             OrderListItem(
                 id=o.id or "",
-                customer_name=o.customer_name,
+                customer_name=o.customer_name or "",
                 customer_phone=o.customer_phone,
                 date=o.date,
                 status=cast(P6OrderStatus, o.status),
@@ -1048,6 +1048,15 @@ _ORDERS_CSV_HEADER = [
 ]
 
 
+def _by_date_then_name(order: P6Order) -> tuple:
+    """Sort key for the weekly summary, its PDF and the export.
+
+    customer_name is nullable in the database; an order without one sorts
+    first within its day instead of failing the comparison.
+    """
+    return (order.date, order.customer_name or "")
+
+
 def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
     """One row per order item (PS3); an order without items keeps one row."""
     rows: List[List[str]] = [list(_ORDERS_CSV_HEADER)]
@@ -1107,7 +1116,7 @@ async def weekly_summary(
         orders.extend(
             await _fetch_all_orders(repo, st, monday, sunday, None)
         )
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    orders.sort(key=_by_date_then_name)
     total_amount = sum((o.total for o in orders), Decimal("0"))
     paid_amount = sum((o.total for o in orders if o.paid), Decimal("0"))
     product_totals = await repo.weekly_product_totals(
@@ -1130,7 +1139,7 @@ async def weekly_summary(
         items=[
             WeeklyItem(
                 id=o.id or "",
-                customer=o.customer_name,
+                customer=o.customer_name or "",
                 date=o.date,
                 items_count=len(o.items),
                 total=decimal_to_cents(o.total),
@@ -1159,7 +1168,7 @@ async def weekly_summary_pdf(
     orders: List[P6Order] = []
     for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    orders.sort(key=_by_date_then_name)
 
     total_cents = sum((decimal_to_cents(o.total) for o in orders), 0)
     paid_cents = sum((decimal_to_cents(o.total) for o in orders if o.paid), 0)
@@ -1170,7 +1179,7 @@ async def weekly_summary_pdf(
         "orders": [
             {
                 "fecha": o.date.isoformat(),
-                "cliente": o.customer_name,
+                "cliente": o.customer_name or "",
                 "items": len(o.items),
                 "total_cents": decimal_to_cents(o.total),
                 "paid": o.paid,
@@ -1208,7 +1217,7 @@ async def export_orders(
     _admin: User = Depends(require_admin),
 ):
     orders = await _fetch_all_orders(repo, status_, from_, to_, paid)
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    orders.sort(key=_by_date_then_name)
     if from_ and to_:
         period = f"{from_.isoformat()}_a_{to_.isoformat()}"
     else:
@@ -1223,7 +1232,7 @@ async def export_orders(
         "orders": [
             {
                 "id": o.id or "",
-                "cliente": o.customer_name,
+                "cliente": o.customer_name or "",
                 "fecha": o.date.isoformat(),
                 "items": len(o.items),
                 "total_cents": decimal_to_cents(o.total),
