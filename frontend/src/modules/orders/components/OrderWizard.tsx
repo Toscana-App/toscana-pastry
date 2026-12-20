@@ -4,7 +4,6 @@ import {
   Alert,
   Box,
   Button,
-  chakra,
   Field,
   Flex,
   FormatNumber,
@@ -18,54 +17,11 @@ import {
 import NextLink from "next/link";
 import { formatPct, centsToPesos } from "@/lib/format";
 import { useOrderWizard } from "../hooks/useOrderWizard";
+import { OptionSelect } from "./OptionSelect";
+import { VariantSelect } from "./VariantSelect";
 
 interface OrderWizardProps {
   orderId?: string;
-}
-
-const StyledOptionSelect = chakra("select", {
-  base: {
-    width: "100%",
-    height: "2.5rem",
-    paddingInline: "0.75rem",
-    borderRadius: "md",
-    borderWidth: "1px",
-    borderColor: "border",
-    background: "transparent",
-    fontSize: "sm",
-    outline: "none",
-    color: "fg",
-    "& option": { bg: "bg", color: "fg" },
-    _focusVisible: {
-      borderColor: "brand.solid",
-      boxShadow: "0 0 0 1px var(--chakra-colors-brand-focus-ring)",
-    },
-  },
-});
-
-interface OptionSelectProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  "aria-label": string;
-  options: Array<{ value: string; label: string }>;
-}
-
-function OptionSelect({ value, onChange, placeholder, "aria-label": label, options }: OptionSelectProps) {
-  return (
-    <StyledOptionSelect
-      value={value}
-      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value)}
-      aria-label={label}
-    >
-      <option value="">{placeholder}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </StyledOptionSelect>
-  );
 }
 
 export function OrderWizard({ orderId }: OrderWizardProps) {
@@ -86,6 +42,7 @@ export function OrderWizard({ orderId }: OrderWizardProps) {
     setMargin,
     items,
     products,
+    variantProductIds,
     customerOptions,
     preview,
     stockError,
@@ -258,6 +215,18 @@ export function OrderWizard({ orderId }: OrderWizardProps) {
                     }))}
                   />
                 </Field.Root>
+                {variantProductIds.has(item.product_id) || item.variant_id !== "" ? (
+                  <Field.Root w="100%" maxW="220px" flex={1}>
+                    <Field.Label>Sabor</Field.Label>
+                    <VariantSelect
+                      productId={item.product_id}
+                      value={item.variant_id}
+                      onChange={(v) => updateItem(item.key, { variant_id: v })}
+                      aria-label={`Sabor de la línea ${idx + 1}`}
+                      invalid={item.variant_id === ""}
+                    />
+                  </Field.Root>
+                ) : null}
                 <Field.Root w="110px">
                   <Field.Label>Cant.</Field.Label>
                   <Input
@@ -344,7 +313,7 @@ export function OrderWizard({ orderId }: OrderWizardProps) {
                   <Box key={`${item.product_id}-${idx}`} px={3} py={2} bg="bg.subtle" rounded="sm">
                     <HStack justify="space-between" wrap="wrap">
                       <Text fontWeight="600">
-                        {item.product_name} × {item.qty}
+                        {item.display_name} × {item.qty}
                       </Text>
                       <Text fontVariantNumeric="tabular-nums">
                         <FormatNumber value={centsToPesos(item.rounded)} style="currency" currency="ARS" />

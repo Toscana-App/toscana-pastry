@@ -21,7 +21,8 @@ import { BudgetRowsSkeleton } from "@/components/ui/skeleton";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { formatCents, pesosToCents, centsToPesos } from "@/lib/format";
-import { budgetItemsSchema } from "../schema";
+import { budgetItemsSchemaFor } from "../schema";
+import { VariantSelect } from "@/modules/orders/components/VariantSelect";
 import { budgetsService } from "../service";
 import {
   CALCULATION_MODE_LABELS,
@@ -79,6 +80,8 @@ function OptionSelect({ value, onChange, placeholder, "aria-label": label, optio
 interface EditRow {
   key: number;
   product_id: string;
+  /** Chosen flavor; "" when none. */
+  variant_id: string;
   qty: string;
   price: string;
 }
@@ -115,6 +118,7 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
           d.items.map((it, i) => ({
             key: i + 1,
             product_id: it.product_id,
+            variant_id: it.variant_id ?? "",
             qty: String(it.qty),
             price:
               d.calculation_mode === "manual" && it.price_overridden
@@ -165,6 +169,11 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
     };
   }, []);
 
+  const variantProductIds = useMemo(
+    () => new Set(products.filter((p) => (p.variant_count ?? 0) > 0).map((p) => p.id)),
+    [products],
+  );
+
   const priceByProduct = useMemo(() => {
     const map = new Map<string, number | null>();
     for (const p of products) map.set(p.id, p.price_final);
@@ -172,28 +181,36 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
   }, [products]);
 
   const patchRow = useCallback((key: number, partial: Partial<EditRow>) => {
-    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...partial } : r)));
+    setRows((rs) =>
+      rs.map((r) => {
+        if (r.key !== key) return r;
+        const productChanged = partial.product_id !== undefined && partial.product_id !== r.product_id;
+        // A flavor belongs to its product: changing the product clears it.
+        return productChanged ? { ...r, variant_id: "", ...partial } : { ...r, ...partial };
+      }),
+    );
   }, []);
 
   const addRow = useCallback(() => {
-    setRows((rs) => [...rs, { key: Math.max(0, ...rs.map((r) => r.key)) + 1, product_id: "", qty: "1", price: "" }]);
+    setRows((rs) => [...rs, { key: Math.max(0, ...rs.map((r) => r.key)) + 1, product_id: "", variant_id: "", qty: "1", price: "" }]);
   }, []);
 
   const removeRow = useCallback((key: number) => {
     setRows((rs) =>
       rs.length <= 1
-        ? [{ key: 1, product_id: "", qty: "1", price: "" }]
+        ? [{ key: 1, product_id: "", variant_id: "", qty: "1", price: "" }]
         : rs.filter((r) => r.key !== key),
     );
   }, []);
 
   const save = useCallback(async () => {
     if (!budget) return;
-    const parsed = budgetItemsSchema.safeParse({
+    const parsed = budgetItemsSchemaFor(variantProductIds).safeParse({
       mode,
       margin_pct: margin === "" ? "" : Number(margin),
       items: rows.map((r) => ({
         product_id: r.product_id,
+        variant_id: r.variant_id || null,
         qty: r.qty === "" ? 0 : Number(r.qty),
         price_override: mode === "manual" && r.price !== "" ? pesosToCents(r.price) : "",
       })),
@@ -224,6 +241,7 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
     try {
       const items = parsed.data.items.map((it) => ({
         product_id: it.product_id,
+        ...(it.variant_id ? { variant_id: it.variant_id } : {}),
         qty: it.qty,
         price_override: it.price_override === "" ? null : it.price_override,
       }));
@@ -237,7 +255,7 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
       setSaveError(e instanceof Error ? e.message : "No se pudo guardar el presupuesto");
       setSaving(false);
     }
-  }, [budget, mode, margin, rows, router]);
+  }, [budget, mode, margin, rows, router, variantProductIds]);
 
   if (loading) {
     return (
@@ -376,6 +394,26 @@ export function BudgetEditPage({ budgetId }: BudgetEditPageProps) {
                         <Field.ErrorText>{fieldErrors[String(row.key)]}</Field.ErrorText>
                       ) : null}
                     </Field.Root>
+                    {variantProductIds.has(row.product_id) || row.variant_id !== "" ? (
+                      <Field.Root
+                        w="100%"
+                        maxW="220px"
+                        flex={1}
+                        invalid={Boolean(fieldErrors[`${row.key}-variant_id`])}
+                      >
+                        <Field.Label>Sabor</Field.Label>
+                        <VariantSelect
+                          productId={row.product_id}
+                          value={row.variant_id}
+                          onChange={(id) => patchRow(row.key, { variant_id: id })}
+                          aria-label={`Sabor de la línea ${idx + 1}`}
+                          invalid={Boolean(fieldErrors[`${row.key}-variant_id`])}
+                        />
+                        {fieldErrors[`${row.key}-variant_id`] ? (
+                          <Field.ErrorText>{fieldErrors[`${row.key}-variant_id`]}</Field.ErrorText>
+                        ) : null}
+                      </Field.Root>
+                    ) : null}
                     <Field.Root w="110px">
                       <Field.Label>Cant.</Field.Label>
                       <Input

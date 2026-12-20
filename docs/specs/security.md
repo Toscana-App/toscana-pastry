@@ -87,6 +87,7 @@
   - Secuencias (`#000NN`) vía Postgres (row lock por tenant).
 - **Dónde**: `api/presentation/schemas/` · F0 (convención) → F3.
 - **Verificación**: pytest: payload con campos extra → **422**; pedido enviado con `total` propio del cliente → el precio final siempre sale del motor (assert numérico contra la fórmula).
+- **Vigilancia (US-SEC-14)**: `tests/integration/api/test_request_schemas_hardening.py` recorre el OpenAPI que arma `app.openapi()` (sirva o no `/openapi.json`) y falla si un body de request no tiene `extra="forbid"`. Las excepciones viven en `EXEMPT_REQUEST_BODIES`, cada una con su motivo; hoy solo los tres uploads multipart (imports, comprobante de pago, imagen de producto), acotados por tamaño de archivo y por `MaxBodySizeMiddleware`.
 
 ## 9. Proteger Session cookies
 - **Control**: sesión en cookie con flags estrictos y vida corta.
@@ -160,6 +161,11 @@
   - `extra="forbid"` en todos los esquemas (ítem 8).
 - **Dónde**: `api/presentation/schemas/` · F0 (primeros formularios) → F3.
 - **Verificación**: pytest por schema: payload inválido → 422 con campo; bordes (longitud máxima, monto negativo, cantidad 0).
+- **Topes en todo body (US-SEC-14)**: el meta-test del ítem 8 también falla si un texto no tiene `max_length` o una lista no tiene tope. Se aceptan sin tope de largo los valores cerrados (`Literal`/`Enum`), las fechas y los montos `Decimal` (`Money`/`Qty`/`Pct`).
+  - Ids: `MAX_ID_LENGTH = 36` (`api/v1/request_limits.py`).
+  - Listas de documentos que arma el admin (pedidos, presupuestos, facturas, recetas de costos, vista previa de precio): `MAX_ADMIN_LIST_ITEMS = 200`.
+  - Los largos salen de la columna o del dominio cuando existen (nombre y apellido de perfil 60; solicitud de negocio 60/80/120/80; CUIT 11). Los que no tienen fuente quedan en una constante con su motivo: credencial de Google 4096, línea de import de ingredientes 500, DNI tal como se escribe 12, teléfono antes de normalizar 30, fecha ISO 10.
+  - `customer_type` del formulario de contacto es `Literal["consumer", "business"]`.
 
 ## 15. Sanitizar contenido
 - **Control**: todo contenido generado por el usuario se trata como **texto inerte**, nunca como HTML/código.

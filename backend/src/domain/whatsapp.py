@@ -45,9 +45,9 @@ def budget_whatsapp_message(
     lines.append("")
     for item in budget.items:
         name = (
-            f"{item.product_name} ({', '.join(item.tags)})"
+            f"{item.display_name} ({', '.join(item.tags)})"
             if item.tags
-            else item.product_name
+            else item.display_name
         )
         lines.append(
             f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}"
