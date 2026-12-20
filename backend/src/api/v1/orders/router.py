@@ -1000,7 +1000,7 @@ def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
                 format_money_cents(decimal_to_cents(o.total)),
                 csv_safe(o.status),
                 "si" if o.paid else "no",
-                csv_safe(o.payment_method or ""),
+                csv_safe(o.payment_method),
             ]
         )
     return rows

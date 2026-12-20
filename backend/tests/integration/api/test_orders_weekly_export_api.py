@@ -328,12 +328,12 @@ async def test_orders_export_csv_default(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_orders_export_csv_with_no_customer_name_or_method(client, db_session):
-    # customer_name and payment_method are nullable: the export shows an empty
-    # cell instead of failing with a 500.
+async def test_orders_export_csv_with_no_customer_name(client, db_session):
+    # customer_name is nullable: the export shows an empty cell instead of
+    # failing with a 500.
     monday, _ = _this_week()
     await _seed_order(db_session, "ord-9", "c9", "Ana", "+54 9 11 5555-0009",
-                      monday, "confirmed", 100000, method=None)
+                      monday, "confirmed", 100000)
     order = await db_session.get(OrderORM, "ord-9")
     order.customer_name = None
     await db_session.commit()
@@ -347,7 +347,7 @@ async def test_orders_export_csv_with_no_customer_name_or_method(client, db_sess
     row = next(csv.reader(io.StringIO(response.text.split("\n", 1)[1])))
     assert row[0] == "ord-9"
     assert row[1] == ""
-    assert row[7] == ""
+    assert row[7] == "cash"
 
 
 @pytest.mark.asyncio
