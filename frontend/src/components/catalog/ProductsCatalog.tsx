@@ -43,6 +43,11 @@ function hasVariants(product: Product): boolean {
   return (product.variant_count ?? 0) > 0;
 }
 
+/** Listed but not for sale: every flavor is turned off (PS4). */
+function isSoldOut(product: Product): boolean {
+  return product.sellable === false;
+}
+
 export function ProductsCatalog() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -402,6 +407,11 @@ export function ProductsCatalog() {
                           </>
                         )}
                       </Text>
+                      {isSoldOut(product) && (
+                        <Badge size="sm" colorPalette="gray" variant="subtle">
+                          Sin stock
+                        </Badge>
+                      )}
                       {product.price_per_serving && (
                         <Text fontSize="xs" color="fg.muted">
                           <FormatNumber value={Number(product.price_per_serving)} style="currency" currency="ARS" /> por porción
@@ -411,7 +421,7 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   {showCart && (
                     <Table.Cell textAlign="end">
-                      {hasVariants(product) ? (
+                      {isSoldOut(product) ? null : hasVariants(product) ? (
                         <Button
                           asChild
                           size="sm"

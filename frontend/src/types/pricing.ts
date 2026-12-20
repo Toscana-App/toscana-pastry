@@ -13,6 +13,8 @@ export interface Product {
   tags: string[];
   /** Flavors ("sabores") of the product; with any, `price` is the cheapest one. */
   variant_count?: number;
+  /** False when every flavor is turned off: listed as "Sin stock" (PS4). */
+  sellable?: boolean;
 }
 
 /** A flavor as the store sells it: only the audience's own price. */

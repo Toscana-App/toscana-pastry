@@ -179,6 +179,11 @@ class _StoreRow:
     product_price: ProductPrice
     variants: tuple[StoreVariant, ...] = ()
 
+    @property
+    def sellable(self) -> bool:
+        """False for a product shown as "Sin stock": every flavor off (PS4)."""
+        return not self.variants or any(flavor.sellable for flavor in self.variants)
+
 
 def _store_row(
     product: Product,
@@ -204,7 +209,8 @@ def _store_row(
         product, ingredients_by_id, settings, audience, with_stock=with_stock
     )
     if not variants:
-        # PS4 (recommended): hidden only when no flavor has a complete price.
+        # PS4: hidden when a turned-on flavor lacks a price, or when every
+        # flavor is off and none has a complete price.
         return None
     best = cheapest(variants)
     return _StoreRow(product, best.price, best.product_price, variants)
@@ -242,7 +248,9 @@ async def _build_store_rows(
             if wanted <= {tag.lower() for tag in row.product.tags}
         ]
     total = len(rows)
-    categories = sorted({row.product.category for row in rows})
+    # Category filters only for what can be bought: a "Sin stock" product
+    # (PS4) is listed but does not keep a category alive on its own.
+    categories = sorted({row.product.category for row in rows if row.sellable})
     if page is not None or page_size is not None:
         size = page_size or _DEFAULT_PAGE_SIZE
         start = ((page or 1) - 1) * size
@@ -251,13 +259,18 @@ async def _build_store_rows(
 
 
 def _pricelist_rows(rows: list[_StoreRow]) -> list[tuple[_StoreRow, str, Decimal]]:
-    """(row, name, price): one line per flavor, as "Producto · Sabor" (PS8)."""
+    """(row, name, price): one line per flavor, as "Producto · Sabor" (PS8).
+
+    Only flavors on sale: a product shown as "Sin stock" (PS4) has no lines.
+    """
     lines: list[tuple[_StoreRow, str, Decimal]] = []
     for row in rows:
         if not row.variants:
             lines.append((row, row.product.name, row.price))
             continue
         for flavor in row.variants:
+            if not flavor.sellable:
+                continue
             lines.append(
                 (
                     row,
@@ -490,6 +503,7 @@ async def list_products(
                     "price_per_serving": money_str(row.product_price.per_serving),
                     "complete": True,
                     "variant_count": len(row.variants),
+                    "sellable": row.sellable,
                 }
                 for row in rows
             ],

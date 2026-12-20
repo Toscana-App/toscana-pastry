@@ -111,6 +111,34 @@ describe("ProductStoreDetail (portal)", () => {
       screen.queryByRole("button", { name: /agregar torta de chocolate al carrito/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeDisabled();
+    expect(screen.queryByText("Por ahora no hay sabores para comprar.")).not.toBeInTheDocument();
+  });
+
+  it("con todos los sabores apagados se ve el producto con \"Sin stock\" en cada uno y no se puede agregar (PS4)", async () => {
+    store.detail.mockResolvedValueOnce({
+      ...DETAIL,
+      price: "15000",
+      variants: [
+        { id: "v1", name: "Chocolate", price: "15000", available: false },
+        { id: "v2", name: "Frutilla", price: "16500", available: false },
+      ],
+    });
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    const list = await screen.findByRole("list", { name: "Sabores" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item).toHaveTextContent("Sin stock");
+      expect(item).toHaveAttribute("aria-disabled", "true");
+    }
+    expect(screen.getByRole("button", { name: "Sumar uno de Chocolate" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sumar uno de Frutilla" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /agregar torta de chocolate al carrito/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Por ahora no hay sabores para comprar.")).toBeInTheDocument();
   });
 
   it("con sabores agrega las cantidades elegidas en un batch y manda GA4 por sabor (US-SAB-03)", async () => {

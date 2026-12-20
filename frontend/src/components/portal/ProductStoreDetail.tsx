@@ -176,6 +176,8 @@ export function ProductStoreDetail({ id }: { id: string }) {
   // VariantQtyPicker, never the product-level button.
   const variants = detail.variants ?? [];
   const hasVariants = variants.length > 0;
+  // No flavor can be bought now: all turned off (PS4) or without stock (PS6).
+  const soldOut = hasVariants && variants.every((variant) => !variant.available);
 
   return (
     <Flex
@@ -271,6 +273,16 @@ export function ProductStoreDetail({ id }: { id: string }) {
             <Text fontSize="xl" fontWeight="bold" fontVariantNumeric="tabular-nums">
               <FormatNumber value={Number(detail.price)} style="currency" currency="ARS" />
             </Text>
+            {soldOut && (
+              <Flex align="center" gap={2} mt={1} wrap="wrap">
+                <Badge colorPalette="gray" variant="subtle">
+                  Sin stock
+                </Badge>
+                <Text fontSize="sm" color="fg.muted">
+                  Por ahora no hay sabores para comprar.
+                </Text>
+              </Flex>
+            )}
           </Box>
           {canBuy && !hasVariants && (
             <Button

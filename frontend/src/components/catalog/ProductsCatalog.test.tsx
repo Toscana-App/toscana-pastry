@@ -104,6 +104,31 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     ).toHaveAttribute("href", "/tienda/p1")
   })
 
+  it("con todos los sabores apagados muestra \"Sin stock\" y no ofrece elegir sabor (PS4)", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [
+        { ...ROW, price: "15000", variant_count: 2, sellable: false },
+        { ...ROW, id: "p2", name: "Budín", price: "9000", variant_count: 2, sellable: true },
+      ],
+      total: 2,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.getAllByText("Sin stock")).toHaveLength(1)
+    expect(
+      screen.queryByRole("link", { name: "Elegir sabor de Torta de chocolate" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /agregar torta de chocolate/i }),
+    ).not.toBeInTheDocument()
+    // The name still opens the detail, where each flavor shows "Sin stock".
+    expect(screen.getByRole("link", { name: "Torta de chocolate" })).toHaveAttribute("href", "/tienda/p1")
+    expect(screen.getByRole("link", { name: "Elegir sabor de Budín" })).toBeInTheDocument()
+  })
+
   it("sin sabores no muestra \"desde\" y deja agregar como hoy", async () => {
     store.list.mockResolvedValue({
       audience: "consumidor_final",
