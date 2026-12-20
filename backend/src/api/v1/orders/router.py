@@ -1054,7 +1054,7 @@ def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
     for o in orders:
         order_cells = [
             csv_safe(o.id or ""),
-            csv_safe(o.customer_name),
+            csv_safe(o.customer_name or ""),
             o.date.isoformat(),
             csv_safe(o.status),
             "si" if o.paid else "no",

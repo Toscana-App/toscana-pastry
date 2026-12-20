@@ -1,4 +1,5 @@
 import csv
+import io
 import datetime
 import json
 from io import StringIO
@@ -323,6 +324,29 @@ async def test_orders_export_csv_default(client, db_session):
     assert "Juan Pérez" in body
     assert "confirmed" in body
     assert "$12.345,67" in body
+
+
+@pytest.mark.asyncio
+async def test_orders_export_csv_with_no_customer_name(client, db_session):
+    # customer_name is nullable: the export shows an empty cell instead of
+    # failing with a 500.
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-9", "c9", "Ana", "+54 9 11 5555-0009",
+                      monday, "confirmed", 100000)
+    order = await db_session.get(OrderORM, "ord-9")
+    order.customer_name = None
+    await db_session.commit()
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/export", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200, response.text
+    row = next(csv.DictReader(io.StringIO(response.text)))
+    assert row["id"] == "ord-9"
+    assert row["cliente"] == ""
+    assert row["metodo"] == "cash"
 
 
 @pytest.mark.asyncio
