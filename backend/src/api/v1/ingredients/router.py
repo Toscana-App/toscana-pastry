@@ -215,7 +215,7 @@ async def adjust_stock(
     repo: IngredientRepository = Depends(get_ingredient_repository),
     _admin: User = Depends(require_admin),
 ):
-    ingredient = await repo.get(ingredient_id)
+    ingredient = await repo.get_for_update(ingredient_id)
     if ingredient is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
     try:
