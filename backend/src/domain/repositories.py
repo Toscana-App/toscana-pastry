@@ -143,6 +143,15 @@ class IngredientRepository(ABC):
     async def get(self, ingredient_id: str) -> Optional[Ingredient]:
         pass
 
+    async def get_for_update(self, ingredient_id: str) -> Optional[Ingredient]:
+        """Like ``get``, but holds the row until the transaction ends.
+
+        A stock adjustment reads with it, so a concurrent writer (an order
+        or another adjustment) can't change the stock between the read and
+        ``add_movement``.
+        """
+        return await self.get(ingredient_id)
+
     @abstractmethod
     async def get_many(self, ingredient_ids: Sequence[str]) -> List[Ingredient]:
         pass

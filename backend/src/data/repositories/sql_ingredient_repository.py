@@ -140,6 +140,15 @@ class SQLIngredientRepository:
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
 
+    async def get_for_update(self, ingredient_id: str) -> Optional[Ingredient]:
+        result = await self.session.execute(
+            select(IngredientORM)
+            .where(IngredientORM.id == ingredient_id, *(_not_deleted()))
+            .with_for_update()
+        )
+        orm = result.scalars().first()
+        return _to_domain(orm) if orm else None
+
     async def get_many(self, ingredient_ids: Sequence[str]) -> List[Ingredient]:
         if not ingredient_ids:
             return []
