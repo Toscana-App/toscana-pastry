@@ -1,8 +1,9 @@
-"""T3 — Config AFRELAY (RNF-P13-03 / RNF-P13-05, decisión D4).
+"""T2 — Config ARCA_SERVICE (RNF-P13-03 / RNF-P13-05, decisión D4).
 
-Sin config AFRELAY el arranque no degrada a crash: la degradación es un 503
-al llamar. En ``ENVIRONMENT=prod`` ``validate_startup`` exige ``AFRELAY_URL``
-y ``AFRELAY_JWT_SECRET`` (reemplaza el requisito de credenciales ARCA locales).
+Sin config ARCA_SERVICE el arranque no degrada a crash: la degradación es un
+503 al llamar. En ``ENVIRONMENT=prod`` ``validate_startup`` exige
+``ARCA_SERVICE_URL`` y ``ARCA_SERVICE_TOKEN`` (reemplaza el requisito de
+credenciales ARCA locales).
 """
 
 import importlib
@@ -31,8 +32,8 @@ def _settings(**overrides) -> Settings:
     s.AFIP_CERT_PEM = ""
     s.AFIP_WSAA_URL = ""
     s.AFIP_WSFE_URL = ""
-    s.AFRELAY_URL = None
-    s.AFRELAY_JWT_SECRET = None
+    s.ARCA_SERVICE_URL = None
+    s.ARCA_SERVICE_TOKEN = None
     s.CORS_ORIGINS = ["https://toscana.app"]
     s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"
     for key, value in overrides.items():
@@ -40,46 +41,46 @@ def _settings(**overrides) -> Settings:
     return s
 
 
-def test_afrelay_defaults_to_none(monkeypatch):
-    monkeypatch.delenv("AFRELAY_URL", raising=False)
-    monkeypatch.delenv("AFRELAY_JWT_SECRET", raising=False)
+def test_arca_service_defaults_to_none(monkeypatch):
+    monkeypatch.delenv("ARCA_SERVICE_URL", raising=False)
+    monkeypatch.delenv("ARCA_SERVICE_TOKEN", raising=False)
     reloaded = importlib.reload(cfg)
-    assert reloaded.Settings.AFRELAY_URL is None
-    assert reloaded.Settings.AFRELAY_JWT_SECRET is None
+    assert reloaded.Settings.ARCA_SERVICE_URL is None
+    assert reloaded.Settings.ARCA_SERVICE_TOKEN is None
 
 
-def test_prod_requires_afrelay_url():
-    with pytest.raises(RuntimeError, match="AFRELAY_URL"):
+def test_prod_requires_arca_service_url():
+    with pytest.raises(RuntimeError, match="ARCA_SERVICE_URL"):
         validate_startup(
             _settings(
                 ENVIRONMENT="prod",
                 AFIP_ENV="prod",
-                AFRELAY_JWT_SECRET="jwt-secret",
+                ARCA_SERVICE_TOKEN="service-token",
             )
         )
 
 
-def test_prod_requires_afrelay_jwt_secret():
-    with pytest.raises(RuntimeError, match="AFRELAY_JWT_SECRET"):
+def test_prod_requires_arca_service_token():
+    with pytest.raises(RuntimeError, match="ARCA_SERVICE_TOKEN"):
         validate_startup(
             _settings(
                 ENVIRONMENT="prod",
                 AFIP_ENV="prod",
-                AFRELAY_URL="http://afrelay.internal:8110",
+                ARCA_SERVICE_URL="http://arca-service.internal:8120",
             )
         )
 
 
-def test_prod_with_afrelay_config_starts():
+def test_prod_with_arca_service_config_starts():
     validate_startup(
         _settings(
             ENVIRONMENT="prod",
             AFIP_ENV="prod",
-            AFRELAY_URL="http://afrelay.internal:8110",
-            AFRELAY_JWT_SECRET="***",
+            ARCA_SERVICE_URL="http://arca-service.internal:8120",
+            ARCA_SERVICE_TOKEN="***",
         )
     )
 
 
-def test_dev_without_afrelay_config_starts():
+def test_dev_without_arca_service_config_starts():
     validate_startup(_settings())

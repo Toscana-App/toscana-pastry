@@ -8,8 +8,8 @@ def _settings(monkeypatch, environment, secret=None):
     monkeypatch.setattr(Settings, "MP_WEBHOOK_SECRET", "whsec")
     monkeypatch.setattr(Settings, "ENVIRONMENT", environment)
     monkeypatch.setattr(Settings, "SECRET_KEY", secret or DEFAULT_DEV_SECRET_KEY)
-    monkeypatch.setattr(Settings, "AFRELAY_URL", "http://afrelay.internal:8110")
-    monkeypatch.setattr(Settings, "AFRELAY_JWT_SECRET", "jwt-secret")
+    monkeypatch.setattr(Settings, "ARCA_SERVICE_URL", "http://arca-service.internal:8120")
+    monkeypatch.setattr(Settings, "ARCA_SERVICE_TOKEN", "service-token")
     monkeypatch.setattr(
         Settings, "DATABASE_URL", "postgresql+asyncpg://toscana_app@db:5432/toscana_db"
     )

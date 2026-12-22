@@ -178,8 +178,8 @@ class Settings:
             "ARCA_PROCESSOR_TIMEOUT_SECONDS", str(DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS)
         )
     )
-    AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
-    AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    ARCA_SERVICE_URL: "str | None" = os.getenv("ARCA_SERVICE_URL") or None
+    ARCA_SERVICE_TOKEN: "str | None" = os.getenv("ARCA_SERVICE_TOKEN") or None
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
     RESEND_API_BASE: str = os.getenv(
         "RESEND_API_BASE", "https://api.resend.com"
@@ -265,10 +265,10 @@ class Settings:
             problems.append("FORWARDED_ALLOW_IPS must not be '*'")
         if not self.MP_WEBHOOK_SECRET:
             problems.append("MP_WEBHOOK_SECRET is missing")
-        if not self.AFRELAY_URL:
-            problems.append("AFRELAY_URL is missing")
-        if not self.AFRELAY_JWT_SECRET:
-            problems.append("AFRELAY_JWT_SECRET is missing")
+        if not self.ARCA_SERVICE_URL:
+            problems.append("ARCA_SERVICE_URL is missing")
+        if not self.ARCA_SERVICE_TOKEN:
+            problems.append("ARCA_SERVICE_TOKEN is missing")
         if not self.MEDIA_PUBLIC_BASE_URL.startswith("https://"):
             problems.append("MEDIA_PUBLIC_BASE_URL must be an https URL")
         if problems:
