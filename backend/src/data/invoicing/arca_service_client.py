@@ -133,6 +133,11 @@ class ArcaServiceClient:
                 raise AfipCredentialMissingError("arca-service credential missing")
             if response.status_code == 503 and code == "service_disabled":
                 raise AfipUnavailableError("arca-service unavailable")
+            if response.status_code == 503 and code == "afip_indeterminate":
+                # Indeterminate ARCA outcome: the voucher may have been
+                # authorized. Surface as unavailable so the use case
+                # reconciles via consult instead of reporting a rejection.
+                raise AfipUnavailableError("arca-service unavailable")
             if response.status_code == 502 or (
                 response.status_code >= 400 and code in {"afip_unavailable", "internal_error"}
             ):

@@ -40,7 +40,10 @@ export function errorHttpResponse(error: unknown): ErrorHttpResponse {
     return { status: error.status, body: error.body };
   }
   if (error instanceof ArcaConfigurationError) {
-    return { status: 503, body: { error: "afip_credential_missing", message: error.message } };
+    return {
+      status: 503,
+      body: { error: "afip_credential_missing", detail: "arca_configuration_missing" },
+    };
   }
   if (error instanceof ArcaAuthenticationError) {
     return {

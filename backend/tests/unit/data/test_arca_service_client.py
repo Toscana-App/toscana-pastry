@@ -257,7 +257,24 @@ async def test_13_503_service_disabled_es_unavailable():
         await client.last_authorized(cuit=CUIT, punto_venta=1, tipo_cbte=11)
 
 
-async def test_14_400_bad_request_es_wsfe_error():
+async def test_14_503_afip_indeterminate_es_unavailable():
+    """503 afip_indeterminate (SDK outcome indeterminate) must surface as
+    AfipUnavailableError so issue_invoice reconciles via consult instead of
+    reporting a rejection for a voucher ARCA may have authorized."""
+    def handler(request):
+        return httpx.Response(
+            503,
+            json={"error": "afip_indeterminate", "reason": "wsfe response timeout"},
+        )
+
+    client = _client(handler)
+    with pytest.raises(AfipUnavailableError):
+        await client.request_cae(
+            cuit=CUIT, request={"FeCabReq": {}, "FeDetReq": []}
+        )
+
+
+async def test_15_400_bad_request_es_wsfe_error():
     def handler(request):
         return httpx.Response(
             400, json={"error": "bad_request", "message": "punto_venta must be an integer"}

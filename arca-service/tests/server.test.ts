@@ -125,9 +125,11 @@ describe("business routes", () => {
 });
 
 describe("error mapping at the HTTP layer", () => {
-  it("maps ArcaConfigurationError to 503 afip_credential_missing", async () => {
+  it("maps ArcaConfigurationError to 503 afip_credential_missing without echoing the message", async () => {
     const wsfe = fakeWsfe();
-    vi.mocked(wsfe.getNextVoucherNumber).mockRejectedValue(new ArcaConfigurationError("missing certificate"));
+    vi.mocked(wsfe.getNextVoucherNumber).mockRejectedValue(
+      new ArcaConfigurationError("ARCA_CERTIFICATE_PEM missing at /home/runner/.facturas/cert.pem"),
+    );
     await start({ wsfe });
     const response = await fetch(`${baseUrl}/arca/last-authorized`, {
       method: "POST",
@@ -137,6 +139,8 @@ describe("error mapping at the HTTP layer", () => {
     expect(response.status).toBe(503);
     const body = (await response.json()) as Record<string, unknown>;
     expect(body["error"]).toBe("afip_credential_missing");
+    expect(body["detail"]).toBe("arca_configuration_missing");
+    expect(body["message"]).toBeUndefined();
     await start();
   });
 
