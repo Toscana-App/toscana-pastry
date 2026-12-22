@@ -34,3 +34,8 @@ infra/afrelay/xml/*
 !infra/afrelay/xml/.gitkeep
 # storage privado de comprobantes (O5) — fuera del webroot, nunca montado
 backend/data/
+
+# arca-service (SDK facturas): credenciales locales y CSR de `facturas init`
+arca-service/.env
+arca-service/node_modules/
+*.csr
