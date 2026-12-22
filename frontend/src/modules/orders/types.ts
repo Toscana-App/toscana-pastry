@@ -29,6 +29,8 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 export interface OrderItemInput {
   product_id: string;
+  /** Flavor of the line; required by the API when the product has flavors. */
+  variant_id?: string | null;
   qty: number;
   portions: number | null;
   note: string;
@@ -83,9 +85,21 @@ export interface WeeklyTotals {
   unpaid: number;
 }
 
+/** Units of one product + flavor to prepare in the week (US-SAB-05). */
+export interface WeeklyProductRow {
+  product_id: string;
+  product_name: string;
+  variant_id: string | null;
+  variant_name: string | null;
+  display_name: string;
+  qty: number;
+  orders: number;
+}
+
 export interface WeeklySummary {
   week: WeeklyRange;
   items: WeeklyItem[];
+  products: WeeklyProductRow[];
   totals: WeeklyTotals;
 }
 
@@ -140,6 +154,10 @@ export interface SnapshotLine {
 export interface OrderItem {
   product_id: string;
   product_name: string;
+  variant_id: string | null;
+  variant_name: string | null;
+  /** "Product · Flavor", or the product name when the line has no flavor. */
+  display_name: string;
   qty: number;
   portions: number;
   note: string;
@@ -192,6 +210,9 @@ export interface OrderDetail {
 export interface OrderPreviewItem {
   product_id: string;
   product_name: string;
+  variant_id: string | null;
+  variant_name: string | null;
+  display_name: string;
   qty: number;
   portions: number;
   complete: boolean;

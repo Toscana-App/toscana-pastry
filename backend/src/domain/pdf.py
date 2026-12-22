@@ -28,7 +28,7 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
         "customer": {"name": budget.customer_name, "phone": budget.customer_phone},
         "items": [
             {
-                "name": item.product_name,
+                "name": item.display_name,
                 "qty": item.qty,
                 "unit_selling": str(item.unit_selling),
                 "line_selling": str(item.line_selling),

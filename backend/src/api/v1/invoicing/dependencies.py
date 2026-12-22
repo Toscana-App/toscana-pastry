@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings as app_settings
 from data.db import get_db
-from data.invoicing.afrelay_client import build_afip_client
+from data.invoicing.arca_service_client import build_afip_client
 from api.v1.pdf.dependencies import pdf_http_client
 from data.pdf.client import PdfClient
 from data.repositories.sql_invoice_repository import SQLInvoiceRepository

@@ -109,6 +109,25 @@ describe("DeliveryStatusView", () => {
     expect(screen.getByText("× 1")).toBeTruthy();
   });
 
+  it("names an item with its flavor as the backend sends it (US-SAB-04)", async () => {
+    mockedFetch.mockResolvedValue({
+      state: "active",
+      order_code: "#00045",
+      status: "pending_delivery",
+      status_label: "Pendiente entrega",
+      message: "Su pedido está en curso",
+      items: [
+        { name: "Budín · Chocolate", quantity: 2 },
+        { name: "Budín · Vainilla", quantity: 1 },
+      ],
+    });
+
+    render(<DeliveryStatusView token={TOKEN} />);
+
+    expect(await screen.findByText("Budín · Chocolate")).toBeTruthy();
+    expect(screen.getByText("Budín · Vainilla")).toBeTruthy();
+  });
+
   it("never renders an order code when the link expired", async () => {
     mockedFetch.mockResolvedValue({
       state: "expired",

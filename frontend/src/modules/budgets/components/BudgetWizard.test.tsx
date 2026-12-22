@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   createWithAdoption: vi.fn(),
   updateAddress: vi.fn(),
+  getDetail: vi.fn(),
 }));
 
 vi.mock("../service", () => ({ budgetsService: { create: mocks.create } }));
@@ -20,7 +21,9 @@ vi.mock("@/modules/orders/service", () => ({
     updateAddress: mocks.updateAddress,
   },
 }));
-vi.mock("@/modules/products/service", () => ({ productsService: { list: mocks.list } }));
+vi.mock("@/modules/products/service", () => ({
+  productsService: { list: mocks.list, getDetail: mocks.getDetail },
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 const row = (key: number, product_id = "", price = "") => ({ key, product_id, qty: "1", price });
@@ -218,5 +221,78 @@ describe("BudgetWizard — tags de restricción", () => {
     expect(screen.getByText("sin lactosa")).toBeInTheDocument();
     expect(screen.queryByText("vegetariano")).not.toBeInTheDocument();
     expect(screen.getByText("+1")).toBeInTheDocument();
+  });
+});
+
+describe("BudgetWizard — sabor por ítem (US-SAB-07)", () => {
+  const flavor = (id: string, name: string, position: number) => ({
+    id, name, available: true, position, extras: [], complete: true,
+    missing_ingredients: [], price: null, price_per_serving: null, prices: null,
+  });
+
+  beforeEach(() => {
+    mocks.list.mockResolvedValue({
+      items: [
+        { id: "p1", name: "Prod 1", price_final: 1000, tags: [], variant_count: 0 },
+        { id: "p3", name: "Budín mediano", price_final: 3000, tags: [], variant_count: 2 },
+      ],
+      total: 2,
+      page: 1,
+      page_size: 100,
+    });
+    mocks.getDetail.mockResolvedValue({
+      id: "p3",
+      variants: [flavor("v-choco", "Chocolate", 1), flavor("v-vaini", "Vainilla", 2)],
+    });
+  });
+
+  it("paso 2: un producto con sabores pide el sabor antes del resumen", async () => {
+    const user = userEvent.setup();
+    seedDraft("cost_plus", [row(1)]);
+    renderWizard();
+
+    await user.selectOptions(await screen.findByLabelText("Producto de la línea 1"), "p3");
+    const select = await screen.findByRole("combobox", { name: "Sabor de la línea 1" });
+    await user.click(screen.getByRole("button", { name: "Ver resumen" }));
+    expect(screen.getAllByText("Elegí un sabor").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Guardar presupuesto" })).not.toBeInTheDocument();
+
+    await waitFor(() => expect(select).toBeEnabled());
+    await user.selectOptions(select, "Chocolate");
+    await user.click(screen.getByRole("button", { name: "Ver resumen" }));
+    expect(await screen.findByText("Budín mediano · Chocolate")).toBeInTheDocument();
+  });
+
+  it("paso 2: un producto sin sabores no muestra el selector de sabor", async () => {
+    const user = userEvent.setup();
+    seedDraft("cost_plus", [row(1)]);
+    renderWizard();
+
+    await user.selectOptions(await screen.findByLabelText("Producto de la línea 1"), "p1");
+    expect(screen.queryByRole("combobox", { name: "Sabor de la línea 1" })).not.toBeInTheDocument();
+  });
+
+  it("guarda dos ítems del mismo producto con sabores distintos", async () => {
+    const user = userEvent.setup();
+    seedDraft(
+      "cost_plus",
+      [
+        { ...row(1, "p3"), variant_id: "v-choco", variant_name: "Chocolate" },
+        { ...row(2, "p3"), variant_id: "v-vaini", variant_name: "Vainilla" },
+        row(3, "p1"),
+      ] as ReturnType<typeof row>[],
+      3,
+    );
+    renderWizard();
+
+    expect(await screen.findByText("Budín mediano · Chocolate")).toBeInTheDocument();
+    expect(screen.getByText("Budín mediano · Vainilla")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Guardar presupuesto" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0].items).toEqual([
+      { product_id: "p3", variant_id: "v-choco", qty: 1, price_override: null },
+      { product_id: "p3", variant_id: "v-vaini", qty: 1, price_override: null },
+      { product_id: "p1", qty: 1, price_override: null },
+    ]);
   });
 });

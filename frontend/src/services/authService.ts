@@ -36,10 +36,13 @@ export const authService = {
     );
   },
 
-  async loginWithEmail(email: string): Promise<AuthResponse> {
+  async loginWithPassword(
+    email: string,
+    password: string,
+  ): Promise<AuthResponse> {
     return apiFetch<AuthResponse>(
       "/auth/login",
-      { method: "POST", body: JSON.stringify({ email }) },
+      { method: "POST", body: JSON.stringify({ email, password }) },
       false,
     );
   },

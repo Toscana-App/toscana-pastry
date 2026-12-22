@@ -33,7 +33,7 @@ def budget_pdf_payload(budget: Budget, business_name: str, footer_text: str) -> 
         "delivery_address": budget.delivery_address,
         "items": [
             {
-                "product_name": it.product_name,
+                "product_name": it.display_name,
                 "qty": it.qty,
                 "tags": list(it.tags),
                 "unit_selling": str(it.unit_selling),

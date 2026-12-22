@@ -121,6 +121,16 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
     REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+    # RF-P1-23 (odd/tasks/login-email-password.md): lockout de cuenta por
+    # fuerza bruta en /auth/login — fallos por email antes del bloqueo, y
+    # duración del bloqueo en segundos. Env-overridable.
+    LOGIN_MAX_FAILURES: int = int(os.getenv("LOGIN_MAX_FAILURES", "10"))
+    LOGIN_LOCKOUT_SECONDS: int = int(os.getenv("LOGIN_LOCKOUT_SECONDS", "3600"))
+    # Upper bound on lockout entries kept in memory (PR #172 review, point 2).
+    LOGIN_LOCKOUT_MAX_ENTRIES: int = int(os.getenv("LOGIN_LOCKOUT_MAX_ENTRIES", "10000"))
+    # Lifetime of the trusted-device cookie that exempts a browser where the
+    # user already logged in from the per-email lockout (review, point 3).
+    LOGIN_DEVICE_TRUST_DAYS: int = int(os.getenv("LOGIN_DEVICE_TRUST_DAYS", "90"))
     CORS_ORIGINS: "list[str]" = [
         origin.strip()
         for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
@@ -168,8 +178,8 @@ class Settings:
             "ARCA_PROCESSOR_TIMEOUT_SECONDS", str(DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS)
         )
     )
-    AFRELAY_URL: "str | None" = os.getenv("AFRELAY_URL") or None
-    AFRELAY_JWT_SECRET: "str | None" = os.getenv("AFRELAY_JWT_SECRET") or None
+    ARCA_SERVICE_URL: "str | None" = os.getenv("ARCA_SERVICE_URL") or None
+    ARCA_SERVICE_TOKEN: "str | None" = os.getenv("ARCA_SERVICE_TOKEN") or None
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
     RESEND_API_BASE: str = os.getenv(
         "RESEND_API_BASE", "https://api.resend.com"
@@ -255,10 +265,10 @@ class Settings:
             problems.append("FORWARDED_ALLOW_IPS must not be '*'")
         if not self.MP_WEBHOOK_SECRET:
             problems.append("MP_WEBHOOK_SECRET is missing")
-        if not self.AFRELAY_URL:
-            problems.append("AFRELAY_URL is missing")
-        if not self.AFRELAY_JWT_SECRET:
-            problems.append("AFRELAY_JWT_SECRET is missing")
+        if not self.ARCA_SERVICE_URL:
+            problems.append("ARCA_SERVICE_URL is missing")
+        if not self.ARCA_SERVICE_TOKEN:
+            problems.append("ARCA_SERVICE_TOKEN is missing")
         if not self.MEDIA_PUBLIC_BASE_URL.startswith("https://"):
             problems.append("MEDIA_PUBLIC_BASE_URL must be an https URL")
         if problems:

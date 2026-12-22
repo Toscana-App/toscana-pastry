@@ -5,6 +5,7 @@ idéntico si el email no existe o si la cuenta no tiene contraseña.
 Rehash transparente de parámetros de argon2 en el próximo login exitoso.
 """
 
+from domain.auth.emails import normalize_email
 from domain.auth.passwords import (
     DUMMY_HASH,
     check_needs_rehash,
@@ -24,7 +25,7 @@ class AuthenticateWithPassword:
         self.user_repo = user_repo
 
     async def execute(self, email: str, password: str) -> User:
-        normalized_email = email.strip().lower()
+        normalized_email = normalize_email(email)
         user = await self.user_repo.get_by_email(normalized_email)
         stored_hash = user.password_hash if user is not None else None
         if stored_hash is None:
