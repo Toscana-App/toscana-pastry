@@ -40,7 +40,7 @@ All errors are JSON `{"error": "<code>", ...}`:
 | 500 | `internal_error` | Unknown failure (details logged server-side only) |
 | 502 | `afip_unavailable` | ARCA transport/soap/service failure — safe for core-api to reconcile or surface as unavailable (`detail` may carry the SDK error name) |
 | 503 | `service_disabled` | No `ARCA_SERVICE_TOKEN` configured (fail-closed) |
-| 503 | `afip_credential_missing` | ARCA credentials absent or rejected (`detail: "arca_authentication_rejected"` for auth failures) |
+| 503 | `afip_credential_missing` | ARCA credentials absent or rejected (`detail: "arca_authentication_rejected"` for auth failures, `"arca_tax_id_missing"` when `ARCA_TAX_ID` is empty) |
 | 503 | `afip_indeterminate` | WSFE outcome indeterminate — core-api must reconcile via `consult`, never blind-retry (`reason` carries the SDK reason) |
 
 Never leaks PEM material, keys, tokens or stack traces.

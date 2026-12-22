@@ -241,3 +241,16 @@ AGENTS.md; completa con CUIT/cert) → T4 → T5.
   fallos preexistentes en `origin/main` (test_order_window_api ×2, TZ UTC-3,
   reproducidos en main), 0 regresiones. T3/T4 quedan DECLARED PENDING
   por `arca-test.crt` (Gaspar: WSASS + clave fiscal).
+- **L6** (2026-12-22): fixes de la revisión del PR #182 (head 52a47a2).
+  (1) `request-cae` ya no reenvía ante `ReadTimeout` (no es idempotente:
+  si ARCA autorizó N y la respuesta llegó tarde, el reenvío de N vuelve
+  `R` y N queda sin registrar); corta con `AfipUnavailableError` para que
+  el caso de uso concilie con `consult`. Solo reintenta ante `ConnectError`.
+  Timeout del backend 75 s (2 × 30 s del SDK + 15 s de margen).
+  (2) 400/404/409 de arca-service (contrato/configuración, p. ej.
+  `cuit_mismatch`) degradan a 503 en vez de 422 `comprobante_rechazado`;
+  el servicio responde 503 `afip_credential_missing`
+  (`detail: arca_tax_id_missing`) si `ARCA_TAX_ID` está vacío.
+  (3) `skills-lock.json` restaurado desde `main` + solo la entrada
+  `facturas`. Gate: backend `3323 passed` (Postgres 16), arca-service
+  vitest 41/41, `tsc --noEmit` (src y tests) verde.

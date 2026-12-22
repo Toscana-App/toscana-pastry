@@ -12,7 +12,10 @@ import json
 import httpx
 import pytest
 
-from data.invoicing.arca_service_client import ArcaServiceClient
+from data.invoicing.arca_service_client import (
+    ARCA_SDK_CALL_TIMEOUT_SECONDS,
+    ArcaServiceClient,
+)
 from domain.invoicing import (
     AfipConsultResult,
     AfipCredentialMissingError,
@@ -274,24 +277,26 @@ async def test_14_503_afip_indeterminate_es_unavailable():
         )
 
 
-async def test_15_400_bad_request_es_wsfe_error():
+@pytest.mark.parametrize(
+    ("status", "payload"),
+    [
+        (400, {"error": "bad_request", "message": "punto_venta must be an integer"}),
+        (404, {"error": "not_found"}),
+        (409, {"error": "cuit_mismatch"}),
+    ],
+)
+async def test_15_errores_de_contrato_son_unavailable_no_rechazo_fiscal(status, payload):
+    """400/404/409 son fallas de configuración o de contrato entre backend y
+    arca-service (p. ej. ARCA_TAX_ID vacío o distinto del CUIT de settings),
+    no un rechazo de ARCA: deben degradar a 503 (RNF-P13-05), no a 422."""
     def handler(request):
-        return httpx.Response(
-            400, json={"error": "bad_request", "message": "punto_venta must be an integer"}
-        )
+        return httpx.Response(status, json=payload)
 
     client = _client(handler)
-    with pytest.raises(AfipWsfeError):
-        await client.last_authorized(cuit=CUIT, punto_venta=1, tipo_cbte=11)
-
-
-async def test_15_409_cuit_mismatch_es_wsfe_error():
-    def handler(request):
-        return httpx.Response(409, json={"error": "cuit_mismatch"})
-
-    client = _client(handler)
-    with pytest.raises(AfipWsfeError):
+    with pytest.raises(AfipUnavailableError):
         await client.consult(cuit=CUIT, punto_venta=1, tipo_cbte=11, numero=7)
+    with pytest.raises(AfipUnavailableError):
+        await client.request_cae(cuit=CUIT, request=_cae_request())
 
 
 async def test_16_502_afip_unavailable_se_propaga():
@@ -303,3 +308,50 @@ async def test_16_502_afip_unavailable_se_propaga():
     client = _client(handler)
     with pytest.raises(AfipUnavailableError):
         await client.last_authorized(cuit=CUIT, punto_venta=1, tipo_cbte=11)
+
+async def test_17_request_cae_read_timeout_no_reintenta_y_es_unavailable():
+    """request-cae no es idempotente: si ARCA autorizó N y la respuesta llegó
+    tarde, reenviar N vuelve rechazado. Ante ReadTimeout se corta enseguida
+    con AfipUnavailableError para que el caso de uso concilie con consult."""
+    calls: list[httpx.Request] = []
+
+    def handler(request):
+        calls.append(request)
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    client = _client(handler)
+    with pytest.raises(AfipUnavailableError):
+        await client.request_cae(cuit=CUIT, request=_cae_request())
+    assert len(calls) == 1
+
+
+async def test_18_request_cae_reintenta_ante_connect_error():
+    """ConnectError: el pedido no llegó al servicio, reintentar es seguro."""
+    calls: list[httpx.Request] = []
+
+    def handler(request):
+        calls.append(request)
+        if len(calls) < 2:
+            raise httpx.ConnectError("connection refused", request=request)
+        return httpx.Response(200, json=_cae_resp())
+
+    client = _client(handler)
+    result = await client.request_cae(cuit=CUIT, request=_cae_request())
+    assert result.resultado == "A"
+    assert len(calls) == 2
+
+
+async def test_19_timeout_por_defecto_supera_el_peor_caso_del_servicio():
+    """Una emisión puede hacer login WSAA y FECAESolicitar, cada uno con el
+    límite del SDK: el backend tiene que esperar más que los dos juntos."""
+    timeouts: list[dict] = []
+
+    def handler(request):
+        timeouts.append(request.extensions["timeout"])
+        return httpx.Response(200, json=_cae_resp())
+
+    client = ArcaServiceClient(
+        BASE_URL, TOKEN, retry_backoff=0, transport=httpx.MockTransport(handler)
+    )
+    await client.request_cae(cuit=CUIT, request=_cae_request())
+    assert timeouts[0]["read"] > 2 * ARCA_SDK_CALL_TIMEOUT_SECONDS

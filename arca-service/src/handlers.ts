@@ -36,9 +36,13 @@ function requirePositiveInt(record: Record<string, unknown>, field: string): num
 /**
  * Validates the issuer CUIT sent by core-api against the CUIT configured in
  * this deployment. A mismatch means configuration drift: refuse instead of
- * issuing under the wrong taxpayer.
+ * issuing under the wrong taxpayer. Without a configured CUIT the deployment
+ * lacks a credential, which the backend degrades as unavailable (503).
  */
 function requireIssuerCuit(record: Record<string, unknown>, taxId: string): void {
+  if (!taxId.trim()) {
+    throw new HttpError(503, { error: "afip_credential_missing", detail: "arca_tax_id_missing" });
+  }
   const cuit = record["cuit"];
   if (typeof cuit !== "string" || !/^\d{11}$/.test(cuit.replaceAll("-", ""))) {
     throw new HttpError(400, { error: "bad_request", message: "field cuit must be an 11-digit CUIT" });

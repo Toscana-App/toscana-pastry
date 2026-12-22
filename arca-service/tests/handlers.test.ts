@@ -206,6 +206,27 @@ describe("handleConsult", () => {
   });
 });
 
+describe("issuer CUIT not configured (ARCA_TAX_ID empty)", () => {
+  function contextWithoutTaxId(wsfe: WsfeLike): ServiceContext {
+    return { ...context(wsfe), taxId: "" };
+  }
+
+  it.each([
+    ["last-authorized", (ctx: ServiceContext) => handleLastAuthorized(ctx, { cuit: TAX_ID, punto_venta: 3, tipo_cbte: 11 })],
+    ["request-cae", (ctx: ServiceContext) => handleRequestCae(ctx, validRequest())],
+    ["consult", (ctx: ServiceContext) => handleConsult(ctx, { cuit: TAX_ID, punto_venta: 3, tipo_cbte: 11, numero: 42 })],
+  ])("%s answers 503 afip_credential_missing instead of 409 cuit_mismatch", async (_route, call) => {
+    const wsfe = fakeWsfe();
+    await expect(call(contextWithoutTaxId(wsfe))).rejects.toMatchObject({
+      status: 503,
+      body: { error: "afip_credential_missing", detail: "arca_tax_id_missing" },
+    });
+    expect(wsfe.issue).not.toHaveBeenCalled();
+    expect(wsfe.getNextVoucherNumber).not.toHaveBeenCalled();
+    expect(wsfe.lookupVoucher).not.toHaveBeenCalled();
+  });
+});
+
 describe("error contract passthrough", () => {
   it("propagates SDK configuration errors untouched for the server mapper", async () => {
     const wsfe = fakeWsfe();

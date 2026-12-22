@@ -1,297 +1,297 @@
 {
+  "version": 1,
   "skills": {
     "animate": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/animate/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/animate/SKILL.md",
+      "computedHash": "6e7a0d28864bd9cb658913049df6944ce320a3646ac0e339ba8c7d99a9e764e5"
     },
     "animation-performance": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/animation-performance/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/animation-performance/SKILL.md",
+      "computedHash": "15220ebda30a5db60f14331769ef28b756f10924463791fb096d2f396a8d1571"
     },
     "ask-matt": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/ask-matt/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/ask-matt/SKILL.md",
+      "computedHash": "9eead017d1708983aea08e98edc915defe7bf23719ac053ca98ab53dc518bd52"
     },
     "break-ui": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/break-ui/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/break-ui/SKILL.md",
+      "computedHash": "c162e1a2f0ce720cc774b336089c7c4af01bb141bdca8dd7491b8727193ad11c"
     },
     "chakra-ui-builder": {
-      "computedHash": "",
-      "ref": "main",
-      "skillPath": "skills/chakra-ui-builder/SKILL.md",
       "source": "chakra-ui/chakra-ui",
-      "sourceType": "github"
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "skills/chakra-ui-builder/SKILL.md",
+      "computedHash": "49bf331b98d9f0ce1634e55c95a83e1cdf394a0b9af0dfd9a5d58fddd3208042"
     },
     "chakra-ui-migrate": {
-      "computedHash": "",
-      "ref": "main",
-      "skillPath": "skills/chakra-ui-migrate/SKILL.md",
       "source": "chakra-ui/chakra-ui",
-      "sourceType": "github"
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "skills/chakra-ui-migrate/SKILL.md",
+      "computedHash": "8c3da167bac9a2ce018085e1ebc51c4bd3bbcb88313e63eb2873f17db3f0cca2"
     },
     "chakra-ui-refactor": {
-      "computedHash": "",
-      "ref": "main",
-      "skillPath": "skills/chakra-ui-refactor/SKILL.md",
       "source": "chakra-ui/chakra-ui",
-      "sourceType": "github"
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "skills/chakra-ui-refactor/SKILL.md",
+      "computedHash": "9c6bdd94e0c36455ac4a8623bd3e9e23e357ad8c066fbf3e458fe09ed02668d5"
     },
     "claude-handoff": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/claude-handoff/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/in-progress/claude-handoff/SKILL.md",
+      "computedHash": "7286edfcb9237c72b3bd96cdab1d6a515f529b25380923569924b96d2d265701"
     },
     "code-review": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/code-review/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "computedHash": "1846141c77eaada59e449d831720ac1fd3f99e5cb22c30ed42ea5e4d14bd3cda"
     },
     "codebase-design": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "computedHash": "fb1d8ab98ad151551eeade003e3ae55a46578a380fd9fc3ed4dbf9c2fbce0a9f"
     },
     "design-by-contract": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/design-by-contract/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/design-by-contract/SKILL.md",
+      "computedHash": "6a1e55cba051c3b591ff36297a3895ada2e2197d98c307753e63a6967ddcaba6"
     },
     "diagnosing-bugs": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "computedHash": "aec3686657177071076dc1586c22cdf95137c230bc74cbb5d069903d73804817"
     },
     "domain-modeling": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "f377a1341e1b368833cfe5889ace3e61d7df48d7a9e5da9253dba75d062bbfbc"
     },
     "e2e-testing-patterns": {
-      "computedHash": "",
-      "skillPath": "plugins/developer-essentials/skills/e2e-testing-patterns/SKILL.md",
       "source": "wshobson/agents",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "plugins/developer-essentials/skills/e2e-testing-patterns/SKILL.md",
+      "computedHash": "42d2ee79ee4ec62c04ce413dbd5dd80e9bf5c2c02a2daf8f37a421416365ffe5"
     },
     "facturas": {
-      "commit": "ae87869e4549cad8371a9ea8c23de3c4883d2baf",
-      "computedHash": "5156f61c5467b4e817bb89498e4af2b95d3d3f4d0bb556678c1d50e05425533a",
-      "skillPath": "docs/skill.md",
       "source": "LaPyme/facturas",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "docs/skill.md",
+      "computedHash": "5156f61c5467b4e817bb89498e4af2b95d3d3f4d0bb556678c1d50e05425533a",
+      "commit": "ae87869e4549cad8371a9ea8c23de3c4883d2baf"
     },
     "find-skills": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/find-skills/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/find-skills/SKILL.md",
+      "computedHash": "1439dbfeba970d1c27436db1da81afc32b8f89b22d279c8b7431c62d24c588bf"
     },
     "git-guardrails-claude-code": {
-      "computedHash": "",
-      "skillPath": "skills/misc/git-guardrails-claude-code/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/misc/git-guardrails-claude-code/SKILL.md",
+      "computedHash": "fa22f1aa2708d95cc3149640f33e085381b184a0322609930f7971c1dca11835"
     },
     "grill-me": {
-      "computedHash": "",
-      "skillPath": "skills/productivity/grill-me/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "computedHash": "5e0c683385eafd83f106ac6c9d67dfbbfe5aa4b3fe65aad114eb1055a99c818f"
     },
     "grill-with-docs": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "computedHash": "a610223c9796f755b603f15ec114849a4b38b9ba3006acfa9bdf3cc56dd44dad"
     },
     "grilling": {
-      "computedHash": "",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "computedHash": "c3b3e67f18495984385413bc6be7e2acbf2139c6cf52ef42abdda7242a791822"
     },
     "handoff": {
-      "computedHash": "",
-      "skillPath": "skills/productivity/handoff/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "computedHash": "00e2d31992d62490083ed2fa2fc2a4418362f765875a59e7a3dc52836f826ab2"
     },
     "implement": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/implement/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "computedHash": "141e77647388ad7d716a8f992b604872df0cbf6cdfbc8fa2a02cbc9fe67160fc"
     },
     "implement-spec": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/implement-spec/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement-spec/SKILL.md",
+      "computedHash": "4b91b5634b1a89a8b2ad44f8e7a320f778d05f6bd978d93076b6e89d7adfe9d8"
     },
     "improve-codebase-architecture": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "computedHash": "f74b0bf1be26220dd615523fc1c0562567f9c463d9e9b255d4031345ffb37cd3"
     },
     "mercadopago-integration": {
-      "computedHash": "",
-      "skillPath": "mercadopago-integration/SKILL.md",
       "source": "martinacostadev/mercadopago-integration",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "mercadopago-integration/SKILL.md",
+      "computedHash": "f3f578ce2c5046a826aa3e0f6557bc3d85e6ef2732e16c864b9c5690deb41b25"
     },
     "migrate-to-shoehorn": {
-      "computedHash": "",
-      "skillPath": "skills/misc/migrate-to-shoehorn/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/misc/migrate-to-shoehorn/SKILL.md",
+      "computedHash": "7d31e494a384d1a5b88d1dec6e1f50e673ef1a60f7b0b6e92babfbb242f79b62"
     },
     "nextjs-app-router-patterns": {
-      "computedHash": "",
-      "skillPath": "plugins/frontend-mobile-development/skills/nextjs-app-router-patterns/SKILL.md",
       "source": "wshobson/agents",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "plugins/frontend-mobile-development/skills/nextjs-app-router-patterns/SKILL.md",
+      "computedHash": "b4fea42eecf1f803155ef7fa133d5286ee8f2dbba3e616954e9e43c6f0ffc144"
     },
     "pick-ui-library": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/pick-ui-library/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/pick-ui-library/SKILL.md",
+      "computedHash": "6a3532136cf7f2a82dcfd8f7edd84787739749d8a9c1a8081534ee549d284de4"
     },
     "pr": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/pr/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/pr/SKILL.md",
+      "computedHash": "e6e63bada1f038e0b5488f8b62f77ebbd36c97669ddc5afaffcd17f974709f9a"
     },
     "prototype": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/prototype/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/prototype/SKILL.md",
+      "computedHash": "62979fe039ef64407b258f8824db41b9185f788638747df803032df4153c2aae"
     },
     "python-error-handling": {
-      "computedHash": "",
-      "skillPath": "plugins/python-development/skills/python-error-handling/SKILL.md",
       "source": "wshobson/agents",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "plugins/python-development/skills/python-error-handling/SKILL.md",
+      "computedHash": "f584c575cae258110b6ab249fdce5301eed101d7001caa21510c99fb36f23e9c"
     },
     "retro": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/retro/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "computedHash": "e63bb774fba4e601edfffc56bbd5c938d76c8faa2dff49456dff3b1e679cd3b6"
     },
     "senior-backend": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/senior-backend/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/senior-backend/SKILL.md",
+      "computedHash": "de1c35674ab09c38b0895ab29eddfaf501ceff19ecf4db39617d7fb1cbf8762d"
     },
     "setup-pre-commit": {
-      "computedHash": "",
-      "skillPath": "skills/misc/setup-pre-commit/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/misc/setup-pre-commit/SKILL.md",
+      "computedHash": "4ae1ad6988eb61dbc600627bc12e061215d96ced504632d00f0d9de5905eadfa"
     },
     "setup-ts-deep-modules": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
+      "computedHash": "0b0e7124ad1272d59e44bcb4224275e76421351294a91480ada62234158c1023"
     },
     "tdd": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/tdd/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "computedHash": "535d1a6f3bd5bded8971e7e4ea76538907cbff6b6d32c39cf97b669869dcd383"
     },
     "technical-project-kickoff": {
-      "computedHash": "",
-      "skillPath": ".claude/skills/technical-project-kickoff/SKILL.md",
       "source": "./local",
-      "sourceType": "local"
+      "sourceType": "local",
+      "skillPath": ".claude/skills/technical-project-kickoff/SKILL.md",
+      "computedHash": "5e1caccfb4ca8ca8a68e57a344f53dff5775cb89be6d69f87d7442fa4db32f0f"
     },
     "to-spec": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/to-spec/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "computedHash": "0ee8caf20fc7df94db53e76f42588fb01eee88c6f8dc97e7a3a0565be8978e74"
     },
     "to-tickets": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-tickets/SKILL.md",
+      "computedHash": "f7d1bca83f85e4880eec5ed4fe0bff5b8ad1ba14f1e0b17dd0f6d9235a461ec4"
     },
     "vercel-react-best-practices": {
-      "computedHash": "",
-      "skillPath": "skills/react-best-practices/SKILL.md",
       "source": "vercel-labs/agent-skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "computedHash": "ca7b0c0c6e5f2750043f7f0cd72d16ac4e2abc48f9b5500d047a4b77a2506212"
     },
     "wait-what": {
-      "computedHash": "",
-      "skillPath": "skills/productivity/wait-what/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/productivity/wait-what/SKILL.md",
+      "computedHash": "b4f3760a199cbd6415e4c885de230bef4eecba563791de211a92d335e16a9cb0"
     },
     "wayfinder": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/wayfinder/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/wayfinder/SKILL.md",
+      "computedHash": "1160b9561238f91ba9eb6bb655eb7e3eb4cc571ffcc5477b9d45095a4cca40bf"
     },
     "webapp-testing": {
-      "computedHash": "",
-      "skillPath": "skills/webapp-testing/SKILL.md",
       "source": "anthropics/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "computedHash": "ad5b1fc52807e9afa4635e59218a026b164dc58b6c3f41b0f7c644dcd6ccf572"
     },
     "wizard": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/wizard/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/engineering/wizard/SKILL.md",
+      "computedHash": "c8fffad2f165f6c34e415ee291f9f8a9f1ef8cdea1b15b4f0034f615f49d8827"
     },
     "writing-beats": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/writing-beats/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/in-progress/writing-beats/SKILL.md",
+      "computedHash": "1d1c32479fa0774738c7baf264026e937f4a75ef7c20bd6c1b585681cadb523c"
     },
     "writing-for-agents": {
-      "computedHash": "",
-      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "computedHash": "831e996c177c6c5233eb3bb472a33edee2b3ce1ee5a6d7e8b696c1c3fb4eda3d"
     },
     "writing-fragments": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/writing-fragments/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/in-progress/writing-fragments/SKILL.md",
+      "computedHash": "e97c829457cb9119aa6a636b989b3c3e273e55c9bcf27b6d281d8132e04ca972"
     },
     "writing-shape": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/writing-shape/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "skillPath": "skills/in-progress/writing-shape/SKILL.md",
+      "computedHash": "175889218686932bda7724425b97a0a10a7679db51447c40a1a0d3a5e6f2130e"
     }
-  },
-  "version": 2
+  }
 }

@@ -7,8 +7,10 @@ maneja el Token de Acceso y WSFEv1 (internos), así que el backend solo manda
 (``{last_authorized}`` / ``{resultado, cae, cae_vto, observaciones}``).
 
 Ninguna excepción expone el token, paths ni detalles internos del servicio
-(RNF-P13-05). Retry solo en errores de red
-(``ConnectError``/``ReadTimeout``); errores HTTP son finales.
+(RNF-P13-05). Retry solo en errores de red (``ConnectError``/``ReadTimeout``);
+``/arca/request-cae`` no es idempotente y solo reintenta ante ``ConnectError``
+(el pedido no llegó). Errores HTTP son finales; los de contrato (400/404/409)
+son fallas de configuración, no rechazos fiscales.
 """
 
 from __future__ import annotations
@@ -31,7 +33,21 @@ from domain.invoicing import (
     parse_arca_fecha,
 )
 
-ARCA_SERVICE_TIMEOUT_SECONDS = 30.0
+# Límite por pedido HTTP del SDK ``facturas`` (default ``timeout: 30_000``).
+ARCA_SDK_CALL_TIMEOUT_SECONDS = 30.0
+# Peor caso de una llamada al servicio: login WSAA + operación WSFE, cada una
+# con el límite del SDK. El backend espera más para no cortar una emisión que
+# ARCA todavía puede autorizar.
+ARCA_SDK_CALLS_PER_REQUEST = 2
+ARCA_SERVICE_TIMEOUT_MARGIN_SECONDS = 15.0
+ARCA_SERVICE_TIMEOUT_SECONDS = (
+    ARCA_SDK_CALLS_PER_REQUEST * ARCA_SDK_CALL_TIMEOUT_SECONDS
+    + ARCA_SERVICE_TIMEOUT_MARGIN_SECONDS
+)
+
+# Errores del contrato entre backend y arca-service (input mal formado, ruta
+# inexistente, CUIT emisor distinto del configurado): degradan a 503.
+_CONTRACT_ERROR_STATUSES = frozenset({400, 404, 409})
 
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:
@@ -105,14 +121,18 @@ class ArcaServiceClient:
             headers={"Authorization": f"Bearer {token}"},
         )
 
-    async def _post(self, path: str, body: dict) -> dict:
+    async def _post(self, path: str, body: dict, *, idempotent: bool = True) -> dict:
         url = f"{self._base_url}{path}"
         attempts = self._max_retries + 1
         for attempt in range(1, attempts + 1):
             try:
                 response = await self._client.post(url, json=body)
-            except (httpx.ConnectError, httpx.ReadTimeout):
-                if attempt >= attempts:
+            except (httpx.ConnectError, httpx.ReadTimeout) as exc:
+                # A ReadTimeout means the request reached the service: a
+                # non-idempotent call may already be authorized, so it is not
+                # resent and the use case reconciles via consult instead.
+                retryable = idempotent or isinstance(exc, httpx.ConnectError)
+                if not retryable or attempt >= attempts:
                     raise AfipUnavailableError("arca-service unavailable") from None
                 if self._retry_backoff > 0:
                     await asyncio.sleep(self._retry_backoff)
@@ -138,7 +158,7 @@ class ArcaServiceClient:
                 # authorized. Surface as unavailable so the use case
                 # reconciles via consult instead of reporting a rejection.
                 raise AfipUnavailableError("arca-service unavailable")
-            if response.status_code == 502 or (
+            if response.status_code in (502, *_CONTRACT_ERROR_STATUSES) or (
                 response.status_code >= 400 and code in {"afip_unavailable", "internal_error"}
             ):
                 raise AfipUnavailableError("arca-service unavailable")
@@ -184,7 +204,7 @@ class ArcaServiceClient:
     async def request_cae(self, *, cuit: str, request: dict) -> AfipCaeResult:
         """``FeCAESolicitar`` de un comprobante (el dict es passthrough)."""
         body = {"cuit": cuit, "fe_cae_req": request}
-        payload = await self._post("/arca/request-cae", body)
+        payload = await self._post("/arca/request-cae", body, idempotent=False)
         resultado = str(payload.get("resultado") or "").strip().upper()
         observaciones = tuple(_as_str_list(payload.get("observaciones")))
         cae = self._parse_cae(payload.get("cae"))
