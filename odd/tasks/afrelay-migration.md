@@ -1,5 +1,11 @@
 # AFRelay — reemplazo del cliente ARCA propio (WSAA/WSFEv1 SOAP)
 
+> **SUPERSEDED (capa de transporte)** — ODD `facturas-adoption`
+> (`odd/tasks/facturas-adoption.md`): AFRelay fue reemplazado como capa de
+> transporte ARCA por `arca-service/` (SDK `facturas` v0.30.0, PR #182). El
+> trabajo de RG 5616 de este task (`receptor_condicion_iva` en dominio/DB)
+> sigue vigente. Este archivo queda como registro histórico.
+
 ## Objetivo
 
 Reemplazar el cliente ARCA propio del backend (SOAP zeep + firma CMS +

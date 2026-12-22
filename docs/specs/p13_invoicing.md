@@ -43,8 +43,8 @@ Investigación de soporte (ARCA, categorías de monotributo vigentes, tipos de c
 
 ## Requerimientos no funcionales
 - **RNF-P13-01**: **Guard admin en los 6 endpoints** (matriz en `odd/tasks/afip-invoicing.md` S6): `require_admin` → cliente/negocio 403, anónimo 401. Matriz de tests permanente `test_invoicing_rbac_matrix.py`. Nadie desde consola ni con token de sesión cliente puede usar el módulo. (crítico)
-- **RNF-P13-02**: **Cero secretos en el repo**: el backend no lleva `AFIP_PRIVATE_KEY_PATH`/`AFIP_CERT_PATH`/`AFIP_ENV` ni overrides `AFIP_WSAA_URL`/`AFIP_WSFE_URL`. Los secretos del módulo son `AFRELAY_URL` y `AFRELAY_JWT_SECRET` (secreto compartido con el servicio AFRelay). Las credenciales ARCA (cert + clave) viven **fuera** del backend, en el volumen `infra/afrelay/certs` del servicio AFRelay. `.env` gitignored; `.env.example` con valores vacíos. CUIT/punto de venta en la DB (datos públicos de comprobante, no secretos). (crítico)
-- **RNF-P13-03**: **Siempre vía AFRelay**: el backend apunta siempre al servicio AFRelay; la elección homo/prod la hace AFRelay con `AFRELAY_ENV` (default `homo`; producción explícita). Producción del sistema (`ENVIRONMENT=prod`) exige `AFRELAY_URL` y `AFRELAY_JWT_SECRET` en el arranque (`validate_startup`). La suite de tests nunca toca la red (cliente fake).
+- **RNF-P13-02**: **Cero secretos en el repo**: el backend no lleva `AFIP_PRIVATE_KEY_PATH`/`AFIP_CERT_PATH`/`AFIP_ENV` ni overrides `AFIP_WSAA_URL`/`AFIP_WSFE_URL`. Los secretos del módulo son `ARCA_SERVICE_URL` y `ARCA_SERVICE_TOKEN` (secreto compartido con el servicio arca-service). Las credenciales ARCA (cert + clave) viven **fuera** del backend, en el volumen montado del servicio arca-service (`facturas`). `.env` gitignored; `.env.example` con valores vacíos. CUIT/punto de venta en la DB (datos públicos de comprobante, no secretos). (crítico)
+- **RNF-P13-03**: **Transporte WSFEv1 vía `facturas`** (LaPyme/facturas, Node ≥ 22, v0.30.0). Reemplaza a AFRelay (ODD `facturas-adoption`, decisión D1): el backend deja de hablar SOAP y llama a arca-service por HTTP (`httpx`); el servicio corre en loopback (`127.0.0.1:8120`) con JWT Bearer, jamás publicado sin proxy. La elección homo/prod la hace arca-service con `ARCA_ENVIRONMENT` (default `test`; producción explícita, nunca por default). Producción del sistema (`ENVIRONMENT=prod`) exige `ARCA_SERVICE_URL` y `ARCA_SERVICE_TOKEN` en el arranque (`validate_startup`). El contrato público de la Fase 6 es invariable. La suite de tests nunca toca la red (cliente fake). Ver `odd/tasks/facturas-adoption.md`.
 - **RNF-P13-04**: **Desacople**: el módulo `invoicing` no importa módulos de otras features (solo dependencias compartidas); el render va por HTTP a `pdfgenerator` (`PdfClient`); la firma/token se aíslan en `data/invoicing/`.
 - **RNF-P13-05**: **Degradación limpia**: sin settings (sin CUIT/PV) → 503 `invoicing_not_configured`; sin certificados legibles → 503 `afip_credential_missing`; ARCA caído → 503 `afip_unavailable`; pdfgenerator caído → 503. Ningún 500 con stack trace ni filtrado de paths/tokens/certificados en responses o logs.
 - **RNF-P13-06**: **Integridad**: CAE validado a 14 dígitos; `unique (punto_venta, tipo_cbte, numero)`; `ImpTotal` derivado del pedido, nunca del payload; fechas dentro de la ventana de ARCA.
@@ -63,7 +63,8 @@ Investigación de soporte (ARCA, categorías de monotributo vigentes, tipos de c
 - [ ] Verificación completa + PR (estado real de cada gate) — T8
 
 > Nota: el cliente SOAP propio (WSAA/WSFEv1/`ssl_session`) fue reemplazado por
-> AFRelay como capa ARCA del backend — ver `odd/tasks/afrelay-migration.md`.
+> AFRelay (ODD `afrelay-migration`) y este a su vez por el servicio `facturas`
+> (ODD `facturas-adoption`) — el contrato público de la Fase 6 es invariable.
 
 ## UI (Chakra v3 + DESIGN.md)
 - Botón "Facturar" en el detalle del pedido (sección admin): secundario, visible solo cuando el pedido es facturable (entregado/pagado, sin comprobante).
