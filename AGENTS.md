@@ -24,7 +24,7 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 | `frontend/src/modules/<feature>/` | Feature code: `service.ts`, `schema.ts`, `types.ts`, `components/`, `hooks/` |
 | `frontend/src/lib/api.ts` | HTTP client (`API_BASE_URL`, `ApiError`, session refresh) |
 | `pdfgenerator/` | PDF rendering package |
-| `infra/afrelay/` | AFRelay (ARCA invoicing relay) container |
+| `arca-service/` | ARCA invoicing transport (Node ≥ 22, `facturas` SDK pinned): WSFEv1 via `client.wsfe`, loopback + Bearer; replaces AFRelay |
 
 ## Sources of truth and workflow
 
@@ -83,6 +83,7 @@ Known traps:
 - **Naming:** English identifiers. Python files and dirs in snake_case; React component files in PascalCase (`ProductsCatalog.tsx`); other frontend files follow the existing names in their folder.
 - **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Never use `grep`, `rg`, or the Grep tool.
 - **Gaps:** When something is unclear, check the code and the conversation first. If still unclear, ask the user. Never invent requirements or make changes outside the requested specifications.
+- **ARCA invoicing (`facturas` SDK):** before using `facturas` (in `arca-service/`), follow the `facturas` agent skill if installed and read `node_modules/facturas/docs/llms.txt`; the types in `node_modules/facturas/dist/` are the truth for the installed version — never code against the brief or memory.
 
 ## Prohibitions and what to do instead
 

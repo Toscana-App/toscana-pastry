@@ -270,6 +270,13 @@ AGENTS.md; completa con CUIT/cert) → T4 → T5.
   duplicado y 503 sin cert; 5) evidencia (CAE/número/PV) append en este Log.
   `AGENTS.md` (nota skill `facturas` + `llms.txt` y fila `arca-service/`):
   sigue pendiente de consentimiento explícito de Gaspar — no editado.
+- **L9** (2026-12-22): Gaspar dio consentimiento explícito para editar
+  `AGENTS.md`: se aplicó la nota de T0 (antes de usar `facturas`, seguir la
+  skill `facturas` si está instalada y leer
+  `node_modules/facturas/docs/llms.txt`; los tipos de
+  `node_modules/facturas/dist/` son la verdad de la versión instalada) y se
+  reemplazó la fila obsoleta `infra/afrelay/` por `arca-service/` en la
+  tabla de directorios. Branch `feature/arca-homologation`.
 - **L6** (2026-12-22): fixes de la revisión del PR #182 (head 52a47a2).
   (1) `request-cae` ya no reenvía ante `ReadTimeout` (no es idempotente:
   si ARCA autorizó N y la respuesta llegó tarde, el reenvío de N vuelve
