@@ -187,6 +187,11 @@ AGENTS.md; completa con CUIT/cert) → T4 → T5.
   `2 failed, 3316 passed in 626s` — los 2 fallos son preexistentes en
   `origin/main` (`test_order_window_api` ×2, TZ UTC-3; reproducidos en main),
   0 regresiones introducidas.
+- 2026-12-22: **PR #182 mergeado en `origin/main`** (`a515200e`, con el fix
+  de review `52a47a25` y el hardening `7384cdc5`). T3/T4 preparados y
+  bloqueados solo por `arca-test.crt` (Gaspar, WSASS + clave fiscal):
+  key+CSR locales verificados, `check` falla únicamente por falta del crt.
+  `AGENTS.md`: sigue pendiente de consentimiento explícito de Gaspar.
 
 ## Log
 
@@ -241,6 +246,30 @@ AGENTS.md; completa con CUIT/cert) → T4 → T5.
   fallos preexistentes en `origin/main` (test_order_window_api ×2, TZ UTC-3,
   reproducidos en main), 0 regresiones. T3/T4 quedan DECLARED PENDING
   por `arca-test.crt` (Gaspar: WSASS + clave fiscal).
+- **L7** (2026-12-22): review de code-reviewer sobre PR #182 (1 high, 1
+  low) — ambos corregidos en `52a47a25`: (1) `503 afip_indeterminate` →
+  `AfipUnavailableError` en `arca_service_client.py::_post` (reconcilia vía
+  `consult` en `issue_invoice`), test
+  `test_14_503_afip_indeterminate_es_unavailable`; (2)
+  `ArcaConfigurationError` sin eco de `error.message` en `errors.ts` (detail
+  fijo `arca_configuration_missing`). Gates: pytest client + invoices + RBAC
+  76 passed, `tsc --noEmit` limpio, vitest 38/38; CI verde en el merge.
+- **L8** (2026-12-22): preparación de T3/T4 (backend-developer), sin tocar
+  el contrato P13. Verificado: `arca-test.key` (0600) + `arca-test.csr`
+  presentes y gitignored; `npx facturas check` reporta únicamente "falta
+  arca-test.crt" (D8 TLS legado sigue sin verificar hasta que exista el
+  par). Runbook al llegar el crt (sin imprimir/commitear PEMs): 1)
+  `npx facturas cert` — pegar el PEM de WSASS; el SDK lo verifica contra la
+  key y el CUIT y lo guarda como `arca-test.crt`; 2) `npx facturas check` —
+  verifica cada capa (incl. D8 y PV habilitado); 3) cargar los PEMs en el
+  env de arca-service (`ARCA_CERTIFICATE_PEM`/`ARCA_PRIVATE_KEY_PEM`,
+  `ARCA_ENVIRONMENT=test`, `ARCA_TAX_ID=27399672975`) por comando sin
+  mostrarlos; 4) smoke homologación: Factura C (tipo 11), receptor 99,
+  condición IVA 5 vía `POST /api/v1/invoices*` → CAE de 14 dígitos + número
+  + PV; verificar reconciliación (`consult` ante indeterminado), 409 en
+  duplicado y 503 sin cert; 5) evidencia (CAE/número/PV) append en este Log.
+  `AGENTS.md` (nota skill `facturas` + `llms.txt` y fila `arca-service/`):
+  sigue pendiente de consentimiento explícito de Gaspar — no editado.
 - **L6** (2026-12-22): fixes de la revisión del PR #182 (head 52a47a2).
   (1) `request-cae` ya no reenvía ante `ReadTimeout` (no es idempotente:
   si ARCA autorizó N y la respuesta llegó tarde, el reenvío de N vuelve
