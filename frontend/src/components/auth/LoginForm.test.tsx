@@ -1,5 +1,12 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
 import { gooeyToast } from "goey-toast";
@@ -15,11 +22,17 @@ const h = vi.hoisted(() => ({
   callback: null as GsiCallback | null,
   fetchNonce: vi.fn(),
   login: vi.fn(),
+  link: vi.fn(),
+  passwordLogin: vi.fn(),
   refresh: vi.fn(),
   routerReplace: vi.fn(),
   getTenant: vi.fn(),
   getMyProfile: vi.fn(),
   getMyBusinessApplication: vi.fn(),
+  authState: {
+    user: null,
+    isAuthenticated: false,
+  } as { user: unknown; isAuthenticated: boolean },
 }));
 
 vi.mock("@/lib/api", async (importActual) => {
@@ -36,6 +49,8 @@ vi.mock("@/services/authService", () => ({
   authService: {
     fetchGoogleNonce: (...a: unknown[]) => h.fetchNonce(...a),
     loginWithGoogleCredential: (...a: unknown[]) => h.login(...a),
+    linkGoogleCredential: (...a: unknown[]) => h.link(...a),
+    loginWithPassword: (...a: unknown[]) => h.passwordLogin(...a),
     getUser: vi.fn(),
     logout: vi.fn(),
   },
@@ -43,8 +58,8 @@ vi.mock("@/services/authService", () => ({
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
-    user: null,
-    isAuthenticated: false,
+    user: h.authState.user,
+    isAuthenticated: h.authState.isAuthenticated,
     loading: false,
     logout: vi.fn(),
     refresh: (...a: unknown[]) => h.refresh(...a),
@@ -85,6 +100,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.initOptions = null;
   h.callback = null;
+  h.authState = { user: null, isAuthenticated: false };
   h.fetchNonce.mockResolvedValue({ nonce: "nonce-1" });
   h.refresh.mockResolvedValue(null);
   h.getTenant.mockResolvedValue({
@@ -354,5 +370,253 @@ describe("LoginForm", () => {
     expect(vi.mocked(gooeyToast.error)).toHaveBeenCalled();
     expect(h.refresh).not.toHaveBeenCalled();
     expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("when authenticated: credential goes to /link, not /signin", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    h.link.mockResolvedValue({
+      user_id: "u1",
+      email: "u@gmail.com",
+      role: "customer",
+      google_id: "sub-1",
+      state: "linked",
+    });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: "González",
+      birthdate: "1990-05-14",
+      phone: "3574123456",
+      onboarding_complete: true,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(h.link).toHaveBeenCalledWith("jwt-1");
+    expect(h.login).not.toHaveBeenCalled();
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(h.routerReplace).toHaveBeenCalledWith("/products"));
+  });
+
+  it("when authenticated: link 409 already_linked shows the backend message", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    h.link.mockRejectedValue(
+      new ApiError(409, "conflict", {
+        detail: {
+          message: "Tu cuenta de Google ya está enlazada a otra cuenta.",
+          state: "already_linked",
+        },
+      }),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(
+      screen.getByText("Tu cuenta de Google ya está enlazada a otra cuenta."),
+    ).toBeInTheDocument();
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("when authenticated: link 403 email mismatch shows the backend message", async () => {
+    h.authState = {
+      user: { id: "u1", email: "u@gmail.com", role: "customer" },
+      isAuthenticated: true,
+    };
+    const msg =
+      "El email de tu cuenta de Google no coincide con el de esta cuenta.";
+    h.link.mockRejectedValue(new ApiError(403, msg, { detail: msg }));
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(screen.getByText(msg)).toBeInTheDocument();
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe("LoginForm email + password (RF-P1-22)", () => {
+  const PASSWORD = "MiGata2026";
+
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
+  });
+
+  function fillPasswordForm() {
+    fireEvent.change(screen.getByTestId("login-email"), {
+      target: { value: "u@example.com" },
+    });
+    fireEvent.change(screen.getByTestId("login-password"), {
+      target: { value: PASSWORD },
+    });
+  }
+
+  it("renders the email + password form even without a Google client id", () => {
+    renderWithProviders(<LoginForm />);
+
+    expect(screen.getByTestId("login-email")).toBeInTheDocument();
+    expect(screen.getByTestId("login-password")).toBeInTheDocument();
+    expect(screen.getByTestId("login-submit")).toBeInTheDocument();
+  });
+
+  it("submit: POSTs email + password, refreshes and redirects by role", async () => {
+    h.passwordLogin.mockResolvedValue({
+      user_id: "u1",
+      email: "u@example.com",
+      role: "customer",
+    });
+    h.getMyProfile.mockResolvedValue({
+      first_name: "María",
+      last_name: "González",
+      birthdate: "1990-05-14",
+      phone: "3574123456",
+      onboarding_complete: true,
+    });
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("login-submit"));
+    });
+
+    expect(h.passwordLogin).toHaveBeenCalledWith("u@example.com", PASSWORD);
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(h.routerReplace).toHaveBeenCalledWith("/products"),
+    );
+  });
+
+  it("401: shows the identical generic hint, no redirect", async () => {
+    h.passwordLogin.mockRejectedValue(
+      new ApiError(401, "Email o contraseña incorrectos"),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("login-submit"));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("login-error")).toHaveTextContent(
+        "Email o contraseña incorrectos.",
+      ),
+    );
+    expect(h.refresh).not.toHaveBeenCalled();
+    expect(h.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("429: shows the mm:ss countdown, disables the CTA and persists to sessionStorage", async () => {
+    h.passwordLogin.mockRejectedValue(
+      new ApiError(429, "bloqueada", null, 3600),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("login-submit"));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("login-lockout")).toHaveTextContent(
+        "Volvé a intentar en 60:00",
+      ),
+    );
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+    const stored = Number(
+      window.sessionStorage.getItem("login-lockout:u@example.com"),
+    );
+    expect(stored).toBeGreaterThan(Date.now() + 3590 * 1000);
+    expect(stored).toBeLessThanOrEqual(Date.now() + 3600 * 1000);
+  });
+
+  it("lockout survives a remount for the same email (sessionStorage)", () => {
+    window.sessionStorage.setItem(
+      "login-lockout:u@example.com",
+      String(Date.now() + 300 * 1000),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    expect(
+      screen.getByTestId("login-lockout"),
+    ).toHaveTextContent("Volvé a intentar en 5:00");
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+  });
+
+  it("lockout countdown expires and re-enables the CTA", () => {
+    vi.useFakeTimers();
+    window.sessionStorage.setItem(
+      "login-lockout:u@example.com",
+      String(Date.now() + 2 * 1000),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+
+    expect(screen.getByTestId("login-lockout")).toBeInTheDocument();
+    expect(screen.getByTestId("login-submit")).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.queryByTestId("login-lockout")).toBeNull();
+    expect(screen.getByTestId("login-submit")).toBeEnabled();
+    expect(
+      window.sessionStorage.getItem("login-lockout:u@example.com"),
+    ).toBeNull();
+  });
+
+  it("double submit: a second click while pending does not fire a second request", async () => {
+    let resolveLogin: (v: unknown) => void = () => undefined;
+    h.passwordLogin.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLogin = resolve;
+      }),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    fillPasswordForm();
+    const submit = screen.getByTestId("login-submit");
+
+    await act(async () => {
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+    });
+
+    expect(h.passwordLogin).toHaveBeenCalledTimes(1);
+    resolveLogin({
+      user_id: "u1",
+      email: "u@example.com",
+      role: "customer",
+    });
+    await waitFor(() => expect(h.refresh).toHaveBeenCalled());
   });
 });

@@ -28,7 +28,7 @@ import {
   fetchMyOrders,
   initOrderPayment,
 } from "@/services/ordersService";
-import { OrderDetail } from "@/types/orders";
+import { OrderDetail, orderItemName } from "@/types/orders";
 
 const PAGE_SIZE = 10;
 
@@ -250,12 +250,12 @@ function OrderCard({
               <Box>
                 {detail.items.map((item) => (
                   <Flex
-                    key={item.product_id}
+                    key={`${item.product_id}:${item.variant_id ?? ""}`}
                     justify="space-between"
                     gap={2}
                   >
                     <Text minW={0} overflowWrap="anywhere">
-                      {item.product_name} × {item.quantity}
+                      {orderItemName(item)} × {item.quantity}
                     </Text>
                     <Money value={item.total} />
                   </Flex>

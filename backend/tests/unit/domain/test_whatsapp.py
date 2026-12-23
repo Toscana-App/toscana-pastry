@@ -7,6 +7,7 @@ from domain.whatsapp import (
     budget_whatsapp_message,
     mask_phone,
     normalize_e164_ar,
+    whatsapp_greeting,
 )
 
 
@@ -68,6 +69,18 @@ class TestMaskPhone:
         assert masked == "+54 ** ****89"
         assert "5555" not in masked
         assert "5491155556789" not in masked
+
+
+class TestWhatsAppGreeting:
+    def test_saluda_por_nombre(self):
+        assert whatsapp_greeting("María") == "Hola María:"
+
+    def test_recorta_espacios_del_nombre(self):
+        assert whatsapp_greeting("  María  ") == "Hola María:"
+
+    @pytest.mark.parametrize("name", [None, "", "   "])
+    def test_sin_nombre_saluda_sin_nombre(self, name):
+        assert whatsapp_greeting(name) == "Hola:"
 
 
 class TestBudgetWhatsAppMessage:

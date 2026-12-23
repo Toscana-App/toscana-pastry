@@ -11,7 +11,7 @@ import {
   insufficientStockOf,
   ordersService,
 } from "../service";
-import { newCustomerSchema, orderCreateSchema } from "../schema";
+import { newCustomerSchema, orderCreateSchemaFor } from "../schema";
 import type {
   Customer,
   InsufficientStockResponse,
@@ -23,6 +23,8 @@ import type {
 export interface WizardItem {
   key: number;
   product_id: string;
+  /** Chosen flavor; "" when none (products without flavors, or not chosen yet). */
+  variant_id: string;
   qty: string;
   portions: string;
   note: string;
@@ -49,7 +51,7 @@ export function useOrderWizard(orderId?: string) {
   const [date, setDate] = useState(todayIso());
   const [margin, setMargin] = useState("");
   const [items, setItems] = useState<WizardItem[]>([
-    { key: 1, product_id: "", qty: "1", portions: "", note: "" },
+    { key: 1, product_id: "", variant_id: "", qty: "1", portions: "", note: "" },
   ]);
   const [nextKey, setNextKey] = useState(2);
   const [products, setProducts] = useState<ProductListItem[]>([]);
@@ -115,6 +117,7 @@ export function useOrderWizard(orderId?: string) {
           d.items.map((item, idx) => ({
             key: idx + 1,
             product_id: item.product_id,
+            variant_id: item.variant_id ?? "",
             qty: String(item.qty),
             portions: String(item.portions),
             note: item.note,
@@ -134,17 +137,25 @@ export function useOrderWizard(orderId?: string) {
     };
   }, [orderId]);
 
+  const variantProductIds = useMemo(
+    () => new Set(products.filter((p) => (p.variant_count ?? 0) > 0).map((p) => p.id)),
+    [products],
+  );
+
   const previewItems = useMemo(
     () =>
       items
         .filter((i) => i.product_id !== "" && /^\d+$/.test(i.qty))
+        // A line of a product with flavors is priced only once its flavor is chosen.
+        .filter((i) => i.variant_id !== "" || !variantProductIds.has(i.product_id))
         .map((i) => ({
           product_id: i.product_id,
+          ...(i.variant_id ? { variant_id: i.variant_id } : {}),
           qty: Number(i.qty),
           portions: i.portions === "" ? null : Number(i.portions),
           note: i.note,
         })),
-    [items],
+    [items, variantProductIds],
   );
 
   useEffect(() => {
@@ -174,14 +185,22 @@ export function useOrderWizard(orderId?: string) {
   }, [isAdmin, previewItems, margin]);
 
   const updateItem = useCallback((key: number, patch: Partial<WizardItem>) => {
-    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+    setItems((prev) =>
+      prev.map((i) => {
+        if (i.key !== key) return i;
+        const productChanged =
+          patch.product_id !== undefined && patch.product_id !== i.product_id;
+        // A flavor belongs to its product: changing the product clears it.
+        return { ...i, ...patch, ...(productChanged ? { variant_id: patch.variant_id ?? "" } : {}) };
+      }),
+    );
     setStockError(null);
   }, []);
 
   const addItem = useCallback(() => {
     setItems((prev) => [
       ...prev,
-      { key: nextKey, product_id: "", qty: "1", portions: "", note: "" },
+      { key: nextKey, product_id: "", variant_id: "", qty: "1", portions: "", note: "" },
     ]);
     setNextKey((k) => k + 1);
   }, [nextKey]);
@@ -212,13 +231,14 @@ export function useOrderWizard(orderId?: string) {
         margin_pct: margin === "" ? null : margin,
         items: items.map((i) => ({
           product_id: i.product_id,
+          ...(i.variant_id ? { variant_id: i.variant_id } : {}),
           qty: Number(i.qty),
           portions: i.portions === "" ? null : Number(i.portions),
           note: i.note,
         })),
       };
 
-      const validated = orderCreateSchema.safeParse(payload);
+      const validated = orderCreateSchemaFor(variantProductIds).safeParse(payload);
       if (!validated.success) {
         setSubmitError(validated.error.issues[0]?.message ?? "Revisá el pedido");
         return;
@@ -260,6 +280,7 @@ export function useOrderWizard(orderId?: string) {
     setMargin,
     items,
     products,
+    variantProductIds,
     customerOptions,
     preview,
     stockError,

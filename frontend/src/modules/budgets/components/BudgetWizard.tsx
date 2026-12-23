@@ -23,7 +23,8 @@ import { TagChips } from "@/modules/shared/tag-chips";
 
 import { customersService } from "@/modules/orders/service";
 import type { Customer } from "@/modules/orders/types";
-import { budgetClientSchema, budgetItemsSchema } from "../schema";
+import { VariantSelect } from "@/modules/orders/components/VariantSelect";
+import { budgetClientSchema, budgetItemsSchemaFor } from "../schema";
 import { budgetsService } from "../service";
 import { CALCULATION_MODE_LABELS, type CalculationMode } from "../types";
 import { productsService } from "@/modules/products/service";
@@ -80,6 +81,10 @@ function OptionSelect({ value, onChange, placeholder, "aria-label": label, optio
 interface WizardRow {
   key: number;
   product_id: string;
+  /** Chosen flavor; "" when none. */
+  variant_id: string;
+  /** Name of the chosen flavor, for the summary step. */
+  variant_name: string;
   qty: string;
   price: string;
 }
@@ -104,7 +109,7 @@ function freshDraft(): DraftState {
     customer: null,
     mode: "cost_plus",
     margin: "",
-    rows: [{ key: 1, product_id: "", qty: "1", price: "" }],
+    rows: [{ key: 1, product_id: "", variant_id: "", variant_name: "", qty: "1", price: "" }],
   };
 }
 
@@ -118,7 +123,11 @@ function loadDraft(): DraftState {
     return {
       ...base,
       ...parsed,
-      rows: parsed.rows && parsed.rows.length > 0 ? parsed.rows : base.rows,
+      // Drafts saved before flavors existed have no variant fields.
+      rows:
+        parsed.rows && parsed.rows.length > 0
+          ? parsed.rows.map((r) => ({ ...r, variant_id: r.variant_id ?? "", variant_name: r.variant_name ?? "" }))
+          : base.rows,
       customer: parsed.customer ?? null,
     };
   } catch {
@@ -224,6 +233,11 @@ export function BudgetWizard() {
     };
   }, [step]);
 
+  const variantProductIds = useMemo(
+    () => new Set(products.filter((p) => (p.variant_count ?? 0) > 0).map((p) => p.id)),
+    [products],
+  );
+
   const priceByProduct = useMemo(() => {
     const map = new Map<string, number | null>();
     for (const p of products) map.set(p.id, p.price_final);
@@ -233,17 +247,27 @@ export function BudgetWizard() {
   const patch = useCallback((partial: Partial<DraftState>) => setDraft((d) => ({ ...d, ...partial })), []);
 
   const patchRow = useCallback((key: number, partial: Partial<WizardRow>) => {
-    setDraft((d) => ({ ...d, rows: d.rows.map((r) => (r.key === key ? { ...r, ...partial } : r)) }));
+    setDraft((d) => ({
+      ...d,
+      rows: d.rows.map((r) => {
+        if (r.key !== key) return r;
+        const productChanged = partial.product_id !== undefined && partial.product_id !== r.product_id;
+        // A flavor belongs to its product: changing the product clears it.
+        return productChanged
+          ? { ...r, variant_id: "", variant_name: "", ...partial }
+          : { ...r, ...partial };
+      }),
+    }));
   }, []);
 
   const addRow = useCallback(() => {
-    setDraft((d) => ({ ...d, rows: [...d.rows, { key: Math.max(0, ...d.rows.map((r) => r.key)) + 1, product_id: "", qty: "1", price: "" }] }));
+    setDraft((d) => ({ ...d, rows: [...d.rows, { key: Math.max(0, ...d.rows.map((r) => r.key)) + 1, product_id: "", variant_id: "", variant_name: "", qty: "1", price: "" }] }));
   }, []);
 
   const removeRow = useCallback((key: number) => {
     setDraft((d) =>
       d.rows.length <= 1
-        ? { ...d, rows: [{ key: 1, product_id: "", qty: "1", price: "" }] }
+        ? { ...d, rows: [{ key: 1, product_id: "", variant_id: "", variant_name: "", qty: "1", price: "" }] }
         : { ...d, rows: d.rows.filter((r) => r.key !== key) },
     );
   }, []);
@@ -293,10 +317,11 @@ export function BudgetWizard() {
   const continueFromItems = useCallback(() => {
     const rows = draft.rows.map((r) => ({
       product_id: r.product_id,
+      variant_id: r.variant_id || null,
       qty: r.qty === "" ? 0 : Number(r.qty),
       price_override: draft.mode === "manual" && r.price !== "" ? pesosToCents(r.price) : "",
     }));
-    const parsed = budgetItemsSchema.safeParse({
+    const parsed = budgetItemsSchemaFor(variantProductIds).safeParse({
       mode: draft.mode,
       margin_pct: draft.margin === "" ? "" : Number(draft.margin),
       items: rows,
@@ -323,7 +348,7 @@ export function BudgetWizard() {
     }
     setItemErrors({});
     setDraft((d) => ({ ...d, step: 3 }));
-  }, [draft]);
+  }, [draft, variantProductIds]);
 
   const saveBudget = useCallback(async () => {
     setSavingBudget(true);
@@ -331,6 +356,7 @@ export function BudgetWizard() {
     try {
       const items = draft.rows.map((r) => ({
         product_id: r.product_id,
+        ...(r.variant_id ? { variant_id: r.variant_id } : {}),
         qty: Number(r.qty),
         price_override: draft.mode === "manual" && r.price !== "" ? pesosToCents(r.price) : null,
       }));
@@ -564,6 +590,26 @@ export function BudgetWizard() {
                             <Field.ErrorText>{itemErrors[String(row.key)]}</Field.ErrorText>
                           ) : null}
                         </Field.Root>
+                        {variantProductIds.has(row.product_id) || row.variant_id !== "" ? (
+                          <Field.Root
+                            w="100%"
+                            maxW="220px"
+                            flex={1}
+                            invalid={Boolean(itemErrors[`${row.key}-variant_id`])}
+                          >
+                            <Field.Label>Sabor</Field.Label>
+                            <VariantSelect
+                              productId={row.product_id}
+                              value={row.variant_id}
+                              onChange={(id, name) => patchRow(row.key, { variant_id: id, variant_name: name })}
+                              aria-label={`Sabor de la línea ${idx + 1}`}
+                              invalid={Boolean(itemErrors[`${row.key}-variant_id`])}
+                            />
+                            {itemErrors[`${row.key}-variant_id`] ? (
+                              <Field.ErrorText>{itemErrors[`${row.key}-variant_id`]}</Field.ErrorText>
+                            ) : null}
+                          </Field.Root>
+                        ) : null}
                         <Field.Root w="110px">
                           <Field.Label>Cant.</Field.Label>
                           <Input
@@ -674,13 +720,23 @@ export function BudgetWizard() {
                   {draft.rows.map((row) => {
                     const product = products.find((p) => p.id === row.product_id);
                     const manualPrice = row.price === "" ? null : pesosToCents(row.price);
+                    // A product's list price is not a flavor's price: those are priced on save.
                     const price =
-                      draft.mode === "manual" ? manualPrice : priceByProduct.get(row.product_id) ?? null;
+                      draft.mode === "manual"
+                        ? manualPrice
+                        : row.variant_id
+                          ? null
+                          : priceByProduct.get(row.product_id) ?? null;
+                    const rowName = product
+                      ? row.variant_name
+                        ? `${product.name} · ${row.variant_name}`
+                        : product.name
+                      : "—";
                     return (
                       <tr key={row.key} style={{ borderBottom: "1px solid var(--chakra-colors-border-muted)" }}>
                         <td style={{ padding: "10px 14px", fontWeight: 500, overflowWrap: "anywhere" }}>
                           <Box>
-                            {product?.name ?? "—"}
+                            {rowName}
                             <TagChips tags={product?.tags ?? []} />
                           </Box>
                         </td>
@@ -706,7 +762,7 @@ export function BudgetWizard() {
                             colorPalette="red"
                             onClick={() => removeRow(row.key)}
                             disabled={draft.rows.length <= 1}
-                            aria-label={`Quitar ${product?.name ?? "línea"}`}
+                            aria-label={`Quitar ${product ? rowName : "línea"}`}
                           >
                             Quitar
                           </Button>

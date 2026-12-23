@@ -121,6 +121,9 @@ def apply_rounding(value: Decimal, mode: str) -> Decimal:
             Decimal("1"), rounding=ROUND_HALF_UP
         ) * Decimal("10")
     if mode == "commercial_99":
+        # Sin precio no hay "terminado en 99": 0 daria -1.
+        if value <= _ZERO:
+            return value
         return (
             (value / Decimal("100")).to_integral_value(rounding=ROUND_CEILING)
             * Decimal("100")
