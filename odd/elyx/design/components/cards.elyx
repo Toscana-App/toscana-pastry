@@ -2,12 +2,12 @@ import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 
 export cardPanel = frame {
-  doc: "Chakra Card.Root variant=\"outline\" size=\"md\" con Card.Body. LoginForm usa este patrón (maxW 400, p 32). Sin sombra: la profundidad es el borde 1px.",
+  doc: "Chakra Card.Root variant=\"outline\" size=\"md\" con Card.Body. LoginForm usa este patrón (maxW 400, p 32) y hoy agrega boxShadow lg, que se aparta de la regla Flat Ledger (profundidad = borde 1px).",
   meta: {
     chakra: "Card",
     code: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     props: "variant=outline size=md",
-    syncedCommit: "b6038ed5449d"
+    syncedCommit: "fd69c5f00eb1"
   },
   left: 0px,
   top: 0px,
@@ -41,7 +41,7 @@ export orderCard = frame {
     chakra: "Card",
     code: "frontend/src/components/orders/MyOrdersPage.tsx#OrderCard",
     props: "variant=outline h=full",
-    syncedCommit: "b6038ed5449d"
+    syncedCommit: "fd69c5f00eb1"
   },
   left: 0px,
   top: 280px,

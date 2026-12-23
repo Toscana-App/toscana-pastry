@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "b6038ed5449db3cbb2738d4375f6313e64a40958"
+      "commit": "fd69c5f00eb1c1ea13fba0d4bb649f7d8d5ca003"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -34,7 +34,7 @@
         "frontend/src/components/ui/GoeyToasterClient.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
     },
     "components/forms.elyx": {
       "sources": [
@@ -77,13 +77,13 @@
       "sources": [
         "frontend/src/components/cart/CartPage.tsx"
       ],
-      "commit": "0a206304175c60b5d2a4913482be5b58e957aa41"
+      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
     },
     "screens/catalog.elyx": {
       "sources": [
         "frontend/src/components/catalog/ProductsCatalog.tsx"
       ],
-      "commit": "6f9dc72eef0162afc6c8975f47ddc9903e26a295"
+      "commit": "d181787f51bfaf522d676094d5137056b1dbbb77"
     },
     "screens/checkout.elyx": {
       "sources": [
@@ -105,13 +105,13 @@
         "frontend/src/app/login/page.tsx",
         "frontend/src/components/auth/LoginForm.tsx"
       ],
-      "commit": "d6dc723c50c3d8b4940954670ceb24e69975c60c"
+      "commit": "0cbf0a26152110de226c82559a86b799cd6de29d"
     },
     "screens/my-orders.elyx": {
       "sources": [
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "a5e5ea542a9d762b9c6053a22a42f19a851d6d16"
+      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
     },
     "tokens/colors-dark.elyx": {
       "sources": [

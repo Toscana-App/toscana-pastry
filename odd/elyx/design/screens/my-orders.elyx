@@ -7,7 +7,7 @@ myOrders = frame {
   meta: {
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
     route: "/my-orders",
-    syncedCommit: "a5e5ea542a9d"
+    syncedCommit: "adc94d50bf7e"
   },
   width: 1280px,
   height: 720px,

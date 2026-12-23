@@ -1,17 +1,18 @@
 import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
 
 login = frame {
-  doc: "Login: Container maxW 2xl, minH 100dvh, centrado. Logo vertical 150px + LoginForm (maxW 400, p 32). Solo botón de Google en prod; el campo de email es exclusivo de desarrollo (devEmailLogin).",
+  doc: "Login: Container maxW 2xl, minH 100dvh, centrado. Logo vertical 150px + LoginForm: botón de Google y formulario de email y contraseña, con links a /recuperar y /registro. Estados no dibujados: cargando Google, error genérico 401, lockout con cuenta regresiva (429), envío (Ingresando…) y Google no configurado.",
   meta: {
     code: "frontend/src/app/login/page.tsx#LoginPage",
     component: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     route: "/login",
-    syncedCommit: "d6dc723c50c3"
+    syncedCommit: "0cbf0a261521"
   },
   width: 1440px,
-  height: 900px,
+  height: 1100px,
   layout: {
     stack: {
       direction: .column,
@@ -45,14 +46,22 @@ login = frame {
   }
 
   formCard = frame {
-    doc: "LoginForm: maxW 400, p 32, radio lg, borde 1px, bg.panel. Estado sin error: título, subtítulo, separador y botón de Google (renderButton de GIS, theme outline).",
+    doc: "LoginForm: maxW 400, p 32, radio lg, borde 1px, bg.panel, stack gap 24. El código aplica además boxShadow lg (se aparta de Flat Ledger). Estado inicial sin errores; Ingresar deshabilitado hasta completar ambos campos.",
     width: scale.lengths.card-max,
     layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
     fill: tokens.colors.panel,
     border: tokens.colors.border,
     corner-radius: scale.lengths.radius-lg,
     padding: 32px,
-    children: [title, subtitle, separator, googleButton],
+    children: [
+      title,
+      subtitle,
+      separator,
+      googleButton,
+      separatorPassword,
+      passwordForm,
+      links
+    ],
 
     title = text {
       fill: tokens.colors.fg,
@@ -81,6 +90,104 @@ login = frame {
 
       label {
         contents: "Continuar con Google"
+      }
+    }
+
+    separatorPassword = frame {
+      width: 100%,
+      height: 1px,
+      fill: tokens.colors.border
+    }
+
+    passwordForm = frame {
+      width: 100%,
+      layout: {
+        stack: {direction: .column, align-items: .center, item-gap: 12px}
+      },
+      children: [formHint, emailField, passwordField, submit],
+
+      formHint = text {
+        fill: tokens.colors.fg-muted,
+        contents: "o con email y contraseña",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      emailField = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [emailFieldLabel, emailFieldInput],
+
+        emailFieldLabel = text {
+          fill: tokens.colors.fg,
+          contents: "Email",
+          font-size: 14,
+          font-family: "DejaVu Sans"
+        }
+
+        emailFieldInput = frame : forms.textInput {
+          width: 100%,
+
+          placeholder {
+            contents: "tu@email.com"
+          }
+        }
+      }
+
+      passwordField = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, item-gap: 8px}},
+        children: [passwordFieldLabel, passwordFieldInput],
+
+        passwordFieldLabel = text {
+          fill: tokens.colors.fg,
+          contents: "Contraseña",
+          font-size: 14,
+          font-family: "DejaVu Sans"
+        }
+
+        passwordFieldInput = frame : forms.textInput {
+          width: 100%,
+
+          placeholder {
+            contents: ""
+          }
+        }
+      }
+
+      submit = frame : buttons.buttonPrimary {
+        width: 100%,
+        opacity: 0.5,
+
+        label {
+          contents: "Ingresar"
+        }
+      }
+    }
+
+    links = frame {
+      layout: {stack: {justify-content: .center, item-gap: 8px}},
+      children: [forgotLink, linkDot, signupLink],
+
+      forgotLink = text {
+        fill: tokens.colors.fg-muted,
+        contents: "¿Olvidaste tu contraseña?",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      linkDot = text {
+        fill: tokens.colors.fg-muted,
+        contents: "·",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      signupLink = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Crear una cuenta",
+        font-size: 14,
+        font-family: "DejaVu Sans"
       }
     }
   }
