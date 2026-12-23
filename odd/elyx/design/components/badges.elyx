@@ -3,7 +3,11 @@ import "../tokens/lengths.elyx" as scale
 
 export badgeBrandSubtle = frame {
   doc: "Chakra Badge variant=\"subtle\" colorPalette=\"brand\" size=\"sm\". Rol/audiencia (negocio, customer).",
-  meta: {chakra: "Badge", props: "variant=subtle colorPalette=brand size=sm"},
+  meta: {
+    chakra: "Badge",
+    props: "variant=subtle colorPalette=brand size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 0px,
   fill: tokens.colors.brand-subtle,
@@ -22,7 +26,11 @@ export badgeBrandSubtle = frame {
 
 export badgeRedSubtle = frame {
   doc: "Chakra Badge variant=\"subtle\" colorPalette=\"red\" size=\"sm\". Rol admin (AdminUsers).",
-  meta: {chakra: "Badge", props: "variant=subtle colorPalette=red size=sm"},
+  meta: {
+    chakra: "Badge",
+    props: "variant=subtle colorPalette=red size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 48px,
   fill: tokens.colors.red-subtle,
@@ -44,7 +52,8 @@ export badgeTagOutline = frame {
   meta: {
     chakra: "Badge",
     code: "frontend/src/modules/shared/tag-chips.tsx#TagChips",
-    props: "variant=outline colorPalette=gray size=xs"
+    props: "variant=outline colorPalette=gray size=xs",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 96px,
@@ -63,7 +72,11 @@ export badgeTagOutline = frame {
 
 export badgeGreenSubtle = frame {
   doc: "Chakra Badge variant=\"subtle\" colorPalette=\"green\" size=\"sm\". Estado positivo (entregado, cupón aplicado).",
-  meta: {chakra: "Badge", props: "variant=subtle colorPalette=green size=sm"},
+  meta: {
+    chakra: "Badge",
+    props: "variant=subtle colorPalette=green size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 144px,
   fill: tokens.colors.green-subtle,

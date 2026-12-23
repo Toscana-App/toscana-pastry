@@ -8,7 +8,8 @@ cart = frame {
   doc: "Carrito: filas con nombre, precio c/u, stepper −/+, total de línea y Quitar; cupón (Código de cupón… + Aplicar); Total y nota de audiencia; CTA Ir a pagar. Datos de muestra. No descuenta stock al agregar (contrato de carrito).",
   meta: {
     code: "frontend/src/components/cart/CartPage.tsx#CartPage",
-    route: "/carrito"
+    route: "/carrito",
+    syncedCommit: "0a206304175c"
   },
   width: 1280px,
   height: 720px,

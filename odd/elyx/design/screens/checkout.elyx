@@ -7,7 +7,8 @@ checkout = frame {
   meta: {
     code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
     route: "/checkout",
-    steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES"
+    steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES",
+    syncedCommit: "0a206304175c"
   },
   width: 1280px,
   height: 720px,

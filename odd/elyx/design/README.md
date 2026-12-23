@@ -48,6 +48,45 @@ conexión declarada) → checkout (5 pasos) → mis pedidos.
   login) son variantes pendientes.
 - El relevamiento fotográfico queda intacto en `odd/elyx/ui-audit/`.
 
+## Sincronización con el frontend (obligatoria)
+
+El diseño tiene que reflejar siempre el código. `sync.json` es la fuente
+de verdad: por cada `.elyx` lista sus `sources` (archivos de código que
+refleja) y el `commit` con el que quedó sincronizado. Los layers de
+nivel superior llevan ese commit, acortado, en `meta.syncedCommit`
+(visible en el panel Layer Data de Elyx). Los tokens no admiten `meta`:
+su commit vive solo en `sync.json`.
+
+Un diseño queda **desactualizado** cuando un commit posterior al
+registrado toca alguna de sus fuentes.
+
+Al cambiar el frontend:
+
+1. Commiteá el cambio de código.
+2. Actualizá cada `.elyx` que el `post-commit` (o `check`) marque como
+   desactualizado.
+3. `python3 odd/elyx/tools/design_sync.py stamp <diseño>`: registra el
+   último commit de sus fuentes en `sync.json` y en `meta.syncedCommit`.
+   Nunca a mano.
+4. `elyx normalize -w` + `elyx diagnostics odd/elyx/design`, y commiteá
+   el diseño (`design(elyx): sync <diseño> to <hash>`).
+
+Pantalla o componente nuevo: crear el `.elyx`, agregar su entrada en
+`sync.json` (todo `"frontend/..."` que cite el diseño debe estar en
+`sources`) y stampearlo. `check` falla si un `.elyx` no está en el
+manifiesto.
+
+```bash
+python3 odd/elyx/tools/design_sync.py check          # exit 1 si algo está desactualizado o roto
+python3 odd/elyx/tools/design_sync.py stamp --all
+python3 -m unittest discover -s odd/elyx/tools        # tests del guard
+git config core.hooksPath .githooks                   # activar hooks (una vez por clon)
+```
+
+Hooks en `.githooks/`: `post-commit` avisa qué diseños quedaron
+desactualizados; `pre-push` bloquea el push de la rama actual si hay
+alguno (`git push --no-verify` solo para emergencias).
+
 ## Verificación
 
 `elyx diagnostics odd/elyx/design` → 0 errores, 0 warnings.

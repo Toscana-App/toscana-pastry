@@ -3,7 +3,11 @@ import "../tokens/lengths.elyx" as scale
 
 export textInput = frame {
   doc: "Chakra Input variant=\"outline\" size=\"md\". Borde 1px border-emphasized, radio 4px, foco brand.focusRing.",
-  meta: {chakra: "Input", props: "variant=outline size=md"},
+  meta: {
+    chakra: "Input",
+    props: "variant=outline size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 0px,
   min-height: 44px,
@@ -24,7 +28,11 @@ export textInput = frame {
 
 export fieldWithLabel = frame {
   doc: "Chakra Field.Root > Field.Label + Input (StepContact: Nombre, Teléfono (WhatsApp), Email). Label fontSize sm; ErrorText en fg.error.",
-  meta: {chakra: "Field", props: "Field.Root + Field.Label + Input"},
+  meta: {
+    chakra: "Field",
+    props: "Field.Root + Field.Label + Input",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 72px,
   layout: {stack: {direction: .column, item-gap: 8px}},
@@ -59,7 +67,8 @@ export searchInput = frame {
   doc: "Chakra InputGroup (startElement=SearchIcon) + Input type=search borderRadius=full. PortalSearch (debounce 400ms, maxLength 120) y buscadores admin.",
   meta: {
     chakra: "InputGroup",
-    props: "Input type=search borderRadius=full startElement=SearchIcon"
+    props: "Input type=search borderRadius=full startElement=SearchIcon",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 160px,
@@ -84,7 +93,8 @@ export selectField = frame {
   meta: {
     chakra: "chakra(select)",
     code: "frontend/src/components/ui/enum-select.tsx#EnumSelect",
-    props: "h=2.5rem borderRadius=md borderColor=border"
+    props: "h=2.5rem borderRadius=md borderColor=border",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 240px,
@@ -113,7 +123,11 @@ export selectField = frame {
 
 export switchRow = frame {
   doc: "Chakra Switch.Root + Switch.Label (colorPalette=\"brand\", variant=\"solid\" size=\"md\"). Settings del tenant.",
-  meta: {chakra: "Switch", props: "colorPalette=brand variant=solid size=md"},
+  meta: {
+    chakra: "Switch",
+    props: "colorPalette=brand variant=solid size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 320px,
   layout: {stack: {align-items: .center, item-gap: 12px}},
@@ -146,7 +160,11 @@ export switchRow = frame {
 
 export alertError = frame {
   doc: "Chakra Alert.Root status=\"error\" variant=\"subtle\" size=\"md\" > Alert.Description. Sin título; texto en fg.error (red.700 light, red.300 dark).",
-  meta: {chakra: "Alert", props: "status=error variant=subtle size=md"},
+  meta: {
+    chakra: "Alert",
+    props: "status=error variant=subtle size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 400px,
   layout: {stack: {align-items: .center, item-gap: 8px}},
@@ -166,7 +184,11 @@ export alertError = frame {
 
 export alertWarning = frame {
   doc: "Chakra Alert.Root status=\"warning\" variant=\"subtle\" role=\"status\" aria-live=\"polite\". Ej.: productos no disponibles en el carrito.",
-  meta: {chakra: "Alert", props: "status=warning variant=subtle"},
+  meta: {
+    chakra: "Alert",
+    props: "status=warning variant=subtle",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 480px,
   layout: {stack: {align-items: .center, item-gap: 8px}},

@@ -7,7 +7,8 @@ login = frame {
   meta: {
     code: "frontend/src/app/login/page.tsx#LoginPage",
     component: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
-    route: "/login"
+    route: "/login",
+    syncedCommit: "d6dc723c50c3"
   },
   width: 1440px,
   height: 900px,

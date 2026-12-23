@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "designs": {
+    "components/badges.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/modules/shared/tag-chips.tsx"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "components/buttons.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "components/cards.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/components/auth/LoginForm.tsx",
+        "frontend/src/components/orders/MyOrdersPage.tsx"
+      ],
+      "commit": "b6038ed5449db3cbb2738d4375f6313e64a40958"
+    },
+    "components/feedback.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/modules/shared/EmptyState.tsx",
+        "frontend/src/components/ui/skeleton.tsx",
+        "frontend/src/components/ui/GoeyToasterClient.tsx",
+        "frontend/src/components/orders/MyOrdersPage.tsx"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "components/forms.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/components/ui/enum-select.tsx"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "components/navigation.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/components/layout/Navbar.tsx",
+        "frontend/src/components/checkout/CheckoutFlow.tsx"
+      ],
+      "commit": "7d72dbaccfc1bcefa23abddfa1e57756a1c3f6b2"
+    },
+    "components/tables.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md",
+        "frontend/src/lib/format.ts"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "screens/admin-products.elyx": {
+      "sources": [
+        "frontend/src/modules/products/components/ProductsPage.tsx"
+      ],
+      "commit": "37369027ce91471cbc5419113c0364ba228b54be"
+    },
+    "screens/admin.elyx": {
+      "sources": [
+        "frontend/src/app/admin/page.tsx"
+      ],
+      "commit": "d6dc723c50c3d8b4940954670ceb24e69975c60c"
+    },
+    "screens/cart.elyx": {
+      "sources": [
+        "frontend/src/components/cart/CartPage.tsx"
+      ],
+      "commit": "0a206304175c60b5d2a4913482be5b58e957aa41"
+    },
+    "screens/catalog.elyx": {
+      "sources": [
+        "frontend/src/components/catalog/ProductsCatalog.tsx"
+      ],
+      "commit": "6f9dc72eef0162afc6c8975f47ddc9903e26a295"
+    },
+    "screens/checkout.elyx": {
+      "sources": [
+        "frontend/src/components/checkout/CheckoutFlow.tsx",
+        "frontend/src/components/checkout/checkoutTypes.ts",
+        "frontend/src/components/checkout/StepContact.tsx"
+      ],
+      "commit": "0a206304175c60b5d2a4913482be5b58e957aa41"
+    },
+    "screens/hero.elyx": {
+      "sources": [
+        "frontend/src/components/portal/hero_section.tsx",
+        "frontend/src/components/layout/PortalSearch.tsx"
+      ],
+      "commit": "8af606e96e554d8e50e46064a5b9610d533bf5a4"
+    },
+    "screens/login.elyx": {
+      "sources": [
+        "frontend/src/app/login/page.tsx",
+        "frontend/src/components/auth/LoginForm.tsx"
+      ],
+      "commit": "d6dc723c50c3d8b4940954670ceb24e69975c60c"
+    },
+    "screens/my-orders.elyx": {
+      "sources": [
+        "frontend/src/components/orders/MyOrdersPage.tsx"
+      ],
+      "commit": "a5e5ea542a9d762b9c6053a22a42f19a851d6d16"
+    },
+    "tokens/colors-dark.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "tokens/colors.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    },
+    "tokens/lengths.elyx": {
+      "sources": [
+        "frontend/src/components/ui/theme.ts",
+        "DESIGN.md"
+      ],
+      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+    }
+  }
+}

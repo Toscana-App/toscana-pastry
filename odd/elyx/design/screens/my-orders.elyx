@@ -6,7 +6,8 @@ myOrders = frame {
   doc: "Mis pedidos: tarjetas con código, fecha · modalidad (A domicilio / Retiro), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
   meta: {
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
-    route: "/my-orders"
+    route: "/my-orders",
+    syncedCommit: "a5e5ea542a9d"
   },
   width: 1280px,
   height: 720px,

@@ -8,7 +8,8 @@ hero = frame {
   meta: {
     code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
     route: "/",
-    search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch"
+    search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch",
+    syncedCommit: "8af606e96e55"
   },
   width: 1280px,
   height: 720px,

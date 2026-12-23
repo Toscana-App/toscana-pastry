@@ -3,7 +3,11 @@ import "../tokens/lengths.elyx" as scale
 
 export buttonPrimary = frame {
   doc: "Chakra Button colorPalette=\"brand\" variant=\"solid\" size=\"md\" (40px). CTA principal de la página.",
-  meta: {chakra: "Button", props: "colorPalette=brand variant=solid size=md"},
+  meta: {
+    chakra: "Button",
+    props: "colorPalette=brand variant=solid size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 0px,
   min-height: 40px,
@@ -26,7 +30,11 @@ export buttonPrimary = frame {
 
 export buttonPrimarySm = frame {
   doc: "Chakra Button colorPalette=\"brand\" variant=\"solid\" size=\"sm\" (32px). Acciones de toolbar (export CSV).",
-  meta: {chakra: "Button", props: "colorPalette=brand variant=solid size=sm"},
+  meta: {
+    chakra: "Button",
+    props: "colorPalette=brand variant=solid size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 64px,
   min-height: 32px,
@@ -49,7 +57,11 @@ export buttonPrimarySm = frame {
 
 export buttonOutline = frame {
   doc: "Chakra Button variant=\"outline\" size=\"md\". Secundario junto al primario (export PDF, Agregar, Aplicar).",
-  meta: {chakra: "Button", props: "variant=outline size=md"},
+  meta: {
+    chakra: "Button",
+    props: "variant=outline size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 120px,
   min-height: 40px,
@@ -73,7 +85,11 @@ export buttonOutline = frame {
 
 export buttonGhost = frame {
   doc: "Chakra Button variant=\"ghost\" size=\"sm\" h=44px. Links de la Navbar (Productos, Administración, Ajustes, Cuenta). Activo: peso Bold + aria-current, nunca solo color.",
-  meta: {chakra: "Button", props: "variant=ghost size=sm h=44px asChild"},
+  meta: {
+    chakra: "Button",
+    props: "variant=ghost size=sm h=44px asChild",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 184px,
   min-height: 44px,
@@ -92,7 +108,11 @@ export buttonGhost = frame {
 
 export buttonDangerOutline = frame {
   doc: "Chakra Button variant=\"outline\" colorPalette=\"red\" size=\"sm\". Acción destructiva / cerrar sesión.",
-  meta: {chakra: "Button", props: "variant=outline colorPalette=red size=sm"},
+  meta: {
+    chakra: "Button",
+    props: "variant=outline colorPalette=red size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 248px,
   min-height: 32px,
@@ -115,7 +135,8 @@ export buttonLoading = frame {
   doc: "Chakra Button con loading=true, loadingText=\"Ingresando…\". Estado de envío de formulario (LoginForm dev-email).",
   meta: {
     chakra: "Button",
-    props: "loading=true loadingText=Ingresando… size=lg"
+    props: "loading=true loadingText=Ingresando… size=lg",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 312px,

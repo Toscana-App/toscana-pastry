@@ -6,7 +6,8 @@ export emptyState = frame {
   meta: {
     chakra: "Flex",
     code: "frontend/src/modules/shared/EmptyState.tsx#EmptyState",
-    props: "direction=column align=center gap=3 py=16"
+    props: "direction=column align=center gap=3 py=16",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 0px,
@@ -39,7 +40,7 @@ export emptyState = frame {
 
 export spinnerLoading = frame {
   doc: "Chakra Spinner size=\"xl\" centrado (DESIGN.md > Feedback > Loading).",
-  meta: {chakra: "Spinner", props: "size=xl"},
+  meta: {chakra: "Spinner", props: "size=xl", syncedCommit: "800ddf204f42"},
   left: 0px,
   top: 220px,
   layout: {stack: {justify-content: .center, align-items: .center}},
@@ -59,7 +60,8 @@ export skeletonLine = frame {
   meta: {
     chakra: "Skeleton",
     code: "frontend/src/components/ui/skeleton.tsx#SkeletonLine",
-    props: "height=4 width=100%"
+    props: "height=4 width=100%",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 320px,
@@ -71,7 +73,11 @@ export skeletonLine = frame {
 
 export statusRow = frame {
   doc: "Chakra Status.Root + Status.Indicator (colorPalette por estado en MyOrdersPage: Nuevo gray, Confirmado/Pendiente entrega brand, Pendiente preparación orange, Entregado green, Cancelado red).",
-  meta: {chakra: "Status", props: "colorPalette=brand size=md"},
+  meta: {
+    chakra: "Status",
+    props: "colorPalette=brand size=md",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 380px,
   layout: {stack: {align-items: .center, item-gap: 8px}},
@@ -98,7 +104,8 @@ export toastSuccess = frame {
   meta: {
     chakra: "goey-toast",
     code: "frontend/src/components/ui/GoeyToasterClient.tsx#GoeyToasterClient",
-    props: "gooeyToast.success"
+    props: "gooeyToast.success",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 460px,

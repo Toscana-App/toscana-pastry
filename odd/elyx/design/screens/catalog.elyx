@@ -6,7 +6,8 @@ catalog = frame {
   doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Al agregar, el carrito es server-side (services/cartService.ts).",
   meta: {
     code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
-    route: "/#catalogo"
+    route: "/#catalogo",
+    syncedCommit: "6f9dc72eef01"
   },
   width: 1280px,
   height: 720px,

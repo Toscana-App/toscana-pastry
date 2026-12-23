@@ -7,7 +7,8 @@ adminProducts = frame {
   doc: "Productos (admin): H1 Productos, conteo 'N en total', acciones Descargar plantilla / Importar CSV / + Nuevo producto, buscador por nombre y tabla. Solo admin ve las acciones de alta/importación (isAdmin en el código).",
   meta: {
     code: "frontend/src/modules/products/components/ProductsPage.tsx#ProductsPage",
-    route: "/productos"
+    route: "/productos",
+    syncedCommit: "37369027ce91"
   },
   width: 1280px,
   height: 720px,

@@ -3,7 +3,11 @@ import "../tokens/lengths.elyx" as scale
 
 export tableShell = frame {
   doc: "Chakra Table.ScrollArea > Table.Root size=\"sm\" variant=\"outline\" striped stickyHeader. Radio 6px en el área de scroll.",
-  meta: {chakra: "Table", props: "size=sm variant=outline striped stickyHeader"},
+  meta: {
+    chakra: "Table",
+    props: "size=sm variant=outline striped stickyHeader",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 0px,
   layout: {stack: {direction: .column}},
@@ -60,7 +64,11 @@ export tableShell = frame {
 
 export tableHeaderCell = frame {
   doc: "Chakra Table.ColumnHeader (size sm). Columnas solo de ícono usan srOnly.",
-  meta: {chakra: "Table.ColumnHeader", props: "size=sm"},
+  meta: {
+    chakra: "Table.ColumnHeader",
+    props: "size=sm",
+    syncedCommit: "800ddf204f42"
+  },
   left: 0px,
   top: 140px,
   padding: [12px, 16px],
@@ -80,7 +88,8 @@ export priceCell = frame {
   meta: {
     chakra: "Table.Cell",
     code: "frontend/src/lib/format.ts#formatMoney",
-    props: "textAlign=end fontVariantNumeric=tabular-nums"
+    props: "textAlign=end fontVariantNumeric=tabular-nums",
+    syncedCommit: "800ddf204f42"
   },
   left: 0px,
   top: 200px,
