@@ -1,9 +1,3 @@
----
-name: typescript-service-cookbook
-description: TypeScript service design patterns and implementation cookbook. Use this skill when creating or refactoring TypeScript services to reference proven patterns for well-factored, maintainable service architectures.
-allowed-tools: Read
----
-
 # TypeScript Service Cookbook
 
 ## Separate Construction and Lifecycle Management

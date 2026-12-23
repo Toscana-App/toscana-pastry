@@ -1,9 +1,3 @@
----
-name: typescript-pragmatic-programmer
-description: Pragmatic programming principles and wisdom applied to TypeScript development. Use this skill when writing TypeScript code to follow pragmatic practices for maintainable, robust software.
-allowed-tools: Read
----
-
 # TypeScript Pragmatic Programmer
 
 Practical wisdom for TypeScript developers, focusing on pragmatic approaches to building maintainable, robust software.
