@@ -4,5 +4,21 @@
     "impeccable@impeccable": true
   },
   "theme": "dark",
-  "auto_install_skills": true
+  "auto_install_skills": true,
+  "skillOverrides": {
+    "chakra-ui-refactor": "user-invocable-only"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/validate-bash.sh\""
+          }
+        ]
+      }
+    ]
+  }
 }
