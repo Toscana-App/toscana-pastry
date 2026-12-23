@@ -25,6 +25,10 @@
     {
       "id": "DA",
       "name": "Documentos ARCA"
+    },
+    {
+      "id": "DS",
+      "name": "Diseño (Elyx)"
     }
   ],
   "tasks": [
@@ -631,6 +635,23 @@
           "at": "2026-12-16T00:35:00Z",
           "by": "hermes",
           "text": "Backend listo en feature/auth-login-guard-google-link (4 commits: fix gate prod, feat /auth/google/link con refactor del helper de verificación, docs p01_auth: UC-07 + RF-P1-10 + RF-P1-13, board). 38 tests auth verdes; suite completa con 2 fallos preexistentes en test_order_window_api (verificados en origin/main). Faltan: push + PR, y UI (botón Google con sesión activa → /link; estado link_pending accionable)."
+        }
+      ]
+    },
+    {
+      "id": "DS-01",
+      "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
+      "state": "proposed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-23T20:20:42Z",
+      "by": "hermes",
+      "desc": "Relevamiento del diseño en Elyx (odd/elyx/design: tokens de theme.ts, librería Chakra UI v3, 8 pantallas: login, hero, catálogo, carrito, checkout, mis pedidos, admin, admin productos) y guard de sincronización diseño↔frontend: odd/elyx/design/sync.json mapea cada .elyx a sus fuentes de código y al commit con el que está sincronizado (espejo meta.syncedCommit en los layers); odd/elyx/tools/design_sync.py check/stamp; hooks .githooks (post-commit avisa, pre-push bloquea diseños desatrasados). Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-23T20:20:42Z",
+          "by": "hermes",
+          "text": "Hecho en feature/auth-link-ui: 18 diseños stampeados con el último commit real de sus fuentes; check 18/18 ok (login y cards avisan por el WIP sin commitear de auth); elyx diagnostics 0/0; 29 tests de design_sync verdes, 10/10 mutantes muertos (sin crapper/mutator instalados: mutación manual); hooks probados e2e en repo descartable (push en sync pasa, desatrasado se bloquea, re-stamp desbloquea). Activación por checkout: git config core.hooksPath .githooks."
         }
       ]
     }
