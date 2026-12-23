@@ -1,0 +1,26 @@
+import "./colors.elyx" as base
+
+@context(appearance="dark")
+file {}
+
+export darkColors = tokens : base.colors {
+  bg: rgb(6.6667%, 5.4902%, 5.4902%),
+  bg-subtle: rgb(8.6275%, 7.0588%, 7.0588%),
+  panel: rgb(10.5882%, 8.6275%, 8.6275%),
+  fg: rgb(96.8627%, 94.5098%, 93.3333%),
+  fg-muted: rgb(69.0196%, 64.7059%, 63.5294%),
+  fg-error: rgb(98.8235%, 64.7059%, 64.7059%),
+  fg-success: rgb(62.3529%, 84.7059%, 76.4706%),
+  border: rgb(19.6078%, 16.4706%, 16.0784%),
+  border-muted: rgb(14.902%, 12.1569%, 11.7647%),
+  border-emphasized: rgb(27.451%, 23.5294%, 22.7451%),
+  brand-fg: rgb(100%, 64.3137%, 66.2745%),
+  brand-subtle: rgb(27.8431%, 3.9216%, 6.6667%),
+  brand-emphasized: rgb(61.1765%, 11.3725%, 16.4706%),
+  brand-focus: rgb(100%, 43.9216%, 47.0588%),
+  green-subtle: rgb(5.8824%, 12.549%, 10.1961%),
+  red-subtle: rgb(16.8627%, 7.0588%, 7.8431%),
+  red-border: rgb(36.0784%, 16.4706%, 16.4706%),
+  warning-subtle: rgb(18.0392%, 12.1569%, 6.2745%),
+  warning-border: rgb(41.9608%, 29.0196%, 12.1569%)
+}

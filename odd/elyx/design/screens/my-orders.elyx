@@ -1,0 +1,155 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+
+myOrders = frame {
+  doc: "Mis pedidos: tarjetas con código, fecha · modalidad (A domicilio / Retiro), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
+  meta: {
+    code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
+    route: "/my-orders",
+    syncedCommit: "adc94d50bf7e"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [heading, cards, pagination],
+
+  heading = text {
+    fill: tokens.colors.fg,
+    contents: "Mis pedidos",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  cards = frame {
+    layout: {stack: {item-gap: 16px}},
+    children: [order1, order2],
+
+    order1 = frame {
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: tokens.colors.panel,
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-lg,
+      padding: 24px,
+      children: [
+        order1Code,
+        order1Meta,
+        order1Status,
+        order1Total,
+        order1Detail
+      ],
+
+      order1Code = text {
+        fill: tokens.colors.fg,
+        contents: "#00042",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order1Meta = text {
+        fill: tokens.colors.fg-muted,
+        contents: "22/12/2026 · A domicilio",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      order1Status = text {
+        fill: tokens.colors.brand-fg,
+        contents: "● Confirmado",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order1Total = text {
+        fill: tokens.colors.fg,
+        contents: "$18.500",
+        font-size: 20,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order1Detail = frame : buttons.buttonOutline {
+        label {
+          contents: "Ver detalle"
+        }
+      }
+    }
+
+    order2 = frame {
+      layout: {stack: {direction: .column, item-gap: 12px}},
+      fill: tokens.colors.panel,
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-lg,
+      padding: 24px,
+      children: [order2Code, order2Meta, order2Status, order2Total, order2Pay],
+
+      order2Code = text {
+        fill: tokens.colors.fg,
+        contents: "#00041",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order2Meta = text {
+        fill: tokens.colors.fg-muted,
+        contents: "21/12/2026 · Retiro",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      order2Status = text {
+        fill: tokens.colors.fg-muted,
+        contents: "● Nuevo",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order2Total = text {
+        fill: tokens.colors.fg,
+        contents: "$4.200",
+        font-size: 20,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      order2Pay = frame : buttons.buttonPrimary {
+        label {
+          contents: "Pagar con Mercado Pago"
+        }
+      }
+    }
+  }
+
+  pagination = frame {
+    layout: {
+      stack: {justify-content: .center, align-items: .center, item-gap: 16px}
+    },
+    children: [prev, pageLabel, next],
+
+    prev = frame : buttons.buttonOutline {
+      label {
+        contents: "Anterior"
+      }
+    }
+
+    pageLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "1 / 2",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    next = frame : buttons.buttonOutline {
+      label {
+        contents: "Siguiente"
+      }
+    }
+  }
+}

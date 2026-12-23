@@ -1,0 +1,133 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export emptyState = frame {
+  doc: "EmptyState (frontend/src/modules/shared/EmptyState.tsx): Flex column center, gap 3, py 16 (64px), Heading lg + Text fg.muted + Button brand opcional. Sin caja con borde (contrario a la doc de DESIGN.md: manda el componente).",
+  meta: {
+    chakra: "Flex",
+    code: "frontend/src/modules/shared/EmptyState.tsx#EmptyState",
+    props: "direction=column align=center gap=3 py=16",
+    syncedCommit: "adc94d50bf7e"
+  },
+  left: 0px,
+  top: 0px,
+  layout: {stack: {direction: .column, align-items: .center, item-gap: 12px}},
+  padding: [64px, 16px],
+  children: [emptyTitle, emptyDescription, emptyAction],
+
+  emptyTitle = text {
+    fill: tokens.colors.fg,
+    contents: "Todavía no hay usuarios registrados.",
+    font-size: 20,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  emptyDescription = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Los usuarios aparecen acá cuando se registran.",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+
+  emptyAction = text {
+    fill: tokens.colors.brand-fg,
+    contents: "[Botón brand opcional]",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export spinnerLoading = frame {
+  doc: "Chakra Spinner size=\"xl\" centrado (DESIGN.md > Feedback > Loading).",
+  meta: {chakra: "Spinner", props: "size=xl", syncedCommit: "adc94d50bf7e"},
+  left: 0px,
+  top: 220px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  padding: 24px,
+  children: spinnerRing,
+
+  spinnerRing = frame {
+    width: 32px,
+    height: 32px,
+    border: {color: tokens.colors.brand-solid, width: 3px},
+    corner-radius: scale.lengths.radius-full
+  }
+}
+
+export skeletonLine = frame {
+  doc: "Chakra Skeleton (frontend/src/components/ui/skeleton.tsx: SkeletonLine w/h, SkeletonTable, FieldSkeleton). Fondo gris cálido; sin pulso en el render estático.",
+  meta: {
+    chakra: "Skeleton",
+    code: "frontend/src/components/ui/skeleton.tsx#SkeletonLine",
+    props: "height=4 width=100%",
+    syncedCommit: "adc94d50bf7e"
+  },
+  left: 0px,
+  top: 320px,
+  width: 320px,
+  height: 16px,
+  fill: tokens.colors.bg-subtle,
+  corner-radius: scale.lengths.radius-sm
+}
+
+export statusRow = frame {
+  doc: "Chakra Status.Root + Status.Indicator (colorPalette por estado en MyOrdersPage: Nuevo gray, Confirmado/Pendiente entrega brand, Pendiente preparación orange, Entregado green, Cancelado red).",
+  meta: {
+    chakra: "Status",
+    props: "colorPalette=brand size=md",
+    syncedCommit: "adc94d50bf7e"
+  },
+  left: 0px,
+  top: 380px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  children: [statusDot, statusLabel],
+
+  statusDot = frame {
+    width: 10px,
+    height: 10px,
+    fill: tokens.colors.brand-fg,
+    corner-radius: scale.lengths.radius-full
+  }
+
+  statusLabel = text {
+    fill: tokens.colors.fg,
+    contents: "Confirmado",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export toastSuccess = frame {
+  doc: "Toast de goey-toast (NO Chakra): gooeyToast.success con título exclamativo es-AR y descripción. Ej.: '¡Sesión iniciada!' / '¡Agregado al carrito!'.",
+  meta: {
+    chakra: "goey-toast",
+    code: "frontend/src/components/ui/GoeyToasterClient.tsx#GoeyToasterClient",
+    props: "gooeyToast.success",
+    syncedCommit: "adc94d50bf7e"
+  },
+  left: 0px,
+  top: 460px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  fill: tokens.colors.green-subtle,
+  border: tokens.colors.border-emphasized,
+  corner-radius: scale.lengths.radius-md,
+  padding: 12px,
+  children: [toastTitle, toastDescription],
+
+  toastTitle = text {
+    fill: tokens.colors.fg,
+    contents: "¡Sesión iniciada!",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  toastDescription = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Bienvenido de nuevo.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}

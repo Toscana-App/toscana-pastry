@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/cliente/carrito.mobile.light.jpg" as capture
+
+carrito_mobile_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de (ruta no registrada en digest). Viewport mobile 375x1764, tema light. Sin digest: solo captura visual, sin datos de DOM.",
+  meta: {
+    role: "cliente",
+    route: "(ruta no registrada en digest)",
+    source: "odd/evidence/ui-audit/cliente/carrito.mobile.light.jpg",
+    theme: "light",
+    viewport: "mobile"
+  },
+  width: 375px,
+  height: 1764px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

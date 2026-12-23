@@ -33,6 +33,7 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 - **Work plans (ODD):** `odd/tasks/<topic>.md`, one per body of work, with Specs, Tasks and a dated Log. Read the Log before resuming a task and append to it when you finish a step.
 - **Task briefs:** `odd/briefs/<id>.md`, the self-contained order for one task: sources, scope by file, patterns to copy, prohibitions and the exact final gate. When a brief exists, follow it.
 - **Evidence:** screenshots and recon notes in `odd/evidence/`.
+- **UI design (Elyx):** `odd/elyx/design/` mirrors the frontend screen by screen (tokens, Chakra UI components, screens). `odd/elyx/design/sync.json` maps each `.elyx` to its code sources and the commit it is synced to. Kept in step with the code: see "Keep the Elyx design in sync".
 - **Decisions:** `PREGUNTAS.md` logs questions to the user, the proposed decision and how each was closed. Check it before re-asking something.
 - **Board:** `kanvas.json` tracks tasks by group (`state`, PR, notes).
 
@@ -97,6 +98,7 @@ Known traps:
 | Put an API key, token or secret in a `NEXT_PUBLIC_*` variable or in frontend code | Keep it in a backend env var and expose a backend endpoint that uses it; add a `NEXT_PUBLIC_*` name to the allow-list in `frontend/src/public-env.test.ts` only for public values | Every `NEXT_PUBLIC_*` value ships in the browser bundle (`security.md` §1) |
 | Search with `grep`, `rg` or the Grep tool | CodeGraph (`codegraph_explore` or the CLI) | Repository rule |
 | Write absolute machine paths (`C:\...`, `E:\...`) in docs, briefs or agent files | Repository-relative paths | Other machines and cloud agents cannot resolve them |
+| Change the frontend and leave its Elyx design behind, or edit `syncedCommit`/`sync.json` hashes by hand | Update the `.elyx` and run `design_sync.py stamp` | The design must always match the code it mirrors |
 
 ## Working rules
 
@@ -114,6 +116,10 @@ A request rarely carries every detail: part is in the message, part in the code,
 3. **Stay in scope**: change only what was requested. Keep requirements to what the user specified; a plausible assumption is still an assumption.
 
 The more work is delegated, the more this boundary matters.
+
+### Keep the Elyx design in sync
+
+A change that touches a source listed in `odd/elyx/design/sync.json` ships with its `.elyx` updated and stamped with the code commit (`design_sync.py stamp`, never by hand). `pre-push` blocks stale designs; activate hooks once per clone with `git config core.hooksPath .githooks`. Procedure: skill `elyx-design-sync`.
 
 ## Code style
 

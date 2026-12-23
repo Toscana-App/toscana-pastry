@@ -29,6 +29,10 @@
     {
       "id": "CFG",
       "name": "Configuración"
+    },
+    {
+      "id": "DS",
+      "name": "Diseño (Elyx)"
     }
   ],
   "tasks": [
@@ -895,6 +899,23 @@
       "by": "hermes",
       "desc": "Tarea de Gaspar (configuración, no código). Pendientes para pruebas e2e reales de main:\n\n1. GOOGLE_CLIENT_ID (OAuth Client ID Web de Google Cloud, con origins autorizados localhost:3000 + dominio real). Va en backend (.env) y frontend. Sin esto: Google Sign-In responde 'no configurado' y el botón GSI no renderiza.\n2. Mercado Pago sandbox: MP_ACCESS_TOKEN + MP_WEBHOOK_SECRET (del panel de MP). Sin esto el checkout provider devuelve 503 payment_provider_unavailable. Opcional: MP_NOTIFICATION_URL pública para webhooks reales (si no, se usa el mock local MP_API_URL).\n3. AFIP/ARCA homologación (solo si se quiere e2e de facturación): servicio arca-service con ARCA_TAX_ID, ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM (contenido PEM en .env, ver arca-service/README.md), ARCA_SERVICE_TOKEN compartido con el backend (ARCA_SERVICE_URL + ARCA_SERVICE_TOKEN en backend/.env) + CUIT y punto de venta en invoicing_settings. Sin esto degrada a 503 afip_unavailable.\n4. WhatsApp Business real: bloqueado — el provider real no existe en código (solo mock + wa.me); requiere implementar WH-02 primero. Cuando exista: app de Meta, phone_number_id, token, app secret, verify token.\n5. GA4 (opcional): NEXT_PUBLIC_GA4_MEASUREMENT_ID, solo analytics, no bloquea e2e.\n\nMínimo para e2e completo: items 1 y 2. Referencia: exploración de main b9e16e2 (09/12/2026); punto 3 actualizado al arca-service (23/12/2026).",
       "notes": []
+    },
+    {
+      "id": "DS-01",
+      "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
+      "state": "proposed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-23T20:20:42Z",
+      "by": "hermes",
+      "desc": "Relevamiento del diseño en Elyx (odd/elyx/design: tokens de theme.ts, librería Chakra UI v3, 8 pantallas: login, hero, catálogo, carrito, checkout, mis pedidos, admin, admin productos) y guard de sincronización diseño↔frontend: odd/elyx/design/sync.json mapea cada .elyx a sus fuentes de código y al commit con el que está sincronizado (espejo meta.syncedCommit en los layers); odd/elyx/tools/design_sync.py check/stamp; hooks .githooks (post-commit avisa, pre-push bloquea diseños desatrasados). Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-23T20:20:42Z",
+          "by": "hermes",
+          "text": "Hecho en feature/auth-link-ui: 18 diseños stampeados con el último commit real de sus fuentes; check 18/18 ok (login y cards avisan por el WIP sin commitear de auth); elyx diagnostics 0/0; 29 tests de design_sync verdes, 10/10 mutantes muertos (sin crapper/mutator instalados: mutación manual); hooks probados e2e en repo descartable (push en sync pasa, desatrasado se bloquea, re-stamp desbloquea). Activación por checkout: git config core.hooksPath .githooks."
+        }
+      ]
     }
   ]
 }

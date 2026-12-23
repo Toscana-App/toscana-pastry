@@ -1,0 +1,207 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export textInput = frame {
+  doc: "Chakra Input variant=\"outline\" size=\"md\". Borde 1px border-emphasized, radio 4px, foco brand.focusRing.",
+  meta: {
+    chakra: "Input",
+    props: "variant=outline size=md",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 0px,
+  min-height: 44px,
+  layout: {stack: {align-items: .center}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border-emphasized,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [12px, 16px],
+  children: placeholder,
+
+  placeholder = text {
+    fill: tokens.colors.fg-muted,
+    contents: "tu@email.com",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export fieldWithLabel = frame {
+  doc: "Chakra Field.Root > Field.Label + Input (StepContact: Nombre, Teléfono (WhatsApp), Email). Label fontSize sm; ErrorText en fg.error.",
+  meta: {
+    chakra: "Field",
+    props: "Field.Root + Field.Label + Input",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 72px,
+  layout: {stack: {direction: .column, item-gap: 8px}},
+  children: [fieldLabel, fieldInput],
+
+  fieldLabel = text {
+    fill: tokens.colors.fg,
+    contents: "Nombre",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  fieldInput = frame {
+    min-height: 44px,
+    layout: {stack: {align-items: .center}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border-emphasized,
+    corner-radius: scale.lengths.radius-sm,
+    padding: [12px, 16px],
+    children: fieldPlaceholder,
+
+    fieldPlaceholder = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Tu nombre…",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+  }
+}
+
+export searchInput = frame {
+  doc: "Chakra InputGroup (startElement=SearchIcon) + Input type=search borderRadius=full. PortalSearch (debounce 400ms, maxLength 120) y buscadores admin.",
+  meta: {
+    chakra: "InputGroup",
+    props: "Input type=search borderRadius=full startElement=SearchIcon",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 160px,
+  min-height: 44px,
+  layout: {stack: {align-items: .center, item-gap: 12px}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border-emphasized,
+  corner-radius: scale.lengths.radius-full,
+  padding: [12px, 16px],
+  children: searchPlaceholder,
+
+  searchPlaceholder = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Ej.: torta de almendras…",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export selectField = frame {
+  doc: "EnumSelect (frontend/src/components/ui/enum-select.tsx): <select> nativo con chakra(), h 2.5rem, radio md, borde border, foco brand.solid. Es la variante del repo para selects de enum, no Select.Root de Chakra.",
+  meta: {
+    chakra: "chakra(select)",
+    code: "frontend/src/components/ui/enum-select.tsx#EnumSelect",
+    props: "h=2.5rem borderRadius=md borderColor=border",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 240px,
+  min-height: 40px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border,
+  corner-radius: scale.lengths.radius-md,
+  padding: [12px, 16px],
+  children: [selectValue, chevron],
+
+  selectValue = text {
+    fill: tokens.colors.fg,
+    contents: "Seleccionar…",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  chevron = text {
+    fill: tokens.colors.fg-muted,
+    contents: "▾",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export switchRow = frame {
+  doc: "Chakra Switch.Root + Switch.Label (colorPalette=\"brand\", variant=\"solid\" size=\"md\"). Settings del tenant.",
+  meta: {
+    chakra: "Switch",
+    props: "colorPalette=brand variant=solid size=md",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 320px,
+  layout: {stack: {align-items: .center, item-gap: 12px}},
+  children: [switchControl, switchLabel],
+
+  switchControl = frame {
+    width: 44px,
+    height: 24px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    fill: tokens.colors.brand-solid,
+    corner-radius: scale.lengths.radius-full,
+    padding: 2px,
+    children: switchThumb,
+
+    switchThumb = frame {
+      width: 20px,
+      height: 20px,
+      fill: tokens.colors.brand-contrast,
+      corner-radius: scale.lengths.radius-full
+    }
+  }
+
+  switchLabel = text {
+    fill: tokens.colors.fg,
+    contents: "Descuento por volumen",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export alertError = frame {
+  doc: "Chakra Alert.Root status=\"error\" variant=\"subtle\" size=\"md\" > Alert.Description. Sin título; texto en fg.error (red.700 light, red.300 dark).",
+  meta: {
+    chakra: "Alert",
+    props: "status=error variant=subtle size=md",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 400px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  fill: tokens.colors.red-subtle,
+  border: tokens.colors.red-border,
+  corner-radius: scale.lengths.radius-md,
+  padding: 12px,
+  children: message,
+
+  message = text {
+    fill: tokens.colors.fg-error,
+    contents: "No pudimos validar tu cuenta de Google. Volvé a intentar.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export alertWarning = frame {
+  doc: "Chakra Alert.Root status=\"warning\" variant=\"subtle\" role=\"status\" aria-live=\"polite\". Ej.: productos no disponibles en el carrito.",
+  meta: {
+    chakra: "Alert",
+    props: "status=warning variant=subtle",
+    syncedCommit: "800ddf204f42"
+  },
+  left: 0px,
+  top: 480px,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  fill: tokens.colors.warning-subtle,
+  border: tokens.colors.warning-border,
+  corner-radius: scale.lengths.radius-md,
+  padding: 12px,
+  children: message,
+
+  message = text {
+    fill: tokens.colors.fg,
+    contents: "Algunos productos no están disponibles y quedaron fuera del total.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}

@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/anon/login.mobile.light.jpg" as capture
+
+login_mobile_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /login. Viewport mobile 390x844, tema light. Titulo: Pastelería Toscana. Encabezados: H1:Iniciar sesión. Botones: 0; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "anon",
+    route: "/login",
+    source: "odd/evidence/ui-audit/anon/login.mobile.light.jpg",
+    theme: "light",
+    viewport: "mobile"
+  },
+  width: 390px,
+  height: 844px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

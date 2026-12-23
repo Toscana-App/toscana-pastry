@@ -1,0 +1,3083 @@
+[
+ {
+  "route": "/admin",
+  "slug": "admin.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Usuarios"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Nuevo cupón",
+    "Eliminar",
+    "Marcar todos como leídos",
+    "Buscar"
+   ],
+   "tables": [
+    {
+     "cols": 3,
+     "rows": 3
+    },
+    {
+     "cols": 5,
+     "rows": 1
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [
+    "table.chakra-table__root rgb(231, 223, 218) 0px 0px 0px 1px",
+    "span.chakra-switch__thumb color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 5,
+    "0px": 5,
+    "4px": 7,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 34
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Usuarios 3 usuarios registrados Correo Rol Autenticación cliente.ux@example.com customer Enlace mágico admin.ux@example.com admin Enlace mágico negocio.ux@example.com negocio Enlace mágico Solicitudes de negocio (0) No hay solicitudes pendientes. Cupones (1) Nuevo cupón Código Valor Usos Estado BIENVENIDA10 10% 0/50 Activo Eliminar Leads (0) Marcar todos como leídos Buscar No hay leads con esos filtros."
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "aria-prohibited-attr",
+    "impact": "serious",
+    "n": 1,
+    "sample": "#switch\\:_r_4_",
+    "help": "Elements must only use permitted ARIA attributes"
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "sample": "th:nth-child(5)",
+    "help": "Table header text should not be empty"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://nextj",
+   "error: Access to fetch at 'http://localhost:8000/api/v1/leads?page=1&page_size=25' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+   "error: Failed to load resource: net::ERR_FAILED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/products",
+  "slug": "products.desktop.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Login Lista de precios Iniciá sesión para ver la lista de precios Cada cuenta ve la lista de precios de su rol. Iniciar sesión"
+  },
+  "finalUrl": "/products",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Lista de precios"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Exportar CSV",
+    "Exportar PDF",
+    "sin gluten",
+    "sin lactosa"
+   ],
+   "tables": [
+    {
+     "cols": 2,
+     "rows": 7
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 9,
+   "smallTargetsSample": [
+    "input \"\" 1x1",
+    "input \"\" 1x1",
+    "a \"Alfajor de maicena\" 117x20",
+    "a \"Brownie\" 118x20",
+    "a \"Cheesecake de frutos rojos\" 170x20",
+    "a \"Lemon pie\" 98x20",
+    "a \"Muffin de durazno\" 114x20",
+    "a \"Tarta de limon\" 161x20"
+   ],
+   "shadows": [
+    "div.chakra-segment-group__root color(srgb 0 0 0 / 0.05) 0px 0px 0px 1px inset",
+    "div.chakra-segment-group__indicator color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px",
+    "table.chakra-table__root rgb(231, 223, 218) 0px 0px 0px 1px",
+    "span.chakra-badge rgb(228, 228, 231) 0px 0px 0px 1px inset"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 8,
+    "4px": 4,
+    "9999px": 3,
+    "50%": 2
+   },
+   "fonts": {
+    "SN Pro": 47
+   },
+   "tinyText": [
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\""
+   ],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Lista de precios Revendedores Consumidor final Exportar CSV Exportar PDF sin gluten sin lactosa Producto Precio Alfajor de maicena Alfajores $ 4.600,00 $ 569,79 por porción Brownie Brownies sin gluten $ 6.700,00 $ 834,29 por porción Cheesecake de frutos rojos Tortas sin gluten $ 6.500,00 $ 818,47 por porción Lemon pie Tartas sin gluten $ 5.400,00 $ 674,36 por porción Muffin de durazno Muffins sin gluten $ 6.000,00 $ 754,33 por porción Tarta de limon Tartas sin gluten sin lactosa $ 10.400,00 $ 1.301,77 por porción Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas Tortas sin gluten $ 13.500,00 $ 1.692,80 por porción"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /products is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://ne"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/productos",
+  "slug": "productos.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/productos",
+  "digest": {
+   "title": "Productos",
+   "lang": "es",
+   "h": [
+    "H1:Productos"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Descargar plantilla",
+    "Importar CSV",
+    "Todas",
+    "Alfajores 1",
+    "Brownies 1",
+    "Budines 1",
+    "Muffins 1",
+    "Tartas 2",
+    "Tortas 2",
+    "sin gluten 6",
+    "sin lactosa 1"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [
+    "span.chakra-badge rgb(228, 228, 231) 0px 0px 0px 1px inset"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 6,
+    "9999px": 10,
+    "8px": 8
+   },
+   "fonts": {
+    "SN Pro": 64
+   },
+   "tinyText": [
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\""
+   ],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Productos 8 en total Descargar plantilla Importar CSV + Nuevo producto Todas Alfajores 1 Brownies 1 Budines 1 Muffins 1 Tartas 2 Tortas 2 sin gluten 6 sin lactosa 1 Alfajor de maicena $ 4.600,00 Alfajores En tienda Brownie $ 6.700,00 Brownies En tienda sin gluten Budin de vainilla $ 9.400,00 Budines Oculto Cheesecake de frutos rojos $ 6.500,00 Tortas En tienda sin gluten Lemon pie $ 5.400,00 Tartas En tienda sin gluten Muffin de durazno $ 6.000,00 Muffins En tienda sin gluten Tarta de limon $ 10.400,00 Tartas En tienda sin gluten sin lactosa Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas $ 13.500,00 Tortas En tienda sin gluten"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /productos is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://n"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/productos/new",
+  "slug": "productos_new.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/productos/new",
+  "digest": {
+   "title": "Nuevo producto · Productos",
+   "lang": "es",
+   "h": [
+    "H1:Nuevo producto"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Cancelar",
+    "Información",
+    "Ingredientes",
+    "Preparación",
+    "Costos",
+    "Agregar",
+    "Cancelar",
+    "Guardar producto"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 5,
+    "4px": 10,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 19
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Nuevo producto El precio de venta se calcula solo con la receta y la configuración del negocio. Cancelar Información Ingredientes Preparación Costos Nombre Categoría Tags Agregar Sin tags. Sirven para filtrar el catálogo (ej: sin gluten, vegano). Descripción El producto se crea oculto; se publica desde su detalle. Cancelar Guardar producto"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /productos/new is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/productos/696567db-8997-44d8-b027-7c05c1470235",
+  "slug": "productos_id.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/productos/696567db-8997-44d8-b027-7c05c1470235",
+  "digest": {
+   "title": "Detalle de producto · Productos",
+   "lang": "es",
+   "h": [
+    "H1:Alfajor de maicena"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Eliminar",
+    "Información",
+    "Ingredientes",
+    "Preparación",
+    "Costos"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 1,
+   "smallTargetsSample": [
+    "input \"Disponible en tienda\" 1x1"
+   ],
+   "shadows": [
+    "span.chakra-switch__thumb color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 6,
+    "4px": 6,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 25
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A ← Productos Alfajor de maicena Alfajores En tienda Disponible en tienda Editar Eliminar Información Ingredientes Preparación Costos Descripción Alfajor de maicena, hecho en el dia con ingredientes seleccionados. Categoría Alfajores Tags Sin tags Porciones 8 Imagen de la tienda Sin imagen cargada. JPEG, PNG o WebP · hasta 15 MB · mínimo 200×200 px."
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /productos/[id] is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: http"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/productos/696567db-8997-44d8-b027-7c05c1470235/edit",
+  "slug": "productos_id_edit.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/productos/696567db-8997-44d8-b027-7c05c1470235/edit",
+  "digest": {
+   "title": "Editar producto · Productos",
+   "lang": "es",
+   "h": [
+    "H1:Editar producto"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Cancelar",
+    "Información",
+    "Ingredientes",
+    "Preparación",
+    "Costos",
+    "Agregar",
+    "Cancelar",
+    "Guardar producto"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 1,
+   "smallTargetsSample": [
+    "input \"Disponible en tienda\" 1x1"
+   ],
+   "shadows": [
+    "span.chakra-switch__thumb color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 6,
+    "4px": 10,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 20
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Editar producto El precio de venta se calcula solo con la receta y la configuración del negocio. Cancelar Información Ingredientes Preparación Costos Nombre Categoría Tags Agregar Sin tags. Sirven para filtrar el catálogo (ej: sin gluten, vegano). Descripción Disponible en tienda Los clientes lo ven en el catálogo del portal. Cancelar Guardar producto"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /productos/[id]/edit is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here:"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/ingredients",
+  "slug": "admin_ingredients.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/ingredients",
+  "digest": {
+   "title": "Ingredientes · Administración",
+   "lang": "es",
+   "h": [
+    "H1:Ingredientes"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Descargar plantilla",
+    "Importar CSV"
+   ],
+   "tables": [
+    {
+     "cols": 4,
+     "rows": 10
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 10,
+   "smallTargetsSample": [
+    "a \"Azucar impalpable\" 368x20",
+    "a \"Chocolate semiamargo 70% cacao rinde mas\" 368x20",
+    "a \"Crema de leche\" 368x20",
+    "a \"Dulce de leche repostero\" 368x20",
+    "a \"Durazno en almibar\" 368x20",
+    "a \"Esencia de vainilla\" 368x20",
+    "a \"Harina de almendras\" 368x20",
+    "a \"Huevos\" 368x20"
+   ],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 11,
+    "4px": 6,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 52
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Ingredientes 10 en total Descargar plantilla Importar CSV + Nuevo Nombre Precio unitario Stock Estado Azucar impalpable $ 3.100,00 1,5 kg 1,5 kg restantes Chocolate semiamargo 70% cacao rinde mas $ 15.000,00 0 kg Agotado Crema de leche $ 4.800,00 6 L 6 L disponibles Dulce de leche repostero $ 6.500,00 8,04 kg 8,04 kg disponibles Durazno en almibar $ 4.100,00 0,4 kg 0,4 kg restantes Esencia de vainilla $ 9,00 400 ml 400 ml disponibles Harina de almendras $ 18.500,00 10,68 kg 10,68 kg disponibles Huevos $ 180,00 120 unidad 120 unidad disponibles Limon $ 90,00 18 unidad 18 unidad disponibles Manteca $ 9.200,00 7,7 kg 7,7 kg disponibles"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/ingredients is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: h"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/ingredients/new",
+  "slug": "admin_ingredients_new.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/ingredients/new",
+  "digest": {
+   "title": "Nuevo ingrediente · Administración",
+   "lang": "es",
+   "h": [
+    "H1:Nuevo ingrediente"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Crear ingrediente",
+    "Cancelar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [
+    "select."
+   ],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 1,
+    "4px": 8,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 12
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Nuevo ingrediente El stock inicial queda registrado como movimiento de compra con referencia “inicial”. Nombre Unidad kg g L ml unidad Precio por unidad (ARS) Stock inicial Umbral de stock bajo Crear ingrediente Cancelar"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "select-name",
+    "impact": "critical",
+    "n": 1,
+    "sample": "select",
+    "help": "Select element must have an accessible name"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin/ingredients/new is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info her"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2",
+  "slug": "admin_ingredients_id.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2",
+  "digest": {
+   "title": "Detalle del ingrediente · Administración",
+   "lang": "es",
+   "h": [
+    "H1:Azucar impalpable"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Ajustar stock",
+    "Eliminar",
+    "Resumen",
+    "Movimientos (1)"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [
+    "div.chakra-tabs__indicator color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 3,
+    "4px": 6,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 19
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A ← Ingredientes Azucar impalpable 1,5 kg restantes Ajustar stock Editar Eliminar Resumen Movimientos (1) Unidad kg Precio por unidad $ 3.100,00 Stock actual 1,5 kg Umbral de stock bajo 2 kg"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/ingredients/[id] is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info he"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2/edit",
+  "slug": "admin_ingredients_id_edit.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2/edit",
+  "digest": {
+   "title": "Editar ingrediente · Administración",
+   "lang": "es",
+   "h": [
+    "H1:Editar ingrediente"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Guardar cambios",
+    "Cancelar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [
+    "select."
+   ],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 1,
+    "4px": 7,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 11
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Editar ingrediente El stock se ajusta desde el detalle, para que cada cambio quede registrado como movimiento. Nombre Unidad kg g L ml unidad Precio por unidad (ARS) Umbral de stock bajo Guardar cambios Cancelar"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "select-name",
+    "impact": "critical",
+    "n": 1,
+    "sample": "select",
+    "help": "Select element must have an accessible name"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin/ingredients/[id]/edit is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more in"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/pedidos",
+  "slug": "pedidos.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/pedidos",
+  "digest": {
+   "title": "Pedidos",
+   "lang": "es",
+   "h": [
+    "H1:Pedidos"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Exportar CSV",
+    "Exportar PDF",
+    "Listado",
+    "Resumen semanal",
+    "Todos",
+    "Nuevo",
+    "Confirmado",
+    "Pendiente preparación",
+    "Pendiente entrega",
+    "Entregado",
+    "Cancelado",
+    "Sin pagar"
+   ],
+   "tables": [
+    {
+     "cols": 8,
+     "rows": 4
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 3,
+    "4px": 12,
+    "9999px": 9
+   },
+   "fonts": {
+    "SN Pro": 59
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Pedidos 4 en total · 4 sin pagar Exportar CSV Exportar PDF + Nuevo pedido Listado Resumen semanal Todos Nuevo Confirmado Pendiente preparación Pendiente entrega Entregado Cancelado Sin pagar a Fecha Cliente Teléfono Ítems Total Pago Estado Ver 2026-12-28 Maria Gonzalez 5493571000001 1 $ 13.500,00 Sin pagar Nuevo Ver 2026-12-26 Dietetica Natural 5493571000003 1 $ 13.100,00 Sin pagar Cancelado Ver 2026-12-24 Kiosco El Sol (reventa) 5493571000002 2 $ 140.600,00 Sin pagar Pendiente preparación Ver 2026-12-23 Maria Gonzalez 5493571000001 2 $ 62.900,00 Sin pagar Nuevo Ver"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /pedidos is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://nex"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/pedidos/nuevo",
+  "slug": "pedidos_nuevo.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/pedidos/nuevo",
+  "digest": {
+   "title": "Nuevo pedido · Pedidos",
+   "lang": "es",
+   "h": [
+    "H1:Nuevo pedido",
+    "H2:Cliente",
+    "H2:Ítems",
+    "H2:Cotización"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Cliente existente",
+    "Nuevo cliente",
+    "Quitar",
+    "+ Agregar ítem",
+    "Crear pedido"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 3,
+    "0px": 1,
+    "4px": 13,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 23
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Nuevo pedido Volver al listado Cliente Cliente existente Nuevo cliente Cliente Buscar por nombre o teléfono… Dietetica Natural · 5493571000003 Kiosco El Sol (reventa) · 5493571000002 Maria Gonzalez · 5493571000001 Si el cliente ya existe (mismo nombre y teléfono), se usa el existente. Fecha del pedido Margen % (opcional) Ítems Producto 1 Elegir producto… Alfajor de maicena Brownie Budin de vainilla Cheesecake de frutos rojos Lemon pie Muffin de durazno Tarta de limon Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas Cant. Porciones Nota Quitar + Agregar ítem Sin porciones = las del producto (el precio escala por factor de porciones). C"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /pedidos/nuevo is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/pedidos/142d2433-6c45-4980-80e8-522b2d6e3117",
+  "slug": "pedidos_id.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/pedidos/142d2433-6c45-4980-80e8-522b2d6e3117",
+  "digest": {
+   "title": "Detalle de pedido · Pedidos",
+   "lang": "es",
+   "h": [
+    "H1:Pedido 142d2433"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Marcar pagado",
+    "Pasar a confirmado",
+    "WhatsApp",
+    "Ver QR de entrega"
+   ],
+   "tables": [
+    {
+     "cols": 8,
+     "rows": 1
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 8,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 42
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Pedido 142d2433 Nuevo Sin pagar Volver al listado Maria Gonzalez 5493571000001 Fecha del pedido: 2026-12-28 Margen: margen del negocio Producto Cant. Porc. Nota Base Margen Final Ajuste Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas 1 8 $ 10.417,21 30% $ 13.542,37 $ 13.500,00 Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas — líneas de costo Chocolate semiamargo 70% cacao rinde mas · 0.3 kg $ 4.500,00 Huevos · 6 unidad $ 1.080,00 Dulce de leche repostero · 0.25 kg $ 1.625,00 Total $ 13.500,00 Editar Marcar pagado Pasar a confirmado WhatsApp QR de entrega El cliente lo escanea para ver el estado del ped"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /pedidos/[id] is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https:"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/pedidos/142d2433-6c45-4980-80e8-522b2d6e3117/editar",
+  "slug": "pedidos_id_editar.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/pedidos/142d2433-6c45-4980-80e8-522b2d6e3117/editar",
+  "digest": {
+   "title": "Editar pedido · Pedidos",
+   "lang": "es",
+   "h": [
+    "H1:Editar pedido",
+    "H2:Cliente",
+    "H2:Ítems",
+    "H2:Cotización"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Cliente existente",
+    "Nuevo cliente",
+    "Quitar",
+    "+ Agregar ítem",
+    "Guardar cambios"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 3,
+    "0px": 1,
+    "4px": 13,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 23
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Editar pedido Volver al listado Cliente Cliente existente Nuevo cliente Cliente Buscar por nombre o teléfono… Dietetica Natural · 5493571000003 Kiosco El Sol (reventa) · 5493571000002 Maria Gonzalez · 5493571000001 Si el cliente ya existe (mismo nombre y teléfono), se usa el existente. Fecha del pedido Margen % (opcional) Ítems Producto 1 Elegir producto… Alfajor de maicena Brownie Budin de vainilla Cheesecake de frutos rojos Lemon pie Muffin de durazno Tarta de limon Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas Cant. Porciones Nota Quitar + Agregar ítem Sin porciones = las del producto (el precio escala por factor de porciones). "
+  },
+  "skeletonLeft": 1,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /pedidos/[id]/editar is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here:"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/presupuestos",
+  "slug": "presupuestos.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Pastelería natural, para cada momento.",
+    "H2:Catálogo"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Exportar CSV",
+    "Exportar PDF",
+    "sin gluten",
+    "sin lactosa"
+   ],
+   "tables": [
+    {
+     "cols": 2,
+     "rows": 7
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 15,
+   "smallTargetsSample": [
+    "a.chakra-link \"Mirá tus pedidos\" 120x26",
+    "input \"\" 1x1",
+    "input \"\" 1x1",
+    "a \"Alfajor de maicena\" 117x20",
+    "a \"Brownie\" 118x20",
+    "a \"Cheesecake de frutos rojos\" 170x20",
+    "a \"Lemon pie\" 98x20",
+    "a \"Muffin de durazno\" 114x20"
+   ],
+   "shadows": [
+    "div.chakra-segment-group__root color(srgb 0 0 0 / 0.05) 0px 0px 0px 1px inset",
+    "div.chakra-segment-group__indicator color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px",
+    "table.chakra-table__root rgb(231, 223, 218) 0px 0px 0px 1px",
+    "span.chakra-badge rgb(228, 228, 231) 0px 0px 0px 1px inset",
+    "a.chakra-link color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 8,
+    "4px": 5,
+    "9999px": 4,
+    "2px": 6,
+    "50%": 2
+   },
+   "fonts": {
+    "SN Pro": 69
+   },
+   "tinyText": [
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\""
+   ],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Horneando momentos Pastelería natural, para cada momento. Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega. Ver el catálogo ¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno. Sin gluten 100 % harina de almendras 100 % Natural Sin conservantes Ricos Pastelería artesanal Catálogo Revendedores Consumidor final Exportar CSV Exportar PDF sin gluten sin lactosa Producto Precio Alfajor de maicena Alfajores $ 4.600,00 $ 569,79 por porción Brownie Brownies sin gluten $ 6.700,00 $ 834,29 por porción Cheesecake de frutos rojos Tortas sin gluten $ 6.500,00 $ 818,47 por porción Lemon pie Tartas sin glu"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /presupuestos is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https:",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "429 GET /auth/me"
+  ]
+ },
+ {
+  "route": "/presupuestos/nuevo",
+  "slug": "presupuestos_nuevo.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Pastelería natural, para cada momento.",
+    "H2:Catálogo"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Exportar CSV",
+    "Exportar PDF",
+    "sin gluten",
+    "sin lactosa"
+   ],
+   "tables": [
+    {
+     "cols": 2,
+     "rows": 7
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 15,
+   "smallTargetsSample": [
+    "a.chakra-link \"Mirá tus pedidos\" 120x26",
+    "input \"\" 1x1",
+    "input \"\" 1x1",
+    "a \"Alfajor de maicena\" 117x20",
+    "a \"Brownie\" 118x20",
+    "a \"Cheesecake de frutos rojos\" 170x20",
+    "a \"Lemon pie\" 98x20",
+    "a \"Muffin de durazno\" 114x20"
+   ],
+   "shadows": [
+    "div.chakra-segment-group__root color(srgb 0 0 0 / 0.05) 0px 0px 0px 1px inset",
+    "div.chakra-segment-group__indicator color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px",
+    "table.chakra-table__root rgb(231, 223, 218) 0px 0px 0px 1px",
+    "span.chakra-badge rgb(228, 228, 231) 0px 0px 0px 1px inset",
+    "a.chakra-link color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 8,
+    "4px": 5,
+    "9999px": 4,
+    "2px": 6,
+    "50%": 2
+   },
+   "fonts": {
+    "SN Pro": 69
+   },
+   "tinyText": [
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\"",
+    "span.chakra-badge 10px \"sin gluten\""
+   ],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Horneando momentos Pastelería natural, para cada momento. Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega. Ver el catálogo ¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno. Sin gluten 100 % harina de almendras 100 % Natural Sin conservantes Ricos Pastelería artesanal Catálogo Revendedores Consumidor final Exportar CSV Exportar PDF sin gluten sin lactosa Producto Precio Alfajor de maicena Alfajores $ 4.600,00 $ 569,79 por porción Brownie Brownies sin gluten $ 6.700,00 $ 834,29 por porción Cheesecake de frutos rojos Tortas sin gluten $ 6.500,00 $ 818,47 por porción Lemon pie Tartas sin glu"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /presupuestos/nuevo is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: ",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "429 GET /auth/me"
+  ]
+ },
+ {
+  "route": "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54",
+  "slug": "presupuestos_id.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54",
+  "digest": {
+   "title": "Detalle de presupuesto · Presupuestos",
+   "lang": "es",
+   "h": [
+    "H1:Presupuesto ##00002"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Recalcular precios",
+    "Enviar",
+    "Convertir en pedido",
+    "Ver PDF",
+    "Enviar por WhatsApp",
+    "Link temporal (72 h)",
+    "Eliminar"
+   ],
+   "tables": [
+    {
+     "cols": 5,
+     "rows": 1
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 11,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 41
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Presupuesto ##00002 Borrador v0 Volver al listado Dietetica Natural 5493571000003 Modo: Costo + margen Margen: margen del negocio Producto Cant. Costo unit. Precio unit. Subtotal Alfajor de maicena 12 $ 3.506,42 $ 4.558,35 $ 54.700,20 Total costos $ 42.077,04 Subtotal de venta $ 54.700,20 Ganancia (23,08%) $ 12.623,16 Total venta (sin IVA) $ 54.700,20 IVA (21%) — costo aparte $ 11.487,04 Total con IVA $ 66.187,24 Editar Recalcular precios Enviar Convertir en pedido Ver PDF Enviar por WhatsApp Link temporal (72 h) Eliminar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /presupuestos/[id] is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: h"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54/editar",
+  "slug": "presupuestos_id_editar.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54/editar",
+  "digest": {
+   "title": "Editar presupuesto · Presupuestos",
+   "lang": "es",
+   "h": [
+    "H1:Editar presupuesto ##00002"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Costo + margen",
+    "Manual",
+    "Quitar",
+    "+ Agregar producto",
+    "Guardar cambios"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 1,
+    "4px": 9,
+    "9999px": 3
+   },
+   "fonts": {
+    "SN Pro": 19
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Editar presupuesto ##00002 Cancelar Al guardar, los costos y precios de motor se re-derivan contra el catálogo actual. Los precios manuales se conservan. Modo de cálculo Costo + margen Manual Margen (%) Vacío = margen del negocio. Productos Producto 1 Elegir producto… Alfajor de maicena · ARS 4.600 Brownie · ARS 6.700 Budin de vainilla · ARS 9.400 Cheesecake de frutos rojos · ARS 6.500 Lemon pie · ARS 5.400 Muffin de durazno · ARS 6.000 Tarta de limon · ARS 10.400 Torta de chocolate intenso con ganache de dulce de leche y nueces caramelizadas · ARS 13.500 Cant. Quitar + Agregar producto Cancelar Guardar cambios Precios del catálogo usados para el recálculo: Alfajor"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /presupuestos/[id]/editar is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info "
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/settings",
+  "slug": "admin_settings.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/settings",
+  "digest": {
+   "title": "Configuración · Administración",
+   "lang": "es",
+   "h": [
+    "H1:Configuración"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Guardar corte de pedidos",
+    "Guardar configuración",
+    "Restaurar valores por defecto"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [
+    "select."
+   ],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 4,
+   "smallTargetsSample": [
+    "input \"Incluir mano de obra en el costo\" 1x1",
+    "input \"Cargar costo de gas\" 1x1",
+    "input \"Incluir merma\" 1x1",
+    "input \"Ventana de pedidos abierta\" 1x1"
+   ],
+   "shadows": [
+    "span.chakra-switch__thumb color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 5,
+    "4px": 16,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 38
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Configuración Estos valores alimentan el cálculo de precios de todas las recetas. Mano de obra y margen Valor de la hora (ARS) Margen (%) Paso de redondeo (ARS) Los precios finales se redondean a este múltiplo. Incluir mano de obra en el costo Costos indirectos Cargar costo de gas Gas (%) Incluir merma Merma (%) Recargo por pedido urgente (%) Markup consumidor final (%) Valores por defecto de recetas Tiempo de preparación (min) Porciones Dificultad simple intermedio complejo Corte de pedidos Ventana de pedidos abierta Fecha y hora de reapertura (obligatorio al cerrar) Mensaje para el portal (máx. 200 caracteres) — 0/200 Guardar corte de pedidos Guardar configuració"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "select-name",
+    "impact": "critical",
+    "n": 1,
+    "sample": "select",
+    "help": "Select element must have an accessible name"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin/settings is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: http"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/calculator/materials",
+  "slug": "admin_calculator_materials.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/calculator/materials",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H2:Materiales",
+    "H3:Sin materiales"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Sin categoría",
+    "Sin proveedor",
+    "Crear",
+    "Todas",
+    "Todos",
+    "Todos",
+    "Anterior",
+    "Siguiente"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 14,
+    "9999px": 4
+   },
+   "fonts": {
+    "SN Pro": 16
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Materiales Nuevo material Sin categoría Sin proveedor Crear Todas Todos Todos Total: 0 Sin materiales No hay materiales para mostrar. Anterior Siguiente"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "n": 1,
+    "sample": "html",
+    "help": "Page should contain a level-one heading"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin/calculator/materials is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more inf"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/calculator/products",
+  "slug": "admin_calculator_products.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/calculator/products",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Calculadora de costos"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Biblioteca de Productos",
+    "Lista de Precios",
+    "Dashboard",
+    "Buscar",
+    "Limpiar filtros"
+   ],
+   "tables": [
+    {
+     "cols": 7,
+     "rows": 1
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 1,
+   "smallTargetsSample": [
+    "a.chakra-link \"+ Nuevo producto\" 114x20"
+   ],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 4,
+    "4px": 6,
+    "9999px": 1,
+    "2px": 1
+   },
+   "fonts": {
+    "SN Pro": 21
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Calculadora de costos + Nuevo producto Biblioteca de Productos Lista de Precios Dashboard Búsqueda Buscar Limpiar filtros Nombre SKU Categoría Estado Costo Precio Final Margen Todavía no hay productos Creá tu primer producto para empezar a calcular costos. + Nuevo producto"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/calculator/products is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info",
+   "error: In HTML, %s cannot be a child of <%s>.%s\nThis will cause a hydration error.%s <th> thead  \n\n  ...\n    <div data-scope=\"tabs\" data-part=\"content\" dir=\"ltr\" id=\"tabs:_r_3_...\" tabIndex={0} aria-labelledby=\"tabs:_r_3_...\" ...>\n      <ProductLi",
+   "error: <%s> cannot contain a nested %s.\nSee this log for the ancestor stack trace. thead <th>"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/calculator/products/new",
+  "slug": "admin_calculator_products_new.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/calculator/products/new",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Nuevo Producto",
+    "H2:Información Básica",
+    "H2:Líneas de Producto"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Cancelar",
+    "Elegí una categoría…",
+    "Borrador",
+    "Elegí un material…",
+    "Agregar",
+    "Agregar trabajo",
+    "Agregar costo",
+    "Mostrar Vista Previa",
+    "Cancelar",
+    "Guardar Producto"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 26,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 28
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Nuevo Producto Cancelar Información Básica Nombre * SKU Categoría Elegí una categoría… Estado Borrador Margen % Descuento % Impuesto % Descripción Notas Líneas de Producto Materiales Elegí un material… Agregar Trabajo Agregar trabajo Costo Extra Agregar costo Mostrar Vista Previa Cancelar Guardar Producto"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/calculator/products/new is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more "
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/calculator/settings",
+  "slug": "admin_calculator_settings.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/calculator/settings",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H2:Configuración de la calculadora"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "General",
+    "Categorías de materiales",
+    "Categorías de productos",
+    "Proveedores",
+    "Costos por defecto",
+    "Sin redondeo",
+    "Guardar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 6,
+    "4px": 9,
+    "9999px": 2
+   },
+   "fonts": {
+    "SN Pro": 18
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Configuración de la calculadora General Categorías de materiales Categorías de productos Proveedores Costos por defecto Nombre del negocio Moneda principal (nombre) Moneda principal (símbolo) Margen por defecto (%) Descuento por defecto (%) Impuesto por defecto (%) Modo de redondeo Sin redondeo Guardar"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "n": 1,
+    "sample": "html",
+    "help": "Page should contain a level-one heading"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /admin/calculator/settings is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca",
+  "slug": "admin_arca.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Documentos ARCA"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar conexión"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 3,
+    "9999px": 1,
+    "2px": 5
+   },
+   "fonts": {
+    "SN Pro": 23
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Documentos ARCA Gestión de comprobantes: carga de PDF e imágenes, OCR, datos de ARCA, facturas esperadas y reconciliación. Servicio de documentos ARCA no disponible El contenedor arca-processor no responde. Verificá que esté en ejecución y que el panel tenga configuradas NEXT_PUBLIC_ARCA_URL y NEXT_PUBLIC_ARCA_TOKEN. Documentos Carga de PDF e imágenes, procesado OCR y código QR. → Facturas Comprobantes procesados, edición, líneas impositivas y export Excel. → Facturas esperadas Entradas de ARCA, import Excel, grupos de balance y match. → Reconciliación Consistencia de campos y desglose impositivo de ARCA. → Emisores Contactos de comprobantes y categorías. → Reinten"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca/documentos",
+  "slug": "admin_arca_documentos.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca/documentos",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Documentos"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 3,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 7
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Documentos Servicio de documentos ARCA no disponible Verificá que el contenedor arca-processor esté en ejecución. Reintentar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca/documentos is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info her",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca/emisores",
+  "slug": "admin_arca_emisores.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca/emisores",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Emisores"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 3,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 7
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Emisores Servicio de documentos ARCA no disponible Verificá que el contenedor arca-processor esté en ejecución. Reintentar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca/emisores is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here:",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca/esperadas",
+  "slug": "admin_arca_esperadas.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca/esperadas",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Comprobantes esperados"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 3,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 7
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Comprobantes esperados Servicio de documentos ARCA no disponible Verificá que el contenedor arca-processor esté en ejecución. Reintentar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca/esperadas is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca/facturas",
+  "slug": "admin_arca_facturas.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca/facturas",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Facturas"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 3,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 7
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Facturas Servicio de documentos ARCA no disponible Verificá que el contenedor arca-processor esté en ejecución. Reintentar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca/facturas is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here:",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/admin/arca/reconciliacion",
+  "slug": "admin_arca_reconciliacion.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/admin/arca/reconciliacion",
+  "digest": {
+   "title": "Administración",
+   "lang": "es",
+   "h": [
+    "H1:Reconciliación"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro",
+    "Reintentar"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 0,
+   "smallTargetsSample": [],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 3,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 7
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Reconciliación Servicio de documentos ARCA no disponible Verificá que el contenedor arca-processor esté en ejecución. Reintentar"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "warning: %c%s%c Route /admin/arca/reconciliacion is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info",
+   "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": []
+ },
+ {
+  "route": "/profile",
+  "slug": "profile.desktop.light",
+  "loading": {
+   "count": 5,
+   "spinners": 0,
+   "boxes": [
+    [
+     0,
+     65,
+     1425,
+     64
+    ],
+    [
+     482,
+     169,
+     461,
+     40
+    ],
+    [
+     201,
+     225,
+     1024,
+     48
+    ],
+    [
+     201,
+     289,
+     1024,
+     48
+    ],
+    [
+     201,
+     353,
+     1024,
+     48
+    ]
+   ],
+   "text": "Saltar al contenido Login"
+  },
+  "finalUrl": "/",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Pastelería natural, para cada momento.",
+    "H2:Catálogo"
+   ],
+   "buttons": [
+    "Menú",
+    "A",
+    "Activar modo oscuro"
+   ],
+   "tables": [
+    {
+     "cols": 4,
+     "rows": 8
+    }
+   ],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    "¡Ups! No se pudo cargar la información d",
+    "¡Ups!: No se pudo cargar la información "
+   ],
+   "hScroll": false,
+   "smallTargets": 6,
+   "smallTargetsSample": [
+    "a.chakra-link \"Mirá tus pedidos\" 120x26",
+    "a.chakra-link \"Catálogo\" 56x21",
+    "a.chakra-link \"Mis pedidos\" 75x21",
+    "a.chakra-link \"Mi cuenta\" 60x21",
+    "a.chakra-link \"WhatsApp: +54 9 3571 555328\" 195x21",
+    "a.chakra-link \"toscana2407@gmail.com\" 157x21"
+   ],
+   "shadows": [
+    "a.chakra-link color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 3,
+    "9999px": 2,
+    "2px": 6
+   },
+   "fonts": {
+    "SN Pro": 27,
+    "-apple-system": 3
+   },
+   "tinyText": [
+    "span.gooey-timestamp 11px \"10:43:37 p. m.\""
+   ],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Menú A Horneando momentos Pastelería natural, para cada momento. Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega. Ver el catálogo ¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno. Sin gluten 100 % harina de almendras 100 % Natural Sin conservantes Ricos Pastelería artesanal Catálogo Pastelería artesanal. Sin gluten, sanos y ricos. Enlaces Catálogo Mis pedidos Mi cuenta Contactános WhatsApp: +54 9 3571 555328 toscana2407@gmail.com © 2026 Toscana Pastry. Todos los derechos reservados. ¡Ups! No se pudo cargar la información de tu cuenta. 10:43:37 p. m. ¡Ups!: No se pudo cargar la información de tu"
+  },
+  "skeletonLeft": 39,
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 4,
+    "sample": ".css-1b6oc4q",
+    "help": "Table header text should not be empty"
+   }
+  ],
+  "console": [
+   "warning: %c%s%c Route /profile is rendering with server caches disabled. For this navigation, Component Metadata in React DevTools will not accurately reflect what is statically prerenderable and runtime prefetchable. See more info here: https://nex",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "429 GET /auth/me"
+  ]
+ }
+]

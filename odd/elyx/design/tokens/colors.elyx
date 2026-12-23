@@ -1,0 +1,27 @@
+import "./colors-dark.elyx" as dark
+
+@variants(dark.darkColors)
+export colors = tokens {
+  bg: rgb(98.4314%, 97.2549%, 96.4706%),
+  bg-subtle: rgb(96.4706%, 94.5098%, 93.3333%),
+  panel: .white,
+  fg: rgb(10.9804%, 9.0196%, 9.4118%),
+  fg-muted: rgb(36.8627%, 33.3333%, 32.549%),
+  fg-error: rgb(72.549%, 10.9804%, 10.9804%),
+  fg-success: rgb(16.0784%, 40%, 30.9804%),
+  border: rgb(90.5882%, 87.451%, 85.4902%),
+  border-muted: rgb(94.5098%, 92.1569%, 90.5882%),
+  border-emphasized: rgb(83.9216%, 80%, 78.0392%),
+  brand-solid: rgb(100%, 43.9216%, 47.0588%),
+  brand-contrast: rgb(16.4706%, 7.0588%, 8.2353%),
+  brand-fg: rgb(61.1765%, 11.3725%, 16.4706%),
+  brand-subtle: rgb(100%, 95.6863%, 95.6863%),
+  brand-emphasized: rgb(100%, 80%, 80.7843%),
+  brand-focus: rgb(96.8627%, 29.0196%, 33.3333%),
+  green-subtle: rgb(93.3333%, 96.4706%, 92.549%),
+  red-subtle: rgb(99.2157%, 94.5098%, 94.5098%),
+  red-border: rgb(93.3333%, 77.6471%, 77.6471%),
+  orange-solid: rgb(76.0784%, 25.4902%, 4.7059%),
+  warning-subtle: rgb(99.2157%, 94.5098%, 90.5882%),
+  warning-border: rgb(92.549%, 81.5686%, 69.0196%)
+}

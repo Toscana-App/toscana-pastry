@@ -1,0 +1,4 @@
+{
+  "files": {"include": ["elyx/ui-audit/screens"]},
+  "assets": {"include": ["evidence/ui-audit"]}
+}

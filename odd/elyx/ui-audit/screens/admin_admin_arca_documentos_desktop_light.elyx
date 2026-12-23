@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/admin_arca_documentos.desktop.light.jpg" as capture
+
+admin_arca_documentos_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /admin/arca/documentos. Viewport desktop 1440x900, tema light. Titulo: Administración. Encabezados: H1:Documentos. Botones: 4; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/admin/arca/documentos",
+    source: "odd/evidence/ui-audit/admin/admin_arca_documentos.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}
