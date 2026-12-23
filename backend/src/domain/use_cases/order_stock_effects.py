@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 from decimal import Decimal
-from typing import TYPE_CHECKING, List, Tuple
+from typing import TYPE_CHECKING, Dict, List, Tuple
 
 from domain.models import Ingredient, StockMovement
 from domain.order_pricing import check_stock, plan_order_deductions
@@ -22,12 +22,21 @@ if TYPE_CHECKING:
     from domain.repositories import OrderTransitionStore, ReceiptVerificationStore
 
 
+async def _lock_and_plan(
+    order: "Order | P6Order", store: "OrderTransitionStore | ReceiptVerificationStore"
+) -> Tuple[Dict[str, Ingredient], Dict[str, Decimal]]:
+    """Bloquea los insumos del pedido y planea en la unidad de su stock."""
+    ingredient_ids = list(plan_order_deductions(order.snapshots))
+    ingredients = await store.lock_ingredients(ingredient_ids)
+    stock_units = {i: ingredient.unit for i, ingredient in ingredients.items()}
+    return ingredients, plan_order_deductions(order.snapshots, stock_units)
+
+
 async def deduct_order_stock(
     order: "Order | P6Order", store: "OrderTransitionStore | ReceiptVerificationStore"
 ) -> None:
     """Deduce el plan del pedido (efecto O1 al confirmar)."""
-    deductions = plan_order_deductions(order.snapshots)
-    ingredients = await store.lock_ingredients(list(deductions))
+    ingredients, deductions = await _lock_and_plan(order, store)
 
     available = {
         ingredient_id: (
@@ -60,8 +69,7 @@ async def restore_order_stock(
     order: "Order | P6Order", store: "OrderTransitionStore | ReceiptVerificationStore"
 ) -> None:
     """Reintegra el plan del pedido (efecto O1 al cancelar)."""
-    deductions = plan_order_deductions(order.snapshots)
-    ingredients = await store.lock_ingredients(list(deductions))
+    ingredients, deductions = await _lock_and_plan(order, store)
 
     changes: List[Tuple[Ingredient, StockMovement]] = []
     for ingredient_id, needed in deductions.items():

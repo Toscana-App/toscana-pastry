@@ -27,6 +27,7 @@ from api.v1.orders.dependencies import (
 )
 from api.v1.budgets.dependencies import get_budget_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -93,19 +94,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, token: str) -> None:
@@ -333,7 +328,7 @@ class TestBudgetCreate:
         )
         assert response.status_code == 404
 
-    async def test_producto_desconocido_da_400(self, client: AsyncClient):
+    async def test_producto_desconocido_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)
         response = await client.post(
             "/api/v1/budgets",
@@ -343,7 +338,7 @@ class TestBudgetCreate:
             },
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
     async def test_items_vacios_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)
@@ -897,7 +892,7 @@ class TestConvertRules:
         assert first.status_code == 201
         second = await client.post(url, headers=headers)
         assert second.status_code == 409
-        assert second.json()["detail"] == "already_converted"
+        assert second.json()["detail"] == "El presupuesto ya se convirtió en un pedido."
         orders = await client.get("/api/v1/orders", headers=headers)
         assert orders.json()["total"] == 1
 

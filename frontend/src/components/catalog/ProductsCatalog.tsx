@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   Flex,
-  Image,
   SegmentGroup,
   Table,
   Text,
@@ -14,6 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import NextLink from "next/link";
+import { ProductImage } from "@/components/media/ProductImage";
 import { CatalogSkeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { gooeyToast } from "goey-toast";
@@ -32,6 +32,20 @@ import type { Audience, Product } from "@/types/pricing";
 
 function audienceLabel(audience: Audience): string {
   return audience === "revendedores" ? "Revendedores" : "Consumidor final";
+}
+
+/**
+ * A product with flavors ("sabores"): its price is the cheapest flavor, shown
+ * as "desde". Its row links to the detail, where the flavors are picked
+ * (US-SAB-03), so the row never sends a cart line without one.
+ */
+function hasVariants(product: Product): boolean {
+  return (product.variant_count ?? 0) > 0;
+}
+
+/** Listed but not for sale: every flavor is turned off (PS4). */
+function isSoldOut(product: Product): boolean {
+  return product.sellable === false;
 }
 
 export function ProductsCatalog() {
@@ -345,17 +359,17 @@ export function ProductsCatalog() {
                         bg="bg.muted"
                         flexShrink={0}
                       >
-                        {product.image_url ? (
-                          <Image
-                            src={product.image_url}
-                            alt={`Imagen de ${product.name}`}
-                            htmlWidth={40}
-                            htmlHeight={40}
-                            loading="lazy"
-                            boxSize="100%"
-                            objectFit="cover"
-                          />
-                        ) : null}
+                        <ProductImage
+                          src={product.image_url}
+                          placeholder={product.image_placeholder}
+                          alt={`Imagen de ${product.name}`}
+                          sizes="40px"
+                          width={40}
+                          height={40}
+                          boxSize="100%"
+                          objectFit="cover"
+                          fallback={null}
+                        />
                       </Box>
                       <Flex direction="column" gap={1} minW={0}>
                         <NextLink
@@ -383,7 +397,21 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
                     <Flex direction="column" gap={0.5} align="flex-end">
-                      <Text fontWeight="medium">{product.price === null ? "—" : <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />}</Text>
+                      <Text fontWeight="medium">
+                        {product.price === null ? (
+                          "—"
+                        ) : (
+                          <>
+                            {hasVariants(product) && "desde "}
+                            <FormatNumber value={Number(product.price)} style="currency" currency="ARS" />
+                          </>
+                        )}
+                      </Text>
+                      {isSoldOut(product) && (
+                        <Badge size="sm" colorPalette="gray" variant="subtle">
+                          Sin stock
+                        </Badge>
+                      )}
                       {product.price_per_serving && (
                         <Text fontSize="xs" color="fg.muted">
                           <FormatNumber value={Number(product.price_per_serving)} style="currency" currency="ARS" /> por porción
@@ -393,17 +421,34 @@ export function ProductsCatalog() {
                   </Table.Cell>
                   {showCart && (
                     <Table.Cell textAlign="end">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        colorPalette="brand"
-                        minH="44px"
-                        disabled={addingId !== null}
-                        onClick={() => void addToCart(product.id, product.name)}
-                        aria-label={`Agregar ${product.name} al carrito`}
-                      >
-                        Agregar
-                      </Button>
+                      {isSoldOut(product) ? null : hasVariants(product) ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="outline"
+                          colorPalette="brand"
+                          minH="44px"
+                        >
+                          <NextLink
+                            href={`/tienda/${product.id}`}
+                            aria-label={`Elegir sabor de ${product.name}`}
+                          >
+                            Elegir sabor
+                          </NextLink>
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          colorPalette="brand"
+                          minH="44px"
+                          disabled={addingId !== null}
+                          onClick={() => void addToCart(product.id, product.name)}
+                          aria-label={`Agregar ${product.name} al carrito`}
+                        >
+                          Agregar
+                        </Button>
+                      )}
                     </Table.Cell>
                   )}
                 </Table.Row>

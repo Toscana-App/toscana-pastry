@@ -31,7 +31,7 @@ class ResolveDeliveryLink:
         if order is None:
             return view
         items = tuple(
-            PublicDeliveryItem(name=item.product_name, quantity=item.qty)
+            PublicDeliveryItem(name=item.display_name, quantity=item.qty)
             for item in order.items
         )
         return replace(view, items=items)

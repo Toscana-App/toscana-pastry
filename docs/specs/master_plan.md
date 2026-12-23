@@ -59,9 +59,9 @@ precio_enviado  = round_up(precio_final, paso_redondeo)
 | # | Premisa |
 |---|---|
 | 1–3 | Secrets solo en env del backend (cero `NEXT_PUBLIC_*`); gitleaks en repo y build; Postgres en red interna con usuario dedicado y sin puerto expuesto. |
-| 4–7 | **RLS** por rol en Postgres, single-tenant (admin ve todo; cliente solo sus pedidos, carrito y direcciones) (defensa en profundidad); auth por defecto (allow-list de 9 endpoints públicos); sin IDOR (404 anti-sondeo). |
+| 4–7 | **RLS** por rol en Postgres, single-tenant (admin ve todo; cliente solo sus pedidos, carrito y direcciones) (defensa en profundidad); auth por defecto (allow-list de 13 endpoints públicos); sin IDOR (404 anti-sondeo). |
 | 8 | Campos computados (`price`, `total`, `seq`, `breakdown`) solo-escritura del servidor; Pydantic `extra="forbid"`. |
-| 9–10 | Sesión en cookie `HttpOnly; Secure; SameSite=Strict` con TTL corto + rotación; v1 sin contraseñas (magic link + Google GIS), tokens ≥256 bits almacenados como hash; futuro: argon2id. |
+| 9–10 | Sesión en cookie `HttpOnly; Secure; SameSite=Strict` con TTL corto + rotación; auth por contraseña con argon2id (2026-12) + Google GIS; tokens ≥256 bits almacenados como hash. |
 | 11–12 | `slowapi` con límites por endpoint (tabla en `api_endpoints.md` §0); hCaptcha en entradas públicas, firma de webhook, `/docs` cerrado en producción. |
 | 13–15 | Solo SQLAlchemy con bind parameters; validación Pydantic estricta (allow-lists, longitudes, bordes); contenido de usuario como texto inerte (React/ReportLab/WhatsApp). |
 | 16–17 | v1 sin uploads; PDF solo autenticado o URL firmada con expiración; schemas Response mínimos — costos nunca en PDF/WhatsApp. |
@@ -147,6 +147,7 @@ Cada módulo web es autónomo: propios componentes, hooks y tests; comparte solo
 - Precondición: roles de 3 vías + precios duales (`odd/tasks/roles-dual-pricing.md`). Especificación: `p11_portal_checkout.md` + `api_endpoints.md` §FASE 5.
 - **P12 Tienda sobre productos** (`odd/tasks/products-storefront.md`): el catálogo/carrito/pedido del portal operan sobre **productos publicados** (`available`, default false; publicar incompleto → 409), no sobre insumos; precio por audiencia derivado de la receta (motor + `consumer_markup_pct`); **imagen por multipart** (`POST|DELETE /products/{id}/image`, magic bytes, ≤5 MB, `/media`); **RBAC por endpoint**: 23 endpoints de gestión pasan a `require_admin` (matriz en `security.md`), fuga = 403/404.
 - Portal para `negocio`/`cliente`: catálogo con precio de su audiencia (fuga de precios = 403), carrito server-side, "Mis pedidos" (solo lectura).
+- **Auth email+password** (`odd/tasks/auth-email-password.md`, 2026-12): registro público (rol `customer`), login con argon2id, recuperación/reset por email (Resend, token single-use 1 h), fuerza bruta por email+IP, fortaleza de password con zxcvbn en dos capas (cliente ES ≥3 / servidor ≥2, `odd/tasks/password-strength-zxcvbn.md`). Se suma a Google GIS y al bootstrap dev (gate #169 intacto: 404 en prod).
 - **Checkout de 5 pasos** (patrón `toscana-demo`): Contacto → Dirección → Entrega → Pago → Revisar y confirmar; sin guest checkout en v1; 409 `order_window_closed` en el paso 5 (RF-P6-09).
 - **Pagos**: `payment_method ∈ {mercadopago, cash, transfer}` (p06 RF-P6-12…14). Mercado Pago vía `CheckoutProvider` agnóstico + `MockCheckoutProvider` (safe mode de la skill `mercadopago-integration`): `POST/GET /orders/{id}/payment` + webhook firmado e idempotente → `paid` automático. Efectivo: `paid=false` + badge "Cobrar en la entrega", lo marca la dueña. **Transferencia: el comprobante de la clienta es el gate de pago** — sube PDF/JPEG/PNG (≤5 MiB, magic bytes), la dueña lo confirma (paga con `payment_reference=manual`) o lo rechaza (pedido `cancelled`); `PATCH /orders/{id}/paid` sin comprobante → 409 `receipt_required` (O5, `odd/tasks/transfer_receipt_verification.md`).
 - **Libro de direcciones por cliente** (máx. 5, default) usado en checkout y como sugerencia en el wizard de presupuestos (P7).
@@ -158,6 +159,7 @@ Cada módulo web es autónomo: propios componentes, hooks y tests; comparte solo
 ### Fase 6 — Facturación electrónica ARCA · **Entrega: el admin emite Factura C con CAE y PDF con QR**
 - Especificación: `p13_invoicing.md` + `api_endpoints.md` §FASE 6 + matriz RBAC P13 en `security.md`. Tasks: `odd/tasks/afip-invoicing.md`.
 - Emisor monotributista: siempre **Factura C** (tipo 011) vía web services de ARCA — **WSAA** (TRA firmado PKCS#7 → token/sign ~12 h, cache en memoria) + **WSFEv1** (`FECompUltimoAutorizado` + `FeCAESolicitar` → CAE 14 dígitos). Referencia: skill `afip-facturacion`.
+- **Transporte WSFEv1 vía `facturas`** (LaPyme, Node ≥ 22): servicio Node aparte en `arca-service/`, loopback (`127.0.0.1:8120`), JWT Bearer; el contrato público de la Fase 6 es invariable (ODD `facturas-adoption`, reemplaza a AFRelay).
 - **El frontend decide qué ventas se facturan**: botón "Facturar" solo en pedidos entregados/pagados sin comprobante (detalle de pedido, admin). **Alert de irreversibilidad** obligatorio antes de emitir (CAE registrado en ARCA no se anula; solo NC, fuera de scope v1).
 - Un comprobante por pedido (`unique order_id`); importe = neto del pedido (autoridad del backend); `concepto` 1/2/3 con período de servicio; receptor CF (99) / CUIT (80) / DNI (86).
 - PDF oficial con QR RG 4291/2018 renderizado en `pdfgenerator` (`POST /render/invoice-arca`) — el backend conserva `PdfClient` como borde (503 si cae).

@@ -6,10 +6,24 @@ export interface Product {
   category: string;
   description: string;
   image_url: string | null;
+  image_placeholder: string | null;
   price: string;
   price_per_serving: string | null;
   complete: boolean;
   tags: string[];
+  /** Flavors ("sabores") of the product; with any, `price` is the cheapest one. */
+  variant_count?: number;
+  /** False when every flavor is turned off: listed as "Sin stock" (PS4). */
+  sellable?: boolean;
+}
+
+/** A flavor as the store sells it: only the audience's own price. */
+export interface StoreVariant {
+  id: string;
+  name: string;
+  price: string;
+  /** False when there is no stock for one unit (PS6). */
+  available: boolean;
 }
 
 export interface StoreProductDetail {
@@ -18,8 +32,10 @@ export interface StoreProductDetail {
   category: string;
   description: string;
   image_url: string | null;
+  image_placeholder: string | null;
   price: string;
   servings: number;
   prep_time_min: number;
   tags: string[];
+  variants?: StoreVariant[];
 }

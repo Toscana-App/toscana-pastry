@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
+from api.v1.csv_export import csv_safe
 from api.v1.dependencies import get_current_user, require_admin
 from api.v1.money import cents_to_decimal
 from domain.models import User
@@ -1280,12 +1281,6 @@ async def list_price_list(
     )
 
 
-def _csv_safe(value: str) -> str:
-    if value[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + value
-    return value
-
-
 @router.get("/products/price-list/export")
 async def export_price_list_csv(
     q: str | None = Query(default=None, min_length=1, max_length=120),
@@ -1308,8 +1303,8 @@ async def export_price_list_csv(
         writer.writerow(
             [
                 product.id,
-                _csv_safe(product.name),
-                _csv_safe(category_name if category_name is not None else ""),
+                csv_safe(product.name),
+                csv_safe(category_name if category_name is not None else ""),
                 str(costs.product_total_cost),
                 str(product.margin_percent),
                 str(costs.final_sale_price),

@@ -229,7 +229,7 @@ async def create_invoice(
         ) from None
     except AfipWsfeError as exc:
         return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "detail": "comprobante_rechazado",
                 "observaciones": list(exc.observaciones),

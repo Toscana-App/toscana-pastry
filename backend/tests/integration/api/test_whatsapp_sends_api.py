@@ -26,6 +26,7 @@ from domain.models import User, UserRole
 from domain.whatsapp_provider import MockBusinessApiProvider
 from domain.whatsapp_send import WhatsAppSend
 from main import app
+from session_support import login_as
 
 # Ancla relativa, no fija: las stats ventanean contra el reloj real (ver
 # tests/integration/data/test_whatsapp_send_repository.py).
@@ -133,10 +134,8 @@ async def test_list_sends_requires_auth(no_admin_client):
 
 @pytest.mark.asyncio
 async def test_list_sends_forbidden_for_customer(no_admin_client):
-    login = await no_admin_client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    token = login.cookies["auth_token"]
+    tokens = await login_as(no_admin_client, email="customer@example.com")
+    token = tokens.access_token
     response = await no_admin_client.get(
         "/api/v1/whatsapp/sends",
         headers={"Authorization": f"Bearer {token}"},

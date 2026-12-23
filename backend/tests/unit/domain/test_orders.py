@@ -18,6 +18,8 @@ from domain.orders import (
     Customer,
     Order,
     OrderItem,
+    OrderItemSnapshot,
+    OrderItemSnapshotLine,
 )
 from domain.pricing import UnitConversionError
 
@@ -280,6 +282,54 @@ class TestIncompleteProduct:
         )
         deductions = plan_order_deductions({"x": snap})
         assert deductions == {"flour": Decimal("1000")}
+
+    def test_deduction_convierte_a_la_unidad_del_stock(self):
+        snap = price_order_item(
+            make_torta(),
+            {"flour": make_flour()},
+            make_tenant_settings(),
+            qty=2,
+            portions=12,
+        )
+        deductions = plan_order_deductions({"x": snap}, {"flour": "kg"})
+        assert deductions == {"flour": Decimal("1")}
+
+    def test_deduction_suma_lineas_en_unidades_distintas(self):
+        snapshot = OrderItemSnapshot(
+            lines=(
+                OrderItemSnapshotLine(
+                    ingredient_id="flour",
+                    ingredient_name="Harina",
+                    qty=Decimal("250"),
+                    unit="g",
+                    cost=Decimal("0"),
+                ),
+                OrderItemSnapshotLine(
+                    ingredient_id="flour",
+                    ingredient_name="Harina",
+                    qty=Decimal("1.5"),
+                    unit="kg",
+                    cost=Decimal("0"),
+                ),
+            )
+        )
+        deductions = plan_order_deductions({"x": snapshot}, {"flour": "g"})
+        assert deductions == {"flour": Decimal("1750")}
+
+    def test_deduction_familia_incompatible_lanza(self):
+        snapshot = OrderItemSnapshot(
+            lines=(
+                OrderItemSnapshotLine(
+                    ingredient_id="flour",
+                    ingredient_name="Harina",
+                    qty=Decimal("250"),
+                    unit="g",
+                    cost=Decimal("0"),
+                ),
+            )
+        )
+        with pytest.raises(UnitConversionError):
+            plan_order_deductions({"x": snapshot}, {"flour": "unidad"})
 
     def test_unidades_incompatibles_lanza(self):
         product = Product(

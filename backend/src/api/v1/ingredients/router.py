@@ -18,13 +18,20 @@ from api.v1.ingredients.schemas import (
     StockMovementResponse,
 )
 from domain.ingredients_import import ImportLineError, parse_import_line
-from domain.models import Ingredient, StockMovement, StockStatus, User
+from domain.models import (
+    Ingredient,
+    IngredientInUseError,
+    StockMovement,
+    StockStatus,
+    User,
+)
 from domain.repositories import IngredientRepository
 from domain.stock import InsufficientStockError, apply_movement, stock_status
 
 router = APIRouter(prefix="/ingredients", tags=["ingredients"])
 
 _MOVEMENTS_IN_DETAIL_LIMIT = 50
+INGREDIENT_IN_USE_DETAIL = "El insumo se usa en recetas activas y no se puede borrar."
 
 
 def _to_response(ingredient: Ingredient) -> IngredientResponse:
@@ -78,7 +85,7 @@ async def create_ingredient(
         data["price_per_unit"] = cents_to_decimal(data["price_per_unit"])
         ingredient = Ingredient(**data)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     initial_movement = None
     if ingredient.stock_qty > 0:
         initial_movement = StockMovement(
@@ -102,15 +109,15 @@ async def import_ingredients(
     for index, line in enumerate(payload.lines, start=1):
         try:
             parsed = parse_import_line(line)
-        except ImportLineError as e:
+            ingredient = Ingredient(
+                name=parsed.name,
+                unit=parsed.unit,
+                price_per_unit=parsed.price_per_unit,
+                stock_qty=parsed.qty,
+            )
+        except (ImportLineError, ValueError) as e:
             errors.append({"line": index, "message": str(e)})
             continue
-        ingredient = Ingredient(
-            name=parsed.name,
-            unit=parsed.unit,
-            price_per_unit=parsed.price_per_unit,
-            stock_qty=parsed.qty,
-        )
         initial_movement = None
         if parsed.qty > 0:
             initial_movement = StockMovement(
@@ -173,7 +180,7 @@ async def update_ingredient(
             deleted_at=existing.deleted_at,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     saved = await repo.update(updated)
     if saved is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
@@ -186,13 +193,16 @@ async def delete_ingredient(
     repo: IngredientRepository = Depends(get_ingredient_repository),
     _admin: User = Depends(require_admin),
 ):
-    impacted = await repo.count_active_recipes(ingredient_id)
-    if impacted > 0:
+    try:
+        deleted = await repo.soft_delete(ingredient_id)
+    except IngredientInUseError as e:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
-            content={"impacted_recipes": impacted},
+            content={
+                "detail": INGREDIENT_IN_USE_DETAIL,
+                "impacted_recipes": e.impacted_recipes,
+            },
         )
-    deleted = await repo.soft_delete(ingredient_id)
     if deleted is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -205,7 +215,7 @@ async def adjust_stock(
     repo: IngredientRepository = Depends(get_ingredient_repository),
     _admin: User = Depends(require_admin),
 ):
-    ingredient = await repo.get(ingredient_id)
+    ingredient = await repo.get_for_update(ingredient_id)
     if ingredient is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")
     try:
@@ -213,7 +223,7 @@ async def adjust_stock(
             ingredient, payload.delta, payload.reason, payload.ref
         )
     except (InsufficientStockError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     saved = await repo.add_movement(ingredient_id, movement, updated.stock_qty)
     if saved is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingrediente no encontrado")

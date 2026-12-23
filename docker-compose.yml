@@ -15,20 +15,20 @@ services:
       timeout: 3s
       retries: 10
 
-  afrelay:
+  arca-service:
     build:
-      context: ./infra/afrelay
-    image: toscana/afrelay:f9869d8
+      context: ./arca-service
+    image: toscana/arca-service:0.1.0
     environment:
-      AFRELAY_ENV: "${AFRELAY_ENV:-homo}"
-      JWT_SECRET_KEY: "${AFRELAY_JWT_SECRET:?AFRELAY_JWT_SECRET es obligatorio, sin default}"
-      DOCS_USERNAME: "${DOCS_USERNAME:-admin}"
-      DOCS_PASSWORD: "${DOCS_PASSWORD:?DOCS_PASSWORD es obligatoria, sin default}"
+      ARCA_SERVICE_TOKEN: "${ARCA_SERVICE_TOKEN:?ARCA_SERVICE_TOKEN es obligatorio, sin default}"
+      ARCA_TAX_ID: "${ARCA_TAX_ID:-}"
+      ARCA_ENVIRONMENT: "${ARCA_ENVIRONMENT:-test}"
+      ARCA_CERTIFICATE_PEM: "${ARCA_CERTIFICATE_PEM:-}"
+      ARCA_PRIVATE_KEY_PEM: "${ARCA_PRIVATE_KEY_PEM:-}"
+      ARCA_SERVICE_PORT: "8000"
+      ARCA_SERVICE_BIND: "0.0.0.0"
     ports:
-      - "127.0.0.1:8110:8000"
-    volumes:
-      - ./infra/afrelay/certs:/app/src/shared/app_certs:ro
-      - ./infra/afrelay/xml:/app/src/shared/app_xml_files
+      - "127.0.0.1:8120:8000"
     networks:
       - toscana
 

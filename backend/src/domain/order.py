@@ -8,6 +8,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from domain.order_states import OrderStatus, is_known_status
+from domain.variants import variant_display_name
 from domain.payment_states import (
     PaymentStatus,
     is_known_payment_status,
@@ -46,6 +47,12 @@ class OrderItem:
     portion_note: str = ""
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     portions: int = 0
+    variant_id: str | None = None
+    variant_name: str | None = None
+
+    @property
+    def display_name(self) -> str:
+        return variant_display_name(self.product_name, self.variant_name)
 
     @property
     def total(self) -> Decimal:
