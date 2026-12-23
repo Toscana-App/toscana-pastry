@@ -1,0 +1,351 @@
+[
+ {
+  "route": "/",
+  "slug": "home.mobile.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Login Horneando momentos Pastelería natural, para cada momento. Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, a"
+  },
+  "finalUrl": "/",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Pastelería natural, para cada momento.",
+    "H2:Catálogo"
+   ],
+   "buttons": [
+    "Activar modo oscuro"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 10,
+   "smallTargetsSample": [
+    "a.chakra-link \"Saltar al contenido\" 168x40",
+    "a \"\" 117x36",
+    "a.chakra-button \"Login\" 69x40",
+    "button.chakra-button \"Activar modo oscuro\" 36x36",
+    "a.chakra-link \"Mirá tus pedidos\" 120x26",
+    "a.chakra-link \"Catálogo\" 56x21",
+    "a.chakra-link \"Mis pedidos\" 75x21",
+    "a.chakra-link \"Mi cuenta\" 60x21"
+   ],
+   "shadows": [
+    "a.chakra-link color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 4,
+    "2px": 6,
+    "9999px": 1
+   },
+   "fonts": {
+    "SN Pro": 28
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Login Horneando momentos Pastelería natural, para cada momento. Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega. Ver el catálogo ¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno. Sin gluten 100 % harina de almendras 100 % Natural Sin conservantes Ricos Pastelería artesanal Catálogo Iniciá sesión para ver la lista de precios Cada cuenta ve la lista de precios de su rol. Iniciar sesión Pastelería artesanal. Sin gluten, sanos y ricos. Enlaces Catálogo Mis pedidos Mi cuenta Contactános WhatsApp: +54 9 3571 555328 toscana2407@gmail.com © 2026 Toscana Pastry. Todos los derechos reservados."
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "failedRequests": [
+   "429 GET /auth/me",
+   "401 GET /auth/me",
+   "429 POST /auth/refresh"
+  ]
+ },
+ {
+  "route": "/login",
+  "slug": "login.mobile.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Iniciar sesión Continúa con tu cuenta de Google Acceso con Google no configurado"
+  },
+  "finalUrl": "/login",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Iniciar sesión"
+   ],
+   "buttons": [],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 1,
+   "smallTargetsSample": [
+    "a.chakra-link \"Saltar al contenido\" 168x40"
+   ],
+   "shadows": [
+    "div. color(srgb 0.0941176 0.0941176 0.105882 / 0.1) 0px"
+   ],
+   "gradients": [],
+   "radii": {
+    "6px": 1
+   },
+   "fonts": {
+    "SN Pro": 4
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Iniciar sesión Continúa con tu cuenta de Google Acceso con Google no configurado"
+  },
+  "skeletonLeft": 0,
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "n": 1,
+    "sample": ".chakra-link",
+    "help": "All page content should be contained by landmarks"
+   }
+  ],
+  "console": [
+   "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "401 GET /auth/me",
+   "429 POST /auth/refresh"
+  ]
+ },
+ {
+  "route": "/contact",
+  "slug": "contact.mobile.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Login Contacto Nombre Email Soy… Consumidora (quiero hacer un pedido) Negocio (quiero revender) Mensaje Teléfono (opcional) Enviar mensaje"
+  },
+  "finalUrl": "/contact",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Contacto"
+   ],
+   "buttons": [
+    "Activar modo oscuro",
+    "Enviar mensaje"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 10,
+   "smallTargetsSample": [
+    "a.chakra-link \"Saltar al contenido\" 168x40",
+    "a \"\" 117x36",
+    "a.chakra-button \"Login\" 69x40",
+    "button.chakra-button \"Activar modo oscuro\" 36x36",
+    "input.chakra-input \"\" 308x40",
+    "input.chakra-input \"\" 308x40",
+    "input \"\" 1x1",
+    "input \"\" 1x1"
+   ],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 2,
+    "0px": 2,
+    "4px": 7,
+    "50%": 2
+   },
+   "fonts": {
+    "SN Pro": 11
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Login Contacto Nombre Email Soy… Consumidora (quiero hacer un pedido) Negocio (quiero revender) Mensaje Teléfono (opcional) Enviar mensaje"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "401 GET /auth/me",
+   "429 POST /auth/refresh"
+  ]
+ },
+ {
+  "route": "/unauthorized",
+  "slug": "unauthorized.mobile.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Login Acceso denegado Tu cuenta no tiene permisos para ver esta página. Ir a inicio Ingresar con otra cuenta"
+  },
+  "finalUrl": "/unauthorized",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Acceso denegado"
+   ],
+   "buttons": [
+    "Activar modo oscuro",
+    "Ir a inicio",
+    "Ingresar con otra cuenta"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 6,
+   "smallTargetsSample": [
+    "a.chakra-link \"Saltar al contenido\" 168x40",
+    "a \"\" 117x36",
+    "a.chakra-button \"Login\" 69x40",
+    "button.chakra-button \"Activar modo oscuro\" 36x36",
+    "button.chakra-button \"Ir a inicio\" 90x40",
+    "button.chakra-button \"Ingresar con otra cuenta\" 187x40"
+   ],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 4
+   },
+   "fonts": {
+    "SN Pro": 6
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Login Acceso denegado Tu cuenta no tiene permisos para ver esta página. Ir a inicio Ingresar con otra cuenta"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "401 GET /auth/me",
+   "429 POST /auth/refresh"
+  ]
+ },
+ {
+  "route": "/ruta-que-no-existe",
+  "slug": "ruta-que-no-existe.mobile.light",
+  "loading": {
+   "count": 0,
+   "spinners": 0,
+   "boxes": [],
+   "text": "Saltar al contenido Login Página no encontrada La página que buscás no existe o ya no está disponible. Ir a inicio"
+  },
+  "finalUrl": "/ruta-que-no-existe",
+  "digest": {
+   "title": "Pastelería Toscana",
+   "lang": "es",
+   "h": [
+    "H1:Página no encontrada"
+   ],
+   "buttons": [
+    "Activar modo oscuro"
+   ],
+   "tables": [],
+   "cards": 0,
+   "inputsNoLabel": [],
+   "alerts": [
+    ""
+   ],
+   "hScroll": false,
+   "smallTargets": 5,
+   "smallTargetsSample": [
+    "a.chakra-link \"Saltar al contenido\" 168x40",
+    "a \"\" 117x36",
+    "a.chakra-button \"Login\" 69x40",
+    "button.chakra-button \"Activar modo oscuro\" 36x36",
+    "a.chakra-button \"Ir a inicio\" 90x40"
+   ],
+   "shadows": [],
+   "gradients": [],
+   "radii": {
+    "6px": 1,
+    "0px": 1,
+    "4px": 3
+   },
+   "fonts": {
+    "SN Pro": 5
+   },
+   "tinyText": [],
+   "hexInline": [],
+   "bad": [],
+   "tuteo": [],
+   "english": [],
+   "moneyBad": [],
+   "brokenImgs": [],
+   "imgNoAlt": 0,
+   "bareBtn": [],
+   "text": "Saltar al contenido Login Página no encontrada La página que buscás no existe o ya no está disponible. Ir a inicio"
+  },
+  "skeletonLeft": 0,
+  "axe": [],
+  "console": [
+   "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+  ],
+  "failedRequests": [
+   "404 GET http://localhost:3000/ruta-que-no-existe",
+   "429 GET /auth/me"
+  ]
+ }
+]

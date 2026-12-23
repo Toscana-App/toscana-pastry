@@ -1,0 +1,132 @@
+import "../tokens/colors.elyx" as tokens
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+
+checkout = frame {
+  doc: "Finalizar pedido: Steps 1 Contacto · 2 Dirección · 3 Entrega · 4 Pago · 5 Confirmar. Paso 1 con Nombre, Teléfono (WhatsApp) y Email. Estados alternativos en el código (carrito vacío, sin stock): no están en esta pantalla, son variantes a agregar.",
+  meta: {
+    code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
+    route: "/checkout",
+    steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 32px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [heading, steps, contactForm],
+
+  heading = text {
+    fill: tokens.colors.fg,
+    contents: "Finalizar pedido",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  steps = frame {
+    layout: {stack: {item-gap: 16px}},
+    children: [step1, step2, step3, step4, step5],
+
+    step1 = text {
+      fill: tokens.colors.brand-fg,
+      contents: "1 · Contacto",
+      font-size: 16,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    step2 = text {
+      fill: tokens.colors.fg-muted,
+      contents: "2 · Dirección",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    step3 = text {
+      fill: tokens.colors.fg-muted,
+      contents: "3 · Entrega",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    step4 = text {
+      fill: tokens.colors.fg-muted,
+      contents: "4 · Pago",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    step5 = text {
+      fill: tokens.colors.fg-muted,
+      contents: "5 · Confirmar",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  contactForm = frame {
+    layout: {stack: {direction: .column, item-gap: 20px}},
+    children: [nameField, phoneField, emailField, nextBtn],
+
+    nameField = frame {
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [nameLabel, nameInput],
+
+      nameLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Nombre",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      nameInput = frame : forms.textInput {
+        placeholder {
+          contents: "Tu nombre…"
+        }
+      }
+    }
+
+    phoneField = frame {
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [phoneLabel, phoneInput],
+
+      phoneLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Teléfono (WhatsApp)",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      phoneInput = frame : forms.textInput {
+        placeholder {
+          contents: "+54 9 11 5555-5555…"
+        }
+      }
+    }
+
+    emailField = frame {
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [emailLabel, emailInput],
+
+      emailLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Email",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      emailInput = frame : forms.textInput {
+        placeholder {
+          contents: "tu@email.com"
+        }
+      }
+    }
+
+    nextBtn = frame : buttons.buttonPrimary {
+      label {
+        contents: "Continuar"
+      }
+    }
+  }
+}

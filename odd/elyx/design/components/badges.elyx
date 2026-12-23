@@ -1,0 +1,81 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export badgeBrandSubtle = frame {
+  doc: "Chakra Badge variant=\"subtle\" colorPalette=\"brand\" size=\"sm\". Rol/audiencia (negocio, customer).",
+  meta: {chakra: "Badge", props: "variant=subtle colorPalette=brand size=sm"},
+  left: 0px,
+  top: 0px,
+  fill: tokens.colors.brand-subtle,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [4px, 8px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.brand-fg,
+    contents: "negocio",
+    font-size: 12,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export badgeRedSubtle = frame {
+  doc: "Chakra Badge variant=\"subtle\" colorPalette=\"red\" size=\"sm\". Rol admin (AdminUsers).",
+  meta: {chakra: "Badge", props: "variant=subtle colorPalette=red size=sm"},
+  left: 0px,
+  top: 48px,
+  fill: tokens.colors.red-subtle,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [4px, 8px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg-error,
+    contents: "admin",
+    font-size: 12,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export badgeTagOutline = frame {
+  doc: "Chakra Badge variant=\"outline\" colorPalette=\"gray\" size=\"xs\" (radio 2px). Tag de restricción bajo el nombre del producto (TagChips, máx. 2 visibles + '+n').",
+  meta: {
+    chakra: "Badge",
+    code: "frontend/src/modules/shared/tag-chips.tsx#TagChips",
+    props: "variant=outline colorPalette=gray size=xs"
+  },
+  left: 0px,
+  top: 96px,
+  border: tokens.colors.border-emphasized,
+  corner-radius: 2px,
+  padding: [2px, 6px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg-muted,
+    contents: "sin gluten",
+    font-size: 12,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export badgeGreenSubtle = frame {
+  doc: "Chakra Badge variant=\"subtle\" colorPalette=\"green\" size=\"sm\". Estado positivo (entregado, cupón aplicado).",
+  meta: {chakra: "Badge", props: "variant=subtle colorPalette=green size=sm"},
+  left: 0px,
+  top: 144px,
+  fill: tokens.colors.green-subtle,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [4px, 8px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg-success,
+    contents: "Entregado",
+    font-size: 12,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}

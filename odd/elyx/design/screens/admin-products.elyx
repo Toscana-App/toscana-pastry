@@ -1,0 +1,140 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+
+adminProducts = frame {
+  doc: "Productos (admin): H1 Productos, conteo 'N en total', acciones Descargar plantilla / Importar CSV / + Nuevo producto, buscador por nombre y tabla. Solo admin ve las acciones de alta/importación (isAdmin en el código).",
+  meta: {
+    code: "frontend/src/modules/products/components/ProductsPage.tsx#ProductsPage",
+    route: "/productos"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [headerRow, search, tableHead, row1],
+
+  headerRow = frame {
+    layout: {
+      stack: {
+        justify-content: .space-between,
+        align-items: .center,
+        item-gap: 16px
+      }
+    },
+    children: [titleBlock, actions],
+
+    titleBlock = frame {
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [heading, total],
+
+      heading = text {
+        fill: tokens.colors.fg,
+        contents: "Productos",
+        font-size: 24,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      total = text {
+        fill: tokens.colors.fg-muted,
+        contents: "12 en total",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    actions = frame {
+      layout: {stack: {item-gap: 12px}},
+      children: [templateBtn, importBtn, newBtn],
+
+      templateBtn = frame : buttons.buttonOutline {
+        label {
+          contents: "Descargar plantilla"
+        }
+      }
+
+      importBtn = frame : buttons.buttonOutline {
+        label {
+          contents: "Importar CSV"
+        }
+      }
+
+      newBtn = frame : buttons.buttonPrimary {
+        label {
+          contents: "+ Nuevo producto"
+        }
+      }
+    }
+  }
+
+  search = frame : forms.textInput {
+    placeholder {
+      contents: "Buscar por nombre…"
+    }
+  }
+
+  tableHead = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [colName, colCategory, colPrice],
+
+    colName = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Producto",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colCategory = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Categoría",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colPrice = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Precio",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+
+  row1 = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [row1Name, row1Category, row1Price],
+
+    row1Name = text {
+      fill: tokens.colors.fg,
+      contents: "Torta de almendras",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    row1Category = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Tortas",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    row1Price = text {
+      fill: tokens.colors.fg,
+      contents: "$18.500",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+}

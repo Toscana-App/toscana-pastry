@@ -1,0 +1,174 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+
+hero = frame {
+  doc: "Hero de la home pública: search centrado (HeroSearchNav/PortalSearch), eyebrow, H1 con segunda línea en brand.fg, CTA al ancla #catalogo y enlace a /my-orders. Debajo, 3 tarjetas HERO_ATTRIBUTES. Animaciones hero-rise en el código; aquí se muestra el estado final.",
+  meta: {
+    code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
+    route: "/",
+    search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .center, item-gap: 40px}},
+  fill: tokens.colors.bg,
+  padding: [48px, 64px, 64px],
+  children: [search, welcome, attributes],
+
+  search = frame : forms.textInput {
+    width: 640px,
+
+    placeholder {
+      contents: "Ej.: torta de almendras…"
+    }
+  }
+
+  welcome = frame {
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 20px}},
+    children: [eyebrow, title, subtitle, actions],
+
+    eyebrow = text {
+      fill: tokens.colors.brand-fg,
+      contents: "Horneando momentos",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold",
+      align: .center
+    }
+
+    title = frame {
+      layout: {stack: {direction: .column, align-items: .center}},
+      children: [titleLine1, titleLine2],
+
+      titleLine1 = text {
+        fill: tokens.colors.fg,
+        contents: "Pastelería natural,",
+        font-size: 60,
+        font-family: "DejaVu Sans",
+        font-style: "Bold",
+        align: .center
+      }
+
+      titleLine2 = text {
+        fill: tokens.colors.brand-fg,
+        contents: "para cada momento.",
+        font-size: 60,
+        font-family: "DejaVu Sans",
+        font-style: "Bold",
+        align: .center
+      }
+    }
+
+    subtitle = text {
+      width: 640px,
+      fill: tokens.colors.fg-muted,
+      contents: "Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.",
+      font-size: 18,
+      font-family: "DejaVu Sans",
+      align: .center
+    }
+
+    actions = frame {
+      layout: {
+        stack: {direction: .column, align-items: .center, item-gap: 20px}
+      },
+      children: [cta, ordersLink],
+
+      cta = frame : buttons.buttonPrimary {
+        label {
+          contents: "Ver el catálogo →"
+        }
+      }
+
+      ordersLink = text {
+        fill: tokens.colors.fg-muted,
+        contents: "¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno.",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        align: .center
+      }
+    }
+  }
+
+  attributes = frame {
+    layout: {stack: {justify-content: .center, item-gap: 16px}},
+    children: [attr1, attr2, attr3],
+
+    attr1 = frame {
+      width: 320px,
+      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
+      fill: tokens.colors.panel,
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-lg,
+      padding: 24px,
+      children: [attr1Label, attr1Status],
+
+      attr1Label = text {
+        fill: tokens.colors.fg,
+        contents: "Sin gluten",
+        font-size: 18,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      attr1Status = text {
+        fill: tokens.colors.fg-success,
+        contents: "100 % harina de almendras",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    attr2 = frame {
+      width: 320px,
+      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
+      fill: tokens.colors.panel,
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-lg,
+      padding: 24px,
+      children: [attr2Label, attr2Status],
+
+      attr2Label = text {
+        fill: tokens.colors.fg,
+        contents: "100 % Natural",
+        font-size: 18,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      attr2Status = text {
+        fill: tokens.colors.fg-success,
+        contents: "Sin conservantes",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    attr3 = frame {
+      width: 320px,
+      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
+      fill: tokens.colors.panel,
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-lg,
+      padding: 24px,
+      children: [attr3Label, attr3Status],
+
+      attr3Label = text {
+        fill: tokens.colors.fg,
+        contents: "Ricos",
+        font-size: 18,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      attr3Status = text {
+        fill: tokens.colors.fg-success,
+        contents: "Pastelería artesanal",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+  }
+}

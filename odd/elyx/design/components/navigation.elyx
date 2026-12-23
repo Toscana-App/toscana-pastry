@@ -1,0 +1,138 @@
+import "../tokens/colors.elyx" as tokens
+
+export navbarRow = frame {
+  doc: "Navbar (frontend/src/components/layout/Navbar.tsx): sticky, bg, padding 16x12, logo horizontal 36px a la izquierda, links ghost a la derecha. Sub-nav de admin con Tabs underline horizontales.",
+  meta: {
+    chakra: "Box",
+    code: "frontend/src/components/layout/Navbar.tsx#Navbar",
+    props: "sticky bg padding=16x12"
+  },
+  left: 0px,
+  top: 0px,
+  layout: {stack: {justify-content: .space-between, align-items: .center}},
+  fill: tokens.colors.bg,
+  border: tokens.colors.border,
+  padding: [12px, 16px],
+  children: [logoSlot, navLinks],
+
+  logoSlot = frame {
+    layout: {stack: {align-items: .center}},
+    children: logoText,
+
+    logoText = text {
+      fill: tokens.colors.fg,
+      contents: "Toscana",
+      font-size: 20,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+
+  navLinks = frame {
+    layout: {stack: {align-items: .center, item-gap: 8px}},
+    children: [linkCatalogo, linkPedidos, linkMenu],
+
+    linkCatalogo = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Catálogo",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    linkPedidos = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Pedidos",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    linkMenu = text {
+      fill: tokens.colors.fg,
+      contents: "Menú",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+}
+
+export tabActive = frame {
+  doc: "Chakra Tabs.Root variant=\"line\" > TabTrigger activo: color brand.fg, peso Bold, subrayado 2px brand.solid, aria-current=\"page\". Nunca solo color.",
+  meta: {chakra: "Tabs", props: "variant=line colorPalette=brand"},
+  left: 0px,
+  top: 64px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  padding: [12px, 8px],
+  children: [tabLabel, tabUnderline],
+
+  tabLabel = text {
+    fill: tokens.colors.brand-fg,
+    contents: "Pedidos",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  tabUnderline = frame {
+    height: 2px,
+    fill: tokens.colors.brand-solid
+  }
+}
+
+export tabIdle = frame {
+  doc: "Chakra Tabs.Root variant=\"line\" > TabTrigger inactivo: fg.muted, subrayado transparente. Altura mínima 44px en portal.",
+  meta: {chakra: "Tabs", props: "variant=line"},
+  left: 0px,
+  top: 144px,
+  min-height: 44px,
+  layout: {stack: {direction: .column, item-gap: 4px}},
+  padding: [12px, 8px],
+  children: [tabLabel, tabUnderline],
+
+  tabLabel = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Presupuestos",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  tabUnderline = frame {
+    height: 2px,
+    fill: tokens.colors.border-muted
+  }
+}
+
+export stepsRow = frame {
+  doc: "Chakra Steps.Root (step, count=5) > Steps.List > Steps.Item > Indicator + Title + Separator. Checkout: Contacto, Dirección, Entrega, Pago, Confirmar.",
+  meta: {
+    chakra: "Steps",
+    code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
+    props: "step=1 count=5 orientation=horizontal"
+  },
+  left: 0px,
+  top: 232px,
+  layout: {stack: {item-gap: 24px}},
+  children: [stepCurrent, stepNext, stepFuture],
+
+  stepCurrent = text {
+    fill: tokens.colors.brand-fg,
+    contents: "1 · Contacto",
+    font-size: 16,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  stepNext = text {
+    fill: tokens.colors.fg-muted,
+    contents: "2 · Dirección",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+
+  stepFuture = text {
+    fill: tokens.colors.fg-muted,
+    contents: "3 · Entrega",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+}

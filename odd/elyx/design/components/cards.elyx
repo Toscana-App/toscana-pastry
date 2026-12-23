@@ -1,0 +1,84 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export cardPanel = frame {
+  doc: "Chakra Card.Root variant=\"outline\" size=\"md\" con Card.Body. LoginForm usa este patrón (maxW 400, p 32). Sin sombra: la profundidad es el borde 1px.",
+  meta: {
+    chakra: "Card",
+    code: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
+    props: "variant=outline size=md"
+  },
+  left: 0px,
+  top: 0px,
+  width: 400px,
+  layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border,
+  corner-radius: scale.lengths.radius-lg,
+  padding: 32px,
+  children: [cardTitle, cardSubtitle],
+
+  cardTitle = text {
+    fill: tokens.colors.fg,
+    contents: "Iniciar sesión",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  cardSubtitle = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Continúa con tu cuenta de Google",
+    font-size: 16,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export orderCard = frame {
+  doc: "Chakra Card.Root (h=full) con Header (código + fecha · modalidad), Body (Status, total) y Footer (Ver detalle / Pagar con Mercado Pago). MyOrdersPage > OrderCard.",
+  meta: {
+    chakra: "Card",
+    code: "frontend/src/components/orders/MyOrdersPage.tsx#OrderCard",
+    props: "variant=outline h=full"
+  },
+  left: 0px,
+  top: 280px,
+  width: 360px,
+  layout: {stack: {direction: .column, item-gap: 12px}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border,
+  corner-radius: scale.lengths.radius-lg,
+  padding: 24px,
+  children: [cardCode, cardMeta, cardStatus, cardTotal],
+
+  cardCode = text {
+    fill: tokens.colors.fg,
+    contents: "#00042",
+    font-size: 16,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  cardMeta = text {
+    fill: tokens.colors.fg-muted,
+    contents: "22/12/2026 · A domicilio",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  cardStatus = text {
+    fill: tokens.colors.brand-fg,
+    contents: "● Confirmado",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  cardTotal = text {
+    fill: tokens.colors.fg,
+    contents: "$18.500",
+    font-size: 20,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}

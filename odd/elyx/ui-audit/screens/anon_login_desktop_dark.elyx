@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/anon/login.desktop.dark.jpg" as capture
+
+login_desktop_dark = frame {
+  doc: "Captura previa E2E (2026-12-21) de /login. Viewport desktop 1440x900, tema dark. Titulo: Pastelería Toscana. Encabezados: H1:Iniciar sesión. Botones: 0; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "anon",
+    route: "/login",
+    source: "odd/evidence/ui-audit/anon/login.desktop.dark.jpg",
+    theme: "dark",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

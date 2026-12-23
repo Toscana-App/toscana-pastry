@@ -1,0 +1,98 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export tableShell = frame {
+  doc: "Chakra Table.ScrollArea > Table.Root size=\"sm\" variant=\"outline\" striped stickyHeader. Radio 6px en el área de scroll.",
+  meta: {chakra: "Table", props: "size=sm variant=outline striped stickyHeader"},
+  left: 0px,
+  top: 0px,
+  layout: {stack: {direction: .column}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border,
+  corner-radius: scale.lengths.radius-md,
+  padding: 0px,
+  children: [tableHeaderRow, tableBodyRow],
+
+  tableHeaderRow = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    padding: [12px, 16px],
+    children: [thProduct, thPrice],
+
+    thProduct = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Producto",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    thPrice = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Precio",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+
+  tableBodyRow = frame {
+    layout: {stack: {item-gap: 24px}},
+    padding: [12px, 16px],
+    children: [tdProduct, tdPrice],
+
+    tdProduct = text {
+      fill: tokens.colors.fg,
+      contents: "Torta de almendras",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    tdPrice = text {
+      fill: tokens.colors.fg,
+      contents: "$18.500,00",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+}
+
+export tableHeaderCell = frame {
+  doc: "Chakra Table.ColumnHeader (size sm). Columnas solo de ícono usan srOnly.",
+  meta: {chakra: "Table.ColumnHeader", props: "size=sm"},
+  left: 0px,
+  top: 140px,
+  padding: [12px, 16px],
+  children: headerText,
+
+  headerText = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Correo",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export priceCell = frame {
+  doc: "Chakra Table.Cell textAlign=\"end\" fontVariantNumeric=\"tabular-nums\". Precio es-AR con dos decimales (format.ts > formatMoney / FormatNumber).",
+  meta: {
+    chakra: "Table.Cell",
+    code: "frontend/src/lib/format.ts#formatMoney",
+    props: "textAlign=end fontVariantNumeric=tabular-nums"
+  },
+  left: 0px,
+  top: 200px,
+  layout: {stack: {justify-content: .space-between}},
+  padding: [12px, 16px],
+  children: priceText,
+
+  priceText = text {
+    fill: tokens.colors.fg,
+    contents: "$18.500,00",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}

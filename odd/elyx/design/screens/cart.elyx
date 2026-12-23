@@ -1,0 +1,178 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+import "./checkout.elyx" as Checkout
+
+cart = frame {
+  doc: "Carrito: filas con nombre, precio c/u, stepper −/+, total de línea y Quitar; cupón (Código de cupón… + Aplicar); Total y nota de audiencia; CTA Ir a pagar. Datos de muestra. No descuenta stock al agregar (contrato de carrito).",
+  meta: {
+    code: "frontend/src/components/cart/CartPage.tsx#CartPage",
+    route: "/carrito"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [heading, itemRow, separator, coupon, totals],
+
+  heading = text {
+    fill: tokens.colors.fg,
+    contents: "Tu carrito",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  itemRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [itemName, stepper, itemTotal, removeBtn],
+
+    itemName = frame {
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [itemNameText, itemUnitPrice],
+
+      itemNameText = text {
+        fill: tokens.colors.fg,
+        contents: "Torta de almendras",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      itemUnitPrice = text {
+        fill: tokens.colors.fg-muted,
+        contents: "$18.500 c/u",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    stepper = frame {
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [minus, qty, plus],
+
+      minus = text {
+        fill: tokens.colors.fg,
+        contents: "−",
+        font-size: 18,
+        font-family: "DejaVu Sans"
+      }
+
+      qty = text {
+        fill: tokens.colors.fg,
+        contents: "1",
+        font-size: 16,
+        font-family: "DejaVu Sans"
+      }
+
+      plus = text {
+        fill: tokens.colors.fg,
+        contents: "+",
+        font-size: 18,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    itemTotal = text {
+      fill: tokens.colors.fg,
+      contents: "$18.500",
+      font-size: 16,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    removeBtn = text {
+      fill: tokens.colors.fg-error,
+      contents: "Quitar",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  separator = frame {
+    height: 1px,
+    fill: tokens.colors.border
+  }
+
+  coupon = frame {
+    layout: {stack: {direction: .column, item-gap: 8px}},
+    children: [couponLabel, couponRow],
+
+    couponLabel = text {
+      fill: tokens.colors.fg,
+      contents: "¿Tenés un cupón?",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    couponRow = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [couponInput, applyBtn],
+
+      couponInput = frame : forms.textInput {
+        placeholder {
+          contents: "Código de cupón…"
+        }
+      }
+
+      applyBtn = frame : buttons.buttonOutline {
+        label {
+          contents: "Aplicar"
+        }
+      }
+    }
+  }
+
+  totals = frame {
+    layout: {stack: {direction: .column, item-gap: 12px}},
+    children: [totalRow, payRow],
+
+    totalRow = frame {
+      layout: {stack: {justify-content: .space-between}},
+      children: [totalLabel, totalValue],
+
+      totalLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Total",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      totalValue = text {
+        fill: tokens.colors.fg,
+        contents: "$18.500",
+        font-size: 20,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+    }
+
+    payRow = frame {
+      layout: {stack: {justify-content: .space-between, align-items: .center}},
+      children: [payNote, payBtn],
+
+      payNote = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Los precios pueden variar según tu audiencia.",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      payBtn = frame : buttons.buttonPrimary {
+        connections[0].label: "Ir a pagar",
+        connections[0].target: Checkout.checkout,
+
+        label {
+          contents: "Ir a pagar"
+        }
+      }
+    }
+  }
+}

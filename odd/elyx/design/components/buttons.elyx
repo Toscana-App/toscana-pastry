@@ -1,0 +1,138 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+export buttonPrimary = frame {
+  doc: "Chakra Button colorPalette=\"brand\" variant=\"solid\" size=\"md\" (40px). CTA principal de la página.",
+  meta: {chakra: "Button", props: "colorPalette=brand variant=solid size=md"},
+  left: 0px,
+  top: 0px,
+  min-height: 40px,
+  layout: {
+    stack: {justify-content: .center, align-items: .center, item-gap: 8px}
+  },
+  fill: tokens.colors.brand-solid,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [12px, 24px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.brand-contrast,
+    contents: "Continuar",
+    font-size: 16,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export buttonPrimarySm = frame {
+  doc: "Chakra Button colorPalette=\"brand\" variant=\"solid\" size=\"sm\" (32px). Acciones de toolbar (export CSV).",
+  meta: {chakra: "Button", props: "colorPalette=brand variant=solid size=sm"},
+  left: 0px,
+  top: 64px,
+  min-height: 32px,
+  layout: {
+    stack: {justify-content: .center, align-items: .center, item-gap: 8px}
+  },
+  fill: tokens.colors.brand-solid,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [8px, 16px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.brand-contrast,
+    contents: "Exportar",
+    font-size: 14,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}
+
+export buttonOutline = frame {
+  doc: "Chakra Button variant=\"outline\" size=\"md\". Secundario junto al primario (export PDF, Agregar, Aplicar).",
+  meta: {chakra: "Button", props: "variant=outline size=md"},
+  left: 0px,
+  top: 120px,
+  min-height: 40px,
+  layout: {
+    stack: {justify-content: .center, align-items: .center, item-gap: 8px}
+  },
+  fill: tokens.colors.panel,
+  border: tokens.colors.border-emphasized,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [12px, 24px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg,
+    contents: "Aplicar",
+    font-size: 16,
+    font-family: "DejaVu Sans",
+    font-style: "Book"
+  }
+}
+
+export buttonGhost = frame {
+  doc: "Chakra Button variant=\"ghost\" size=\"sm\" h=44px. Links de la Navbar (Productos, Administración, Ajustes, Cuenta). Activo: peso Bold + aria-current, nunca solo color.",
+  meta: {chakra: "Button", props: "variant=ghost size=sm h=44px asChild"},
+  left: 0px,
+  top: 184px,
+  min-height: 44px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  corner-radius: scale.lengths.radius-sm,
+  padding: 12px,
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Productos",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export buttonDangerOutline = frame {
+  doc: "Chakra Button variant=\"outline\" colorPalette=\"red\" size=\"sm\". Acción destructiva / cerrar sesión.",
+  meta: {chakra: "Button", props: "variant=outline colorPalette=red size=sm"},
+  left: 0px,
+  top: 248px,
+  min-height: 32px,
+  layout: {stack: {justify-content: .center, align-items: .center}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.red-border,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [8px, 16px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.fg-error,
+    contents: "Cerrar sesión",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}
+
+export buttonLoading = frame {
+  doc: "Chakra Button con loading=true, loadingText=\"Ingresando…\". Estado de envío de formulario (LoginForm dev-email).",
+  meta: {
+    chakra: "Button",
+    props: "loading=true loadingText=Ingresando… size=lg"
+  },
+  left: 0px,
+  top: 312px,
+  min-height: 48px,
+  layout: {
+    stack: {justify-content: .center, align-items: .center, item-gap: 8px}
+  },
+  fill: tokens.colors.brand-solid,
+  corner-radius: scale.lengths.radius-sm,
+  padding: [12px, 24px],
+  children: label,
+
+  label = text {
+    fill: tokens.colors.brand-contrast,
+    contents: "Ingresando…",
+    font-size: 16,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+}

@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/admin_ingredients_id_edit.desktop.light.jpg" as capture
+
+admin_ingredients_id_edit_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2/edit. Viewport desktop 1440x900, tema light. Titulo: Editar ingrediente · Administración. Encabezados: H1:Editar ingrediente. Botones: 5; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/admin/ingredients/53140aad-817b-48b1-9a3f-e7ad50c05cb2/edit",
+    source: "odd/evidence/ui-audit/admin/admin_ingredients_id_edit.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

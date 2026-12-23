@@ -1,0 +1,163 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+
+catalog = frame {
+  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Al agregar, el carrito es server-side (services/cartService.ts).",
+  meta: {
+    code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
+    route: "/#catalogo"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [heading, filters, tableHead, row1, row2],
+
+  heading = text {
+    fill: tokens.colors.fg,
+    contents: "Catálogo",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  filters = frame {
+    layout: {stack: {item-gap: 8px}},
+    children: [filterAll, filterTortas],
+
+    filterAll = text {
+      fill: tokens.colors.brand-fg,
+      contents: "Todas",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    filterTortas = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Tortas",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  tableHead = frame {
+    layout: {stack: {item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [colProduct, colPrice, colAdd],
+
+    colProduct = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Producto",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colPrice = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Precio",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colAdd = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Agregar",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+
+  row1 = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [row1Name, row1Price, row1Add],
+
+    row1Name = text {
+      fill: tokens.colors.fg,
+      contents: "Torta de almendras — Tortas · sin gluten",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    row1Price = frame {
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [row1PriceMain, row1PriceServing],
+
+      row1PriceMain = text {
+        fill: tokens.colors.fg,
+        contents: "$18.500",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      row1PriceServing = text {
+        fill: tokens.colors.fg-muted,
+        contents: "$1.850 por porción",
+        font-size: 12,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    row1Add = frame : buttons.buttonOutline {
+      min-height: scale.lengths.target-min,
+
+      label {
+        contents: "Agregar"
+      }
+    }
+  }
+
+  row2 = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [row2Name, row2Price, row2Add],
+
+    row2Name = text {
+      fill: tokens.colors.fg,
+      contents: "Cookies de almendra — Cookies",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    row2Price = frame {
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [row2PriceMain, row2PriceServing],
+
+      row2PriceMain = text {
+        fill: tokens.colors.fg,
+        contents: "$4.200",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      row2PriceServing = text {
+        fill: tokens.colors.fg-muted,
+        contents: "$840 por porción",
+        font-size: 12,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    row2Add = frame : buttons.buttonOutline {
+      min-height: scale.lengths.target-min,
+
+      label {
+        contents: "Agregar"
+      }
+    }
+  }
+}
