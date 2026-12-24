@@ -903,7 +903,7 @@
     {
       "id": "DS-01",
       "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
-      "state": "proposed",
+      "state": "completed",
       "group": "DS",
       "deps": [],
       "at": "2026-12-23T20:20:42Z",
@@ -914,6 +914,11 @@
           "at": "2026-12-23T20:20:42Z",
           "by": "hermes",
           "text": "Hecho en feature/auth-link-ui: 18 diseños stampeados con el último commit real de sus fuentes; check 18/18 ok (login y cards avisan por el WIP sin commitear de auth); elyx diagnostics 0/0; 29 tests de design_sync verdes, 10/10 mutantes muertos (sin crapper/mutator instalados: mutación manual); hooks probados e2e en repo descartable (push en sync pasa, desatrasado se bloquea, re-stamp desbloquea). Activación por checkout: git config core.hooksPath .githooks."
+        },
+        {
+          "at": "2026-12-24T15:33:28Z",
+          "by": "hermes",
+          "text": "Completada con OK de Gaspar: mergeada en main (#186, #187) con suite verde."
         }
       ]
     },
@@ -921,13 +926,19 @@
     {
       "id": "DS-02",
       "title": "Switch coral: verificación en toda la app y estándar en DESIGN.md",
-      "state": "proposed",
+      "state": "completed",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T14:29:48Z",
       "by": "hermes",
       "desc": "El switch coral ya está en el tema (PR #188, aca5fc18: slotRecipes.switch en frontend/src/components/ui/theme.ts, colorPalette brand, track apagado brand.emphasized, thumb blanco; cubre los 8 Switch.Root). Queda: 1) verificar los 8 switches en light y dark, estados activado/desactivado/disabled y foco por teclado (oscuro no revisado); 2) documentar el estándar en DESIGN.md (hoy sin sección); 3) accesibilidad: thumb blanco sobre coral #ff7078 = 2,7:1 (bajo 3:1) — colores elegidos por Gaspar, no cambiarlos, reportar opciones y que decida; 4) defectos solo se corrigen en el tema, con test, y tocar theme.ts/DESIGN.md obliga a sincronizar Elyx (design_sync.py stamp). Brief: odd/briefs/ds-02-switch-coral.md. Terminado = mergeado a main con suite verde.",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-12-24T15:33:28Z",
+          "by": "hermes",
+          "text": "Completada con OK de Gaspar: estándar en main (#191, #192); contraste resuelto con borde 1px brand.contrast en el thumb."
+        }
+      ]
     }
   ]
 }
