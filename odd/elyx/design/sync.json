@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "fd69c5f00eb1c1ea13fba0d4bb649f7d8d5ca003"
+      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -105,7 +105,7 @@
         "frontend/src/app/login/page.tsx",
         "frontend/src/components/auth/LoginForm.tsx"
       ],
-      "commit": "0cbf0a26152110de226c82559a86b799cd6de29d"
+      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
     },
     "screens/my-orders.elyx": {
       "sources": [
@@ -119,7 +119,7 @@
         "frontend/src/components/auth/RecuperarContent.tsx",
         "frontend/src/components/auth/PasswordRecoveryForm.tsx"
       ],
-      "commit": "184b9b9f4e87b4f25faa11861617ac5ded424d13"
+      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
     },
     "screens/recover_reset.elyx": {
       "sources": [
@@ -128,7 +128,7 @@
         "frontend/src/components/auth/PasswordResetForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx"
       ],
-      "commit": "f00f2295105f35800821aedf2fc5a4432de9541f"
+      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
     },
     "screens/register.elyx": {
       "sources": [
@@ -136,7 +136,7 @@
         "frontend/src/components/auth/RegistrationForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx"
       ],
-      "commit": "184b9b9f4e87b4f25faa11861617ac5ded424d13"
+      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
     },
     "tokens/colors-dark.elyx": {
       "sources": [

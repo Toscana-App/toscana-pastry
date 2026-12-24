@@ -9,7 +9,7 @@ register = frame {
     code: "frontend/src/app/registro/page.tsx#RegistroPage",
     component: "frontend/src/components/auth/RegistrationForm.tsx#RegistrationForm",
     route: "/registro",
-    syncedCommit: "184b9b9f4e87"
+    syncedCommit: "2d2728fa2e58"
   },
   width: 1440px,
   height: 1200px,
@@ -46,7 +46,7 @@ register = frame {
   }
 
   formCard = frame {
-    doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, boxShadow lg (se aparta de Flat Ledger), Stack gap 24.",
+    doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, sin sombra, Stack gap 24.",
     width: scale.lengths.card-max,
     layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
     fill: tokens.colors.panel,
@@ -168,8 +168,10 @@ register = frame {
     submit = frame : buttons.buttonPrimary {
       width: 100%,
       opacity: 0.5,
+      fill[0].color: tokens.colors.fg,
 
       label {
+        fill[0].color: tokens.colors.panel,
         contents: "Crear cuenta"
       }
     }
