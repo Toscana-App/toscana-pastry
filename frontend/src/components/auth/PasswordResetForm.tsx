@@ -113,7 +113,6 @@ export default function PasswordResetForm({ token }: { token: string }) {
         borderRadius="lg"
         borderWidth="1px"
         borderColor="border"
-        boxShadow="lg"
         bg="bg.panel"
         data-testid="reset-done"
       >
@@ -140,7 +139,6 @@ export default function PasswordResetForm({ token }: { token: string }) {
       borderRadius="lg"
       borderWidth="1px"
       borderColor="border"
-      boxShadow="lg"
       bg="bg.panel"
     >
       <form onSubmit={handleSubmit} noValidate>

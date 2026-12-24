@@ -61,7 +61,6 @@ export default function PasswordRecoveryForm() {
         borderRadius="lg"
         borderWidth="1px"
         borderColor="border"
-        boxShadow="lg"
         bg="bg.panel"
         data-testid="recovery-sent"
       >
@@ -92,7 +91,6 @@ export default function PasswordRecoveryForm() {
       borderRadius="lg"
       borderWidth="1px"
       borderColor="border"
-      boxShadow="lg"
       bg="bg.panel"
     >
       <form onSubmit={handleSubmit} noValidate>

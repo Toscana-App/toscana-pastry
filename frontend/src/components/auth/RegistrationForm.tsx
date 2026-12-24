@@ -142,7 +142,6 @@ export default function RegistrationForm() {
       borderRadius="lg"
       borderWidth="1px"
       borderColor="border"
-      boxShadow="lg"
       bg="bg.panel"
     >
       <form onSubmit={handleSubmit} noValidate>
