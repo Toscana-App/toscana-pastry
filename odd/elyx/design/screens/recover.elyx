@@ -1,0 +1,114 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+
+recover = frame {
+  doc: "Recuperar contraseña sin token. Estados no dibujados: error, envío y confirmación (título Verificá tu email, link Volver a entrar).",
+  meta: {
+    code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
+    component: "frontend/src/components/auth/PasswordRecoveryForm.tsx#PasswordRecoveryForm",
+    route: "/recuperar",
+    syncedCommit: "2d2728fa2e58"
+  },
+  width: 1440px,
+  height: 900px,
+  layout: {
+    stack: {
+      direction: .column,
+      justify-content: .center,
+      align-items: .center,
+      item-gap: 32px
+    }
+  },
+  fill: tokens.colors.bg,
+  children: [brandMark, formCard],
+
+  brandMark = frame {
+    doc: "BrandLogo variant=vertical, height=150. En el código es una imagen, nunca texto.",
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
+    children: [brandName, brandTagline],
+
+    brandName = text {
+      fill: tokens.colors.fg,
+      contents: "Toscana",
+      font-size: 48,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    brandTagline = text {
+      fill: tokens.colors.brand-fg,
+      contents: "Horneando momentos",
+      font-size: 20,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  formCard = frame {
+    doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, sin sombra, Stack gap 24.",
+    width: scale.lengths.card-max,
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-lg,
+    padding: 32px,
+    children: [title, subtitle, emailField, submit, registerLink],
+
+    title = text {
+      fill: tokens.colors.fg,
+      contents: "Recuperar contraseña",
+      font-size: 24,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    subtitle = text {
+      width: 100%,
+      fill: tokens.colors.fg-muted,
+      contents: "Ingresá el email de tu cuenta y te enviámos un enlace.",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      align: .center
+    }
+
+    emailField = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [emailFieldLabel, emailFieldInput],
+
+      emailFieldLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Email",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      emailFieldInput = frame : forms.textInput {
+        width: 100%,
+
+        placeholder {
+          contents: "tu@email.com"
+        }
+      }
+    }
+
+    submit = frame : buttons.buttonPrimary {
+      width: 100%,
+      opacity: 0.5,
+      fill[0].color: tokens.colors.fg,
+
+      label {
+        fill[0].color: tokens.colors.panel,
+        contents: "Enviar enlace de recuperación"
+      }
+    }
+
+    registerLink = text {
+      fill: tokens.colors.fg-muted,
+      contents: "¿No tenés una cuenta? Registrate",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+}

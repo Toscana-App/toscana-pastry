@@ -349,7 +349,6 @@ export default function LoginForm({
       borderRadius="lg"
       borderWidth="1px"
       borderColor="border"
-      boxShadow="lg"
       bg="bg.panel"
     >
       <Stack gap={6} align="center">
