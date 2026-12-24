@@ -950,6 +950,16 @@
       "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas.",
       "by": "hermes",
       "desc": "Pedido de Gaspar: quitar Nombre (opcional), logo horizontal SVG dentro de la card de auth, copy de repetir contraseña y footer, ocultar 'Paso 1 de 1', tabla de solicitudes en una fila con elipsis, paddings estándar, responsive y sync Elyx."
+    },
+    {
+      "id": "DS-04",
+      "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
+      "state": "doing",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T19:06:45Z",
+      "by": "hermes",
+      "desc": "ODD: odd/tasks/auth_onboarding_followups.md. Delegado a frontend-developer."
     }
   ]
 }
