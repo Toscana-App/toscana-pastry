@@ -90,8 +90,11 @@ export default function OnboardingChoicePage() {
           pt="12px"
         >
           <Button
+            display="flex"
             w="100%"
-            minH="48px"
+            maxW="440px"
+            mx="auto"
+            minH="44px"
             size="lg"
             colorPalette="brand"
             css={{ borderRadius: CARD_RADIUS }}
@@ -108,7 +111,7 @@ export default function OnboardingChoicePage() {
         <Stack gap="8px">
           <Text
             as="h1"
-            fontSize={{ base: "24px", sm: "28px" }}
+            fontSize="2xl"
             fontWeight="bold"
             lineHeight="tight"
             textWrap="balance"

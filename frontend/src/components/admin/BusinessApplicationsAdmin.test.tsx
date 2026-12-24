@@ -57,6 +57,20 @@ describe("F6 — BusinessApplicationsAdmin", () => {
     expect(screen.getByText("01/12/2026")).toBeInTheDocument();
   });
 
+  it("cada dato recortado expone el valor completo en title", async () => {
+    h.getAdminBusinessApplications.mockResolvedValue(LIST);
+    renderWithProviders(<BusinessApplicationsAdmin />);
+    await screen.findByText("Gaspar Spalla");
+    for (const value of [
+      "Gaspar Spalla",
+      "gaspar@example.com",
+      "Av. Belgrano 1234",
+      "Río Tercero",
+    ]) {
+      expect(screen.getByTitle(value)).toHaveTextContent(value);
+    }
+  });
+
   it("Autorizar hace POST approve y recarga la lista", async () => {
     h.getAdminBusinessApplications.mockResolvedValue(LIST);
     h.approveBusinessApplication.mockResolvedValue({ id: "b1", status: "approved" });

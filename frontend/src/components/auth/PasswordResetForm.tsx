@@ -9,7 +9,6 @@ import {
 } from "react";
 import {
   Alert,
-  Box,
   Button,
   Field,
   Heading,
@@ -18,6 +17,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { AuthCard } from "@/components/auth/auth_card";
 import { gooeyToast } from "goey-toast";
 import { ApiError } from "@/lib/api";
 import { MIN_CLIENT_SCORE, checkPasswordStrength } from "@/lib/zxcvbn";
@@ -106,16 +106,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
 
   if (done) {
     return (
-      <Box
-        width="full"
-        maxW="400px"
-        p={8}
-        borderRadius="lg"
-        borderWidth="1px"
-        borderColor="border"
-        bg="bg.panel"
-        data-testid="reset-done"
-      >
+      <AuthCard testId="reset-done">
         <Stack gap={6} align="center">
           <Heading as="h1" fontSize="2xl" textAlign="center">
             Contraseña actualizada
@@ -127,20 +118,12 @@ export default function PasswordResetForm({ token }: { token: string }) {
             <a href="/login">Ir a iniciar sesión</a>
           </Link>
         </Stack>
-      </Box>
+      </AuthCard>
     );
   }
 
   return (
-    <Box
-      width="full"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={6} width="full">
           <Heading as="h1" fontSize="2xl" textAlign="center">
@@ -163,6 +146,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
               Nueva contraseña
             </Field.Label>
             <Input
+              size="lg"
               id={passwordId}
               data-testid="reset-password"
               type="password"
@@ -180,6 +164,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
               Repetir nueva contraseña
             </Field.Label>
             <Input
+              size="lg"
               id={confirmId}
               data-testid="reset-confirm"
               type="password"
@@ -187,7 +172,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
               value={confirm}
               maxLength={PASSWORD_MAX}
               onChange={(e) => setConfirm(e.target.value)}
-              placeholder="La misma contraseña, otra vez"
+              placeholder="Ingresar nuevamente la contraseña"
             />
             <Field.ErrorText>
               {mismatch ? "Las contraseñas no coinciden" : undefined}
@@ -212,6 +197,6 @@ export default function PasswordResetForm({ token }: { token: string }) {
           </Text>
         </Stack>
       </form>
-    </Box>
+    </AuthCard>
   );
 }

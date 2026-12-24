@@ -123,6 +123,8 @@ function ProfileMenu({
   );
 }
 
+const CHROMELESS_PATHS = ["/login", "/registro", "/recuperar"];
+
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const pathname = usePathname();
@@ -131,7 +133,7 @@ export function Navbar() {
   const isAdmin = role === "admin";
   const isPortal = isPortalRole(role);
 
-  if (pathname === "/login") {
+  if (CHROMELESS_PATHS.includes(pathname)) {
     return null;
   }
 

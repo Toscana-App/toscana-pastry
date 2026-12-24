@@ -3,7 +3,6 @@
 import { useCallback, useId, useState, type FormEvent } from "react";
 import {
   Alert,
-  Box,
   Button,
   Field,
   Heading,
@@ -12,6 +11,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { AuthCard } from "@/components/auth/auth_card";
 import { gooeyToast } from "goey-toast";
 import { authService } from "@/services/authService";
 
@@ -39,7 +39,7 @@ export default function PasswordRecoveryForm() {
       authService
         .requestPasswordRecovery(trimmedEmail)
         .then(() => {
-          gooeyToast.success("Si la cuenta existe, enviámos el enlace.");
+          gooeyToast.success("Si la cuenta existe, enviamos el enlace.");
           setSent(true);
         })
         .catch(() => {
@@ -54,22 +54,13 @@ export default function PasswordRecoveryForm() {
 
   if (sent) {
     return (
-      <Box
-        width="full"
-        maxW="400px"
-        p={8}
-        borderRadius="lg"
-        borderWidth="1px"
-        borderColor="border"
-        bg="bg.panel"
-        data-testid="recovery-sent"
-      >
+      <AuthCard testId="recovery-sent">
         <Stack gap={6} align="center">
           <Heading as="h1" fontSize="2xl" textAlign="center">
             Verificá tu email
           </Heading>
           <Text color="fg.muted" textAlign="center" fontSize="sm">
-            Si existe una cuenta con ese email, te enviámos un enlace para
+            Si existe una cuenta con ese email, te enviamos un enlace para
             restablecer la contraseña.
           </Text>
           <Text fontSize="sm" textAlign="center">
@@ -79,27 +70,19 @@ export default function PasswordRecoveryForm() {
             </Link>
           </Text>
         </Stack>
-      </Box>
+      </AuthCard>
     );
   }
 
   return (
-    <Box
-      width="full"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={6} width="full">
           <Heading as="h1" fontSize="2xl" textAlign="center">
             Recuperar contraseña
           </Heading>
           <Text color="fg.muted" textAlign="center" fontSize="sm">
-            Ingresá el email de tu cuenta y te enviámos un enlace para
+            Ingresá el email de tu cuenta y te enviamos un enlace para
             restablecerla.
           </Text>
 
@@ -116,6 +99,7 @@ export default function PasswordRecoveryForm() {
               Email
             </Field.Label>
             <Input
+              size="lg"
               id={emailId}
               data-testid="recovery-email"
               type="email"
@@ -145,6 +129,6 @@ export default function PasswordRecoveryForm() {
           </Text>
         </Stack>
       </form>
-    </Box>
+    </AuthCard>
   );
 }

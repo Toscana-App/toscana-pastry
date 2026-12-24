@@ -1,28 +1,17 @@
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import {
-  Box,
-  Container,
   Heading,
   Stack,
   Text,
-  VStack,
 } from "@chakra-ui/react";
+import { AuthCard, AuthPage } from "@/components/auth/auth_card";
 
 import RecuperarContent from "@/components/auth/RecuperarContent";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 
 function RecuperarPlaceholder() {
   return (
-    <Box
-      width="100%"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <Stack gap={6} align="center">
         <Heading as="h1" fontSize="2xl">
           Recuperar contraseña
@@ -31,7 +20,7 @@ function RecuperarPlaceholder() {
           Ingresá el email de tu cuenta.
         </Text>
       </Stack>
-    </Box>
+    </AuthCard>
   );
 }
 
@@ -42,20 +31,10 @@ export const metadata = {
 export default function RecuperarPage() {
   headers();
   return (
-    <Container
-      maxW="2xl"
-      py={20}
-      display="flex"
-      alignItems="center"
-      justifyContent="center"
-      minH="100dvh"
-    >
-      <VStack gap={8} width="full" align="center">
-        <BrandLogo variant="vertical" height={150} priority />
-        <Suspense fallback={<RecuperarPlaceholder />}>
+    <AuthPage>
+      <Suspense fallback={<RecuperarPlaceholder />}>
           <RecuperarContent />
         </Suspense>
-      </VStack>
-    </Container>
+    </AuthPage>
   );
 }

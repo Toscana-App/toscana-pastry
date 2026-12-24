@@ -10,7 +10,6 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Alert,
-  Box,
   Button,
   Field,
   Heading,
@@ -19,6 +18,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { AuthCard } from "@/components/auth/auth_card";
 import { gooeyToast } from "goey-toast";
 import { ApiError } from "@/lib/api";
 import { safeRedirectTarget } from "@/lib/portalRoutes";
@@ -65,7 +65,6 @@ function describeRegisterError(err: unknown): {
  *   submit). Spec: odd/tasks/password-strength-zxcvbn.md.
  */
 export default function RegistrationForm() {
-  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -76,7 +75,6 @@ export default function RegistrationForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const firstNameId = useId();
   const emailId = useId();
   const passwordId = useId();
   const confirmId = useId();
@@ -86,9 +84,9 @@ export default function RegistrationForm() {
   const strength = useMemo(
     () =>
       password.length > 0
-        ? checkPasswordStrength(password, [email, firstName])
+        ? checkPasswordStrength(password, [email])
         : null,
-    [password, email, firstName],
+    [password, email],
   );
 
   const mismatch =
@@ -117,7 +115,6 @@ export default function RegistrationForm() {
         .register({
           email: email.trim().toLowerCase(),
           password,
-          first_name: firstName.trim() || undefined,
         })
         .then(() => {
           gooeyToast.success("Cuenta creada. ¡Bienvenido!");
@@ -131,19 +128,11 @@ export default function RegistrationForm() {
         })
         .finally(() => setSubmitting(false));
     },
-    [canSubmit, email, password, firstName, router, searchParams],
+    [canSubmit, email, password, router, searchParams],
   );
 
   return (
-    <Box
-      width="full"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={6} width="full">
           <Heading as="h1" fontSize="2xl" textAlign="center">
@@ -166,6 +155,7 @@ export default function RegistrationForm() {
               Email
             </Field.Label>
             <Input
+              size="lg"
               id={emailId}
               data-testid="register-email"
               type="email"
@@ -182,26 +172,11 @@ export default function RegistrationForm() {
           </Field.Root>
 
           <Field.Root>
-            <Field.Label htmlFor={firstNameId} fontSize="sm">
-              Nombre (opcional)
-            </Field.Label>
-            <Input
-              id={firstNameId}
-              data-testid="register-first-name"
-              type="text"
-              autoComplete="given-name"
-              value={firstName}
-              maxLength={60}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Tu nombre"
-            />
-          </Field.Root>
-
-          <Field.Root>
             <Field.Label htmlFor={passwordId} fontSize="sm">
               Contraseña
             </Field.Label>
             <Input
+              size="lg"
               id={passwordId}
               data-testid="register-password"
               type="password"
@@ -213,7 +188,7 @@ export default function RegistrationForm() {
             />
             <PasswordStrengthMeter
               value={password}
-              identity={[email, firstName]}
+              identity={[email]}
             />
           </Field.Root>
 
@@ -222,6 +197,7 @@ export default function RegistrationForm() {
               Repetir contraseña
             </Field.Label>
             <Input
+              size="lg"
               id={confirmId}
               data-testid="register-confirm"
               type="password"
@@ -229,7 +205,7 @@ export default function RegistrationForm() {
               value={confirm}
               maxLength={PASSWORD_MAX}
               onChange={(e) => setConfirm(e.target.value)}
-              placeholder="La misma contraseña, otra vez"
+              placeholder="Ingresar nuevamente la contraseña"
             />
             <Field.ErrorText>
               {mismatch ? "Las contraseñas no coinciden" : undefined}
@@ -259,12 +235,12 @@ export default function RegistrationForm() {
                     : "/login"
                 }
               >
-                Entrá
+                Ingresá aquí
               </a>
             </Link>
           </Text>
         </Stack>
       </form>
-    </Box>
+    </AuthCard>
   );
 }

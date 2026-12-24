@@ -47,9 +47,8 @@ describe("kit de onboarding a 375px", () => {
     expect(screen.getByRole("heading", { level: 1, name: "¿Cómo se llama tu negocio?" })).toBeInTheDocument();
   });
 
-  it("el header muestra la marca y el label Paso N de M", () => {
+  it("el header muestra el label Paso N de M", () => {
     renderKit375();
-    expect(screen.getAllByRole("img", { name: "Toscana" })).toHaveLength(1);
     expect(screen.getByText("Paso 1 de 2")).toBeInTheDocument();
   });
 

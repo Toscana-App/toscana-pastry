@@ -2,43 +2,32 @@ import Script from "next/script";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import {
-  Box,
   Button,
-  Container,
   Heading,
   Separator,
   Stack,
   Text,
-  VStack,
 } from "@chakra-ui/react";
+import { AuthCard, AuthPage } from "@/components/auth/auth_card";
 
 import LoginForm from "@/components/auth/LoginForm";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 import { GoogleIcon } from "@/components/ui/google-icon";
 
 function LoginFormPlaceholder() {
   return (
-    <Box
-      width="100%"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <Stack gap={6} align="center">
         <Heading as="h1" fontSize="2xl">Iniciar sesión</Heading>
         <Text color="fg.muted" textAlign="center">
-          Continúa con tu cuenta de Google
+          Continuá con tu cuenta de Google
         </Text>
-        <Separator />
+        <Separator width="full" />
         <Button variant="outline" size="lg" width="full" disabled>
           <GoogleIcon />
           Continuar con Google
         </Button>
       </Stack>
-    </Box>
+    </AuthCard>
   );
 }
 
@@ -56,21 +45,11 @@ export default function LoginPage() {
         src="https://accounts.google.com/gsi/client"
         strategy="beforeInteractive"
       />
-      <Container
-        maxW="2xl"
-        py={20}
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        minH="100dvh"
-      >
-        <VStack gap={8} width="full" align="center">
-          <BrandLogo variant="vertical" height={150} priority />
-          <Suspense fallback={<LoginFormPlaceholder />}>
+      <AuthPage>
+        <Suspense fallback={<LoginFormPlaceholder />}>
             <LoginForm googleClientId={googleClientId || undefined} />
           </Suspense>
-        </VStack>
-      </Container>
+      </AuthPage>
     </>
   );
 }
