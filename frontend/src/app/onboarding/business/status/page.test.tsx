@@ -61,6 +61,14 @@ describe("F5 — estado de la solicitud de negocio", () => {
     ).toBeInTheDocument();
   });
 
+  it("pending ofrece Salir para no dejar la pantalla sin salida", async () => {
+    h.getMyBusinessApplication.mockResolvedValue(PENDING);
+    renderWithProviders(<BusinessStatusPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    expect(h.clearSession).toHaveBeenCalled();
+    expect(h.routerReplace).toHaveBeenCalledWith("/login");
+  });
+
   it("rejected muestra los botones Volver a intentar y Salir", async () => {
     h.getMyBusinessApplication.mockResolvedValue(REJECTED);
     renderWithProviders(<BusinessStatusPage />);

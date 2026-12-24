@@ -939,6 +939,17 @@
           "text": "Completada con OK de Gaspar: estándar en main (#191, #192); contraste resuelto con borde 1px brand.contrast en el thumb."
         }
       ]
+    },
+    {
+      "id": "DS-03",
+      "title": "Auth y onboarding de negocio: logo en card, registro simplificado, tabla y paddings",
+      "state": "review",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T18:25:08Z",
+      "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas.",
+      "by": "hermes",
+      "desc": "Pedido de Gaspar: quitar Nombre (opcional), logo horizontal SVG dentro de la card de auth, copy de repetir contraseña y footer, ocultar 'Paso 1 de 1', tabla de solicitudes en una fila con elipsis, paddings estándar, responsive y sync Elyx."
     }
   ]
 }

@@ -1,5 +1,4 @@
 import { Flex, HStack, Text } from "@chakra-ui/react";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 import { OnboardingProgress } from "./OnboardingProgress";
 
 interface OnboardingHeaderProps {
@@ -8,17 +7,18 @@ interface OnboardingHeaderProps {
 }
 
 export function OnboardingHeader({ step, total }: OnboardingHeaderProps) {
+  if (total <= 1) return null;
+
   return (
     <Flex
       as="header"
-      justify="space-between"
-      align="center"
+      justify="flex-end"
       w="100%"
+      maxW="472px"
+      mx="auto"
       px="16px"
-      py="12px"
-      gap="12px"
+      pt="12px"
     >
-      <BrandLogo variant="horizontal" height={36} />
       <HStack gap="10px">
         <OnboardingProgress step={step} total={total} />
         <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">

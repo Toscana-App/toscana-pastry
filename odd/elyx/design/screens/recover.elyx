@@ -1,3 +1,4 @@
+import "../assets/logo_horizontal_ink.svg" as logoInk
 import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
@@ -9,7 +10,7 @@ recover = frame {
     code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordRecoveryForm.tsx#PasswordRecoveryForm",
     route: "/recuperar",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "58365d8ae1e4"
   },
   width: 1440px,
   height: 900px,
@@ -22,28 +23,7 @@ recover = frame {
     }
   },
   fill: tokens.colors.bg,
-  children: [brandMark, formCard],
-
-  brandMark = frame {
-    doc: "BrandLogo variant=vertical, height=150. En el código es una imagen, nunca texto.",
-    layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-    children: [brandName, brandTagline],
-
-    brandName = text {
-      fill: tokens.colors.fg,
-      contents: "Toscana",
-      font-size: 48,
-      font-family: "DejaVu Sans",
-      font-style: "Bold"
-    }
-
-    brandTagline = text {
-      fill: tokens.colors.brand-fg,
-      contents: "Horneando momentos",
-      font-size: 20,
-      font-family: "DejaVu Sans"
-    }
-  }
+  children: formCard,
 
   formCard = frame {
     doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, sin sombra, Stack gap 24.",
@@ -53,7 +33,13 @@ recover = frame {
     border: tokens.colors.border,
     corner-radius: scale.lengths.radius-lg,
     padding: 32px,
-    children: [title, subtitle, emailField, submit, registerLink],
+    children: [brandLogo, title, subtitle, emailField, submit, registerLink],
+
+    brandLogo = frame {
+      width: 130px,
+      height: 40px,
+      fill: {image: {ref: logoInk, sizing: .fit}}
+    }
 
     title = text {
       fill: tokens.colors.fg,
@@ -66,7 +52,7 @@ recover = frame {
     subtitle = text {
       width: 100%,
       fill: tokens.colors.fg-muted,
-      contents: "Ingresá el email de tu cuenta y te enviámos un enlace.",
+      contents: "Ingresá el email de tu cuenta y te enviamos un enlace.",
       font-size: 14,
       font-family: "DejaVu Sans",
       align: .center

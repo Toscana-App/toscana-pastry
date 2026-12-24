@@ -9,7 +9,7 @@ interface OnboardingShellProps {
 
 export function OnboardingShell({ header, footer, children }: OnboardingShellProps) {
   return (
-    <Box minH="100dvh" bg="bg" display="flex" flexDirection="column">
+    <Box minH="calc(100dvh - 4.3125rem)" bg="bg" display="flex" flexDirection="column">
       {header}
       <Box
         as="main"
@@ -19,7 +19,7 @@ export function OnboardingShell({ header, footer, children }: OnboardingShellPro
         alignItems="flex-start"
         w="100%"
         px="16px"
-        pt="12px"
+        pt="24px"
         pb="24px"
       >
         <Box w="100%" maxW="440px">

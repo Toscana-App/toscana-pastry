@@ -41,6 +41,15 @@ describe("Navbar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it.each(["/registro", "/recuperar"])(
+    "hides itself on %s (the auth card already carries the logo)",
+    (path) => {
+      usePathname.mockReturnValue(path);
+      const { container } = renderWithProviders(<Navbar />);
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
   it("renders the logo and links on other routes", () => {
     renderWithProviders(<Navbar />);
     expect(screen.getAllByRole("link").length).toBeGreaterThan(0);

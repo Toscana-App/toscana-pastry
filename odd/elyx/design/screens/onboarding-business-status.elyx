@@ -1,0 +1,76 @@
+import "../assets/logo_horizontal_ink.svg" as logoInk
+import "../tokens/colors.elyx" as tokens
+import "../components/buttons.elyx" as buttons
+
+onboardingBusinessStatus = frame {
+  doc: "Estado de solicitud de negocio (/onboarding/business/status), variante pending: 'Tu solicitud está en revisión' + 'Te avisaremos cuando tu cuenta esté lista.' Botón Salir (clearSession -> /login). Estados no dibujados: loading/none redirigen (null -> /onboarding/choice, error -> /login). La variante rechazada está en onboarding-business-status-rejected.elyx.",
+  meta: {
+    code: "frontend/src/app/onboarding/business/status/page.tsx#BusinessStatusPage",
+    route: "/onboarding/business/status",
+    syncedCommit: "58365d8ae1e4"
+  },
+  width: 480px,
+  height: 700px,
+  layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
+  fill: tokens.colors.bg,
+  children: [navbar, content],
+
+  navbar = frame {
+    doc: "Navbar global (logo horizontal + carrito, cuenta y tema). El OnboardingHeader ya no repite el logo y con un solo paso no se renderiza.",
+    width: 100%,
+    height: 68px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    border: tokens.colors.border,
+    padding: [12px, 16px],
+    children: [brandLogo, navActions],
+
+    brandLogo = frame {
+      width: 117px,
+      height: 36px,
+      fill: {image: {ref: logoInk, sizing: .fit}}
+    }
+
+    navActions = text {
+      fill: tokens.colors.fg,
+      contents: "Carrito   D   ☾",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  content = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, item-gap: 24px}},
+    padding: [12px, 16px, 24px],
+    children: [heading, exitBtn],
+
+    heading = frame {
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [title, subtitle],
+
+      title = text {
+        fill: tokens.colors.fg,
+        contents: "Tu solicitud está en revisión",
+        font-size: 24,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      subtitle = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Te avisaremos cuando tu cuenta esté lista.",
+        font-size: 16,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    exitBtn = frame : buttons.buttonOutline {
+      width: 100%,
+      min-height: 44px,
+
+      label {
+        contents: "Salir"
+      }
+    }
+  }
+}

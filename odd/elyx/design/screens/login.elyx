@@ -1,15 +1,16 @@
+import "../assets/logo_horizontal_ink.svg" as logoInk
 import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 import "../components/forms.elyx" as forms
 
 login = frame {
-  doc: "Login: Container maxW 2xl, minH 100dvh, centrado. Logo vertical 150px + LoginForm: botón de Google y formulario de email y contraseña, con links a /recuperar y /registro. Estados no dibujados: cargando Google, error genérico 401, lockout con cuenta regresiva (429), envío (Ingresando…) y Google no configurado.",
+  doc: "Login: Container maxW 2xl, minH 100dvh, centrado. Card con logo horizontal SVG + LoginForm: botón de Google y formulario de email y contraseña, con links a /recuperar y /registro. Estados no dibujados: cargando Google, error genérico 401, lockout con cuenta regresiva (429), envío (Ingresando…) y Google no configurado.",
   meta: {
     code: "frontend/src/app/login/page.tsx#LoginPage",
     component: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     route: "/login",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "58365d8ae1e4"
   },
   width: 1440px,
   height: 1100px,
@@ -22,28 +23,7 @@ login = frame {
     }
   },
   fill: tokens.colors.bg,
-  children: [brandMark, formCard],
-
-  brandMark = frame {
-    doc: "BrandLogo variant=vertical, height=150. En el código es una imagen (ink en light, cream en dark), nunca texto.",
-    layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-    children: [brandName, brandTagline],
-
-    brandName = text {
-      fill: tokens.colors.fg,
-      contents: "Toscana",
-      font-size: 48,
-      font-family: "DejaVu Sans",
-      font-style: "Bold"
-    }
-
-    brandTagline = text {
-      fill: tokens.colors.brand-fg,
-      contents: "Horneando momentos",
-      font-size: 20,
-      font-family: "DejaVu Sans"
-    }
-  }
+  children: formCard,
 
   formCard = frame {
     doc: "LoginForm: maxW 400, p 32, radio lg, borde 1px, bg.panel, stack gap 24. Estado inicial sin errores; Ingresar deshabilitado hasta completar ambos campos.",
@@ -54,6 +34,7 @@ login = frame {
     corner-radius: scale.lengths.radius-lg,
     padding: 32px,
     children: [
+      brandLogo,
       title,
       subtitle,
       separator,
@@ -62,6 +43,12 @@ login = frame {
       passwordForm,
       links
     ],
+
+    brandLogo = frame {
+      width: 130px,
+      height: 40px,
+      fill: {image: {ref: logoInk, sizing: .fit}}
+    }
 
     title = text {
       fill: tokens.colors.fg,
@@ -73,7 +60,7 @@ login = frame {
 
     subtitle = text {
       fill: tokens.colors.fg-muted,
-      contents: "Continúa con tu cuenta de Google",
+      contents: "Continuá con tu cuenta de Google",
       font-size: 16,
       font-family: "DejaVu Sans",
       align: .center
