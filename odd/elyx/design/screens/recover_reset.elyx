@@ -1,0 +1,133 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "../components/forms.elyx" as forms
+
+recoverReset = frame {
+  doc: "Nueva contraseña (/recuperar con token). Estados no dibujados: enlace inválido o vencido, medidor de fortaleza, contraseñas que no coinciden, envío y éxito (Contraseña actualizada).",
+  meta: {
+    code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
+    component: "frontend/src/components/auth/PasswordResetForm.tsx#PasswordResetForm",
+    route: "/recuperar?token=",
+    syncedCommit: "f00f2295105f"
+  },
+  width: 1440px,
+  height: 1000px,
+  layout: {
+    stack: {
+      direction: .column,
+      justify-content: .center,
+      align-items: .center,
+      item-gap: 32px
+    }
+  },
+  fill: tokens.colors.bg,
+  children: [brandMark, formCard],
+
+  brandMark = frame {
+    doc: "BrandLogo variant=vertical, height=150. En el código es una imagen, nunca texto.",
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
+    children: [brandName, brandTagline],
+
+    brandName = text {
+      fill: tokens.colors.fg,
+      contents: "Toscana",
+      font-size: 48,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    brandTagline = text {
+      fill: tokens.colors.brand-fg,
+      contents: "Horneando momentos",
+      font-size: 20,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  formCard = frame {
+    doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, boxShadow lg (se aparta de Flat Ledger), Stack gap 24.",
+    width: scale.lengths.card-max,
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-lg,
+    padding: 32px,
+    children: [title, subtitle, passwordField, confirmField, submit, againLink],
+
+    title = text {
+      fill: tokens.colors.fg,
+      contents: "Nueva contraseña",
+      font-size: 24,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    subtitle = text {
+      width: 100%,
+      fill: tokens.colors.fg-muted,
+      contents: "Ingresá tu nueva contraseña dos veces para confirmarla.",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      align: .center
+    }
+
+    passwordField = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [passwordFieldLabel, passwordFieldInput],
+
+      passwordFieldLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Nueva contraseña",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      passwordFieldInput = frame : forms.textInput {
+        width: 100%,
+
+        placeholder {
+          contents: "Al menos 8 caracteres"
+        }
+      }
+    }
+
+    confirmField = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [confirmFieldLabel, confirmFieldInput],
+
+      confirmFieldLabel = text {
+        fill: tokens.colors.fg,
+        contents: "Repetir nueva contraseña",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      confirmFieldInput = frame : forms.textInput {
+        width: 100%,
+
+        placeholder {
+          contents: "La misma contraseña, otra vez"
+        }
+      }
+    }
+
+    submit = frame : buttons.buttonPrimary {
+      width: 100%,
+      opacity: 0.5,
+
+      label {
+        contents: "Actualizar contraseña"
+      }
+    }
+
+    againLink = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Solicitar otro enlace",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+}

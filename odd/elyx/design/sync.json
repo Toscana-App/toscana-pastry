@@ -113,6 +113,31 @@
       ],
       "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
     },
+    "screens/recover.elyx": {
+      "sources": [
+        "frontend/src/app/recuperar/page.tsx",
+        "frontend/src/components/auth/RecuperarContent.tsx",
+        "frontend/src/components/auth/PasswordRecoveryForm.tsx"
+      ],
+      "commit": "184b9b9f4e87b4f25faa11861617ac5ded424d13"
+    },
+    "screens/recover_reset.elyx": {
+      "sources": [
+        "frontend/src/app/recuperar/page.tsx",
+        "frontend/src/components/auth/RecuperarContent.tsx",
+        "frontend/src/components/auth/PasswordResetForm.tsx",
+        "frontend/src/components/auth/PasswordStrengthMeter.tsx"
+      ],
+      "commit": "f00f2295105f35800821aedf2fc5a4432de9541f"
+    },
+    "screens/register.elyx": {
+      "sources": [
+        "frontend/src/app/registro/page.tsx",
+        "frontend/src/components/auth/RegistrationForm.tsx",
+        "frontend/src/components/auth/PasswordStrengthMeter.tsx"
+      ],
+      "commit": "184b9b9f4e87b4f25faa11861617ac5ded424d13"
+    },
     "tokens/colors-dark.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts"
