@@ -1,0 +1,177 @@
+import "../assets/logo_horizontal_ink.svg" as logoInk
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+import "./onboarding-business.elyx" as Business
+
+onboardingChoice = frame {
+  doc: "Onboarding choice (/onboarding/choice): 'Tu cuenta' + '¿Qué tipo de cliente sos?' RadioCard vertical: Consumidor Final (sin monto mínimo) y Comercio (monto mínimo, verificación sujeta a autorización de administración). Estado inicial dibujado: sin selección, Continuar deshabilitado (opacity 0.5). Radio dot 22px, dot interior 12px scale(0).",
+  meta: {
+    code: "frontend/src/app/onboarding/choice/page.tsx#OnboardingChoicePage",
+    route: "/onboarding/choice",
+    syncedCommit: "58365d8ae1e4"
+  },
+  width: 480px,
+  height: 900px,
+  layout: {
+    stack: {direction: .column, justify-content: .space-between, item-gap: 24px}
+  },
+  fill: tokens.colors.bg,
+  children: [navbar, content, footer],
+
+  navbar = frame {
+    doc: "Navbar global (logo horizontal + carrito, cuenta y tema). El OnboardingHeader ya no repite el logo y con un solo paso no se renderiza.",
+    width: 100%,
+    height: 68px,
+    layout: {stack: {justify-content: .space-between, align-items: .center}},
+    border: tokens.colors.border,
+    padding: [12px, 16px],
+    children: [brandLogo, navActions],
+
+    brandLogo = frame {
+      width: 117px,
+      height: 36px,
+      fill: {image: {ref: logoInk, sizing: .fit}}
+    }
+
+    navActions = text {
+      fill: tokens.colors.fg,
+      contents: "Carrito   D   ☾",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  content = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 24px}},
+    padding: [12px, 16px, 24px],
+    children: [heading, options],
+
+    heading = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 8px}},
+      children: [title, subtitle],
+
+      title = text {
+        fill: tokens.colors.fg,
+        contents: "Tu cuenta",
+        font-size: 24,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      subtitle = text {
+        fill: tokens.colors.fg-muted,
+        contents: "¿Qué tipo de cliente sos?",
+        font-size: 16,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    options = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, item-gap: 10px}},
+      children: [optionPersonal, optionBusiness],
+
+      optionPersonal = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        fill: tokens.colors.bg-subtle,
+        border: tokens.colors.border-muted,
+        corner-radius: scale.lengths.radius-lg,
+        padding: [14px, 16px],
+        children: [radioPersonal, optionPersonalText],
+
+        radioPersonal = frame {
+          width: 22px,
+          height: 22px,
+          fill: tokens.colors.panel,
+          border: tokens.colors.border-emphasized,
+          corner-radius: scale.lengths.radius-full
+        }
+
+        optionPersonalText = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [optionPersonalLabel, optionPersonalDesc],
+
+          optionPersonalLabel = text {
+            fill: tokens.colors.fg-muted,
+            contents: "Consumidor Final",
+            font-size: 17,
+            font-family: "DejaVu Sans"
+          }
+
+          optionPersonalDesc = text {
+            width: 100%,
+            fill: tokens.colors.fg-muted,
+            contents: "Orientado a particulares que realizan un pedido. Sin monto mínimo.",
+            font-size: 14,
+            font-family: "DejaVu Sans"
+          }
+        }
+      }
+
+      optionBusiness = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: 12px}},
+        fill: tokens.colors.bg-subtle,
+        border: tokens.colors.border-muted,
+        corner-radius: scale.lengths.radius-lg,
+        padding: [14px, 16px],
+        children: [radioBusiness, optionBusinessText],
+
+        radioBusiness = frame {
+          width: 22px,
+          height: 22px,
+          fill: tokens.colors.panel,
+          border: tokens.colors.border-emphasized,
+          corner-radius: scale.lengths.radius-full
+        }
+
+        optionBusinessText = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, item-gap: 2px}},
+          children: [optionBusinessLabel, optionBusinessDesc],
+
+          optionBusinessLabel = text {
+            fill: tokens.colors.fg-muted,
+            contents: "Comercio",
+            font-size: 17,
+            font-family: "DejaVu Sans"
+          }
+
+          optionBusinessDesc = text {
+            width: 100%,
+            fill: tokens.colors.fg-muted,
+            contents: "Para negocios que incorporan los productos de Toscana. Con monto mínimo de pedido; la verificación final queda sujeta a autorización de la administración de la pastelería.",
+            font-size: 14,
+            font-family: "DejaVu Sans"
+          }
+        }
+      }
+    }
+  }
+
+  footer = frame {
+    doc: "Footer sticky del shell (bg, borderTop 1px, px 16 pt 12 pb 12 + safe-area). Botón Continuar brand size lg minH 48, deshabilitado hasta elegir opción. En el código la selección personal va a /onboarding/personal y Comercio a /onboarding/business.",
+    width: 100%,
+    fill: tokens.colors.bg,
+    border: tokens.colors.border,
+    padding: [12px, 16px],
+    children: continueBtn,
+
+    continueBtn = frame : buttons.buttonPrimary {
+      width: 100%,
+      min-height: 44px,
+      opacity: 0.5,
+      connections[0].label: "Continuar (Comercio)",
+      connections[0].target: Business.onboardingBusiness,
+
+      label {
+        contents: "Continuar"
+      }
+    }
+  }
+}

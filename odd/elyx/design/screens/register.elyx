@@ -1,3 +1,4 @@
+import "../assets/logo_horizontal_ink.svg" as logoInk
 import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
@@ -9,7 +10,7 @@ register = frame {
     code: "frontend/src/app/registro/page.tsx#RegistroPage",
     component: "frontend/src/components/auth/RegistrationForm.tsx#RegistrationForm",
     route: "/registro",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "58365d8ae1e4"
   },
   width: 1440px,
   height: 1200px,
@@ -22,28 +23,7 @@ register = frame {
     }
   },
   fill: tokens.colors.bg,
-  children: [brandMark, formCard],
-
-  brandMark = frame {
-    doc: "BrandLogo variant=vertical, height=150. En el código es una imagen, nunca texto.",
-    layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-    children: [brandName, brandTagline],
-
-    brandName = text {
-      fill: tokens.colors.fg,
-      contents: "Toscana",
-      font-size: 48,
-      font-family: "DejaVu Sans",
-      font-style: "Bold"
-    }
-
-    brandTagline = text {
-      fill: tokens.colors.brand-fg,
-      contents: "Horneando momentos",
-      font-size: 20,
-      font-family: "DejaVu Sans"
-    }
-  }
+  children: formCard,
 
   formCard = frame {
     doc: "Box maxW 400, p 32, radio lg, borde 1px, bg.panel, sin sombra, Stack gap 24.",
@@ -54,15 +34,21 @@ register = frame {
     corner-radius: scale.lengths.radius-lg,
     padding: 32px,
     children: [
+      brandLogo,
       title,
       subtitle,
       emailField,
-      nameField,
       passwordField,
       confirmField,
       submit,
       loginLink
     ],
+
+    brandLogo = frame {
+      width: 130px,
+      height: 40px,
+      fill: {image: {ref: logoInk, sizing: .fit}}
+    }
 
     title = text {
       fill: tokens.colors.fg,
@@ -98,27 +84,6 @@ register = frame {
 
         placeholder {
           contents: "tu@email.com"
-        }
-      }
-    }
-
-    nameField = frame {
-      width: 100%,
-      layout: {stack: {direction: .column, item-gap: 8px}},
-      children: [nameFieldLabel, nameFieldInput],
-
-      nameFieldLabel = text {
-        fill: tokens.colors.fg,
-        contents: "Nombre (opcional)",
-        font-size: 14,
-        font-family: "DejaVu Sans"
-      }
-
-      nameFieldInput = frame : forms.textInput {
-        width: 100%,
-
-        placeholder {
-          contents: "Tu nombre"
         }
       }
     }
@@ -160,7 +125,7 @@ register = frame {
         width: 100%,
 
         placeholder {
-          contents: "La misma contraseña, otra vez"
+          contents: "Ingresar nuevamente la contraseña"
         }
       }
     }
@@ -176,7 +141,7 @@ register = frame {
 
     loginLink = text {
       fill: tokens.colors.fg-muted,
-      contents: "¿Ya tenés una cuenta? Entrá",
+      contents: "¿Ya tenés una cuenta? Ingresá aquí",
       font-size: 14,
       font-family: "DejaVu Sans"
     }
