@@ -6,7 +6,7 @@ export navbarRow = frame {
     chakra: "Box",
     code: "frontend/src/components/layout/Navbar.tsx#Navbar",
     props: "sticky bg padding=16x12",
-    syncedCommit: "7d72dbaccfc1"
+    syncedCommit: "eaacb79fa535"
   },
   left: 0px,
   top: 0px,
@@ -62,7 +62,7 @@ export tabActive = frame {
   meta: {
     chakra: "Tabs",
     props: "variant=line colorPalette=brand",
-    syncedCommit: "7d72dbaccfc1"
+    syncedCommit: "eaacb79fa535"
   },
   left: 0px,
   top: 64px,
@@ -86,7 +86,7 @@ export tabActive = frame {
 
 export tabIdle = frame {
   doc: "Chakra Tabs.Root variant=\"line\" > TabTrigger inactivo: fg.muted, subrayado transparente. Altura mínima 44px en portal.",
-  meta: {chakra: "Tabs", props: "variant=line", syncedCommit: "7d72dbaccfc1"},
+  meta: {chakra: "Tabs", props: "variant=line", syncedCommit: "eaacb79fa535"},
   left: 0px,
   top: 144px,
   min-height: 44px,
@@ -113,7 +113,7 @@ export stepsRow = frame {
     chakra: "Steps",
     code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
     props: "step=1 count=5 orientation=horizontal",
-    syncedCommit: "7d72dbaccfc1"
+    syncedCommit: "eaacb79fa535"
   },
   left: 0px,
   top: 232px,

@@ -7,14 +7,14 @@
         "DESIGN.md",
         "frontend/src/modules/shared/tag-chips.tsx"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/buttons.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/cards.elyx": {
       "sources": [
@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -34,7 +34,7 @@
         "frontend/src/components/ui/GoeyToasterClient.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/forms.elyx": {
       "sources": [
@@ -42,7 +42,7 @@
         "DESIGN.md",
         "frontend/src/components/ui/enum-select.tsx"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/navigation.elyx": {
       "sources": [
@@ -51,7 +51,7 @@
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/components/checkout/CheckoutFlow.tsx"
       ],
-      "commit": "7d72dbaccfc1bcefa23abddfa1e57756a1c3f6b2"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "components/tables.elyx": {
       "sources": [
@@ -59,7 +59,7 @@
         "DESIGN.md",
         "frontend/src/lib/format.ts"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "screens/admin-products.elyx": {
       "sources": [
@@ -105,7 +105,7 @@
         "frontend/src/app/login/page.tsx",
         "frontend/src/components/auth/LoginForm.tsx"
       ],
-      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "screens/my-orders.elyx": {
       "sources": [
@@ -119,7 +119,7 @@
         "frontend/src/components/auth/RecuperarContent.tsx",
         "frontend/src/components/auth/PasswordRecoveryForm.tsx"
       ],
-      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "screens/recover_reset.elyx": {
       "sources": [
@@ -128,7 +128,7 @@
         "frontend/src/components/auth/PasswordResetForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx"
       ],
-      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "screens/register.elyx": {
       "sources": [
@@ -136,26 +136,26 @@
         "frontend/src/components/auth/RegistrationForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx"
       ],
-      "commit": "2d2728fa2e582db3c52ef48823e07586374d0f27"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "tokens/colors-dark.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "tokens/colors.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     },
     "tokens/lengths.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "800ddf204f427e2c950da06da5be0a2537bd777b"
+      "commit": "eaacb79fa535266cdeb43baae34542938e3c5d8d"
     }
   }
 }
