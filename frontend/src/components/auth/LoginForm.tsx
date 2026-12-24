@@ -399,7 +399,11 @@ export default function LoginForm({
         <Separator />
 
         {!isAuthenticated && (
-          <form onSubmit={handlePasswordLogin} noValidate>
+          <form
+            onSubmit={handlePasswordLogin}
+            noValidate
+            style={{ width: "100%" }}
+          >
             <Stack gap={3} width="full">
               <Text fontSize="sm" color="fg.muted" textAlign="center">
                 o con email y contraseña
@@ -471,6 +475,7 @@ export default function LoginForm({
               </Field.Root>
               <Button
                 type="submit"
+                colorPalette="brand"
                 data-testid="login-submit"
                 size="lg"
                 width="full"

@@ -4,6 +4,13 @@ const FONT_STACK = `var(--font-sn-pro), -apple-system, BlinkMacSystemFont, "Sego
 
 const customConfig = defineConfig({
   theme: {
+    slotRecipes: {
+      // Chakra defaults switches to gray (a near-black track when checked).
+      switch: {
+        slots: ["root", "label", "control", "thumb", "indicator"],
+        base: { root: { colorPalette: "brand" } },
+      },
+    },
     keyframes: {
       "hero-rise": {
         from: { opacity: "0", transform: "translateY(24px)" },

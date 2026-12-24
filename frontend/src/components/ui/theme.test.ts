@@ -94,3 +94,10 @@ describe("brand colors", () => {
     expect(resolve("green.solid", mode)).toBe("#75bda3")
   })
 })
+
+describe("switch", () => {
+  it("uses the brand palette by default, so a checked switch is coral", () => {
+    const root = system.getSlotRecipe("switch")?.base?.root as Record<string, unknown>
+    expect(root.colorPalette).toBe("brand")
+  })
+})
