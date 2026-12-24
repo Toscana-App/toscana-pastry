@@ -7,7 +7,7 @@ export emptyState = frame {
     chakra: "Flex",
     code: "frontend/src/modules/shared/EmptyState.tsx#EmptyState",
     props: "direction=column align=center gap=3 py=16",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 0px,
@@ -40,7 +40,7 @@ export emptyState = frame {
 
 export spinnerLoading = frame {
   doc: "Chakra Spinner size=\"xl\" centrado (DESIGN.md > Feedback > Loading).",
-  meta: {chakra: "Spinner", props: "size=xl", syncedCommit: "493c78b6bbc5"},
+  meta: {chakra: "Spinner", props: "size=xl", syncedCommit: "27303c596b6d"},
   left: 0px,
   top: 220px,
   layout: {stack: {justify-content: .center, align-items: .center}},
@@ -61,7 +61,7 @@ export skeletonLine = frame {
     chakra: "Skeleton",
     code: "frontend/src/components/ui/skeleton.tsx#SkeletonLine",
     props: "height=4 width=100%",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 320px,
@@ -76,7 +76,7 @@ export statusRow = frame {
   meta: {
     chakra: "Status",
     props: "colorPalette=brand size=md",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 380px,
@@ -105,7 +105,7 @@ export toastSuccess = frame {
     chakra: "goey-toast",
     code: "frontend/src/components/ui/GoeyToasterClient.tsx#GoeyToasterClient",
     props: "gooeyToast.success",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 460px,

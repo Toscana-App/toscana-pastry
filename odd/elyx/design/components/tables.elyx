@@ -6,7 +6,7 @@ export tableShell = frame {
   meta: {
     chakra: "Table",
     props: "size=sm variant=outline striped stickyHeader",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 0px,
@@ -67,7 +67,7 @@ export tableHeaderCell = frame {
   meta: {
     chakra: "Table.ColumnHeader",
     props: "size=sm",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 140px,
@@ -89,7 +89,7 @@ export priceCell = frame {
     chakra: "Table.Cell",
     code: "frontend/src/lib/format.ts#formatMoney",
     props: "textAlign=end fontVariantNumeric=tabular-nums",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 200px,

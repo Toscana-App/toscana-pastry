@@ -6,7 +6,7 @@ export textInput = frame {
   meta: {
     chakra: "Input",
     props: "variant=outline size=md",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 0px,
@@ -31,7 +31,7 @@ export fieldWithLabel = frame {
   meta: {
     chakra: "Field",
     props: "Field.Root + Field.Label + Input",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 72px,
@@ -68,7 +68,7 @@ export searchInput = frame {
   meta: {
     chakra: "InputGroup",
     props: "Input type=search borderRadius=full startElement=SearchIcon",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 160px,
@@ -94,7 +94,7 @@ export selectField = frame {
     chakra: "chakra(select)",
     code: "frontend/src/components/ui/enum-select.tsx#EnumSelect",
     props: "h=2.5rem borderRadius=md borderColor=border",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 240px,
@@ -122,11 +122,11 @@ export selectField = frame {
 }
 
 export switchRow = frame {
-  doc: "Chakra Switch.Root + Switch.Label (colorPalette=\"brand\", variant=\"solid\" size=\"md\"). La paleta brand es el default del tema: activado = track coral con thumb blanco. Desactivado = brand.emphasized con thumb blanco. Settings del tenant.",
+  doc: "Chakra Switch.Root + Switch.Label (colorPalette=\"brand\", variant=\"solid\" size=\"md\"). La paleta brand es el default del tema: activado = track coral con thumb blanco. Desactivado = brand.emphasized con thumb blanco. El thumb lleva borde 1px brand.contrast. Settings del tenant.",
   meta: {
     chakra: "Switch",
     props: "colorPalette=brand variant=solid size=md",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 320px,
@@ -146,6 +146,7 @@ export switchRow = frame {
       width: 20px,
       height: 20px,
       fill: .white,
+      border: tokens.colors.brand-contrast,
       corner-radius: scale.lengths.radius-full
     }
   }
@@ -163,6 +164,7 @@ export switchRow = frame {
       width: 20px,
       height: 20px,
       fill: .white,
+      border: tokens.colors.brand-contrast,
       corner-radius: scale.lengths.radius-full
     }
   }
@@ -180,7 +182,7 @@ export alertError = frame {
   meta: {
     chakra: "Alert",
     props: "status=error variant=subtle size=md",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 400px,
@@ -204,7 +206,7 @@ export alertWarning = frame {
   meta: {
     chakra: "Alert",
     props: "status=warning variant=subtle",
-    syncedCommit: "493c78b6bbc5"
+    syncedCommit: "27303c596b6d"
   },
   left: 0px,
   top: 480px,

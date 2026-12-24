@@ -13,7 +13,12 @@ const customConfig = defineConfig({
           variant: {
             solid: {
               control: { bg: "colorPalette.emphasized" },
-              thumb: { _checked: { bg: "white" } },
+              // Dark outline: the white thumb alone is only 2.68:1 on coral.
+              thumb: {
+                borderWidth: "1px",
+                borderColor: "brand.contrast",
+                _checked: { bg: "white" },
+              },
             },
           },
         },

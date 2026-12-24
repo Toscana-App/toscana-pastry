@@ -250,10 +250,10 @@ Chakra default radii: small corners (4–6px) on buttons, inputs, and table scro
 
 ### Switches
 - **Tema, no por componente:** el `slotRecipes.switch` de `theme.ts` fija `colorPalette="brand"` como default (variante `solid`). Los sitios de uso no repiten `colorPalette` ni colores: solo `checked`/`disabled` y su `onCheckedChange`.
-- **Activado:** track coral `brand.solid` (`#ff7078`, ambos modos). **Desactivado:** track `brand.emphasized` (`#ffccce` claro / `#9c1d2a` oscuro). Thumb blanco en ambos estados.
+- **Activado:** track coral `brand.solid` (`#ff7078`, ambos modos). **Desactivado:** track `brand.emphasized` (`#ffccce` claro / `#9c1d2a` oscuro). Thumb blanco con borde oscuro en ambos estados.
 - **Deshabilitado:** misma receta con opacidad `0.5` de Chakra (sin color propio).
 - **Foco por teclado:** anillo `brand.focusRing` (`#f74a55` claro / `#ff7078` oscuro), visible al tabular. Alternancia con `Space`/`Enter` y clic.
-- **Pendiente de decisión (contraste):** thumb blanco sobre coral = 2,68:1 y sobre `brand.emphasized` claro = 1,42:1, por debajo del 3:1 de WCAG para componentes de UI. Los colores los eligió Gaspar; no se ajustan sin su OK (aceptar desviación / borde oscuro en thumb / track más oscuro).
+- **Borde del thumb:** 1px `brand.contrast` (`#2a1215`) en ambos estados. El blanco solo da 2,68:1 sobre coral; el borde oscuro cumple el 3:1 de WCAG para componentes de UI. No quitarlo.
 
 ### Tables
 - Chakra `Table` `size="sm"`, `variant="outline"`, `striped`, inside `Table.ScrollArea` with 6px corners. Prices are right-aligned and formatted es-AR with two decimals. Headers for icon-only columns use `srOnly` text.
