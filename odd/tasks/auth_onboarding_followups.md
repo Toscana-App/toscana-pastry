@@ -25,14 +25,17 @@ en la rama base. Archivos: `components/layout/Navbar.tsx`, `contexts/AuthContext
 - No agregar un salto de layout: la barra conserva su alto.
 
 ## Tasks (TDD: el test en rojo primero)
-- [ ] T1 = S1, con test que espera "Local comercial" y la ausencia de "Tu negocio" en `business/page.test.tsx`.
-- [ ] T2 = S2, con test.
-- [ ] T3 = S3, con un test que falle por el mismatch antes del fix (`renderToString` + `hydrateRoot`).
-- [ ] T4 = Elyx: actualizar y correr `python3 odd/elyx/tools/design_sync.py stamp <diseño>` (nunca a mano);
+- [x] T1 = S1, con test que espera "Local comercial" y la ausencia de "Tu negocio" en `business/page.test.tsx`.
+- [x] T2 = S2, con test.
+- [x] T3 = S3, con un test que falle por el mismatch antes del fix (`renderToString` + `hydrateRoot`).
+- [x] T4 = Elyx: actualizar y correr `python3 odd/elyx/tools/design_sync.py stamp <diseño>` (nunca a mano);
       `design_sync.py check` y `elyx diagnostics odd/elyx/design` limpios.
-- [ ] T5 = Gates en `frontend/`: `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` (base: 1081 en verde),
+- [x] T5 = Gates en `frontend/`: `npx tsc --noEmit`, `npx eslint src`, `npx vitest run` (base: 1081 en verde),
       `npm run build`. Actualizar DS-04 en `kanvas.json` (edición textual, sin reformatear el archivo).
 - [ ] T6 = Push y `gh pr create --base main`.
+
+## Log
+- L1 (2026-12-24): causa raíz S3 confirmada: `AuthProvider` inicia `user=null, loading=true`; `Navbar` ramificaba por `isAuthenticated` ignorando `loading`. El HTML del servidor trae Login y, si la hidratación corre tras resolver `/auth/me`, el primer render cliente trae Menú/carrito (React #418). Fix: placeholder con mismo alto (44px + ColorModeButton) mientras `loading`; botón Login también 44px. Gates: tsc 0, eslint 0 (12 warnings preexistentes), vitest 1085, build 0, design_sync check ok, elyx diagnostics 0 errores.
 
 ## Fuera de scope
 "Paso 1 · Tu negocio" (onboarding de tenant), "Solicitudes de negocio" (admin) y la opción "Comercio".
