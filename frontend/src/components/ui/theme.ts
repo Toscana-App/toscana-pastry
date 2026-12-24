@@ -9,6 +9,14 @@ const customConfig = defineConfig({
       switch: {
         slots: ["root", "label", "control", "thumb", "indicator"],
         base: { root: { colorPalette: "brand" } },
+        variants: {
+          variant: {
+            solid: {
+              control: { bg: "colorPalette.emphasized" },
+              thumb: { _checked: { bg: "white" } },
+            },
+          },
+        },
       },
     },
     keyframes: {
