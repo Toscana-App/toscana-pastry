@@ -6,7 +6,7 @@ export badgeBrandSubtle = frame {
   meta: {
     chakra: "Badge",
     props: "variant=subtle colorPalette=brand size=sm",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 0px,
@@ -29,7 +29,7 @@ export badgeRedSubtle = frame {
   meta: {
     chakra: "Badge",
     props: "variant=subtle colorPalette=red size=sm",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 48px,
@@ -53,7 +53,7 @@ export badgeTagOutline = frame {
     chakra: "Badge",
     code: "frontend/src/modules/shared/tag-chips.tsx#TagChips",
     props: "variant=outline colorPalette=gray size=xs",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 96px,
@@ -75,7 +75,7 @@ export badgeGreenSubtle = frame {
   meta: {
     chakra: "Badge",
     props: "variant=subtle colorPalette=green size=sm",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 144px,

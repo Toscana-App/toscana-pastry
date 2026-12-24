@@ -7,7 +7,7 @@ export cardPanel = frame {
     chakra: "Card",
     code: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     props: "variant=outline size=md",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 0px,
@@ -41,7 +41,7 @@ export orderCard = frame {
     chakra: "Card",
     code: "frontend/src/components/orders/MyOrdersPage.tsx#OrderCard",
     props: "variant=outline h=full",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 280px,

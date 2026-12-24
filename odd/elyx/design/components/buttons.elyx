@@ -6,7 +6,7 @@ export buttonPrimary = frame {
   meta: {
     chakra: "Button",
     props: "colorPalette=brand variant=solid size=md",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 0px,
@@ -33,7 +33,7 @@ export buttonPrimarySm = frame {
   meta: {
     chakra: "Button",
     props: "colorPalette=brand variant=solid size=sm",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 64px,
@@ -60,7 +60,7 @@ export buttonOutline = frame {
   meta: {
     chakra: "Button",
     props: "variant=outline size=md",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 120px,
@@ -88,7 +88,7 @@ export buttonGhost = frame {
   meta: {
     chakra: "Button",
     props: "variant=ghost size=sm h=44px asChild",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 184px,
@@ -111,7 +111,7 @@ export buttonDangerOutline = frame {
   meta: {
     chakra: "Button",
     props: "variant=outline colorPalette=red size=sm",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 248px,
@@ -136,7 +136,7 @@ export buttonLoading = frame {
   meta: {
     chakra: "Button",
     props: "loading=true loadingText=Ingresando… size=lg",
-    syncedCommit: "eaacb79fa535"
+    syncedCommit: "a3f019caee6b"
   },
   left: 0px,
   top: 312px,
