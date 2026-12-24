@@ -51,7 +51,7 @@
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/components/checkout/CheckoutFlow.tsx"
       ],
-      "commit": "505ba4f93800660a36eefed2d0955f8653c14086"
+      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
     },
     "components/tables.elyx": {
       "sources": [
@@ -131,7 +131,7 @@
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "505ba4f93800660a36eefed2d0955f8653c14086"
+      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
     },
     "screens/onboarding-business-status.elyx": {
       "sources": [
@@ -142,7 +142,7 @@
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "505ba4f93800660a36eefed2d0955f8653c14086"
+      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
     },
     "screens/onboarding-business.elyx": {
       "sources": [
@@ -153,7 +153,7 @@
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "505ba4f93800660a36eefed2d0955f8653c14086"
+      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
     },
     "screens/onboarding-choice.elyx": {
       "sources": [
@@ -164,7 +164,7 @@
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "505ba4f93800660a36eefed2d0955f8653c14086"
+      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
     },
     "screens/recover.elyx": {
       "sources": [

@@ -958,7 +958,7 @@
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T19:06:45Z",
-      "summary": "Implementado y verificado: vitest 1085, tsc, eslint, build, design_sync check y elyx diagnostics limpios. Causa raíz S3: Navbar ramificaba por isAuthenticated ignorando loading; el servidor renderizaba Login y la hidratación, con /auth/me ya resuelto, renderizaba Menú/carrito. Fix: placeholder de mismo alto mientras loading. Pendiente: merge de #194 primero, luego este PR.",
+      "summary": "Implementado y verificado en navegador: verify.cjs 6/6 casos con errores=0. Causa raíz S3 (revisada): el Suspense del Navbar hidrata después de que AuthProvider puso loading=false, así que loading no era guard de hidratación; fix con useSyncExternalStore (server snapshot false). Gates: tsc 0, eslint 0, vitest 1086, build 0, design_sync check y elyx diagnostics limpios. Pendiente: merge de #194 primero, luego este PR.",
       "by": "hermes",
       "desc": "ODD: odd/tasks/auth_onboarding_followups.md. Delegado a frontend-developer."
     }

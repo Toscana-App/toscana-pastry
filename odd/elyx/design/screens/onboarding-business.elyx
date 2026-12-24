@@ -9,7 +9,7 @@ onboardingBusiness = frame {
   meta: {
     code: "frontend/src/app/onboarding/business/page.tsx#BusinessOnboardingPage",
     route: "/onboarding/business",
-    syncedCommit: "505ba4f93800"
+    syncedCommit: "5769aafbeb7d"
   },
   width: 480px,
   height: 1040px,

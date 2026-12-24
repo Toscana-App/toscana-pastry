@@ -9,7 +9,7 @@ onboardingChoice = frame {
   meta: {
     code: "frontend/src/app/onboarding/choice/page.tsx#OnboardingChoicePage",
     route: "/onboarding/choice",
-    syncedCommit: "505ba4f93800"
+    syncedCommit: "5769aafbeb7d"
   },
   width: 480px,
   height: 900px,
