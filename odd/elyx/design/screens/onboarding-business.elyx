@@ -5,11 +5,11 @@ import "../components/forms.elyx" as forms
 import "./onboarding-business-status.elyx" as Status
 
 onboardingBusiness = frame {
-  doc: "Onboarding de negocio (/onboarding/business): StepHeader eyebrow 'Onboarding · Tu negocio', título 'Datos del representante' y 5 FieldStep (FieldStep de @/modules/onboarding): Nombre, Apellido, DNI (7-8 dígitos), Calle y número, Ciudad. Estado inicial sin errores; Enviar solicitud deshabilitado hasta validar todo (lib/business: NAME_ERROR etc.). Envío OK -> /onboarding/business/status.",
+  doc: "Onboarding de negocio (/onboarding/business): StepHeader eyebrow 'Local comercial', título 'Datos del representante' y 5 FieldStep (FieldStep de @/modules/onboarding): Nombre, Apellido, DNI (7-8 dígitos), Calle y número, Ciudad. Estado inicial sin errores; Enviar solicitud deshabilitado hasta validar todo (lib/business: NAME_ERROR etc.). Envío OK -> /onboarding/business/status.",
   meta: {
     code: "frontend/src/app/onboarding/business/page.tsx#BusinessOnboardingPage",
     route: "/onboarding/business",
-    syncedCommit: "58365d8ae1e4"
+    syncedCommit: "505ba4f93800"
   },
   width: 480px,
   height: 1040px,
@@ -60,7 +60,7 @@ onboardingBusiness = frame {
 
       eyebrow = text {
         fill: tokens.colors.brand-fg,
-        contents: "ONBOARDING · TU NEGOCIO",
+        contents: "LOCAL COMERCIAL",
         font-size: 14,
         font-family: "DejaVu Sans",
         font-style: "Bold"
