@@ -48,6 +48,19 @@ describe("OnboardingChoicePage", () => {
     expect(screen.queryByText(/Quiero vender/i)).toBeNull();
   });
 
+  it("los títulos de las opciones usan fg, no fg.muted, sin seleccionar", () => {
+    const { container } = renderWithProviders(<OnboardingChoicePage />);
+    const labels = Array.from(container.querySelectorAll("span")).filter(
+      (el) =>
+        el.textContent?.includes("Consumidor Final") ||
+        el.textContent?.includes("Comercio"),
+    );
+    expect(labels).toHaveLength(2);
+    for (const label of labels) {
+      expect(getComputedStyle(label).color).toBe("var(--chakra-colors-fg)");
+    }
+  });
+
   it("tiene Continuar deshabilitado hasta seleccionar una opción", () => {
     renderWithProviders(<OnboardingChoicePage />);
     const continueButton = screen.getByTestId("choice-continue");

@@ -59,6 +59,12 @@ beforeEach(() => {
 });
 
 describe("F4 — form de onboarding de negocio", () => {
+  it("muestra el eyebrow Local comercial y no Tu negocio", async () => {
+    await renderForm();
+    expect(screen.getByText(/local comercial/i)).toBeTruthy();
+    expect(screen.queryByText(/tu negocio/i)).toBeNull();
+  });
+
   it("con campos vacíos el CTA queda bloqueado", async () => {
     await renderForm();
     expect(

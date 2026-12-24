@@ -167,7 +167,7 @@ export default function OnboardingChoicePage() {
                     <RadioCard.ItemText
                       fontSize="17px"
                       fontWeight={selected ? "semibold" : "medium"}
-                      color={selected ? "fg" : "fg.muted"}
+                      color="fg"
                       transition="color 150ms ease-out"
                       _motionReduce={{ transition: "none" }}
                     >

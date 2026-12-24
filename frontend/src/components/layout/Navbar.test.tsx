@@ -19,6 +19,7 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     user: authState.user,
     isAuthenticated: authState.user !== null,
+    loading: false,
     logout: authState.logout,
   }),
 }));

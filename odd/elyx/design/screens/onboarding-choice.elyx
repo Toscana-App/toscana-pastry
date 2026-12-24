@@ -9,7 +9,7 @@ onboardingChoice = frame {
   meta: {
     code: "frontend/src/app/onboarding/choice/page.tsx#OnboardingChoicePage",
     route: "/onboarding/choice",
-    syncedCommit: "58365d8ae1e4"
+    syncedCommit: "5769aafbeb7d"
   },
   width: 480px,
   height: 900px,
@@ -97,7 +97,7 @@ onboardingChoice = frame {
           children: [optionPersonalLabel, optionPersonalDesc],
 
           optionPersonalLabel = text {
-            fill: tokens.colors.fg-muted,
+            fill: tokens.colors.fg,
             contents: "Consumidor Final",
             font-size: 17,
             font-family: "DejaVu Sans"
@@ -136,7 +136,7 @@ onboardingChoice = frame {
           children: [optionBusinessLabel, optionBusinessDesc],
 
           optionBusinessLabel = text {
-            fill: tokens.colors.fg-muted,
+            fill: tokens.colors.fg,
             contents: "Comercio",
             font-size: 17,
             font-family: "DejaVu Sans"

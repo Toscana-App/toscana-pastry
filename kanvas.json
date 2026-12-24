@@ -950,6 +950,17 @@
       "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas.",
       "by": "hermes",
       "desc": "Pedido de Gaspar: quitar Nombre (opcional), logo horizontal SVG dentro de la card de auth, copy de repetir contraseña y footer, ocultar 'Paso 1 de 1', tabla de solicitudes en una fila con elipsis, paddings estándar, responsive y sync Elyx."
+    },
+    {
+      "id": "DS-04",
+      "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
+      "state": "review",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T19:06:45Z",
+      "summary": "Implementado y verificado en navegador: verify.cjs 6/6 casos con errores=0. Causa raíz S3 (revisada): el Suspense del Navbar hidrata después de que AuthProvider puso loading=false, así que loading no era guard de hidratación; fix con useSyncExternalStore (server snapshot false). Gates: tsc 0, eslint 0, vitest 1086, build 0, design_sync check y elyx diagnostics limpios. Pendiente: merge de #194 primero, luego este PR.",
+      "by": "hermes",
+      "desc": "ODD: odd/tasks/auth_onboarding_followups.md. Delegado a frontend-developer."
     }
   ]
 }
