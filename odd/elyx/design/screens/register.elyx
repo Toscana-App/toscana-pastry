@@ -9,7 +9,7 @@ register = frame {
     code: "frontend/src/app/registro/page.tsx#RegistroPage",
     component: "frontend/src/components/auth/RegistrationForm.tsx#RegistrationForm",
     route: "/registro",
-    syncedCommit: "2d2728fa2e58"
+    syncedCommit: "eaacb79fa535"
   },
   width: 1440px,
   height: 1200px,
@@ -168,10 +168,8 @@ register = frame {
     submit = frame : buttons.buttonPrimary {
       width: 100%,
       opacity: 0.5,
-      fill[0].color: tokens.colors.fg,
 
       label {
-        fill[0].color: tokens.colors.panel,
         contents: "Crear cuenta"
       }
     }

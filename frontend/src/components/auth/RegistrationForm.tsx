@@ -238,6 +238,7 @@ export default function RegistrationForm() {
 
           <Button
             type="submit"
+            colorPalette="brand"
             size="lg"
             width="full"
             loading={submitting}

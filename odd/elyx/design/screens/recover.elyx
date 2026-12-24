@@ -9,7 +9,7 @@ recover = frame {
     code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordRecoveryForm.tsx#PasswordRecoveryForm",
     route: "/recuperar",
-    syncedCommit: "2d2728fa2e58"
+    syncedCommit: "eaacb79fa535"
   },
   width: 1440px,
   height: 900px,
@@ -96,10 +96,8 @@ recover = frame {
     submit = frame : buttons.buttonPrimary {
       width: 100%,
       opacity: 0.5,
-      fill[0].color: tokens.colors.fg,
 
       label {
-        fill[0].color: tokens.colors.panel,
         contents: "Enviar enlace de recuperación"
       }
     }

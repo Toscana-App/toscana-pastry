@@ -128,6 +128,7 @@ export default function PasswordRecoveryForm() {
 
           <Button
             type="submit"
+            colorPalette="brand"
             size="lg"
             width="full"
             loading={submitting}

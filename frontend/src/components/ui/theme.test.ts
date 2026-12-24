@@ -94,3 +94,16 @@ describe("brand colors", () => {
     expect(resolve("green.solid", mode)).toBe("#75bda3")
   })
 })
+
+describe("switch", () => {
+  it("uses the brand palette by default, so a checked switch is coral", () => {
+    const root = system.getSlotRecipe("switch")?.base?.root as Record<string, unknown>
+    expect(root.colorPalette).toBe("brand")
+  })
+
+  it("paints the unchecked track light coral and the checked thumb white", () => {
+    const solid = system.getSlotRecipe("switch")?.variants?.variant?.solid as Record<string, Record<string, unknown>>
+    expect(solid.control.bg).toBe("colorPalette.emphasized")
+    expect((solid.thumb._checked as Record<string, unknown>).bg).toBe("white")
+  })
+})

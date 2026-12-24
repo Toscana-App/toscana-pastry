@@ -196,6 +196,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
 
           <Button
             type="submit"
+            colorPalette="brand"
             size="lg"
             width="full"
             loading={submitting}
