@@ -106,4 +106,10 @@ describe("switch", () => {
     expect(solid.control.bg).toBe("colorPalette.emphasized")
     expect((solid.thumb._checked as Record<string, unknown>).bg).toBe("white")
   })
+
+  it("outlines the white thumb in dark ink so it stands out on coral", () => {
+    const solid = system.getSlotRecipe("switch")?.variants?.variant?.solid as Record<string, Record<string, unknown>>
+    expect(solid.thumb.borderWidth).toBe("1px")
+    expect(solid.thumb.borderColor).toBe("brand.contrast")
+  })
 })
