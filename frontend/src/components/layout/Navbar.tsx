@@ -126,7 +126,7 @@ function ProfileMenu({
 const CHROMELESS_PATHS = ["/login", "/registro", "/recuperar"];
 
 export function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const pathname = usePathname();
 
   const role = user?.role;
@@ -135,6 +135,38 @@ export function Navbar() {
 
   if (CHROMELESS_PATHS.includes(pathname)) {
     return null;
+  }
+
+  if (loading) {
+    return (
+      <Box
+        as="nav"
+        aria-label="Navegación principal"
+        px={4}
+        py={3}
+        bg="bg"
+        borderBottomWidth={1}
+        borderColor="border"
+        position="sticky"
+        top={0}
+        zIndex={50}
+        w="full"
+      >
+        <Container maxW="6xl">
+          <Flex h="auto" align="center" justify="space-between" gap={4} wrap="wrap">
+            <Box flexShrink={0} display="inline-flex">
+              <NextLink href="/">
+                <BrandLogo variant="horizontal" height={36} priority />
+              </NextLink>
+            </Box>
+            <Flex align="center" gap={2} wrap="wrap" flexShrink={0}>
+              <Box aria-hidden="true" w="44px" h="44px" />
+              <ColorModeButton />
+            </Flex>
+          </Flex>
+        </Container>
+      </Box>
+    );
   }
 
   return (
@@ -172,7 +204,7 @@ export function Navbar() {
                 )}
               </>
             ) : (
-              <Button colorPalette="brand" asChild>
+              <Button colorPalette="brand" asChild h="44px" minH="44px">
                 <NextLink href="/login">Login</NextLink>
               </Button>
             )}
