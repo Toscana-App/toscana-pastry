@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, Box, Button, Circle, Container, Flex, Float, Menu, Portal } from "@chakra-ui/react";
+import { useSyncExternalStore } from "react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -125,9 +126,17 @@ function ProfileMenu({
 
 const CHROMELESS_PATHS = ["/login", "/registro", "/recuperar"];
 
+function subscribeNoop() {
+  return () => {};
+}
+
 export function Navbar() {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const pathname = usePathname();
+  // False durante la hidratación (server snapshot), true después: el primer
+  // render cliente coincide con el HTML del servidor aunque AuthProvider ya
+  // resolvió /auth/me. `loading` no alcanza: el Suspense hidrata tarde.
+  const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const role = user?.role;
   const isAdmin = role === "admin";
@@ -137,7 +146,7 @@ export function Navbar() {
     return null;
   }
 
-  if (loading) {
+  if (!hydrated || loading) {
     return (
       <Box
         as="nav"

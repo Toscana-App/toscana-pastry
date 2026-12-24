@@ -1,6 +1,6 @@
 import { ChakraProvider, LocaleProvider } from "@chakra-ui/react";
 import { act } from "react";
-import { createRoot, hydrateRoot } from "react-dom/client";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { system } from "@/components/ui/theme";
@@ -17,14 +17,18 @@ vi.mock("@/contexts/AuthContext", () => ({
       return { user: null, isAuthenticated: false, loading: true, logout: vi.fn(), refresh: vi.fn() };
     }
     if (authPhase.phase === "client-first") {
-      // /auth/me ya resolvió (user admin) pero loading aún true en el primer render cliente.
+      // Primer render cliente: /auth/me ya resolvió (loading=false), como cuando
+      // el Suspense del Navbar hidrata despues de AuthProvider.
       return {
         user: { email: "ana@toscana.com", role: "admin" },
         isAuthenticated: true,
-        loading: true,
+        loading: false,
         logout: vi.fn(),
         refresh: vi.fn(),
       };
+    }
+    if (authPhase.phase === "client-anon") {
+      return { user: null, isAuthenticated: false, loading: false, logout: vi.fn(), refresh: vi.fn() };
     }
     return {
       user: { email: "ana@toscana.com", role: "admin" },
@@ -66,36 +70,49 @@ describe("Navbar hydration", () => {
     errorSpy.mockClear();
   });
 
-  it("hidrata sin mismatch cuando /auth/me resolvió antes de la hidratación", async () => {
+  async function hydrateWith(clientPhase: string) {
     const serverHtml = renderToString(withProviders(<Navbar />));
     expect(serverHtml).not.toContain("Menú");
-
+    expect(serverHtml).not.toContain("Login");
     const el = document.createElement("div");
     el.innerHTML = serverHtml;
     document.body.appendChild(el);
     container = el;
-
-    authPhase.phase = "client-first";
+    const recoverable: unknown[][] = [];
+    authPhase.phase = clientPhase;
     await act(async () => {
-      root = hydrateRoot(el, withProviders(<Navbar />));
+      root = hydrateRoot(el, withProviders(<Navbar />), {
+        onRecoverableError: (error: unknown, ...args: unknown[]) => {
+          recoverable.push([error, ...args]);
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    return { el, recoverable };
+  }
 
+  it("hidrata sin mismatch con sesión cuando el primer render cliente ya tiene loading=false", async () => {
+    const { el, recoverable } = await hydrateWith("client-first");
     const hydrationErrors = errorSpy.mock.calls
       .map((args) => args.map(String).join(" "))
       .filter((msg) => /hydrat|#418|Text content|did not match/i.test(msg));
     expect(hydrationErrors).toEqual([]);
-
-    authPhase.phase = "resolved";
-    const activeRoot = root;
-    expect(activeRoot).not.toBeNull();
-    await act(async () => {
-      activeRoot?.render(withProviders(<Navbar />));
-    });
+    expect(recoverable).toEqual([]);
     expect(el.textContent).toContain("Menú");
   });
 
+  it("hidrata sin mismatch anónimo cuando el primer render cliente ya tiene loading=false", async () => {
+    const { el, recoverable } = await hydrateWith("client-anon");
+    const hydrationErrors = errorSpy.mock.calls
+      .map((args) => args.map(String).join(" "))
+      .filter((msg) => /hydrat|#418|Text content|did not match/i.test(msg));
+    expect(hydrationErrors).toEqual([]);
+    expect(recoverable).toEqual([]);
+    expect(el.textContent).toContain("Login");
+  });
+
   it("mientras loading no muestra ni Login ni Menú, aunque el user ya esté resuelto", () => {
-    authPhase.phase = "client-first";
+    authPhase.phase = "server";
     const html = renderToString(withProviders(<Navbar />));
     expect(html).not.toContain("Login");
     expect(html).not.toContain("Menú");
