@@ -135,6 +135,25 @@ def _detail_response(budget: Budget) -> BudgetDetailResponse:
     )
 
 
+def _saved_item_inputs(budget: Budget) -> List[BudgetItemInput]:
+    """The saved lines as inputs, to recompute them with flavor and override.
+
+    The override only applies in manual mode (``DeriveBudgetItems`` drops it
+    otherwise), so sending it always is safe.
+    """
+    return [
+        BudgetItemInput(
+            product_id=item.product_id,
+            variant_id=item.variant_id,
+            qty=item.qty,
+            price_override=(
+                decimal_to_cents(item.unit_selling) if item.price_overridden else None
+            ),
+        )
+        for item in budget.items
+    ]
+
+
 async def _derive_items(
     product_repo: ProductRepository,
     ingredient_repo: IngredientRepository,
@@ -408,27 +427,13 @@ async def update_budget(
             product_repo, ingredient_repo, settings, payload.items, margin, mode
         )
     else:
-        inputs = [
-            BudgetItemInput(
-                product_id=item.product_id,
-                qty=item.qty,
-                price_override=None,
-            )
-            for item in existing.items
-        ]
-        if mode == CalcMode.MANUAL:
-            inputs = [
-                BudgetItemInput(
-                    product_id=item.product_id,
-                    qty=item.qty,
-                    price_override=(
-                        int(item.unit_selling * 100) if item.price_overridden else None
-                    ),
-                )
-                for item in existing.items
-            ]
         items, _ = await _derive_items(
-            product_repo, ingredient_repo, settings, inputs, margin, mode
+            product_repo,
+            ingredient_repo,
+            settings,
+            _saved_item_inputs(existing),
+            margin,
+            mode,
         )
     updated = Budget(
         customer_id=customer.id or "",
@@ -529,21 +534,11 @@ async def recalculate_budget(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
         )
     settings = await GetSettings(settings_repo).execute()
-    inputs = [
-        BudgetItemInput(
-            product_id=item.product_id,
-            qty=item.qty,
-            price_override=(
-                int(item.unit_selling * 100) if item.price_overridden else None
-            ),
-        )
-        for item in existing.items
-    ]
     items, margin_applied = await _derive_items(
         product_repo,
         ingredient_repo,
         settings,
-        inputs,
+        _saved_item_inputs(existing),
         existing.margin_pct,
         existing.calculation_mode,
     )
