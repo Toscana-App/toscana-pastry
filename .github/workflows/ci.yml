@@ -207,3 +207,35 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -q
+
+  compose:
+    name: Compose (Postgres solo en loopback)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Test the port check
+        run: python3 -m unittest discover -s .github/scripts -v
+
+      - name: Compose refuses to start without POSTGRES_PASSWORD
+        env:
+          AFRELAY_JWT_SECRET: ci-placeholder
+          DOCS_PASSWORD: ci-placeholder
+        run: |
+          if docker compose config > /dev/null 2>&1; then
+            echo "docker compose config should fail without POSTGRES_PASSWORD"
+            exit 1
+          fi
+
+      - name: db is published only on loopback
+        # Runs even if the previous step failed, so both rules are reported.
+        if: ${{ !cancelled() }}
+        env:
+          POSTGRES_PASSWORD: ci-placeholder
+          AFRELAY_JWT_SECRET: ci-placeholder
+          DOCS_PASSWORD: ci-placeholder
+        run: |
+          docker compose config --format json > "$RUNNER_TEMP/compose.json"
+          python3 .github/scripts/check_compose_db_ports.py "$RUNNER_TEMP/compose.json"
