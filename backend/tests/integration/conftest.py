@@ -57,24 +57,24 @@ class _FakePdfClient:
         self.last_budget_payload: dict | None = None
         self.calls: list[tuple[str, object]] = []
 
-    def render(self, budget, business_name: str, footer_text: str) -> bytes:
+    async def render(self, budget, business_name: str, footer_text: str) -> bytes:
         self.last_budget_payload = budget_pdf_payload(budget, business_name, footer_text)
         self.calls.append(("render", self.last_budget_payload))
         return b"%PDF-1.4\n%fake pdfgenerator\n%%EOF\n"
 
-    def render_weekly(self, payload: dict) -> bytes:
+    async def render_weekly(self, payload: dict) -> bytes:
         self.calls.append(("render_weekly", payload))
         return b"%PDF-1.4\n%fake\n%%EOF\n"
 
-    def render_orders_export(self, payload: dict) -> bytes:
+    async def render_orders_export(self, payload: dict) -> bytes:
         self.calls.append(("render_orders_export", payload))
         return b"%PDF-1.4\n%fake\n%%EOF\n"
 
-    def render_budgets_export(self, payload: dict) -> bytes:
+    async def render_budgets_export(self, payload: dict) -> bytes:
         self.calls.append(("render_budgets_export", payload))
         return b"%PDF-1.4\n%fake\n%%EOF\n"
 
-    def render_pricelist(
+    async def render_pricelist(
         self,
         rows: list[dict],
         audience_label: str,
@@ -84,7 +84,7 @@ class _FakePdfClient:
         self.calls.append(("render_pricelist", (rows, audience_label)))
         return b"%PDF-1.4\n%fake\n%%EOF\n"
 
-    def render_invoice_arca(self, payload: dict) -> bytes:
+    async def render_invoice_arca(self, payload: dict) -> bytes:
         self.calls.append(("render_invoice_arca", payload))
         return b"%PDF-1.4\n%fake invoice\n%%EOF\n"
 

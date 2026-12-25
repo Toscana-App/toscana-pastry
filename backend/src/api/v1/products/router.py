@@ -1,4 +1,3 @@
-import asyncio
 import csv as csv_module
 import logging
 from dataclasses import dataclass
@@ -888,8 +887,7 @@ async def pricelist_pdf(
         }
         for row, name, price in _pricelist_rows(store_rows)
     ]
-    pdf_bytes = await asyncio.to_thread(
-        pdf.render_pricelist,
+    pdf_bytes = await pdf.render_pricelist(
         rows,
         audience_label,
         settings.business_name or "",
