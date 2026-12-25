@@ -42,8 +42,9 @@ from domain.image_normalize import (
 )
 from domain.image_storage import ImageStorageUnavailable
 from domain.models import User, UserRole
-from image_storage_fakes import InMemoryImageStorage
+from api.v1.unhandled_errors import GENERIC_500_DETAIL
 from session_support import login_as
+from image_storage_fakes import InMemoryImageStorage
 
 
 @pytest_asyncio.fixture
@@ -422,9 +423,11 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     new_key = _expected_key(product["id"], second)
     repo_state["fail_update"] = True
 
-    with pytest.raises(RuntimeError, match="database write failed"):
-        await _upload(client, product["id"], second, headers)
+    response = await _upload(client, product["id"], second, headers)
 
+    assert response.status_code == 500
+    assert response.json()["detail"] == GENERIC_500_DETAIL
+    assert "database write failed" not in response.text
     assert list(storage.objects) == [old_key]
     assert new_key not in storage.objects
     stored = await SQLProductRepository(db_session).get(product["id"])
