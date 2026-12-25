@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from data.accent import contains_pattern
 from data.models import LeadORM
 from domain.lead import Lead
 
@@ -56,10 +57,10 @@ class SQLLeadRepository:
     ) -> tuple[list[Lead], int]:
         filters = []
         if q and q.strip():
-            q_lower = q.lower()
+            pattern = contains_pattern(q.strip().lower())
             filters.append(
-                func.lower(LeadORM.name).like(f"%{q_lower}%")
-                | func.lower(LeadORM.email).like(f"%{q_lower}%")
+                func.lower(LeadORM.name).like(pattern, escape="\\")
+                | func.lower(LeadORM.email).like(pattern, escape="\\")
             )
         if read is not None:
             filters.append(LeadORM.read == read)
