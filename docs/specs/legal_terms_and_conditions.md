@@ -62,10 +62,11 @@ La app, su código y su diseño son de Toscana Pastry. Vos sos dueño de lo que 
 
 ## 9. Cierre de cuenta
 
-Podés cerrar tu cuenta cuando quieras. Escribinos a [EMAIL]. Al cerrar:
+Podés cerrar tu cuenta cuando quieras desde Mi cuenta, con el botón Eliminar mi cuenta. Al cerrar:
 
 - Dejás de acceder a la app.
-- Eliminamos tus datos en 30 días (ver política de privacidad).
+- Completamos la eliminación de tus datos dentro de los 5 días hábiles desde tu solicitud (ver política de privacidad).
+- Mientras la eliminación no esté completa, podés recuperar tu cuenta volviendo a entrar. Al pedir el cierre te mostramos hasta qué fecha la recuperación está garantizada.
 
 ## 10. Cambios a estos términos
 
