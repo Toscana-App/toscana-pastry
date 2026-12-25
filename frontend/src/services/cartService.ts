@@ -1,5 +1,5 @@
 
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, apiPath } from "@/lib/api";
 import type {
   CartBatchLine,
   CartLineError,
@@ -89,7 +89,7 @@ export function cartLineErrorOf(error: unknown): CartLineError | null {
 export async function removeCartLine(
   line_id: string
 ): Promise<CartResponse> {
-  const cart = await apiFetch<CartResponse>(`/cart/items/${encodeURIComponent(line_id)}`, {
+  const cart = await apiFetch<CartResponse>(apiPath`/cart/items/${line_id}`, {
     method: "DELETE",
   });
   announceCartChanged();

@@ -1,12 +1,12 @@
-import { API_BASE_URL, ApiError, apiFetch, authorizedFetch } from "@/lib/api";
+import { API_BASE_URL, ApiError, apiFetch, authorizedFetch, apiPath } from "@/lib/api";
 import type { DeliveryLink, PublicDelivery } from "@/types/delivery";
 
 export async function fetchDeliveryLink(orderId: string): Promise<DeliveryLink> {
-  return apiFetch<DeliveryLink>(`/orders/${orderId}/delivery-link`);
+  return apiFetch<DeliveryLink>(apiPath`/orders/${orderId}/delivery-link`);
 }
 
 export async function fetchDeliveryQrObjectUrl(orderId: string): Promise<string> {
-  const response = await authorizedFetch(`/orders/${orderId}/delivery-qr.svg`);
+  const response = await authorizedFetch(apiPath`/orders/${orderId}/delivery-qr.svg`);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const detail =
@@ -25,7 +25,7 @@ export async function fetchPublicDelivery(
   signal?: AbortSignal,
 ): Promise<PublicDelivery> {
   const response = await fetch(
-    `${API_BASE_URL}/public/orders/${encodeURIComponent(token)}`,
+    API_BASE_URL + apiPath`/public/orders/${token}`,
     { credentials: "omit", cache: "no-store", signal },
   );
   if (!response.ok) {

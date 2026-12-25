@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchText } from "@/lib/api";
+import { apiFetch, apiFetchText, apiPath } from "@/lib/api";
 import type {
   ConfirmResponse,
   DiscardResponse,
@@ -13,7 +13,7 @@ const BASE = "/imports";
 
 export const importsService = {
   template(entity: ImportEntity): Promise<string> {
-    return apiFetchText(`${BASE}/template?entity=${entity}`);
+    return apiFetchText(BASE + apiPath`/template?entity=${entity}`);
   },
 
   upload(file: File, entity: ImportEntity): Promise<ImportUploadResponse> {
@@ -36,17 +36,17 @@ export const importsService = {
     q.set("page", String(page));
     q.set("page_size", String(pageSize));
     if (status) q.set("status", status);
-    return apiFetch<ImportRowsResponse>(`${BASE}/${id}/rows?${q.toString()}`);
+    return apiFetch<ImportRowsResponse>(BASE + apiPath`/${id}/rows` + `?${q.toString()}`);
   },
 
   confirm(id: string): Promise<ConfirmResponse> {
-    return apiFetch<ConfirmResponse>(`${BASE}/${id}/confirm`, {
+    return apiFetch<ConfirmResponse>(BASE + apiPath`/${id}/confirm`, {
       method: "POST",
     });
   },
 
   discard(id: string): Promise<DiscardResponse> {
-    return apiFetch<DiscardResponse>(`${BASE}/${id}`, { method: "DELETE" });
+    return apiFetch<DiscardResponse>(BASE + apiPath`/${id}`, { method: "DELETE" });
   },
 };
 

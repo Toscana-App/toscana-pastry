@@ -1,5 +1,5 @@
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import {
   CouponCreatePayload,
   CouponListResponse,
@@ -45,7 +45,7 @@ export async function setLeadRead(
   leadId: string,
   read: boolean
 ): Promise<LeadOut> {
-  return apiFetch(`/leads/${leadId}/read`, {
+  return apiFetch(apiPath`/leads/${leadId}/read`, {
     method: "PATCH",
     body: JSON.stringify({ read }),
   });
@@ -60,7 +60,7 @@ export async function fetchCoupons(
   page = 1,
   pageSize = 50
 ): Promise<CouponListResponse> {
-  return apiFetch(`/coupons?page=${page}&page_size=${pageSize}`);
+  return apiFetch(apiPath`/coupons?page=${page}&page_size=${pageSize}`);
 }
 
 export async function createCoupon(
@@ -78,7 +78,7 @@ export async function updateCoupon(
   data: Partial<CouponCreatePayload>
 ): Promise<CouponOut> {
   const res = await apiFetch<{ coupon: CouponOut }>(
-    `/coupons/${couponId}`,
+    apiPath`/coupons/${couponId}`,
     {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -95,5 +95,5 @@ export async function setCouponStatus(
 }
 
 export async function deleteCoupon(couponId: string): Promise<void> {
-  await apiFetch(`/coupons/${couponId}`, { method: "DELETE" });
+  await apiFetch(apiPath`/coupons/${couponId}`, { method: "DELETE" });
 }

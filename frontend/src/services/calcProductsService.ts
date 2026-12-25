@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import { pesosToCents } from "@/lib/format";
 import type {
   ProductCreatePayload,
@@ -71,7 +71,7 @@ export const calcProductsService = {
   },
 
   getProduct(id: string): Promise<ProductDetail> {
-    return apiFetch<ProductDetail>(`/calc/products/${id}`);
+    return apiFetch<ProductDetail>(apiPath`/calc/products/${id}`);
   },
 
   createProduct(payload: ProductCreatePayload): Promise<ProductWithLines> {
@@ -86,13 +86,13 @@ export const calcProductsService = {
     payload: ProductUpdatePayload
   ): Promise<ProductWithLines> {
     return apiFetch<ProductWithLines>(
-      `/calc/products/${id}`,
+      apiPath`/calc/products/${id}`,
       jsonOptions("PATCH", toApiPayload(payload))
     );
   },
 
   deleteProduct(id: string): Promise<void> {
-    return deleteViaApiFetch(`/calc/products/${id}`);
+    return deleteViaApiFetch(apiPath`/calc/products/${id}`);
   },
 
   listProductVersions(
@@ -100,13 +100,13 @@ export const calcProductsService = {
     query: { page?: number; page_size?: number } = {}
   ): Promise<ProductVersionListResponse> {
     return apiFetch<ProductVersionListResponse>(
-      `/calc/products/${id}/versions${buildQuery({ ...query })}`
+      apiPath`/calc/products/${id}/versions` + buildQuery({ ...query })
     );
   },
 
   recalculateProduct(id: string): Promise<ProductWithLines> {
     return apiFetch<ProductWithLines>(
-      `/calc/products/${id}/recalculate`,
+      apiPath`/calc/products/${id}/recalculate`,
       jsonOptions("POST", {})
     );
   },

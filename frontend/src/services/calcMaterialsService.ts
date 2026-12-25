@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import { pesosToCents } from "@/lib/format";
 import type {
   CostHistoryListResponse,
@@ -67,7 +67,7 @@ export const calcMaterialsService = {
   },
 
   async getMaterial(id: string): Promise<Material> {
-    return materialFromApi(await apiFetch<Material>(`/calc/materials/${id}`));
+    return materialFromApi(await apiFetch<Material>(apiPath`/calc/materials/${id}`));
   },
 
   async createMaterial(payload: MaterialCreatePayload): Promise<Material> {
@@ -85,14 +85,14 @@ export const calcMaterialsService = {
   ): Promise<Material> {
     return materialFromApi(
       await apiFetch<Material>(
-        `/calc/materials/${id}`,
+        apiPath`/calc/materials/${id}`,
         jsonOptions("PATCH", toCentsPayload(payload))
       )
     );
   },
 
   deleteMaterial(id: string): Promise<void> {
-    return deleteViaApiFetch(`/calc/materials/${id}`);
+    return deleteViaApiFetch(apiPath`/calc/materials/${id}`);
   },
 
   async listCostHistory(
@@ -100,7 +100,7 @@ export const calcMaterialsService = {
     query: { page?: number; page_size?: number } = {}
   ): Promise<CostHistoryListResponse> {
     const res = await apiFetch<CostHistoryListResponse>(
-      `/calc/materials/${id}/cost-history${buildQuery({ ...query })}`
+      apiPath`/calc/materials/${id}/cost-history` + buildQuery({ ...query })
     );
     return {
       ...res,

@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiFetch, ApiError } from "@/lib/api";
+import { API_BASE_URL, apiFetch, ApiError, apiPath } from "@/lib/api";
 import { downloadEndpoint } from "@/lib/download";
 import type {
   Customer,
@@ -37,8 +37,8 @@ export function receiptUrl(orderId: string): string {
   } catch {
     base = "";
   }
-  if (!base.startsWith("/")) base = `/${base}`;
-  return `${base}${BASE}/${orderId}/receipt`;
+  if (!base.startsWith("/")) base = "/" + base;
+  return base + BASE + apiPath`/${orderId}/receipt`;
 }
 
 
@@ -174,7 +174,7 @@ export const ordersService = {
   },
 
   getDetail(id: string): Promise<OrderDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}`).then(detailOf);
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}`).then(detailOf);
   },
 
   create(payload: OrderCreatePayload): Promise<OrderDetail> {
@@ -197,21 +197,21 @@ export const ordersService = {
     if (payload.items != null) {
       body.items = payload.items.map(itemBodyOf);
     }
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}`, {
       method: "PATCH",
       body: JSON.stringify(body),
     }).then(detailOf);
   },
 
   changeStatus(id: string, status: OrderStatus): Promise<OrderDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/status`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }).then(detailOf);
   },
 
   markPaid(id: string): Promise<{ id: string; paid: boolean }> {
-    return apiFetch<{ id: string; paid: boolean }>(`${BASE}/${id}/paid`, {
+    return apiFetch<{ id: string; paid: boolean }>(BASE + apiPath`/${id}/paid`, {
       method: "PATCH",
       body: JSON.stringify({}),
     });
@@ -219,21 +219,21 @@ export const ordersService = {
 
   /** O5/S7 — Confirmar comprobante de transferencia (admin). Devuelve el detalle actualizado. */
   confirmReceipt(id: string): Promise<OrderDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/receipt/confirm`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/receipt/confirm`, {
       method: "POST",
     }).then(detailOf);
   },
 
   /** O5/S7 — Rechazar comprobante: cancela el pedido (admin). Devuelve el detalle actualizado. */
   rejectReceipt(id: string): Promise<OrderDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/receipt/reject`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/receipt/reject`, {
       method: "POST",
     }).then(detailOf);
   },
 
   /** O5/S7 — Borrar comprobante de un pedido entregado (admin). 204 sin cuerpo. */
   deleteReceipt(id: string): Promise<void> {
-    return apiFetch<void>(`${BASE}/${id}/receipt`, { method: "DELETE" });
+    return apiFetch<void>(BASE + apiPath`/${id}/receipt`, { method: "DELETE" });
   },
 
   preview(items: OrderCreatePayload["items"], marginPct: string | null): Promise<OrderPreviewResponse> {
@@ -252,7 +252,7 @@ export const ordersService = {
   },
 
   whatsapp(id: string): Promise<WhatsAppLink> {
-    return apiFetch<WhatsAppLink>(`${BASE}/${id}/whatsapp-link`, {
+    return apiFetch<WhatsAppLink>(BASE + apiPath`/${id}/whatsapp-link`, {
       method: "POST",
     });
   },
@@ -301,7 +301,7 @@ export const customersService = {
   },
 
   updateAddress(id: string, delivery_address: string): Promise<Customer> {
-    return apiFetch<Customer>(`${CUSTOMERS}/${id}`, {
+    return apiFetch<Customer>(CUSTOMERS + apiPath`/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ delivery_address }),
     });
