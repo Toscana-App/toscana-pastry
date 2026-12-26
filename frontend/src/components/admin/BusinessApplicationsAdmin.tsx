@@ -141,52 +141,57 @@ function BusinessApplicationsAdmin() {
             </Text>
           ) : (
             <Table.ScrollArea rounded="md">
-              <Table.Root size="sm" variant="outline">
+              <Table.Root
+                size="sm"
+                variant="outline"
+                tableLayout="fixed"
+                minW="880px"
+              >
                 <Table.Header>
                   <Table.Row>
-                    <Table.ColumnHeader>
+                    <Table.ColumnHeader w="15%">
                       Nombre y apellido
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader>Correo</Table.ColumnHeader>
-                    <Table.ColumnHeader>DNI</Table.ColumnHeader>
+                    <Table.ColumnHeader w="19%">Correo</Table.ColumnHeader>
+                    <Table.ColumnHeader w="92px">DNI</Table.ColumnHeader>
                     <Table.ColumnHeader>Dirección</Table.ColumnHeader>
-                    <Table.ColumnHeader>Ciudad</Table.ColumnHeader>
-                    <Table.ColumnHeader>Fecha</Table.ColumnHeader>
-                    <Table.ColumnHeader />
+                    <Table.ColumnHeader w="11%">Ciudad</Table.ColumnHeader>
+                    <Table.ColumnHeader w="104px">Fecha</Table.ColumnHeader>
+                    <Table.ColumnHeader w="176px" />
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {applications.map((application) => (
                     <Table.Row key={application.id}>
                       <Table.Cell>
-                        <Text fontWeight="medium" overflowWrap="anywhere">
-                          {application.first_name}{" "}
-                          {application.last_name}
+                        <Text truncate title={`${application.first_name} ${application.last_name}`} fontWeight="medium">
+                          {`${application.first_name} ${application.last_name}`}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Text fontSize="sm" overflowWrap="anywhere">
+                        <Text truncate title={application.email}>
                           {application.email}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Text
-                          fontSize="sm"
-                          fontVariantNumeric="tabular-nums"
-                        >
+                        <Text truncate title={application.dni} fontVariantNumeric="tabular-nums">
                           {application.dni}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Text fontSize="sm" overflowWrap="anywhere">
+                        <Text truncate title={application.street_line_1}>
                           {application.street_line_1}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Text fontSize="sm">{application.city}</Text>
+                        <Text truncate title={application.city}>
+                          {application.city}
+                        </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Text fontSize="sm">{formatDate(application.created_at)}</Text>
+                        <Text truncate title={formatDate(application.created_at)} fontVariantNumeric="tabular-nums">
+                          {formatDate(application.created_at)}
+                        </Text>
                       </Table.Cell>
                       <Table.Cell>
                         <Stack direction="row" gap={2} justify="flex-end">

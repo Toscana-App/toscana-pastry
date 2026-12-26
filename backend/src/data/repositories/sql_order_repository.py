@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Dict, List, Optional, Tuple, cast
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -17,6 +18,7 @@ from sqlalchemy.orm import selectinload
 from data.accent import accent_fold
 from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from data.models import (
+    BudgetORM,
     CouponORM,
     IngredientORM,
     OrderEventORM,
@@ -28,6 +30,7 @@ from data.models import (
     PaymentEventORM,
     StockMovementORM,
 )
+from domain.budgets import BudgetAlreadyConvertedError
 from domain.checkout_provider import PaymentResult
 from domain.order import (
     _generate_code,
@@ -45,6 +48,7 @@ from domain.orders import (
     OrderItemSnapshot,
     OrderItemSnapshotLine,
     OrderNotEditableError,
+    WeeklyProductTotal,
 )
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
@@ -61,6 +65,8 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
                 quantity=item_orm.quantity,
                 unit_price=Decimal(item_orm.unit_price),
                 portion_note=item_orm.portion_note,
+                variant_id=item_orm.variant_id,
+                variant_name=item_orm.variant_name,
             )
         )
     return Order(
@@ -179,6 +185,8 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
             product_name=item.product_name,
             id=item.id,
             position=item.position,
+            variant_id=item.variant_id,
+            variant_name=item.variant_name,
         )
         for item in orm.order_items
     )
@@ -277,6 +285,8 @@ class SQLOrderRepository:
                     portions=item.portions or None,
                     note=item.portion_note,
                     position=index,
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                     snapshot=_snapshot_to_json(snapshot) if snapshot is not None else None,
                 )
             )
@@ -663,6 +673,44 @@ class SQLOrderRepository:
 
 
     async def create_full(self, order: P6Order) -> P6Order:
+        now = self._stage_full(order)
+        await self.session.commit()
+        return dataclasses.replace(order, created_at=now, updated_at=now)
+
+    async def create_full_from_budget(
+        self, order: P6Order, budget_id: str
+    ) -> P6Order:
+        """Insert the order and link the budget with a single commit.
+
+        The conditional UPDATE takes the budget's row lock, so a concurrent
+        conversion waits and then sees order_id already set: it rolls back its
+        own order and raises BudgetAlreadyConvertedError.
+        """
+        now = self._stage_full(order)
+        try:
+            await self.session.flush()
+            linked = cast(
+                "CursorResult",
+                await self.session.execute(
+                    update(BudgetORM)
+                    .where(BudgetORM.id == budget_id, BudgetORM.order_id.is_(None))
+                    .values(order_id=order.id)
+                    .execution_options(synchronize_session=False)
+                ),
+            )
+            if (linked.rowcount or 0) != 1:
+                await self.session.rollback()
+                raise BudgetAlreadyConvertedError(budget_id)
+            await self.session.commit()
+        except BudgetAlreadyConvertedError:
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+        return dataclasses.replace(order, created_at=now, updated_at=now)
+
+    def _stage_full(self, order: P6Order) -> datetime.datetime:
+        """Add the order and its items to the session without committing."""
         now = datetime.datetime.now(datetime.UTC)
         orm = OrderORM(
             id=order.id,
@@ -689,10 +737,11 @@ class SQLOrderRepository:
                     note=item.note,
                     position=index,
                     snapshot=_snapshot_to_json(order.snapshots[item.id]),
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                 )
             )
-        await self.session.commit()
-        return dataclasses.replace(order, created_at=now, updated_at=now)
+        return now
 
     async def update_full(self, order: P6Order) -> Optional[P6Order]:
         orm = await self._lock_order(order.id)
@@ -724,6 +773,8 @@ class SQLOrderRepository:
                     note=item.note,
                     position=index,
                     snapshot=_snapshot_to_json(order.snapshots[item.id]),
+                    variant_id=item.variant_id,
+                    variant_name=item.variant_name,
                 )
             )
         await self.session.commit()
@@ -793,6 +844,59 @@ class SQLOrderRepository:
             return
         orm.receipt_viewed_at = viewed_at
         await self.session.commit()
+
+    async def weekly_product_totals(
+        self,
+        date_from: datetime.date,
+        date_to: datetime.date,
+        statuses: Sequence[str],
+    ) -> List[WeeklyProductTotal]:
+        """Units per product + flavor, grouped in the database (US-SAB-05).
+
+        Grouped by ids; a product or flavor renamed between orders shows one
+        of its saved names. Lines without flavor come first.
+        """
+        product_name = func.min(OrderItemORM.product_name)
+        variant_name = func.min(OrderItemORM.variant_name)
+        rows = (
+            await self.session.execute(
+                select(
+                    OrderItemORM.product_id,
+                    product_name,
+                    OrderItemORM.variant_id,
+                    variant_name,
+                    func.sum(OrderItemORM.quantity),
+                    func.count(func.distinct(OrderItemORM.order_id)),
+                )
+                .join(OrderORM, OrderORM.id == OrderItemORM.order_id)
+                .where(
+                    OrderORM.status.in_(list(statuses)),
+                    OrderORM.date >= _as_datetime(date_from),
+                    OrderORM.date <= _as_datetime(date_to, end_of_day=True),
+                )
+                .group_by(OrderItemORM.product_id, OrderItemORM.variant_id)
+            )
+        ).all()
+        totals = [
+            WeeklyProductTotal(
+                product_id=row[0],
+                product_name=row[1],
+                variant_id=row[2],
+                variant_name=row[3],
+                qty=int(row[4]),
+                orders=int(row[5]),
+            )
+            for row in rows
+        ]
+        return sorted(
+            totals,
+            key=lambda total: (
+                total.product_name.casefold(),
+                total.product_id,
+                total.variant_name is not None,
+                (total.variant_name or "").casefold(),
+            ),
+        )
 
     async def mark_whatsapp_sent(
         self, order: P6Order, sent_at: datetime

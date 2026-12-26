@@ -3,12 +3,15 @@ import uuid
 from enum import StrEnum
 
 from sqlalchemy import (
+    DDL,
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     LargeBinary,
@@ -18,6 +21,7 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     Uuid,
+    event,
     func,
     text,
 )
@@ -58,6 +62,7 @@ class UserORM(Base):
     last_name = Column(String(60), nullable=True)
     birthdate = Column(Date, nullable=True)
     phone = Column(String(20), nullable=True)
+    password_hash = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
 
 
@@ -96,6 +101,17 @@ class RefreshTokenORM(Base):
     family_id = Column(String, nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+
+
+class PasswordResetTokenORM(Base):
+    """Token de recuperación de contraseña: solo su SHA-256 (RF-P1-16)."""
+
+    __tablename__ = "password_reset_tokens"
+    token_hash = Column(String(64), primary_key=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
 
 
@@ -170,7 +186,8 @@ class ProductORM(Base):
     servings = Column(Integer, nullable=False, default=1)
     difficulty = Column(String, nullable=False, default="simple")
     available = Column(Boolean, nullable=False, default=False, index=True)
-    image_url = Column(String, nullable=True)
+    image_key = Column(String, nullable=True)
+    image_placeholder = Column(Text, nullable=True)
     tags: Mapped[list] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=False,
@@ -184,6 +201,18 @@ class ProductORM(Base):
         order_by="RecipeItemORM.position",
         lazy="selectin",
     )
+    # Read-only view of the live variants; the repository writes them directly
+    # because removed variants stay as soft-deleted rows.
+    variants = relationship(
+        "ProductVariantORM",
+        primaryjoin=(
+            "and_(ProductVariantORM.product_id == ProductORM.id, "
+            "ProductVariantORM.deleted_at.is_(None))"
+        ),
+        order_by="ProductVariantORM.position",
+        lazy="selectin",
+        viewonly=True,
+    )
 
 
 class RecipeItemORM(Base):
@@ -192,6 +221,67 @@ class RecipeItemORM(Base):
     id = Column(String, primary_key=True)
     product_id = Column(
         String, ForeignKey("products.id"), nullable=False, index=True
+    )
+    ingredient_id = Column(String, nullable=False, index=True)
+    qty = Column(Text, nullable=False)
+    unit = Column(String, nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+
+
+class ProductVariantORM(Base):
+
+    __tablename__ = "product_variants"
+    id = Column(String, primary_key=True)
+    product_id = Column(
+        String, ForeignKey("products.id"), nullable=False, index=True
+    )
+    name = Column(String(40), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    available = Column(Boolean, nullable=False, default=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    extras = relationship(
+        "VariantRecipeItemORM",
+        cascade="all, delete-orphan",
+        order_by="VariantRecipeItemORM.position",
+        lazy="selectin",
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "length(name) BETWEEN 2 AND 40 AND name = trim(name)",
+            name="ck_product_variants_name_length",
+        ),
+        UniqueConstraint(
+            "product_id", "id", name="uq_product_variants_product_id_id"
+        ),
+        Index(
+            "uq_product_variants_name_live",
+            "product_id",
+            func.lower(name),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+            sqlite_where=text("deleted_at IS NULL"),
+        ),
+    )
+
+
+class VariantRecipeItemORM(Base):
+
+    __tablename__ = "variant_recipe_items"
+    id = Column(String, primary_key=True)
+    variant_id = Column(
+        String,
+        ForeignKey("product_variants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     ingredient_id = Column(String, nullable=False, index=True)
     qty = Column(Text, nullable=False)
@@ -278,6 +368,8 @@ class BudgetItemORM(Base):
         server_default=text("'[]'"),
     )
     position = Column(Integer, nullable=False, default=0)
+    variant_id = Column(String, nullable=True)
+    variant_name = Column(String(40), nullable=True)
 
 
 class BudgetVersionORM(Base):
@@ -639,10 +731,30 @@ class CartORM(Base):
 class CartItemORM(Base):
 
     __tablename__ = "cart_items"
-    user_id: Mapped[str] = mapped_column(
-        String, ForeignKey("users.id"), primary_key=True
+    __table_args__ = (
+        # One line per (user, product, variant); NULL variant counts as a value.
+        UniqueConstraint(
+            "user_id",
+            "product_id",
+            "variant_id",
+            name="uq_cart_items_user_product_variant",
+            postgresql_nulls_not_distinct=True,
+        ),
+        # The variant must belong to the line's product (not checked when NULL).
+        ForeignKeyConstraint(
+            ["product_id", "variant_id"],
+            ["product_variants.product_id", "product_variants.id"],
+            name="fk_cart_items_variant",
+        ),
     )
-    product_id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(
+        String, ForeignKey("users.id"), nullable=False
+    )
+    product_id: Mapped[str] = mapped_column(String, nullable=False)
+    variant_id: Mapped[str | None] = mapped_column(String, nullable=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True),
@@ -656,6 +768,18 @@ class CartItemORM(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+# Same DB default as migration 0029: rows inserted without an id (code from
+# before US-SAB-06, raw SQL) still get one. Postgres only; SQLite test
+# databases rely on the Python default.
+event.listen(
+    CartItemORM.__table__,
+    "after_create",
+    DDL(
+        "ALTER TABLE cart_items ALTER COLUMN id SET DEFAULT gen_random_uuid()::text"
+    ).execute_if(dialect="postgresql"),
+)
 
 
 class _OrderStatusColumn(TypeDecorator):
@@ -757,6 +881,8 @@ class OrderItemORM(Base):
     note = Column(Text, nullable=False, default="")
     position = Column(Integer, nullable=False, default=0)
     snapshot = Column(Text, nullable=True)
+    variant_id = Column(String, nullable=True)
+    variant_name = Column(String(40), nullable=True)
 
 
 class PaymentAttemptORM(Base):

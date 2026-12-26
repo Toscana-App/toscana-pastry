@@ -1,0 +1,154 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+
+admin = frame {
+  doc: "Admin / Usuarios: H1 Usuarios, conteo 'N usuarios registrados' y tabla Correo / Rol / Autenticación (Google o Enlace mágico). Filas de ejemplo. Protegida por ProtectedRoute requiredRole=admin. Debajo en el código van TenantSetupEmptyState, BusinessApplicationsAdmin, CouponsAdmin y LeadAdmin.",
+  meta: {
+    code: "frontend/src/app/admin/page.tsx#AdminPage",
+    route: "/admin",
+    syncedCommit: "d6dc723c50c3"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 16px}},
+  fill: tokens.colors.bg,
+  padding: 64px,
+  children: [heading, count, tableHead, row1, row2, row3],
+
+  heading = text {
+    fill: tokens.colors.fg,
+    contents: "Usuarios",
+    font-size: 24,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  count = text {
+    fill: tokens.colors.fg-muted,
+    contents: "3 usuarios registrados",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  tableHead = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [colEmail, colRole, colAuth],
+
+    colEmail = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Correo",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colRole = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Rol",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    colAuth = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Autenticación",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+  }
+
+  row1 = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [row1Email, row1Role, row1Auth],
+
+    row1Email = text {
+      fill: tokens.colors.fg,
+      contents: "admin@toscana.example",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    row1Role = text {
+      fill: tokens.colors.fg-error,
+      contents: "admin",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    row1Auth = text {
+      fill: tokens.colors.fg,
+      contents: "Google",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  row2 = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [row2Email, row2Role, row2Auth],
+
+    row2Email = text {
+      fill: tokens.colors.fg,
+      contents: "negocio@toscana.example",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    row2Role = text {
+      fill: tokens.colors.brand-fg,
+      contents: "negocio",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    row2Auth = text {
+      fill: tokens.colors.fg,
+      contents: "Google",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  row3 = frame {
+    layout: {stack: {item-gap: 24px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: [12px, 16px],
+    children: [row3Email, row3Role, row3Auth],
+
+    row3Email = text {
+      fill: tokens.colors.fg,
+      contents: "cliente@toscana.example",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    row3Role = text {
+      fill: tokens.colors.brand-fg,
+      contents: "customer",
+      font-size: 14,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    row3Auth = text {
+      fill: tokens.colors.fg,
+      contents: "Enlace mágico",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+}

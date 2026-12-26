@@ -16,7 +16,7 @@ export default function AdminLayout({
 }) {
   return (
     <ProtectedRoute requiredRole="admin">
-      <Container py={10} maxW="4xl">
+      <Container py={10} maxW="6xl">
         {children}
       </Container>
     </ProtectedRoute>
