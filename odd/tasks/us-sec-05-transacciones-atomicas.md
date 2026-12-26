@@ -31,12 +31,12 @@ PARA no perder usos de cupones ni tener órdenes duplicadas o huérfanas.
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | backend (data) | Rollback en `get_db` (S1) | `data/db.py`, test de integración nuevo en `tests/integration/data/` | PR #110 mergeado | Escritura + excepción → sin fila; `DatabaseQueryTimeoutError` revierte antes del 503 | pending |
-| T2 | backend (api) | Orden del claim del cupón (S2) | `api/v1/orders/router.py` | T1 | Cupón `max_uses=1` y `place_portal` que falla → `uses` queda en 0 | pending |
-| T3 | domain | Puerto nuevo para "marcar presupuesto e insertar orden" (S3) y fakes de test | `domain/repositories.py` (o el módulo del puerto de presupuestos), fakes en `tests/` | — | El use case no ve SQL | pending |
-| T4 | data | Implementación del puerto con un único commit (S3) | `data/repositories/sql_budget_repository.py` y/o `sql_order_repository.py` | T3 | Integración: si el UPDATE no afecta filas, no queda orden | pending |
-| T5 | domain + api | `ConvertBudgetToOrder` usa el puerto; el router mapea a 409 | `domain/use_cases/convert_budget_to_order.py`, router de presupuestos | T4 | Dos conversiones concurrentes (`asyncio.gather`) → una orden y un 409 | pending |
-| T6 | docs | ADR 0003 (S4) | `docs/adr/0003-*.md` | P8 | Un párrafo, estado `proposed`, formato de `ADR-FORMAT.md` | pending |
+| T1 | backend (data) | Rollback en `get_db` (S1) | `data/db.py`, test de integración nuevo en `tests/integration/data/` | PR #110 mergeado | Escritura + excepción → sin fila; `DatabaseQueryTimeoutError` revierte antes del 503 | done |
+| T2 | backend (api) | Orden del claim del cupón (S2) | `api/v1/orders/router.py` | T1 | Cupón `max_uses=1` y `place_portal` que falla → `uses` queda en 0 | done |
+| T3 | domain | Puerto nuevo para "marcar presupuesto e insertar orden" (S3) y fakes de test | `domain/repositories.py` (o el módulo del puerto de presupuestos), fakes en `tests/` | — | El use case no ve SQL | done |
+| T4 | data | Implementación del puerto con un único commit (S3) | `data/repositories/sql_budget_repository.py` y/o `sql_order_repository.py` | T3 | Integración: si el UPDATE no afecta filas, no queda orden | done |
+| T5 | domain + api | `ConvertBudgetToOrder` usa el puerto; el router mapea a 409 | `domain/use_cases/convert_budget_to_order.py`, router de presupuestos | T4 | Dos conversiones concurrentes (`asyncio.gather`) → una orden y un 409 | done |
+| T6 | docs | ADR 0003 (S4) | `docs/adr/0003-*.md` | P8 | Un párrafo, estado `proposed`, formato de `ADR-FORMAT.md` | done |
 
 ## DoD
 
@@ -60,3 +60,4 @@ PARA no perder usos de cupones ni tener órdenes duplicadas o huérfanas.
 ## Log
 
 - L1 (2026-12-12): backlog creado por el Scrum Master desde el diseño y el doble check.
+- L2 (2026-12-12): implementada sobre la rama de PR #110 (`feat/db-statement-timeout`, sin mergear); el PR la incluye hasta que #110 entre a `main`. P8 (arreglos puntuales sin Unit of Work) tomada con la recomendación del diseño, a confirmar por Gaspar: ADR 0003 queda `Propuesta`. El puerto de T3 es `OrderRepository.create_full_from_budget(order, budget_id)` (inserta la orden, `UPDATE budgets ... WHERE order_id IS NULL` y un único commit); `BudgetRepository.mark_converted` queda sin uso en la conversión. El 409 de conversión repetida pasa a `detail` en español (el frontend no leía `already_converted`). Revisión del riesgo del DoD: los endpoints que escriben y después lanzan `HTTPException` usan repositorios o use cases que ya confirman por su cuenta; no se encontró ninguno que dependiera del commit de `get_db` al fallar.

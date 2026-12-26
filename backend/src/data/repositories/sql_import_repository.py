@@ -130,6 +130,29 @@ class SQLImportRepository(ImportRepository):
             .values(**values)
         )
 
+    async def claim_status(
+        self,
+        import_id: str,
+        tenant_id: str,
+        allowed_from: Sequence[str],
+        status: str,
+        confirmed_at: datetime | None = None,
+    ) -> bool:
+        values: dict[str, Any] = {"status": status}
+        if confirmed_at is not None:
+            values["confirmed_at"] = confirmed_at
+        result = await self.session.execute(
+            update(ImportSessionORM)
+            .where(
+                ImportSessionORM.id == import_id,
+                ImportSessionORM.tenant_id == tenant_id,
+                ImportSessionORM.status.in_(list(allowed_from)),
+            )
+            .values(**values)
+            .returning(ImportSessionORM.id)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def delete_staging_rows(self, import_id: str) -> int:
         result = await self.session.execute(
             delete(ImportRowORM).where(ImportRowORM.import_id == import_id)

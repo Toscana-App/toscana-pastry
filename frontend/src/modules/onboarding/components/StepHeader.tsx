@@ -21,7 +21,7 @@ export function StepHeader({ eyebrow, title, subtitle }: StepHeaderProps) {
       </Text>
       <Heading
         as="h1"
-        fontSize={{ base: "24px", sm: "28px" }}
+        fontSize="2xl"
         fontWeight="bold"
         lineHeight="tight"
       >

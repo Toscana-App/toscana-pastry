@@ -2,8 +2,9 @@
 import os
 
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
+
+from data.db import build_engine
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -16,4 +17,4 @@ assert URL.database and URL.database.endswith("_test"), (
 
 
 def make_test_engine():
-    return create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+    return build_engine(TEST_DATABASE_URL, poolclass=NullPool)

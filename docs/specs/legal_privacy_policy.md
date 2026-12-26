@@ -42,7 +42,8 @@ Para eso, escribinos a [EMAIL]. Respondemos dentro de 10 días hábiles.
 ## Seguridad
 
 - Conexión cifrada (HTTPS) en toda la app.
-- Contraseñas y tokens firmados con firma criptográfica.
+- La contraseña que elegís se guarda hasheada con un algoritmo de una sola vía (argon2id): nadie, ni nosotros, puede verla ni recuperarla. Por eso no podemos "mandarte tu contraseña", pero sí que te mandemos un link para elegir una nueva (válido 1 hora, de un solo uso).
+- Las sesiones se firman con firma criptográfica y se invalidan cuando cerrás sesión o cambiás la contraseña.
 - Las credenciales que nos pasás (por ejemplo, de WhatsApp Business) se guardan cifradas y solo se usan para esa función.
 - Revisamos el acceso interno de nuestro equipo: solo se puede entrar con cuenta propia y queda registro de lo que se hizo.
 

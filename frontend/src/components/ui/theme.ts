@@ -4,6 +4,26 @@ const FONT_STACK = `var(--font-sn-pro), -apple-system, BlinkMacSystemFont, "Sego
 
 const customConfig = defineConfig({
   theme: {
+    slotRecipes: {
+      // Chakra defaults switches to gray (a near-black track when checked).
+      switch: {
+        slots: ["root", "label", "control", "thumb", "indicator"],
+        base: { root: { colorPalette: "brand" } },
+        variants: {
+          variant: {
+            solid: {
+              control: { bg: "colorPalette.emphasized" },
+              // Dark outline: the white thumb alone is only 2.68:1 on coral.
+              thumb: {
+                borderWidth: "1px",
+                borderColor: "brand.contrast",
+                _checked: { bg: "white" },
+              },
+            },
+          },
+        },
+      },
+    },
     keyframes: {
       "hero-rise": {
         from: { opacity: "0", transform: "translateY(24px)" },

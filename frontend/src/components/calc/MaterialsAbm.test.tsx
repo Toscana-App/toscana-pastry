@@ -412,7 +412,7 @@ describe("MaterialsAbm", () => {
     await waitFor(() =>
       expect(screen.queryByText("Harina 000")).not.toBeInTheDocument()
     );
-    expect(screen.getByText("Manteca")).toBeInTheDocument();
+    expect(await screen.findByText("Manteca")).toBeInTheDocument();
     expect(calcMaterialsService.listMaterials).toHaveBeenCalledTimes(2);
     expect(toaster.create).toHaveBeenCalledWith(
       expect.objectContaining({ type: "success" })

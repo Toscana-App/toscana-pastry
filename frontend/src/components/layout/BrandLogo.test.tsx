@@ -14,6 +14,13 @@ describe("BrandLogo", () => {
     expect(sources.some((src) => src?.includes("logo_horizontal_cream"))).toBe(true)
   })
 
+  it("serves the horizontal logo as SVG", () => {
+    renderWithProviders(<BrandLogo variant="horizontal" height={36} />)
+
+    const sources = screen.getAllByAltText("Toscana").map((img) => img.getAttribute("src"))
+    expect(sources.every((src) => src?.endsWith(".svg"))).toBe(true)
+  })
+
   it("uses the tagline lockup for the vertical variant", () => {
     renderWithProviders(<BrandLogo variant="vertical" height={180} />)
 

@@ -2,7 +2,7 @@
 
 
 import { Badge, Box, Flex, Stack, Text, FormatNumber } from "@chakra-ui/react";
-import type { CartResponse } from "@/types/orders";
+import { cartLineName, type CartResponse } from "@/types/orders";
 
 export function OrderSummaryPanel({ cart }: { cart: CartResponse }) {
   return (
@@ -19,9 +19,9 @@ export function OrderSummaryPanel({ cart }: { cart: CartResponse }) {
         {cart.items
           .filter((item) => item.available !== false)
           .map((item) => (
-          <Flex key={item.product_id} justify="space-between" gap={2}>
+          <Flex key={item.line_id} justify="space-between" gap={2}>
             <Text fontSize="sm" minW={0} overflowWrap="anywhere">
-              {item.name} × {item.qty}
+              {cartLineName(item)} × {item.qty}
             </Text>
             <Text fontSize="sm" whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
               <FormatNumber value={Number(item.total)} style="currency" currency="ARS" />

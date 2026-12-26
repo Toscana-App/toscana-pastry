@@ -127,7 +127,7 @@ export default function BusinessOnboardingPage() {
       <StepTransition stepKey={stepper.index}>
         <Stack gap="24px">
           <StepHeader
-            eyebrow="Onboarding · Tu negocio"
+            eyebrow="Local comercial"
             title="Datos del representante"
           />
           <FieldStep

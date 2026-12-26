@@ -18,6 +18,27 @@ type StatusState =
   | { kind: "pending" }
   | { kind: "rejected" };
 
+function LogoutButton() {
+  const router = useRouter();
+  return (
+    <Button
+      variant="surface"
+      bg="bg.panel"
+      color="fg"
+      shadowColor="border"
+      _hover={{ bg: "bg.muted" }}
+      minH="44px"
+      borderRadius="lg"
+      onClick={() => {
+        clearSession();
+        router.replace("/login");
+      }}
+    >
+      Salir
+    </Button>
+  );
+}
+
 export default function BusinessStatusPage() {
   const router = useRouter();
   const [state, setState] = useState<StatusState>({ kind: "loading" });
@@ -60,7 +81,7 @@ export default function BusinessStatusPage() {
           <Stack gap="8px">
             <Text
               as="h1"
-              fontSize={{ base: "24px", sm: "28px" }}
+              fontSize="2xl"
               fontWeight="bold"
               lineHeight="tight"
             >
@@ -79,21 +100,7 @@ export default function BusinessStatusPage() {
             >
               Volver a intentar
             </Button>
-            <Button
-              variant="surface"
-              bg="bg.panel"
-              color="fg"
-              shadowColor="border"
-              _hover={{ bg: "bg.muted" }}
-              minH="44px"
-              borderRadius="lg"
-              onClick={() => {
-                clearSession();
-                router.replace("/login");
-              }}
-            >
-              Salir
-            </Button>
+            <LogoutButton />
           </Stack>
         </Stack>
       </OnboardingShell>
@@ -108,7 +115,7 @@ export default function BusinessStatusPage() {
         <Stack gap="8px">
           <Text
             as="h1"
-            fontSize={{ base: "24px", sm: "28px" }}
+            fontSize="2xl"
             fontWeight="bold"
             lineHeight="tight"
           >
@@ -118,6 +125,7 @@ export default function BusinessStatusPage() {
             Te avisaremos cuando tu cuenta esté lista.
           </Text>
         </Stack>
+        <LogoutButton />
       </Stack>
     </OnboardingShell>
   );

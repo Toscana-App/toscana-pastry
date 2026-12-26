@@ -108,6 +108,54 @@ describe("MyOrdersPage", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("muestra el sabor de cada ítem y los pedidos viejos sin sabor igual (US-SAB-04)", async () => {
+    vi.mocked(fetchMyOrderByCode).mockResolvedValue(
+      makeOrder({
+        items: [
+          {
+            product_id: "p2",
+            product_name: "Budín",
+            variant_id: "v1",
+            variant_name: "Chocolate",
+            display_name: "Budín · Chocolate",
+            quantity: 2,
+            unit_price: "3000.00",
+            portion_note: "",
+            total: "6000.00",
+          },
+          {
+            product_id: "p2",
+            product_name: "Budín",
+            variant_id: "v2",
+            variant_name: "Vainilla",
+            display_name: "Budín · Vainilla",
+            quantity: 1,
+            unit_price: "2800.00",
+            portion_note: "",
+            total: "2800.00",
+          },
+          {
+            product_id: "p1",
+            product_name: "Torta",
+            quantity: 1,
+            unit_price: "3000.00",
+            portion_note: "",
+            total: "3000.00",
+          },
+        ],
+      }),
+    );
+    render(<MyOrdersPage />);
+    await screen.findByText("PED-001");
+
+    const [button] = screen.getAllByRole("button", { name: "Ver detalle" });
+    fireEvent.click(button);
+
+    expect(await screen.findByText("Budín · Chocolate × 2")).toBeInTheDocument();
+    expect(screen.getByText("Budín · Vainilla × 1")).toBeInTheDocument();
+    expect(screen.getByText("Torta × 1")).toBeInTheDocument();
+  });
+
   it("shows the error alert", async () => {
     vi.mocked(fetchMyOrders).mockRejectedValue(new Error("boom"));
     render(<MyOrdersPage />);

@@ -30,9 +30,9 @@ PARA no tener datos duplicados ni recetas rotas.
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | domain + data + api | Confirm de import atómico (S1, S4) | `domain/imports.py` (puerto/estado), `data/repositories/sql_import_repository.py`, `api/v1/imports/router.py` | P16, US-SEC-05 | Integración con `asyncio.gather`: dos confirm → uno OK y un 409; filas creadas una sola vez | pending |
-| T2 | domain + data + api | Borrado condicional de ingrediente (S2, S4) | puerto en `domain/`, `data/repositories/sql_ingredient_repository.py`, `api/v1/ingredients/router.py` | US-SEC-05 | Integración concurrente: borrar mientras se crea una receta → nunca queda receta activa con ingrediente borrado; 404 y 409 correctos | pending |
-| T3 | data | Advisory lock en el tope de WhatsApp (S3) | `data/repositories/sql_budget_repository.py` | — | Integración concurrente con tope 1: dos envíos simultáneos → uno registrado | pending |
+| T1 | domain + data + api | Confirm de import atómico (S1, S4) | `domain/imports.py` (puerto/estado), `data/repositories/sql_import_repository.py`, `api/v1/imports/router.py` | P16, US-SEC-05 | Integración con `asyncio.gather`: dos confirm → uno OK y un 409; filas creadas una sola vez | done |
+| T2 | domain + data + api | Borrado condicional de ingrediente (S2, S4) | puerto en `domain/`, `data/repositories/sql_ingredient_repository.py`, `api/v1/ingredients/router.py` | US-SEC-05 | Integración concurrente: borrar mientras se crea una receta → nunca queda receta activa con ingrediente borrado; 404 y 409 correctos | done |
+| T3 | data | Advisory lock en el tope de WhatsApp (S3) | `data/repositories/sql_budget_repository.py` | — | Integración concurrente con tope 1: dos envíos simultáneos → uno registrado | done |
 
 ## DoD
 
@@ -50,8 +50,10 @@ PARA no tener datos duplicados ni recetas rotas.
 
 ## Preguntas abiertas
 
-- P16: el confirm hoy acepta `received` e `in_review`. ¿La transición atómica pasa por un estado nuevo `confirming` (como propone el diseño) o va directo a `confirmed` antes de insertar? ¿Desde qué estados se puede confirmar?
+- P16 (cerrada 2026-12-12 por Gaspar: directo a `confirmed`): el confirm hoy acepta `received` e `in_review`. ¿La transición atómica pasa por un estado nuevo `confirming` (como propone el diseño) o va directo a `confirmed` antes de insertar? ¿Desde qué estados se puede confirmar?
 
 ## Log
 
 - L1 (2026-12-12): backlog creado por el Scrum Master. Diferencia con el diseño: el confirm no parte solo de `received` y el estado `confirming` no existe.
+- L2 (2026-12-12): T2 y T3 implementadas sobre la rama de US-SEC-05 (`fix/us-sec-05-transacciones-atomicas`, PR #121, sin mergear; a su vez sobre PR #110). T3: `pg_advisory_xact_lock(WHATSAPP_DAILY_LIMIT_LOCK_KEY)` con `func` antes del `INSERT ... SELECT`. T2: un `UPDATE ... WHERE NOT EXISTS` solo no alcanza en READ COMMITTED (si una receta se está guardando, el UPDATE espera su lock y evalúa el `NOT EXISTS` con la foto vieja), así que `soft_delete` primero bloquea la fila del insumo `FOR UPDATE` y después corre el UPDATE condicional; sin fila, cuenta recetas y lanza `IngredientInUseError` (409 con `detail` en español y `impacted_recipes`). Para que "nunca quede receta activa con insumo borrado" se cumpla del otro lado, `SQLProductRepository.create/update` bloquean `FOR SHARE` los insumos nuevos de la receta y rechazan los borrados (`ProductValidationError`, 422); las líneas que ya estaban en la receta no se validan, para no romper datos viejos. Esto toca `sql_product_repository.py`, fuera de la lista de archivos de T2. T1 queda bloqueada por P16.
+- L3 (2026-12-12): P16 decidida por Gaspar: "Directo a confirmed". T1 implementada: puerto `ImportRepository.claim_status(import_id, tenant_id, allowed_from, status, confirmed_at)` con un único `UPDATE ... WHERE id AND tenant_id AND status IN (...) RETURNING`, sin commit; el confirm lo llama antes de los inserts (desde `received` o `in_review`) y todo se guarda en un solo commit. Si falla a mitad, el rollback de `get_db` deja el import pendiente. Sin estado nuevo ni migración. El segundo confirm concurrente recibe 409 "La importación ya fue confirmada." (o "fue descartada."). El descarte usa la misma transición condicional (antes podía pisar un confirm en curso). Nota: ningún código pone hoy un import en `in_review`.

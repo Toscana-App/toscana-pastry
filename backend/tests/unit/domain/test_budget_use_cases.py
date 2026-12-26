@@ -66,26 +66,34 @@ class FakeSettings:
 
 
 class FakeOrders:
+    """Order port fake: create_full_from_budget is all-or-nothing, like SQL."""
+
     def __init__(self):
         self.created = []
+        self.converted = []
+        self.budget_already_linked = False
 
     async def create_full(self, order):
+        raise AssertionError("the conversion must create and link in one step")
+
+    async def create_full_from_budget(self, order, budget_id):
+        if self.budget_already_linked:
+            raise BudgetAlreadyConvertedError(budget_id)
+        created = dataclasses.replace(order, id=f"order-{len(self.created) + 1}")
         self.created.append(order)
-        return dataclasses.replace(order, id=f"order-{len(self.created)}")
+        self.converted.append((budget_id, created.id))
+        return created
 
 
 class FakeBudgets:
     def __init__(self, budget=None):
         self.budget = budget
-        self.mark_result = True
-        self.converted = []
 
     async def get(self, budget_id):
         return self.budget
 
     async def mark_converted(self, budget_id, order_id):
-        self.converted.append((budget_id, order_id))
-        return self.mark_result
+        raise AssertionError("the conversion must create and link in one step")
 
 
 def _budget(**overrides) -> Budget:
@@ -174,12 +182,11 @@ class TestDeriveBudgetItems:
 
 class TestConvertBudgetToOrder:
     async def test_creates_order_and_links_budget(self):
-        budgets = FakeBudgets(_budget())
-        use_case, orders = _convert(budgets)
+        use_case, orders = _convert(FakeBudgets(_budget()))
         result = await use_case.execute("b1")
         assert result.seq == "#00001"
         assert result.order_id == "order-1"
-        assert budgets.converted == [("b1", "order-1")]
+        assert orders.converted == [("b1", "order-1")]
         assert orders.created[0].customer_name == "Maria"
 
     async def test_manual_price_is_copied_to_the_snapshot(self):
@@ -215,8 +222,9 @@ class TestConvertBudgetToOrder:
         assert orders.created == []
 
     async def test_lost_race_on_link_raises_already_converted(self):
-        budgets = FakeBudgets(_budget())
-        budgets.mark_result = False
-        use_case, _ = _convert(budgets)
+        orders = FakeOrders()
+        orders.budget_already_linked = True
+        use_case, _ = _convert(FakeBudgets(_budget()), orders)
         with pytest.raises(BudgetAlreadyConvertedError):
             await use_case.execute("b1")
+        assert orders.created == []
