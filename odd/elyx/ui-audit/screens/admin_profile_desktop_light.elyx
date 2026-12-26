@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/profile.desktop.light.jpg" as capture
+
+profile_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /profile. Viewport desktop 1425x1538, tema light. Titulo: Pastelería Toscana. Encabezados: H1:Pastelería natural, para cada momento.; H2:Catálogo. Botones: 3; inputs: ?; tablas: [{'cols': 4, 'rows': 8}]; scroll horizontal: False. Alertas: ¡Ups! No se pudo cargar la información d; ¡Ups!: No se pudo cargar la información .",
+  meta: {
+    role: "admin",
+    route: "/profile",
+    source: "odd/evidence/ui-audit/admin/profile.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1425px,
+  height: 1538px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

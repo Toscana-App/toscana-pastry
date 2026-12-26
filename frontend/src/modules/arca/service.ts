@@ -1,8 +1,10 @@
 /**
  * Servicio del módulo de documentos ARCA.
- * Cliente directo de `arca-processor` (contenedor standalone, loopback 8200):
- * base y token vienen de NEXT_PUBLIC_ARCA_URL / NEXT_PUBLIC_ARCA_TOKEN.
+ * Talks to `arca-processor` only through the backend proxy
+ * (`/api/v1/admin/arca/*`, admin role). The ARCA token is a backend env var
+ * and never reaches the browser.
  */
+import { API_BASE_URL, authorizedFetch } from "@/lib/api";
 import { ArcaApiError } from "./errors";
 import {
   arcaBalanceAddSchema,
@@ -81,19 +83,25 @@ import type {
   ArcaUploadResponse,
 } from "./types";
 
-const ARCA_BASE = () => process.env.NEXT_PUBLIC_ARCA_URL ?? "http://localhost:8200/api";
-const ARCA_TOKEN = () => process.env.NEXT_PUBLIC_ARCA_TOKEN ?? "";
+/** Backend proxy path; the backend adds the server-only ARCA token. */
+const ARCA_PROXY_PATH = "/admin/arca";
+const ARCA_UNAVAILABLE_MESSAGE = "El servicio de documentos ARCA no está disponible";
+/** The backend proxy answers 503 when arca-processor is down or too slow. */
+const PROXY_UNAVAILABLE_STATUS = 503;
 
 interface ArcaErrorBody {
   success?: boolean;
+  /** arca-processor error message. */
   error?: string;
+  /** Backend proxy error message (problem+json). */
+  detail?: unknown;
   /** Detalle de validación del processor (formatZodError): campo → mensajes. */
   details?: Record<string, string[]>;
 }
 
-/** Mensaje de error del processor, incluyendo el detalle de validación si viene. */
+/** Mensaje de error del processor o del proxy, incluyendo el detalle de validación si viene. */
 function arcaErrorMessage(body: ArcaErrorBody, fallback: string): string {
-  let message = body.error ?? fallback;
+  let message = body.error ?? (typeof body.detail === "string" ? body.detail : fallback);
   if (body.details) {
     const detail = Object.entries(body.details)
       .map(([field, messages]) => `${field}: ${messages.join(", ")}`)
@@ -103,18 +111,17 @@ function arcaErrorMessage(body: ArcaErrorBody, fallback: string): string {
   return message;
 }
 
-async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-
+/**
+ * Calls arca-processor through the backend proxy with the admin session
+ * cookie (same session refresh as the rest of the API). No token in the browser.
+ */
+async function proxyFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { ...init, headers });
+    res = await authorizedFetch(`${ARCA_PROXY_PATH}${path}`, init);
   } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
+    throw new ArcaApiError(ARCA_UNAVAILABLE_MESSAGE, 0, true);
   }
-
   if (!res.ok) {
     let error = `Error ${res.status}`;
     try {
@@ -123,48 +130,33 @@ async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* cuerpo no JSON */
     }
-    throw new ArcaApiError(error, res.status);
+    throw new ArcaApiError(error, res.status, res.status === PROXY_UNAVAILABLE_STATUS);
   }
+  return res;
+}
+
+async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
+  const res = await proxyFetch(path, { ...init, headers });
   return (await res.json()) as T;
 }
 
 /** Fetch de un recurso binario (plantillas Excel, archivos). */
 async function fetchBlob(path: string): Promise<Blob> {
-  const headers = new Headers();
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  let res: Response;
-  try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { headers });
-  } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
-  }
-  if (!res.ok) throw new ArcaApiError(`Error ${res.status}`, res.status);
+  const res = await proxyFetch(path);
   return res.blob();
 }
 
-/** POST multipart con archivos (upload de Excel, etc.). */
-async function uploadForm<T = unknown>(path: string, fields: Record<string, File | string>): Promise<T> {
-  const form = new FormData();
-  for (const [key, value] of Object.entries(fields)) form.append(key, value);
-  const headers = new Headers();
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  let res: Response;
-  try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { method: "POST", body: form, headers });
-  } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
-  }
-  if (!res.ok) {
-    let error = `Error ${res.status}`;
-    try {
-      const body = (await res.json()) as ArcaErrorBody;
-      error = arcaErrorMessage(body, error);
-    } catch {
-      /* */
-    }
-    throw new ArcaApiError(error, res.status);
-  }
-  return res.json();
+/** POST multipart con archivos (upload de Excel, etc.). Sin content-type: el browser pone el boundary. */
+async function uploadForm<T = unknown>(path: string, form: FormData): Promise<T> {
+  const res = await proxyFetch(path, { method: "POST", body: form });
+  return (await res.json()) as T;
+}
+
+/** Absolute proxy URL, for links and previews that the browser opens itself. */
+function proxyUrl(path: string): string {
+  return `${API_BASE_URL}${ARCA_PROXY_PATH}${path}`;
 }
 
 export const arcaService = {
@@ -190,23 +182,7 @@ export const arcaService = {
     const form = new FormData();
     for (const file of files) form.append("files", file);
     if (categoryId != null) form.append("categoryId", String(categoryId));
-    // Sin content-type: el browser pone el multipart boundary.
-    const res = await fetch(`${ARCA_BASE()}/invoices/upload`, {
-      method: "POST",
-      body: form,
-      headers: ARCA_TOKEN() ? { authorization: `Bearer ${ARCA_TOKEN()}` } : {},
-    });
-    if (!res.ok) {
-      let error = `Error ${res.status}`;
-      try {
-        const body = (await res.json()) as ArcaErrorBody;
-        error = arcaErrorMessage(body, error);
-      } catch {
-        /* */
-      }
-      throw new ArcaApiError(error, res.status);
-    }
-    return (await res.json()) as ArcaUploadResponse;
+    return uploadForm<ArcaUploadResponse>("/invoices/upload", form);
   },
 
   async deleteFile(id: number): Promise<void> {
@@ -217,14 +193,14 @@ export const arcaService = {
    * URL de descarga de un archivo por su ruta guardada (GET /api/files/*).
    */
   fileUrl(filePath: string): string {
-    return `${ARCA_BASE()}/files/${encodeURIComponent(filePath)}`;
+    return proxyUrl(`/files/${encodeURIComponent(filePath)}`);
   },
 
   /**
    * URL del comprobante (factura/expected/file) para vista previa o descarga.
    */
   comprobanteFileUrl(kind: "factura" | "pending" | "file", id: number): string {
-    return `${ARCA_BASE()}/comprobantes/${kind}:${id}/file`;
+    return proxyUrl(`/comprobantes/${kind}:${id}/file`);
   },
 
   // ── Procesamiento (OCR / PDF text / QR) ────────────────────────────────
@@ -355,7 +331,9 @@ export const arcaService = {
    * Layout "Mis Comprobantes" → lote de esperadas; layout "Emitidos" → issued_invoices.
    */
   async importExpectedExcel(file: File): Promise<ArcaExpectedImportResult> {
-    return uploadForm<ArcaExpectedImportResult>("/expected-invoices/import", { file });
+    const form = new FormData();
+    form.append("file", file);
+    return uploadForm<ArcaExpectedImportResult>("/expected-invoices/import", form);
   },
 
   /** Lotes de importación: POST /expected-invoices {action:'listBatches'}. */

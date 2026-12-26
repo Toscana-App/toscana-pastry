@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/presupuestos_id_editar.desktop.light.jpg" as capture
+
+presupuestos_id_editar_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54/editar. Viewport desktop 1440x900, tema light. Titulo: Editar presupuesto · Presupuestos. Encabezados: H1:Editar presupuesto ##00002. Botones: 8; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54/editar",
+    source: "odd/evidence/ui-audit/admin/presupuestos_id_editar.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

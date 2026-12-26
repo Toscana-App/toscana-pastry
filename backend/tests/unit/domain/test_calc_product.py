@@ -265,6 +265,12 @@ class TestApplyRounding:
     def test_commercial_99_one_above_boundary(self):
         assert apply_rounding(D("500.01"), "commercial_99") == D("599")
 
+    def test_commercial_99_zero_stays_zero(self):
+        assert apply_rounding(D("0.00"), "commercial_99") == D("0.00")
+
+    def test_commercial_99_never_negative(self):
+        assert apply_rounding(D("0.01"), "commercial_99") == D("99")
+
     def test_unknown_mode_raises(self):
         with pytest.raises(ValueError):
             apply_rounding(D("10"), "wholesale")
@@ -322,6 +328,12 @@ class TestComputeCosts:
     def test_empty_lines_zero_costs(self):
         costs = compute_costs(
             [], [], [], D("30"), D("0"), D("19"), rounding_mode="none"
+        )
+        assert costs.final_sale_price == D("0.00")
+
+    def test_empty_lines_commercial_99_is_not_negative(self):
+        costs = compute_costs(
+            [], [], [], D("30"), D("0"), D("19"), rounding_mode="commercial_99"
         )
         assert costs.final_sale_price == D("0.00")
 

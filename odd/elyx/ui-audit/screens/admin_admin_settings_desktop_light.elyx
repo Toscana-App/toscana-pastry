@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/admin_settings.desktop.light.jpg" as capture
+
+admin_settings_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /admin/settings. Viewport desktop 1425x1403, tema light. Titulo: Configuración · Administración. Encabezados: H1:Configuración. Botones: 6; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/admin/settings",
+    source: "odd/evidence/ui-audit/admin/admin_settings.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1425px,
+  height: 1403px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}
