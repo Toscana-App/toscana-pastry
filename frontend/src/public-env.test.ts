@@ -15,6 +15,9 @@ const ALLOWED_PUBLIC_ENV = new Set([
   "NEXT_PUBLIC_GA4_MEASUREMENT_ID",
   // Public site origin used by robots.txt and sitemap.xml.
   "NEXT_PUBLIC_SITE_URL",
+  // Public origin of product images (Garage bucket); next/image needs it in
+  // the browser. A URL, never a credential: imageConfig.ts rejects user:pass.
+  "NEXT_PUBLIC_MEDIA_BASE_URL",
 ]);
 
 // `npm test` runs vitest from the frontend directory.

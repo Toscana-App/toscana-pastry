@@ -17,6 +17,7 @@ import type {
   OrderStatus,
   OrderUpdatePayload,
   OrderItem,
+  OrderItemInput,
   SnapshotLine,
   WhatsAppLink,
 } from "./types";
@@ -76,10 +77,24 @@ function linesOf(raws: unknown[]): SnapshotLine[] {
   });
 }
 
+/** Request body of one order line; `variant_id` goes only when the line has a flavor. */
+function itemBodyOf(i: OrderItemInput): Record<string, unknown> {
+  return {
+    product_id: i.product_id,
+    ...(i.variant_id ? { variant_id: i.variant_id } : {}),
+    qty: i.qty,
+    ...(i.portions != null ? { portions: i.portions } : {}),
+    note: i.note,
+  };
+}
+
 function orderItemOf(raw: Record<string, unknown>): OrderItem {
   return {
     product_id: raw.product_id as string,
     product_name: raw.product_name as string,
+    variant_id: (raw.variant_id as string | null | undefined) ?? null,
+    variant_name: (raw.variant_name as string | null | undefined) ?? null,
+    display_name: (raw.display_name as string | undefined) ?? (raw.product_name as string),
     qty: raw.qty as number,
     portions: raw.portions as number,
     note: raw.note as string,
@@ -95,6 +110,9 @@ function previewItemOf(raw: Record<string, unknown>): OrderPreviewItem {
   return {
     product_id: raw.product_id as string,
     product_name: raw.product_name as string,
+    variant_id: (raw.variant_id as string | null | undefined) ?? null,
+    variant_name: (raw.variant_name as string | null | undefined) ?? null,
+    display_name: (raw.display_name as string | undefined) ?? (raw.product_name as string),
     qty: raw.qty as number,
     portions: raw.portions as number,
     complete: raw.complete as boolean,
@@ -166,12 +184,7 @@ export const ordersService = {
         customer_id: payload.customer_id,
         date: payload.date,
         margin_pct: payload.margin_pct,
-        items: payload.items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.portions != null ? { portions: i.portions } : {}),
-          note: i.note,
-        })),
+        items: payload.items.map(itemBodyOf),
       }),
     }).then(detailOf);
   },
@@ -182,12 +195,7 @@ export const ordersService = {
     if (payload.date != null) body.date = payload.date;
     if (payload.margin_pct !== undefined) body.margin_pct = payload.margin_pct;
     if (payload.items != null) {
-      body.items = payload.items.map((i) => ({
-        product_id: i.product_id,
-        qty: i.qty,
-        ...(i.portions != null ? { portions: i.portions } : {}),
-        note: i.note,
-      }));
+      body.items = payload.items.map(itemBodyOf);
     }
     return apiFetch<Record<string, unknown>>(`${BASE}/${id}`, {
       method: "PATCH",
@@ -233,12 +241,7 @@ export const ordersService = {
       method: "POST",
       body: JSON.stringify({
         margin_pct: marginPct,
-        items: items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.portions != null ? { portions: i.portions } : {}),
-          note: i.note,
-        })),
+        items: items.map(itemBodyOf),
       }),
     }).then((raw) => ({
       margin_pct: Number(raw.margin_pct as string),

@@ -92,7 +92,7 @@ class SQLCustomerAddressRepository(CustomerAddressRepository):
         orm.province = address.province
         orm.phone = address.phone
         orm.is_default = address.is_default
-        orm.updated_at = datetime.datetime.now(datetime.UTC)
+        orm.updated_at = address.updated_at
         await self.session.flush()
 
     async def set_default_flag(

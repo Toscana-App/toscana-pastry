@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.money import Money
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS
 
 DocTipo = Literal[99, 80, 86]
 
@@ -29,7 +30,9 @@ class InvoiceCreate(BaseModel):
     doc_nro: int = Field(default=0, ge=0)
     receptor_nombre: str = Field(default="", max_length=120)
     receptor_condicion_iva: int = 5
-    items: list[InvoiceItemInput] | None = None
+    items: list[InvoiceItemInput] | None = Field(
+        default=None, max_length=MAX_ADMIN_LIST_ITEMS
+    )
 
 
 class InvoiceItemResponse(BaseModel):
@@ -98,18 +101,28 @@ class InvoiceDetailResponse(BaseModel):
     observaciones: list[str]
 
 
+# Same lengths as the patterns below and the invoicing_settings columns.
+CUIT_LENGTH = 11
+CATEGORIA_MONOTRIBUTO_LENGTH = 1
+INICIO_ACTIVIDADES_LENGTH = len("dd/mm/aaaa")
+
+
 class InvoicingSettingsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    cuit: str = Field(pattern=r"^\d{11}$")
+    cuit: str = Field(max_length=CUIT_LENGTH, pattern=r"^\d{11}$")
     punto_venta: int = Field(ge=1)
     razon_social: str = Field(default="", max_length=120)
     domicilio: str = Field(default="", max_length=200)
     condicion_iva: str = Field(default="Responsable Monotributo", max_length=60)
-    categoria_monotributo: str = Field(default="", pattern=r"^[A-Ka-k]?$")
+    categoria_monotributo: str = Field(
+        default="", max_length=CATEGORIA_MONOTRIBUTO_LENGTH, pattern=r"^[A-Ka-k]?$"
+    )
     ingresos_brutos: str = Field(default="", max_length=40)
     inicio_actividades: str = Field(
-        default="", pattern=r"^(\d{2}/\d{2}/\d{4})?$"
+        default="",
+        max_length=INICIO_ACTIVIDADES_LENGTH,
+        pattern=r"^(\d{2}/\d{2}/\d{4})?$",
     )
 
 

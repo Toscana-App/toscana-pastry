@@ -1,0 +1,303 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "../components/buttons.elyx" as buttons
+
+adminBusinessApplications = frame {
+  doc: "Admin: BusinessApplicationsAdmin dentro de /admin (después de AdminUsers). Card.Root > Card.Body: 'Solicitudes de negocio (N)' y Table.Root size=sm variant=outline: Nombre y apellido / Correo / DNI / Dirección / Ciudad / Fecha / acciones Autorizar (brand) y Rechazar (red). Filas de ejemplo. Cada dato en una sola línea: tableLayout fixed, minW 880px, elipsis + title; en pantallas chicas scrollea horizontal. Contenedor admin 6xl. Vacío: 'No hay solicitudes pendientes.' Carga: SkeletonTable 3 filas. Dialog alertdialog de confirmación de rechazo: '¿Rechazar la solicitud de <nombre>?' + 'El usuario seguirá con acceso de consumidor y podrá volver a enviar una solicitud.'",
+  meta: {
+    code: "frontend/src/components/admin/BusinessApplicationsAdmin.tsx#BusinessApplicationsAdmin",
+    route: "/admin",
+    syncedCommit: "58365d8ae1e4"
+  },
+  width: 1280px,
+  height: 720px,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 16px}},
+  fill: tokens.colors.bg,
+  padding: 32px,
+  children: [card, rejectDialog],
+
+  card = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .stretch, item-gap: 16px}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-lg,
+    padding: 24px,
+    children: [cardTitle, tableHead, row1, row2],
+
+    cardTitle = text {
+      fill: tokens.colors.fg,
+      contents: "Solicitudes de negocio (2)",
+      font-size: 16,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    tableHead = frame {
+      layout: {stack: {item-gap: 16px}},
+      border: tokens.colors.border,
+      corner-radius: scale.lengths.radius-md,
+      padding: [12px, 16px],
+      children: [thName, thEmail, thDni, thStreet, thCity, thDate, thActions],
+
+      thName = text {
+        width: 184px,
+        fill: tokens.colors.fg-muted,
+        contents: "Nombre y apellido",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thEmail = text {
+        width: 170px,
+        fill: tokens.colors.fg-muted,
+        contents: "Correo",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thDni = text {
+        width: 84px,
+        fill: tokens.colors.fg-muted,
+        contents: "DNI",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thStreet = text {
+        width: 170px,
+        fill: tokens.colors.fg-muted,
+        contents: "Dirección",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thCity = text {
+        width: 90px,
+        fill: tokens.colors.fg-muted,
+        contents: "Ciudad",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thDate = text {
+        width: 100px,
+        fill: tokens.colors.fg-muted,
+        contents: "Fecha",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      thActions = text {
+        width: 184px,
+        fill: tokens.colors.fg-muted,
+        contents: "",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+    }
+
+    row1 = frame {
+      layout: {stack: {item-gap: 16px}},
+      padding: [12px, 16px],
+      children: [r1Name, r1Email, r1Dni, r1Street, r1City, r1Date, r1Actions],
+
+      r1Name = text {
+        width: 184px,
+        fill: tokens.colors.fg,
+        contents: "Gaspar Spalla",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      r1Email = text {
+        width: 170px,
+        fill: tokens.colors.fg,
+        contents: "gaspar@ejemplo.com",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r1Dni = text {
+        width: 84px,
+        fill: tokens.colors.fg,
+        contents: "35161234",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r1Street = text {
+        width: 170px,
+        fill: tokens.colors.fg,
+        contents: "Av. Belgrano 1234",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r1City = text {
+        width: 90px,
+        fill: tokens.colors.fg,
+        contents: "Río Tercero",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r1Date = text {
+        width: 100px,
+        fill: tokens.colors.fg,
+        contents: "24/12/2026",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r1Actions = frame {
+        width: 184px,
+        layout: {stack: {justify-content: .end, item-gap: 8px}},
+        children: [r1Approve, r1Reject],
+
+        r1Approve = frame : buttons.buttonPrimarySm {
+          min-height: 32px,
+
+          label {
+            contents: "Autorizar"
+          }
+        }
+
+        r1Reject = frame : buttons.buttonDangerOutline {
+          min-height: 32px,
+
+          label {
+            contents: "Rechazar"
+          }
+        }
+      }
+    }
+
+    row2 = frame {
+      layout: {stack: {item-gap: 16px}},
+      padding: [12px, 16px],
+      children: [r2Name, r2Email, r2Dni, r2Street, r2City, r2Date, r2Actions],
+
+      r2Name = text {
+        width: 184px,
+        fill: tokens.colors.fg,
+        contents: "María de los Ángele…",
+        font-size: 14,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      r2Email = text {
+        width: 170px,
+        fill: tokens.colors.fg,
+        contents: "maria.fernandez…",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r2Dni = text {
+        width: 84px,
+        fill: tokens.colors.fg,
+        contents: "29876543",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r2Street = text {
+        width: 170px,
+        fill: tokens.colors.fg,
+        contents: "Avenida Libertador…",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r2City = text {
+        width: 90px,
+        fill: tokens.colors.fg,
+        contents: "Córdoba",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r2Date = text {
+        width: 100px,
+        fill: tokens.colors.fg,
+        contents: "23/12/2026",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+
+      r2Actions = frame {
+        width: 184px,
+        layout: {stack: {justify-content: .end, item-gap: 8px}},
+        children: [r2Approve, r2Reject],
+
+        r2Approve = frame : buttons.buttonPrimarySm {
+          min-height: 32px,
+
+          label {
+            contents: "Autorizar"
+          }
+        }
+
+        r2Reject = frame : buttons.buttonDangerOutline {
+          min-height: 32px,
+
+          label {
+            contents: "Rechazar"
+          }
+        }
+      }
+    }
+  }
+
+  rejectDialog = frame {
+    doc: "Dialog.Root role=alertdialog de confirmación de rechazo (en el código es overlay; acá se dibuja debajo de la card como referencia).",
+    layout: {stack: {direction: .column, align-items: .stretch, item-gap: 16px}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-lg,
+    padding: 24px,
+    children: [dialogTitle, dialogDesc, dialogActions],
+
+    dialogTitle = text {
+      fill: tokens.colors.fg,
+      contents: "¿Rechazar la solicitud de Gaspar?",
+      font-size: 18,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    dialogDesc = text {
+      fill: tokens.colors.fg-muted,
+      contents: "El usuario seguirá con acceso de consumidor y podrá volver a enviar una solicitud.",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    dialogActions = frame {
+      layout: {stack: {justify-content: .end, item-gap: 8px}},
+      children: [dialogCancel, dialogConfirm],
+
+      dialogCancel = frame : buttons.buttonOutline {
+        label {
+          contents: "Cancelar"
+        }
+      }
+
+      dialogConfirm = frame : buttons.buttonDangerOutline {
+        label {
+          contents: "Rechazar"
+        }
+      }
+    }
+  }
+}

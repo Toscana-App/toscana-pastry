@@ -11,6 +11,7 @@ import type {
   ProductListResponse,
   ProductTagsResponse,
   ProductUpdateInput,
+  VariantNamesResponse,
 } from "./types";
 
 const BASE = "/products";
@@ -33,6 +34,10 @@ export const productsService = {
 
   listTags(): Promise<ProductTagsResponse> {
     return apiFetch<ProductTagsResponse>(`${BASE}/tags`);
+  },
+
+  listVariantNames(): Promise<VariantNamesResponse> {
+    return apiFetch<VariantNamesResponse>(`${BASE}/variants`);
   },
 
   listCategories(): Promise<ProductCategoriesResponse> {

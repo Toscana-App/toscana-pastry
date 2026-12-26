@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/anon/ruta-que-no-existe.mobile.light.jpg" as capture
+
+ruta-que-no-existe_mobile_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /ruta-que-no-existe. Viewport mobile 375x909, tema light. Titulo: Pastelería Toscana. Encabezados: H1:Página no encontrada. Botones: 1; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "anon",
+    route: "/ruta-que-no-existe",
+    source: "odd/evidence/ui-audit/anon/ruta-que-no-existe.mobile.light.jpg",
+    theme: "light",
+    viewport: "mobile"
+  },
+  width: 375px,
+  height: 909px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

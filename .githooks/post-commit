@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Elyx design sync: after a commit, list the designs it left out of date.
+# Informational only; the pre-push hook is the gate.
+root="$(git rev-parse --show-toplevel)"
+tool="$root/odd/elyx/tools/design_sync.py"
+[ -f "$tool" ] && command -v python3 >/dev/null || exit 0
+out="$(python3 "$tool" check --quiet 2>&1)" || {
+  echo "elyx design sync: this commit left designs out of date"
+  echo "$out"
+}
+exit 0

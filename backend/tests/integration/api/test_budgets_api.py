@@ -27,6 +27,7 @@ from api.v1.orders.dependencies import (
 )
 from api.v1.budgets.dependencies import get_budget_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -93,19 +94,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, token: str) -> None:

@@ -12,7 +12,9 @@
 -- users, refresh_tokens y google_nonces quedan fuera a propósito: login y
 -- refresh las leen antes de que exista contexto autenticado.
 -- Se aplica a mano en producción como superuser, después del esquema.
--- La password es un placeholder: cambiarla y apuntar DATABASE_URL a toscana_app.
+-- La password de abajo es un placeholder que 0027 borra (ALTER ROLE ...
+-- PASSWORD NULL) junto con el CREATE sobre public; la password real la asigna
+-- el runbook de deploy desde un secreto y DATABASE_URL apunta a toscana_app.
 
 -- Upgrade
 DO $$

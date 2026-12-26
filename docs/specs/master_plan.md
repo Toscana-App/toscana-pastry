@@ -159,6 +159,7 @@ Cada módulo web es autónomo: propios componentes, hooks y tests; comparte solo
 ### Fase 6 — Facturación electrónica ARCA · **Entrega: el admin emite Factura C con CAE y PDF con QR**
 - Especificación: `p13_invoicing.md` + `api_endpoints.md` §FASE 6 + matriz RBAC P13 en `security.md`. Tasks: `odd/tasks/afip-invoicing.md`.
 - Emisor monotributista: siempre **Factura C** (tipo 011) vía web services de ARCA — **WSAA** (TRA firmado PKCS#7 → token/sign ~12 h, cache en memoria) + **WSFEv1** (`FECompUltimoAutorizado` + `FeCAESolicitar` → CAE 14 dígitos). Referencia: skill `afip-facturacion`.
+- **Transporte WSFEv1 vía `facturas`** (LaPyme, Node ≥ 22): servicio Node aparte en `arca-service/`, loopback (`127.0.0.1:8120`), JWT Bearer; el contrato público de la Fase 6 es invariable (ODD `facturas-adoption`, reemplaza a AFRelay).
 - **El frontend decide qué ventas se facturan**: botón "Facturar" solo en pedidos entregados/pagados sin comprobante (detalle de pedido, admin). **Alert de irreversibilidad** obligatorio antes de emitir (CAE registrado en ARCA no se anula; solo NC, fuera de scope v1).
 - Un comprobante por pedido (`unique order_id`); importe = neto del pedido (autoridad del backend); `concepto` 1/2/3 con período de servicio; receptor CF (99) / CUIT (80) / DNI (86).
 - PDF oficial con QR RG 4291/2018 renderizado en `pdfgenerator` (`POST /render/invoice-arca`) — el backend conserva `PdfClient` como borde (503 si cae).

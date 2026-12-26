@@ -7,6 +7,7 @@ Sin proveedor de mail configurado → MailNotConfiguredError (503 explícita).
 
 import logging
 
+from domain.auth.emails import normalize_email
 from domain.auth.reset_tokens import generate_reset_token, reset_token_expires_at
 from domain.email import (
     EmailMessage,
@@ -34,7 +35,7 @@ class RequestPasswordRecovery:
         self.public_app_url = public_app_url
 
     async def execute(self, email: str) -> None:
-        user = await self.user_repo.get_by_email(email.strip().lower())
+        user = await self.user_repo.get_by_email(normalize_email(email))
         if user is None:
             return
         if not self.mail_sender.is_configured:
