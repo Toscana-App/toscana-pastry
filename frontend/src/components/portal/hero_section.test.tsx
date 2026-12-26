@@ -22,8 +22,8 @@ describe("HeroSection", () => {
     renderWithProviders(<HeroSection />)
 
     const heading = screen.getByRole("heading", { level: 1 })
-    expect(heading).toHaveTextContent("Pastelería sin gluten,")
-    expect(heading).toHaveTextContent("con harina de almendras.")
+    expect(heading).toHaveTextContent("Con harina de almendras,")
+    expect(heading).toHaveTextContent("sanos y ricos.")
   })
 
   it("explains what the shop bakes and how ordering works in the subtitle", () => {
@@ -119,9 +119,15 @@ describe("HeroSection", () => {
   it("has no accessibility violations (real axe run)", async () => {
     const { container } = renderWithProviders(<HeroSection />)
 
-    const section = screen.getByRole("region", { name: /pastelería sin gluten/i })
+    const section = screen.getByRole("region", { name: /harina de almendras/i })
     expect(section).toHaveAttribute("aria-labelledby", "hero-title")
     const results = await checkAccessibility(container)
     expect(results.violations).toEqual([])
+  })
+  it("does not claim the products are gluten-free or certified, since Toscana is not certified", () => {
+    const { container } = renderWithProviders(<HeroSection />)
+
+    expect(container).not.toHaveTextContent(/sin gluten|sin tacc|gluten[ -]?free|100\s?%/i)
+    expect(container).toHaveTextContent(/harina de almendras/i)
   })
 })

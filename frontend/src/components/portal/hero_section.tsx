@@ -5,7 +5,7 @@ import Image from "next/image"
 import NextLink from "next/link"
 import { HeroSearchNav } from "@/components/layout/HeroSearchNav"
 
-type HeroIcon = "wheat-off" | "leaf" | "cake-slice"
+type HeroIcon = "leaf" | "cake-slice"
 
 interface HeroAttribute {
   label: string
@@ -14,9 +14,8 @@ interface HeroAttribute {
 }
 
 export const HERO_ATTRIBUTES: readonly HeroAttribute[] = [
-  { label: "Sin gluten", status: "Sin harina de trigo", icon: "wheat-off" },
-  { label: "Harina de almendras", status: "100 % en cada receta", icon: "leaf" },
-  { label: "Artesanal", status: "Sin conservantes", icon: "cake-slice" },
+  { label: "Harina de almendras", status: "La base de nuestras recetas", icon: "leaf" },
+  { label: "Ricos", status: "Pastelería artesanal", icon: "cake-slice" },
 ]
 
 /**
@@ -83,7 +82,7 @@ function HeroBenefits() {
       listStyleType="none"
       mt={{ base: 10, lg: 14 }}
       display="grid"
-      gridTemplateColumns={{ base: "1fr", md: "repeat(3, minmax(0, 1fr))" }}
+      gridTemplateColumns={{ base: "1fr", md: `repeat(${HERO_ATTRIBUTES.length}, minmax(0, 1fr))` }}
       bg="bg.panel"
       borderWidth="1px"
       borderColor="border"
@@ -169,9 +168,9 @@ export function HeroSection() {
               maxW="16ch"
               css={{ textWrap: "balance" }}
             >
-              Pastelería sin gluten,{" "}
+              Con harina de almendras,{" "}
               <Box as="span" display="block" color="brand.fg">
-                con harina de almendras.
+                sanos y ricos.
               </Box>
             </Heading>
 

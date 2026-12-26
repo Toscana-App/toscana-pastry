@@ -3,7 +3,7 @@ import { render } from "@testing-library/react"
 import { IconSprite } from "./sprite"
 
 const EXISTING_SYMBOLS = ["whatsapp", "cart", "user", "search"]
-const HERO_SYMBOLS = ["wheat-off", "leaf", "cake-slice"]
+const HERO_SYMBOLS = ["leaf", "cake-slice"]
 
 describe("IconSprite", () => {
   it("keeps the symbols already in use", () => {
