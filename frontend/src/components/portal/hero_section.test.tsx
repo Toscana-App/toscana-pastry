@@ -26,13 +26,11 @@ describe("HeroSection", () => {
     expect(heading).toHaveTextContent("sanos y ricos.")
   })
 
-  it("explains what the shop bakes and how ordering works in the subtitle", () => {
+  it("explains how ordering works in the subtitle", () => {
     renderWithProviders(<HeroSection />)
 
     expect(
-      screen.getByText(
-        "Budines, tortas y pasta frola hechos con harina de almendras en lugar de trigo. Pedí con los precios de tu lista y seguí tu pedido hasta que llega.",
-      ),
+      screen.getByText("Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega."),
     ).toBeInTheDocument()
   })
 
@@ -124,10 +122,10 @@ describe("HeroSection", () => {
     const results = await checkAccessibility(container)
     expect(results.violations).toEqual([])
   })
-  it("does not claim the products are gluten-free or certified, since Toscana is not certified", () => {
+  it("does not claim or imply the products are gluten-free, since Toscana is not certified", () => {
     const { container } = renderWithProviders(<HeroSection />)
 
-    expect(container).not.toHaveTextContent(/sin gluten|sin tacc|gluten[ -]?free|100\s?%/i)
+    expect(container).not.toHaveTextContent(/sin gluten|sin tacc|gluten[ -]?free|100\s?%|en lugar de(l)? trigo/i)
     expect(container).toHaveTextContent(/harina de almendras/i)
   })
 })

@@ -182,8 +182,7 @@ export function HeroSection() {
               color="fg.muted"
               css={{ textWrap: "pretty" }}
             >
-              Budines, tortas y pasta frola hechos con harina de almendras en lugar de trigo. Pedí con los precios de tu lista y
-              seguí tu pedido hasta que llega.
+              Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.
             </Text>
 
             <Stack direction={{ base: "column", sm: "row" }} gap={3} mt={7}>
