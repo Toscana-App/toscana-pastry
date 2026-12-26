@@ -1,0 +1,49 @@
+# Compose standalone del procesador de documentos ARCA.
+#
+# Proyecto separado del compose raíz de toscana-pastry a propósito: si este
+# proceso falla, falla solo el módulo ARCA (la UI admin muestra estado de
+# error) y el core del sistema no se ve afectado.
+#
+# Uso:
+#   cd arca-processor
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# El backend de toscana-pastry lo consume vía ARCA_PROCESSOR_URL
+# (default http://127.0.0.1:8200/api) + ARCA_API_TOKEN, solo de servidor.
+
+services:
+  arca-processor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: toscana-arca-processor
+    restart: unless-stopped
+    ports:
+      # Solo loopback: lo consume el backend de toscana-pastry en el mismo host.
+      - "127.0.0.1:${ARCA_PORT:-8200}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - DB_PATH=/app/data/database.sqlite
+      # CUIT de la empresa (11 dígitos). Con él se rechazan los Excel de
+      # Mis Comprobantes de otro CUIT; sin él queda desactivado.
+      - COMPANY_CUIT=${COMPANY_CUIT:-}
+      # Seguridad (middleware /api): fail-closed — sin token el proceso
+      # no arranca en production.
+      - ARCA_API_TOKEN=${ARCA...OKEN es obligatorio (ver .env.example)}
+      - ARCA_CORS_ORIGIN=${ARCA_CORS_ORIGIN:-http://localhost:3000}
+    volumes:
+      # SQLite + uploads persisten acá; es el único estado del servicio.
+      - arca-processor-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/_hono/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  arca-processor-data:
+    driver: local

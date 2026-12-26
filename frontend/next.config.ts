@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { buildImagesConfig } from "./src/lib/imageConfig";
 
 // Baseline security headers (security.md §18). Caddy at the edge is the main
 // authority; these repeat them as defense in depth. CSP is out of scope here
@@ -20,6 +21,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  images: buildImagesConfig(process.env),
   turbopack: {
     rules: {
       "*.css": {

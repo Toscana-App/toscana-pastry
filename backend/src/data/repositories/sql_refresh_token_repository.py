@@ -45,3 +45,14 @@ class SQLRefreshTokenRepository(RefreshTokenRepository):
             .values(revoked_at=datetime.datetime.now(datetime.UTC))
         )
         await self.session.commit()
+
+    async def revoke_all_for_user(self, user_id: str) -> None:
+        await self.session.execute(
+            update(RefreshTokenORM)
+            .where(
+                RefreshTokenORM.user_id == user_id,
+                RefreshTokenORM.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.datetime.now(datetime.UTC))
+        )
+        await self.session.commit()

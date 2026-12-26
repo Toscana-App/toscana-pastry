@@ -1,4 +1,5 @@
 import datetime
+from dataclasses import replace
 
 import pytest
 
@@ -36,6 +37,12 @@ class FakeUserRepository(UserRepository):
     async def save(self, user: User) -> User:
         self.users[user.id] = user
         return user
+
+    async def set_password_hash(self, user_id: str, password_hash: str) -> None:
+        user = self.users.get(user_id)
+        if user is not None:
+            # User es frozen: se reconstruye con dataclasses.replace.
+            self.users[user_id] = replace(user, password_hash=password_hash)
 
     async def get_all_by_role(self, role: UserRole):
         return [u for u in self.users.values() if u.role == role]

@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -103,9 +103,19 @@ class MovementListResponse(BaseModel):
     page_size: int
 
 
+MAX_IMPORT_LINES = 500
+# One pasted line: name (120), quantity, unit and price. Not from the database:
+# a bound with room for spaces and separators (US-SEC-14).
+MAX_IMPORT_LINE_LENGTH = 500
+
+
 class ImportRequest(BaseModel):
 
-    lines: List[str] = Field(min_length=1, max_length=500)
+    model_config = ConfigDict(extra="forbid")
+
+    lines: List[Annotated[str, Field(max_length=MAX_IMPORT_LINE_LENGTH)]] = Field(
+        min_length=1, max_length=MAX_IMPORT_LINES
+    )
 
 
 class ImportErrorItem(BaseModel):

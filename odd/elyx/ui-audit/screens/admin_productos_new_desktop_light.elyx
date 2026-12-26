@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/productos_new.desktop.light.jpg" as capture
+
+productos_new_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /productos/new. Viewport desktop 1440x900, tema light. Titulo: Nuevo producto · Productos. Encabezados: H1:Nuevo producto. Botones: 11; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/productos/new",
+    source: "odd/evidence/ui-audit/admin/productos_new.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

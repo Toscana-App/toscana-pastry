@@ -41,12 +41,15 @@ vi.mock("next/link", async (importOriginal) => {
   }
 })
 
+const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD"
+
 const ROW = {
   id: "p1",
   name: "Torta de chocolate",
   category: "Tortas",
   description: "",
   image_url: null,
+  image_placeholder: null,
   price: "17500",
   price_per_serving: "1458.33",
   complete: true,
@@ -80,6 +83,66 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     expect(screen.queryByText("Unidad")).not.toBeInTheDocument()
     expect(screen.queryByText("kg")).not.toBeInTheDocument()
     expect(store.list).toHaveBeenCalledWith("consumidor_final", undefined, [])
+  })
+
+  it("con sabores muestra \"desde\" el precio más bajo y lleva a elegir sabor (US-SAB-02/03)", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, price: "15000", variant_count: 3 }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.getByText(/desde/i)).toHaveTextContent(/15\.000/)
+    expect(
+      screen.queryByRole("button", { name: /agregar torta de chocolate/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: "Elegir sabor de Torta de chocolate" }),
+    ).toHaveAttribute("href", "/tienda/p1")
+  })
+
+  it("con todos los sabores apagados muestra \"Sin stock\" y no ofrece elegir sabor (PS4)", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [
+        { ...ROW, price: "15000", variant_count: 2, sellable: false },
+        { ...ROW, id: "p2", name: "Budín", price: "9000", variant_count: 2, sellable: true },
+      ],
+      total: 2,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.getAllByText("Sin stock")).toHaveLength(1)
+    expect(
+      screen.queryByRole("link", { name: "Elegir sabor de Torta de chocolate" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /agregar torta de chocolate/i }),
+    ).not.toBeInTheDocument()
+    // The name still opens the detail, where each flavor shows "Sin stock".
+    expect(screen.getByRole("link", { name: "Torta de chocolate" })).toHaveAttribute("href", "/tienda/p1")
+    expect(screen.getByRole("link", { name: "Elegir sabor de Budín" })).toBeInTheDocument()
+  })
+
+  it("sin sabores no muestra \"desde\" y deja agregar como hoy", async () => {
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, variant_count: 0 }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.queryByText(/desde/i)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /agregar torta de chocolate/i }),
+    ).toBeEnabled()
   })
 
   it("dispara view_item_list con los items GA4 tras cargar la lista", async () => {
@@ -201,5 +264,28 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     await user.click(chip)
 
     expect(store.list).toHaveBeenLastCalledWith("consumidor_final", undefined, ["vegano"])
+  })
+  it("muestra la miniatura por el optimizador de Next con sizes 40px (US-IMG-03)", async () => {
+    const url = "https://img.example.com/media/products/p1/0123456789abcdef.webp"
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, image_url: url, image_placeholder: BLUR }],
+      total: 1,
+      categories: ["Tortas"],
+    })
+    renderWithProviders(<ProductsCatalog />)
+
+    const img = await screen.findByRole("img", { name: "Imagen de Torta de chocolate" })
+    expect(img).toHaveAttribute("sizes", "40px")
+    expect(img).toHaveAttribute("loading", "lazy")
+    expect(img.getAttribute("src")).toContain(`/_next/image?url=${encodeURIComponent(url)}`)
+    expect(img.getAttribute("style")).toContain(BLUR.split(",")[1])
+  })
+
+  it("sin foto deja la caja vacía y no pide imagen (US-IMG-03)", async () => {
+    renderWithProviders(<ProductsCatalog />)
+
+    await screen.findByText("Torta de chocolate")
+    expect(screen.queryByRole("img", { name: /Imagen de/ })).not.toBeInTheDocument()
   })
 });

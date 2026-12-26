@@ -335,9 +335,16 @@ class TestUploadReceipt:
         assert len(failures) == 1
         assert isinstance(failures[0], ReceiptAlreadyUploadedError)
 
+        # Either upload can take the row lock first; the stored receipt must be
+        # the winner's, whichever that was.
+        winner_ext, winner_bytes = (
+            ("pdf", PDF_BYTES)
+            if not isinstance(outcomes[0], Exception)
+            else ("jpg", JPEG_BYTES)
+        )
         stored = await db_session.get(OrderORM, order.id)
-        assert stored.receipt_file == "pdf"
-        assert stored.receipt_size_bytes == len(PDF_BYTES)
+        assert stored.receipt_file == winner_ext
+        assert stored.receipt_size_bytes == len(winner_bytes)
         assert len(list(tmp_path.iterdir())) == 1
         events = await _payment_events(db_session, order.id)
         assert events == ["uploaded"]
