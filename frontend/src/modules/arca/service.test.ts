@@ -1,5 +1,9 @@
-import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { API_BASE_URL } from "@/lib/api";
 import { arcaService } from "./service";
+
+// The admin panel reaches arca-processor only through the backend proxy.
+const ARCA = `${API_BASE_URL}/admin/arca`;
 import { ArcaApiError } from "./errors";
 import { arcaProcessSchema, arcaQrPasteSchema, arcaInvoiceInputSchema, arcaTaxLinesSchema } from "./schema";
 
@@ -71,15 +75,6 @@ const jsonRes = (status: number, body: unknown): Response =>
 
 describe("arcaService", () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
-  const ORIG_BASE = process.env.NEXT_PUBLIC_ARCA_URL;
-
-  beforeAll(() => {
-    vi.stubEnv("NEXT_PUBLIC_ARCA_URL", "http://127.0.0.1:8200/api");
-    vi.stubEnv("NEXT_PUBLIC_ARCA_TOKEN", "");
-  });
-  afterAll(() => {
-    vi.unstubAllEnvs();
-  });
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -90,7 +85,7 @@ describe("arcaService", () => {
     );
     const res = await arcaService.health();
     expect(res.status).toBe("ok");
-    expect(fetchSpy.mock.calls[0][0]).toBe("http://127.0.0.1:8200/api/_hono/health");
+    expect(fetchSpy.mock.calls[0][0]).toBe(`${ARCA}/_hono/health`);
   });
 
   it("listFiles llama a /files/", async () => {
@@ -106,7 +101,7 @@ describe("arcaService", () => {
       jsonRes(200, { success: true, invoices: [] })
     );
     await arcaService.listInvoices({ fileId: 7 });
-    expect(fetchSpy.mock.calls[0][0]).toBe("http://127.0.0.1:8200/api/invoices/?fileId=7");
+    expect(fetchSpy.mock.calls[0][0]).toBe(`${ARCA}/invoices/?fileId=7`);
   });
 
   it("throws ArcaApiError con mensaje del server en 4xx", async () => {
@@ -151,9 +146,53 @@ describe("arcaService", () => {
     const file = new File(["x"], "f.pdf", { type: "application/pdf" });
     await arcaService.uploadFiles([file]);
     const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("http://127.0.0.1:8200/api/invoices/upload");
+    expect(url).toBe(`${ARCA}/invoices/upload`);
     const form = init.body as FormData;
     expect(form.getAll("files").length).toBe(1);
+  });
+
+  it("calls the backend proxy with the session cookie and never sends an ARCA token", async () => {
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonRes(200, { success: true, stats: { total: 0 }, files: [] })
+    );
+    await arcaService.listFiles();
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${ARCA}/files/`);
+    expect(init.credentials).toBe("include");
+    expect(new Headers(init.headers).has("authorization")).toBe(false);
+  });
+
+  it("uploadFiles goes through the proxy with the session cookie", async () => {
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonRes(200, { success: true, uploadedFiles: [], errors: [] })
+    );
+    await arcaService.uploadFiles([new File(["x"], "f.pdf", { type: "application/pdf" })]);
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(init.credentials).toBe("include");
+    expect(new Headers(init.headers).has("authorization")).toBe(false);
+  });
+
+  it("reads the backend detail and marks a 503 from the proxy as unavailable", async () => {
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonRes(503, {
+        code: "arca_unavailable",
+        detail: "El servicio de documentos ARCA no está disponible.",
+      })
+    );
+    const err = await arcaService.health().catch((e) => e);
+    expect(err).toBeInstanceOf(ArcaApiError);
+    expect((err as ArcaApiError).status).toBe(503);
+    expect((err as ArcaApiError).unavailable).toBe(true);
+    expect((err as ArcaApiError).message).toBe(
+      "El servicio de documentos ARCA no está disponible."
+    );
+  });
+
+  it("file URLs point at the backend proxy", () => {
+    expect(arcaService.fileUrl("2026/11/f.pdf")).toBe(`${ARCA}/files/2026%2F11%2Ff.pdf`);
+    expect(arcaService.comprobanteFileUrl("factura", 12)).toBe(
+      `${ARCA}/comprobantes/factura:12/file`
+    );
   });
 
   it("comprobanteFileUrl arma la ruta factura:N", () => {

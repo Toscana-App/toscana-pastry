@@ -88,8 +88,8 @@ function StatusBanner({ health }: { health: Health }) {
           </Text>
           <Text fontSize="sm" color="fg.muted">
             El contenedor arca-processor no responde. Verificá que esté en
-            ejecución y que el panel tenga configuradas NEXT_PUBLIC_ARCA_URL y
-            NEXT_PUBLIC_ARCA_TOKEN.
+            ejecución y que el backend tenga configuradas ARCA_PROCESSOR_URL y
+            ARCA_API_TOKEN.
           </Text>
         </Stack>
       </Box>

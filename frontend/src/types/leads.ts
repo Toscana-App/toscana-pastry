@@ -9,6 +9,8 @@ export interface LeadCreatePayload {
   phone?: string | null;
   business_name?: string | null;
   location?: string | null;
+  /** Honeypot: people leave it empty; the API discards leads where it has a value. */
+  website?: string;
 }
 
 export interface LeadOut {

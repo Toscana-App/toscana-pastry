@@ -107,3 +107,103 @@ describe("useOrderWizard — default date", () => {
     expect(result.current.date).toBe("2026-01-10");
   });
 });
+
+describe("useOrderWizard — sabor por ítem (US-SAB-05)", () => {
+  const FLAVORED_ID = "33333333-3333-4333-8333-333333333333";
+
+  beforeEach(() => {
+    vi.mocked(productsService.list).mockResolvedValue({
+      items: [
+        { id: PRODUCT_ID, name: "Alfajor", variant_count: 0 },
+        { id: FLAVORED_ID, name: "Budín mediano", variant_count: 2 },
+      ],
+    } as never);
+  });
+
+  async function renderLoaded(orderId?: string) {
+    const hook = renderHook(() => useOrderWizard(orderId));
+    await waitFor(() => expect(hook.result.current.variantProductIds.has(FLAVORED_ID)).toBe(true));
+    return hook;
+  }
+
+  it("un producto con sabores pide elegir sabor antes de crear", async () => {
+    const { result } = await renderLoaded();
+    act(() => {
+      result.current.setCustomerId(CUSTOMER_ID);
+      result.current.updateItem(1, { product_id: FLAVORED_ID });
+    });
+    await act(async () => {
+      await result.current.submit();
+    });
+    expect(result.current.submitError).toBe("Elegí un sabor en la línea 1");
+    expect(ordersService.create).not.toHaveBeenCalled();
+  });
+
+  it("dos ítems del mismo producto con sabores distintos y uno sin sabores", async () => {
+    const { result } = await renderLoaded();
+    act(() => {
+      result.current.setCustomerId(CUSTOMER_ID);
+      result.current.updateItem(1, { product_id: FLAVORED_ID, variant_id: "v-choco", qty: "2" });
+      result.current.addItem();
+    });
+    act(() => {
+      result.current.updateItem(2, { product_id: FLAVORED_ID, variant_id: "v-vaini" });
+      result.current.addItem();
+    });
+    act(() => {
+      result.current.updateItem(3, { product_id: PRODUCT_ID });
+    });
+    await act(async () => {
+      await result.current.submit();
+    });
+    expect(ordersService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          { product_id: FLAVORED_ID, variant_id: "v-choco", qty: 2, portions: null, note: "" },
+          { product_id: FLAVORED_ID, variant_id: "v-vaini", qty: 1, portions: null, note: "" },
+          { product_id: PRODUCT_ID, qty: 1, portions: null, note: "" },
+        ],
+      }),
+    );
+  });
+
+  it("cambiar el producto de la línea borra el sabor elegido", async () => {
+    const { result } = await renderLoaded();
+    act(() => {
+      result.current.updateItem(1, { product_id: FLAVORED_ID, variant_id: "v-choco" });
+    });
+    expect(result.current.items[0].variant_id).toBe("v-choco");
+    act(() => {
+      result.current.updateItem(1, { product_id: PRODUCT_ID });
+    });
+    expect(result.current.items[0].variant_id).toBe("");
+    act(() => {
+      result.current.updateItem(1, { qty: "3" });
+    });
+    expect(result.current.items[0].product_id).toBe(PRODUCT_ID);
+  });
+
+  it("en edición precarga el sabor de cada ítem y lo vuelve a mandar", async () => {
+    vi.mocked(ordersService.getDetail).mockResolvedValue({
+      customer: { id: CUSTOMER_ID, name: "Ana", phone: "1" },
+      date: "2026-01-15",
+      margin_pct: null,
+      items: [
+        { product_id: FLAVORED_ID, variant_id: "v-choco", qty: 2, portions: 8, note: "" },
+      ],
+    } as never);
+    const { result } = await renderLoaded("order-9");
+    await waitFor(() => expect(result.current.loadingDetail).toBe(false));
+    expect(result.current.items[0].variant_id).toBe("v-choco");
+
+    await act(async () => {
+      await result.current.submit();
+    });
+    expect(ordersService.update).toHaveBeenCalledWith(
+      "order-9",
+      expect.objectContaining({
+        items: [{ product_id: FLAVORED_ID, variant_id: "v-choco", qty: 2, portions: 8, note: "" }],
+      }),
+    );
+  });
+});

@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { PRODUCT_DIFFICULTIES, RECIPE_UNITS } from "./types";
+import {
+  MAX_PRODUCT_VARIANTS,
+  MAX_RECIPE_LINES,
+  PRODUCT_DIFFICULTIES,
+  RECIPE_UNITS,
+  VARIANT_NAME_MAX_LENGTH,
+  VARIANT_NAME_MIN_LENGTH,
+} from "./types";
 
 
 export const recipeItemSchema = z
@@ -17,6 +24,32 @@ export const recipeItemSchema = z
   .strict();
 
 export type RecipeItemValues = z.infer<typeof recipeItemSchema>;
+
+export const VARIANT_DUPLICATE_MESSAGE = "Ese sabor ya está cargado";
+export const VARIANT_MAX_MESSAGE = `Máximo ${MAX_PRODUCT_VARIANTS} sabores`;
+
+export const variantNameSchema = z
+  .string()
+  .trim()
+  .min(
+    VARIANT_NAME_MIN_LENGTH,
+    `El sabor necesita al menos ${VARIANT_NAME_MIN_LENGTH} caracteres`,
+  )
+  .max(
+    VARIANT_NAME_MAX_LENGTH,
+    `Máximo ${VARIANT_NAME_MAX_LENGTH} caracteres por sabor`,
+  );
+
+export const variantSchema = z
+  .object({
+    id: z.string().min(1).max(36).optional(),
+    name: variantNameSchema,
+    available: z.boolean(),
+    extras: z.array(recipeItemSchema),
+  })
+  .strict();
+
+export type VariantValues = z.infer<typeof variantSchema>;
 
 export const productFormSchema = z
   .object({
@@ -65,8 +98,56 @@ export const productFormSchema = z
       .array(recipeItemSchema)
       .min(1, "La receta necesita al menos un insumo"),
     available: z.boolean().optional(),
+    variants: z
+      .array(variantSchema)
+      .max(MAX_PRODUCT_VARIANTS, VARIANT_MAX_MESSAGE)
+      .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((values, ctx) => {
+    const variants = values.variants ?? [];
+    const baseIds = new Set(values.recipe.map((item) => item.ingredient_id));
+    const names = new Set<string>();
+    variants.forEach((variant, variantIndex) => {
+      const key = variant.name.trim().toLowerCase();
+      if (names.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["variants", variantIndex, "name"],
+          message: VARIANT_DUPLICATE_MESSAGE,
+        });
+      }
+      names.add(key);
+
+      // PS5 (Gaspar, 2026-12-13): an extra can't repeat a base ingredient.
+      const extraIds = new Set<string>();
+      variant.extras.forEach((extra, extraIndex) => {
+        const path = ["variants", variantIndex, "extras", extraIndex, "ingredient_id"];
+        if (extra.ingredient_id && baseIds.has(extra.ingredient_id)) {
+          ctx.addIssue({
+            code: "custom",
+            path,
+            message: "Ese insumo ya está en la receta base",
+          });
+        } else if (extra.ingredient_id && extraIds.has(extra.ingredient_id)) {
+          ctx.addIssue({
+            code: "custom",
+            path,
+            message: "Ese insumo ya está en los extras del sabor",
+          });
+        }
+        extraIds.add(extra.ingredient_id);
+      });
+
+      if (values.recipe.length + variant.extras.length > MAX_RECIPE_LINES) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["variants", variantIndex, "extras"],
+          message: `La receta base más los extras admite como máximo ${MAX_RECIPE_LINES} insumos`,
+        });
+      }
+    });
+  });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 
@@ -87,5 +168,19 @@ export const productDraftSchema = z
       }),
     ),
     available: z.boolean(),
+    variants: z.array(
+      z.object({
+        id: z.string().optional(),
+        name: z.string(),
+        available: z.boolean(),
+        extras: z.array(
+          z.object({
+            ingredient_id: z.string(),
+            qty: z.number(),
+            unit: z.enum(RECIPE_UNITS),
+          }),
+        ),
+      }),
+    ),
   })
   .partial();
