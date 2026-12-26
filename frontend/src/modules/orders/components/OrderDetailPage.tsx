@@ -227,8 +227,8 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
       order
         ? order.items.map((it) => ({
             descripcion: it.note
-              ? `${it.product_name} — ${it.note}`
-              : it.product_name,
+              ? `${it.display_name} — ${it.note}`
+              : it.display_name,
             cantidad: it.qty,
             precio_unit: it.qty > 0 ? Math.round(it.rounded / it.qty) : 0,
           }))
@@ -424,7 +424,7 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
           <tbody>
             {order.items.map((item, idx) => (
               <tr key={`${item.product_id}-${idx}`} style={{ borderBottom: "1px solid var(--chakra-colors-border-muted)" }}>
-                <td style={{ padding: "10px 14px", fontWeight: 500, overflowWrap: "anywhere" }}>{item.product_name}</td>
+                <td style={{ padding: "10px 14px", fontWeight: 500, overflowWrap: "anywhere" }}>{item.display_name}</td>
                 <td style={{ padding: "10px 14px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{item.qty}</td>
                 <td style={{ padding: "10px 14px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{item.portions}</td>
                 <td style={{ padding: "10px 14px", maxWidth: "220px", overflowWrap: "anywhere" }}>{item.note}</td>
@@ -457,7 +457,7 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
             p={3}
           >
             <Text fontSize="sm" fontWeight="600" mb={2}>
-              {item.product_name} — líneas de costo
+              {item.display_name} — líneas de costo
             </Text>
             {item.lines.length > 0 ? (
               <Stack gap={1}>

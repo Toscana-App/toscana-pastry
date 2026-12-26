@@ -90,6 +90,13 @@ class TestValidacion:
         assert errors
 
 
+    def test_cantidad_infinita(self):
+        _, errors = _adapter().validate_row(
+            {"nombre": "A", "cantidad": "Infinity", "unidad": "kg", "precio": "10"}
+        )
+        assert any("cantidad" in e.lower() for e in errors)
+
+
 class TestRoundTrip:
     def test_plantilla_pasa_la_validacion(self):
         adapter = _adapter()

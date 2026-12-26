@@ -38,4 +38,23 @@ describe("useSettings field errors", () => {
     expect(ok).toBe(false);
     expect(result.current.fieldErrors).toEqual({ margin_pct: "Must be at most 100" });
   });
+
+  it("shows the backend message when a 422 detail is a string", async () => {
+    service.get.mockRejectedValue(new Error("skip"));
+    const { result } = renderHook(() => useSettings());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    service.update.mockRejectedValue(
+      new ApiError(422, "margin_pct fuera de rango 0-100: 120", {
+        detail: "margin_pct fuera de rango 0-100: 120",
+      }),
+    );
+
+    await act(async () => {
+      await result.current.save(SETTINGS_DEFAULTS);
+    });
+
+    expect(result.current.fieldErrors).toEqual({});
+    expect(result.current.error).toBe("margin_pct fuera de rango 0-100: 120");
+  });
 });

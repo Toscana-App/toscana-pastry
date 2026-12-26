@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/pedidos_id_editar.desktop.light.jpg" as capture
+
+pedidos_id_editar_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /pedidos/142d2433-6c45-4980-80e8-522b2d6e3117/editar. Viewport desktop 1425x979, tema light. Titulo: Editar pedido · Pedidos. Encabezados: H1:Editar pedido; H2:Cliente; H2:Ítems. Botones: 8; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/pedidos/142d2433-6c45-4980-80e8-522b2d6e3117/editar",
+    source: "odd/evidence/ui-audit/admin/pedidos_id_editar.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1425px,
+  height: 979px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

@@ -27,7 +27,7 @@ async def preview(
     try:
         breakdown = calculate_price(items, payload.prep_minutes, settings.to_pricing())
     except (UnitConversionError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
     return PreviewResponse(
         materials=breakdown.materials,
         waste=breakdown.waste,
@@ -68,7 +68,7 @@ async def preview_dual(
             detail=str(e),
         ) from e
     except (UnitConversionError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
 
     if user.role != UserRole.ADMIN:
         return AudiencePriceResponse(

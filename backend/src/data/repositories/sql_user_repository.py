@@ -1,5 +1,5 @@
 from typing import Optional, List
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from domain.models import User, UserRole
 from data.models import UserORM
@@ -17,6 +17,7 @@ def _to_domain(orm_user: UserORM) -> User:
         last_name=orm_user.last_name,
         birthdate=orm_user.birthdate,
         phone=orm_user.phone,
+        password_hash=orm_user.password_hash,
     )
 
 def user_to_orm(user: User) -> UserORM:
@@ -29,6 +30,7 @@ def user_to_orm(user: User) -> UserORM:
         last_name=user.last_name,
         birthdate=user.birthdate,
         phone=user.phone,
+        password_hash=user.password_hash,
     )
 
 class SQLUserRepository:
@@ -54,6 +56,14 @@ class SQLUserRepository:
         await self.session.merge(user_to_orm(user))
         await self.session.commit()
         return user
+
+    async def set_password_hash(self, user_id: str, password_hash: str) -> None:
+        await self.session.execute(
+            update(UserORM)
+            .where(UserORM.id == user_id)
+            .values(password_hash=password_hash)
+        )
+        await self.session.commit()
 
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         result = await self.session.execute(select(UserORM).where(UserORM.role == role))

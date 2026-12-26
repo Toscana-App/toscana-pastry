@@ -360,3 +360,57 @@ describe("budgetsService — PDF y WhatsApp (Fase 8, P9/P10)", () => {
       "Límite diario de links de WhatsApp alcanzado",
     );  });
 });
+
+describe("budgetsService — sabor por ítem (US-SAB-07)", () => {
+  const items = [
+    { product_id: "p1", variant_id: "v1", qty: 2, price_override: null },
+    { product_id: "p1", variant_id: "v2", qty: 1, price_override: null },
+    { product_id: "p2", variant_id: null, qty: 1, price_override: null },
+  ];
+  const expected = [
+    { product_id: "p1", variant_id: "v1", qty: 2 },
+    { product_id: "p1", variant_id: "v2", qty: 1 },
+    { product_id: "p2", qty: 1 },
+  ];
+
+  it("create, update y patchItems mandan variant_id solo en las líneas con sabor", async () => {
+    let fetchMock = mockFetch(201, detailBody());
+    await budgetsService.create({ customer_id: "c1", calculation_mode: "cost_plus", margin_pct: null, items });
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+
+    fetchMock = mockFetch(200, detailBody());
+    await budgetsService.update("b1", { items });
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+
+    fetchMock = mockFetch(200, detailBody());
+    await budgetsService.patchItems("b1", items);
+    expect(JSON.parse(lastCall(fetchMock).init.body as string).items).toEqual(expected);
+  });
+
+  it("getDetail trae el sabor; un ítem viejo sin sabor usa el nombre del producto", async () => {
+    const line = (extra: Record<string, unknown>) => ({
+      product_id: "p1",
+      product_name: "Budín mediano",
+      qty: 1,
+      unit_cost: 100,
+      unit_selling: 200,
+      line_cost: 100,
+      line_selling: 200,
+      ...extra,
+    });
+    mockFetch(200, detailBody({
+      items: [
+        line({ variant_id: "v1", variant_name: "Chocolate", display_name: "Budín mediano · Chocolate" }),
+        line({}),
+      ],
+    }));
+
+    const detail = await budgetsService.getDetail("b1");
+    expect(detail.items[0]).toMatchObject({
+      variant_id: "v1",
+      variant_name: "Chocolate",
+      display_name: "Budín mediano · Chocolate",
+    });
+    expect(detail.items[1]).toMatchObject({ variant_id: null, variant_name: null, display_name: "Budín mediano" });
+  });
+});

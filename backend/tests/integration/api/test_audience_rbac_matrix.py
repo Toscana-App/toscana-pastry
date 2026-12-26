@@ -21,6 +21,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import Ingredient, User, UserRole
 from domain.pricing_service import derive_audience_price
 from main import app
+from session_support import login_as
 
 
 _TEST_PRODUCTS = [
@@ -124,9 +125,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 

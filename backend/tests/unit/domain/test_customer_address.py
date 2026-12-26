@@ -87,3 +87,11 @@ def test_remove_default_promotes_oldest_remaining():
     a = _addr("A", default=True)
     b, c = _addr("B", minutes=1), _addr("C", minutes=2)
     assert remove_address([a, b, c], a.id) == b.id
+
+
+def test_apply_changes_stamps_updated_at():
+    before = _addr()
+    now = datetime.datetime(2026, 6, 1, tzinfo=datetime.UTC)
+    updated = apply_changes(before, {"city": "Toscana"}, now=now)
+    assert updated.updated_at == now
+    assert updated.created_at == before.created_at

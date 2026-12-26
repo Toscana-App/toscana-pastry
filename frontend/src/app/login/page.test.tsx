@@ -30,7 +30,7 @@ describe("login page", () => {
       </AuthProvider>,
     );
     expect(screen.getByText("Iniciar sesión")).toBeTruthy();
-    expect(screen.getByText("Continúa con tu cuenta de Google")).toBeTruthy();
+    expect(screen.getByText("Continuá con tu cuenta de Google")).toBeTruthy();
     expect(
       screen.getByText("Acceso con Google no configurado"),
     ).toBeTruthy();

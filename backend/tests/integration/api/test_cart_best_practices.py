@@ -32,6 +32,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.coupon import Coupon
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 try:
     from domain.cart import CART_TTL_DAYS
@@ -147,9 +148,8 @@ async def client(db_session, products):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict[str, str]:
@@ -312,6 +312,29 @@ class TestCouponAtCheckout:
         )
         assert res.status_code == 422
         assert res.json()["detail"] == "coupon_limit_reached"
+
+    async def test_rejected_order_does_not_consume_the_coupon(
+        self, client, db_session
+    ):
+        await SQLCouponRepository(db_session).create(
+            Coupon(code="UNICO", type="fixed", value=Decimal(100), max_uses=1)
+        )
+        token = await _token_for(client, "cliente@example.com")
+        body = _order_body(1, coupon_code="UNICO")
+        body["delivery_address"] = ""
+        res = await client.post(
+            ORDERS,
+            json=body,
+            headers={**_auth(token), "Idempotency-Key": "k-coupon-6"},
+        )
+        assert res.status_code == 422
+        assert res.json()["detail"] == "delivery_requires_address"
+        uses = (
+            await db_session.execute(
+                select(CouponORM.uses).where(CouponORM.code == "UNICO")
+            )
+        ).scalar_one()
+        assert uses == 0
 
     async def test_unknown_coupon_rejected_at_checkout(self, client, db_session):
         token = await _token_for(client, "cliente@example.com")

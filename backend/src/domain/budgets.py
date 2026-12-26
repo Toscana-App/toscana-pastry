@@ -5,6 +5,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 from typing import Optional, Tuple
 
+from domain.variants import variant_display_name
+
 _CENT = Decimal("0.01")
 IVA_PCT = Decimal("21")
 
@@ -44,6 +46,8 @@ class BudgetItem:
     price_overridden: bool = False
     tags: Tuple[str, ...] = ()
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    variant_id: str | None = None
+    variant_name: str | None = None
 
     def __post_init__(self):
         if self.qty < 1:
@@ -52,6 +56,10 @@ class BudgetItem:
             raise ValueError("unit_cost no puede ser negativo")
         if self.unit_selling < 0:
             raise ValueError("unit_selling no puede ser negativo")
+
+    @property
+    def display_name(self) -> str:
+        return variant_display_name(self.product_name, self.variant_name)
 
     @property
     def line_cost(self) -> Decimal:
@@ -102,26 +110,44 @@ def unit_selling_price(
     return price, False
 
 
+@dataclass(frozen=True)
+class BudgetItemInput:
+    """What derive_budget_items needs for one line, already costed."""
+
+    product_id: str
+    product_name: str
+    qty: int
+    unit_cost: Decimal
+    price_override: Optional[Decimal] = None
+    tags: Tuple[str, ...] = ()
+    variant_id: Optional[str] = None
+    variant_name: Optional[str] = None
+
+
 def derive_budget_items(
-    inputs: Tuple[
-        Tuple[str, str, int, Decimal, Optional[Decimal], Tuple[str, ...]], ...
-    ],
+    inputs: Tuple[BudgetItemInput | tuple, ...],
     margin_pct: Decimal,
 ) -> Tuple[Tuple[BudgetItem, ...], BudgetTotals]:
+    """Prices each line. A plain tuple is read in BudgetItemInput field order."""
     if not Decimal("0") <= margin_pct <= Decimal("200"):
         raise ValueError("El margen del presupuesto debe estar entre 0% y 200%")
     items: list = []
-    for product_id, product_name, qty, unit_cost, price_override, tags in inputs:
-        selling, overridden = unit_selling_price(unit_cost, margin_pct, price_override)
+    for raw in inputs:
+        entry = raw if isinstance(raw, BudgetItemInput) else BudgetItemInput(*raw)
+        selling, overridden = unit_selling_price(
+            entry.unit_cost, margin_pct, entry.price_override
+        )
         items.append(
             BudgetItem(
-                product_id=product_id,
-                product_name=product_name,
-                qty=qty,
-                unit_cost=unit_cost,
+                product_id=entry.product_id,
+                product_name=entry.product_name,
+                qty=entry.qty,
+                unit_cost=entry.unit_cost,
                 unit_selling=selling,
                 price_overridden=overridden,
-                tags=tags,
+                tags=entry.tags,
+                variant_id=entry.variant_id,
+                variant_name=entry.variant_name,
             )
         )
     return tuple(items), compute_totals(tuple(items))

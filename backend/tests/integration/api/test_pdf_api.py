@@ -35,6 +35,7 @@ from api.v1.pdf.dependencies import get_document_repository
 from api.v1.pdf.signing import make_share_token
 from core.config import settings as app_settings
 from domain.models import User, UserRole
+from session_support import login_as
 
 PDF_MAGIC = b"%PDF"
 
@@ -111,11 +112,8 @@ async def client(db_session):
 
 
 async def _login(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": email}
-    )
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _setup(client: AsyncClient, token: str):
@@ -480,7 +478,7 @@ class TestWhatsAppLink:
         message = unquote(response.json()["url"].split("text=", 1)[1])
         assert "Calle Falsa 1234" in message
 
-    async def test_whatsapp_link_teléfono_invalido_es_400(self, client):
+    async def test_whatsapp_link_teléfono_invalido_es_422(self, client):
         token = await _login(client)
         product_id = await _setup(client, token)
         customer_id = await _make_customer(
@@ -491,7 +489,7 @@ class TestWhatsAppLink:
             f"/api/v1/budgets/{budget_id}/whatsapp-link",
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
         assert "123456" not in response.text
 
     async def test_evento_registrado_con_telefono_enmascarado(self, client, db_session):

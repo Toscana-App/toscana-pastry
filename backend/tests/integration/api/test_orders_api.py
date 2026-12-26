@@ -4,7 +4,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from sqlalchemy import update
+
 from main import app
+from data.models import OrderORM
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
@@ -24,6 +27,7 @@ from api.v1.orders.dependencies import (
 from domain.models import User, UserRole
 from domain.order_states import InvalidStatusTransitionError
 from domain.orders import OrderNotEditableError
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -69,19 +73,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, token: str) -> None:
@@ -251,6 +249,18 @@ class TestCustomers:
         )
         assert response.status_code == 409
         assert response.headers.get("X-Customer-Id") == first
+
+    async def test_telefono_con_pocos_digitos_da_422(self, client: AsyncClient):
+        token = await _admin_token(client)
+        response = await client.post(
+            "/api/v1/customers",
+            json={"name": "María", "phone": "+-- 1 2 3"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"] == (
+            "El telefono debe tener entre 5 y 20 digitos"
+        )
 
     async def test_busqueda_sin_acentos(self, client: AsyncClient):
         token = await _admin_token(client)
@@ -489,7 +499,7 @@ class TestOrderCreate:
         )
         assert response.status_code == 404
 
-    async def test_producto_desconocido_da_400(self, client: AsyncClient):
+    async def test_producto_desconocido_da_422(self, client: AsyncClient):
         token, _, _, customer_id = await _setup(client)
         response = await client.post(
             "/api/v1/orders",
@@ -500,7 +510,7 @@ class TestOrderCreate:
             },
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
     async def test_preview_no_persiste(self, client: AsyncClient):
         token, _, torta_id, _ = await _setup(client)
@@ -725,7 +735,7 @@ class TestOrderStatus:
         assert response.status_code == 200
         assert await _stock_qty(client, token, flour_id) == "10000"
 
-    async def test_transiciones_invalidas_da_400(self, client: AsyncClient):
+    async def test_transiciones_invalidas_da_422(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         order = await _create_order(client, token, customer_id, torta_id)
         order_id = order["id"]
@@ -735,7 +745,7 @@ class TestOrderStatus:
             json={"status": "delivered"},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
         # new -> cancelled es valida desde O5/S4 (se cubre en
         # test_transition_order_status.py); queda new -> delivered invalida.
@@ -754,7 +764,7 @@ class TestOrderStatus:
             json={"status": "cancelled"},
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert response.status_code == 400
+        assert response.status_code == 422
 
         response = await client.patch(
             f"/api/v1/orders/{order_id}/status",
@@ -776,7 +786,7 @@ class TestOrderStatus:
                 json={"status": target},
                 headers={"Authorization": f"Bearer {token}"},
             )
-            assert response.status_code == 400
+            assert response.status_code == 422
 
     async def test_editar_solo_estado_nuevo(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
@@ -916,6 +926,28 @@ class TestWhatsApp:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert detail.json()["whatsapp_sent_at"]
+
+    async def test_link_pedido_sin_nombre_de_cliente_no_muestra_none(
+        self, client: AsyncClient, db_session
+    ):
+        token, _, torta_id, customer_id = await _setup(client)
+        order = await _create_order(client, token, customer_id, torta_id, qty=1)
+        await db_session.execute(
+            update(OrderORM)
+            .where(OrderORM.id == order["id"])
+            .values(customer_name=None)
+        )
+        await db_session.commit()
+
+        response = await client.post(
+            f"/api/v1/orders/{order['id']}/whatsapp-link",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200, response.text
+        message = response.json()["message"]
+        assert "None" not in message
+        assert message.startswith("Hola:\n")
+        assert "Torta de Limón" in message
 
     async def test_link_requiere_admin(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)

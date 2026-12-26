@@ -59,9 +59,9 @@ describe("useIngredientDetail", () => {
     expect(result.current.movements[0]).toEqual(movement);
   });
 
-  it("a 400 rolls back stock_qty and status and returns the message", async () => {
+  it("a 422 rolls back stock_qty and status and returns the message", async () => {
     const { result } = await setup();
-    service.adjustStock.mockRejectedValue(new ApiError(400, "Insufficient stock", null));
+    service.adjustStock.mockRejectedValue(new ApiError(422, "Insufficient stock", null));
 
     let outcome: unknown;
     await act(async () => {

@@ -4,10 +4,12 @@ Secciones autoritativas:
 - A/B/C: ODD e2e-order-lifecycle (creacion, maquina de pedido, pagos).
 - D: ODD payment-methods (cash/transfer/MP en la maquina de pagos).
 - R: ODD transfer_receipt_verification S8 (comprobante de transferencia).
+- I: US-IMG-01 (foto de producto con clave versionada y URL absoluta).
 
 Cada caso: GIVEN (precondicion) / WHEN (accion HTTP) / THEN (asercion exacta).
-El harness solo hace HTTP y asierta: cero logica de negocio (ODD S4). La unica
-lectura fuera de HTTP es la auditoria de `payment_events` (ODD S6).
+El harness solo hace HTTP y asierta: cero logica de negocio (ODD S4). Fuera de
+HTTP solo lee la auditoria de `payment_events` (ODD S6) y crea las sesiones de
+los usuarios del seed con `start_session` (US-SEC-01: no hay login sin Google).
 """
 
 from __future__ import annotations
@@ -16,7 +18,9 @@ import datetime as dt
 import hashlib
 import hmac
 import json
+import struct
 import uuid
+import zlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -27,6 +31,9 @@ from sqlalchemy import func, select, update
 
 from data.db import AsyncSessionLocal
 from data.models import OrderORM, PaymentEventORM
+from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.auth.sessions import start_session
 
 WEBHOOK_SECRET = "e2e-webhook-secret"
 WEBHOOK_PATH = "/api/v1/webhooks/mercadopago"
@@ -51,21 +58,18 @@ def check(cond: bool, msg: str) -> None:
 
 
 async def make_client(base_url: str, email: str, google_id: str) -> httpx.AsyncClient:
-    raw = httpx.AsyncClient(base_url=base_url, timeout=15)
-    try:
-        resp = await raw.post(
-            "/api/v1/auth/login", json={"email": email, "google_id": google_id}
-        )
-    finally:
-        await raw.aclose()
-    check(resp.status_code == 200, f"login {email}: {resp.status_code} {resp.text[:200]}")
-    # La cookie auth_token se setea con secure=True (correcto en prod/TLS); la
-    # suite corre sobre http://, asi que se replaya el valor con un jar sin el
-    # flag secure (adaptacion del harness, no del producto).
-    token = resp.cookies.get("auth_token")
-    if token is None:
-        raise E2EFailure(f"login {email}: sin cookie auth_token")
-    return httpx.AsyncClient(base_url=base_url, cookies={"auth_token": token}, timeout=15)
+    # The API only signs in through Google, which the harness cannot drive.
+    # The session is minted on the throwaway database with the same
+    # start_session the API uses, and only the access cookie is replayed: the
+    # suite runs over http:// and the cookie is Secure in the product.
+    async with AsyncSessionLocal() as session:
+        user = await SQLUserRepository(session).get_by_google_id(google_id)
+        if user is None or user.email != email:
+            raise E2EFailure(f"sesion {email}: el seed no tiene ese usuario")
+        tokens = await start_session(SQLRefreshTokenRepository(session), str(user.id))
+    return httpx.AsyncClient(
+        base_url=base_url, cookies={"auth_token": tokens.access_token}, timeout=15
+    )
 
 
 def _order_body(product_id: str, qty: int, payment_method: str) -> dict[str, Any]:
@@ -359,7 +363,7 @@ async def _new_order(ctx: Ctx, payment_method: str = CASH) -> str:
 
 async def _expect_invalid(ctx: Ctx, order_id: str, current: str, target: str, case: str) -> None:
     resp = await patch_status(ctx.admin, order_id, target)
-    check(resp.status_code == 400, f"{case}: {resp.status_code} != 400 {resp.text[:200]}")
+    check(resp.status_code == 422, f"{case}: {resp.status_code} != 422 {resp.text[:200]}")
     check(
         resp.json().get("detail") == f"Transicion invalida: {current} -> {target}",
         f"{case}: detail {resp.json().get('detail')!r}",
@@ -727,7 +731,8 @@ async def case_d5(ctx: Ctx) -> None:
 # no por extension ni por el Content-Type del multipart.
 RECEIPT_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * (1_000_000 - 4)  # JPEG valido, ~1 MB
 GIF_FILE = b"GIF89a" + b"\x00" * 100  # GIF: no aceptado
-OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (6 * 1024 * 1024 - 8)  # ~6 MB
+# Over the 5 MiB receipt cap (422) but under the 6 MiB request cap (413, US-SEC-06).
+OVERSIZED_FILE = b"%PDF-1.7\n" + b"\x00" * (5 * 1024 * 1024 + 512 * 1024)  # ~5.5 MB
 
 
 async def upload_receipt(
@@ -998,8 +1003,214 @@ async def case_l1(ctx: Ctx) -> None:
 
 
 # --------------------------------------------------------------------------
+# S — compra con sabores (US-SAB-03 / US-SAB-04)
+# --------------------------------------------------------------------------
+
+
+async def _add_flavors(client: httpx.AsyncClient, *lines: tuple[str, int]) -> httpx.Response:
+    from e2e.seed import FLAVORED_PRODUCT_ID
+
+    return await client.post(
+        "/api/v1/cart/items/batch",
+        json={
+            "product_id": FLAVORED_PRODUCT_ID,
+            "lines": [{"variant_id": variant_id, "qty": qty} for variant_id, qty in lines],
+        },
+    )
+
+
+async def case_s1(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_CHOCO_ID, FLAVOR_VAINILLA_ID, FLAVORED_PRODUCT_ID
+
+    client = ctx.cust_b
+    # GIVEN el cliente agrega 2 Chocolate y 1 Vainilla, y despues 1 Chocolate mas
+    first = await _add_flavors(client, (FLAVOR_CHOCO_ID, 2), (FLAVOR_VAINILLA_ID, 1))
+    check(first.status_code == 200, f"S1: batch {first.status_code} {first.text[:200]}")
+    second = await _add_flavors(client, (FLAVOR_CHOCO_ID, 1))
+    check(second.status_code == 200, f"S1: batch 2 {second.status_code} {second.text[:200]}")
+    # THEN el carrito tiene una linea por sabor y Chocolate suma 3
+    lines = {
+        item["variant_id"]: item
+        for item in second.json()["items"]
+        if item["product_id"] == FLAVORED_PRODUCT_ID
+    }
+    check(set(lines) == {FLAVOR_CHOCO_ID, FLAVOR_VAINILLA_ID}, f"S1: lineas {set(lines)}")
+    check(lines[FLAVOR_CHOCO_ID]["qty"] == 3, f"S1: Chocolate qty {lines[FLAVOR_CHOCO_ID]['qty']}")
+    check(
+        Decimal(lines[FLAVOR_CHOCO_ID]["unit_price"]) > Decimal(lines[FLAVOR_VAINILLA_ID]["unit_price"]),
+        "S1: Chocolate (con extra) no es mas caro que Vainilla",
+    )
+    # WHEN borra la linea de Vainilla por line_id
+    removed = await client.delete(f"/api/v1/cart/items/{lines[FLAVOR_VAINILLA_ID]['line_id']}")
+    check(removed.status_code == 200, f"S1: delete {removed.status_code}")
+    left = [item["variant_id"] for item in removed.json()["items"]]
+    check(left == [FLAVOR_CHOCO_ID], f"S1: quedan {left}")
+    # AND confirma el pedido con los dos sabores
+    body = _order_body(FLAVORED_PRODUCT_ID, 3, CASH)
+    body["items"] = [
+        {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_CHOCO_ID, "quantity": 3},
+        {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_VAINILLA_ID, "quantity": 1},
+    ]
+    created = await client.post(
+        "/api/v1/orders/", json=body, headers={"Idempotency-Key": str(uuid.uuid4())}
+    )
+    check(created.status_code == 200, f"S1: pedido {created.status_code} {created.text[:200]}")
+    # THEN Mis pedidos muestra cada item con su sabor
+    order = await client.get(f"/api/v1/orders/mine/{created.json()['code']}")
+    check(order.status_code == 200, f"S1: mis pedidos {order.status_code}")
+    names = sorted(item["display_name"] for item in order.json()["items"])
+    check(
+        names == ["Budin e2e · Chocolate", "Budin e2e · Vainilla"],
+        f"S1: items {names}",
+    )
+    # AND sin sabor el pedido del producto con sabores se rechaza
+    plain = await create_order(client, FLAVORED_PRODUCT_ID)
+    check(plain.status_code == 422, f"S1: sin sabor {plain.status_code}")
+    check(
+        plain.json()["detail"] == {"code": "variant_required", "variant_id": None},
+        f"S1: detail {plain.json()['detail']!r}",
+    )
+
+
+async def case_s2(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_CHOCO_ID, FLAVORED_PRODUCT_ID
+
+    # GIVEN la duena carga un pedido de 4 Chocolate para un cliente
+    customer = await ctx.admin.post(
+        "/api/v1/customers", json={"name": "Cliente sabores e2e", "phone": "+5493575000099"}
+    )
+    check(customer.status_code == 201, f"S2: cliente {customer.status_code} {customer.text[:200]}")
+    date = dt.date.today() + dt.timedelta(days=1)
+    created = await ctx.admin.post(
+        "/api/v1/orders",
+        json={
+            "customer_id": customer.json()["id"],
+            "date": date.isoformat(),
+            "items": [
+                {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_CHOCO_ID, "qty": 4}
+            ],
+        },
+    )
+    check(created.status_code == 201, f"S2: pedido {created.status_code} {created.text[:200]}")
+    order_id = created.json()["id"]
+    check(
+        created.json()["items"][0]["display_name"] == "Budin e2e · Chocolate",
+        f"S2: item {created.json()['items'][0]['display_name']!r}",
+    )
+    confirmed = await patch_status(ctx.admin, order_id, "confirmed")
+    check(confirmed.status_code == 200, f"S2: confirmar {confirmed.status_code}")
+    # WHEN mira el resumen de esa semana
+    weekly = await ctx.admin.get("/api/v1/orders/weekly", params={"week": date.isoformat()})
+    check(weekly.status_code == 200, f"S2: resumen {weekly.status_code}")
+    # THEN aparece la fila producto + sabor con al menos esas 4 unidades
+    rows = {row["display_name"]: row for row in weekly.json()["products"]}
+    row = rows.get("Budin e2e · Chocolate")
+    check(row is not None, f"S2: filas {sorted(rows)}")
+    check(row["qty"] >= 4, f"S2: qty {row['qty']}")
+
+
+async def case_s3(ctx: Ctx) -> None:
+    from e2e.seed import FLAVOR_VAINILLA_ID, FLAVORED_PRODUCT_ID
+
+    # GIVEN un presupuesto enviado con 3 Vainilla
+    customer = await ctx.admin.post(
+        "/api/v1/customers", json={"name": "Cliente presupuesto e2e", "phone": "+5493575000098"}
+    )
+    check(customer.status_code == 201, f"S3: cliente {customer.status_code} {customer.text[:200]}")
+    budget = await ctx.admin.post(
+        "/api/v1/budgets",
+        json={
+            "customer_id": customer.json()["id"],
+            "items": [
+                {"product_id": FLAVORED_PRODUCT_ID, "variant_id": FLAVOR_VAINILLA_ID, "qty": 3}
+            ],
+        },
+    )
+    check(budget.status_code == 201, f"S3: presupuesto {budget.status_code} {budget.text[:200]}")
+    budget_id = budget.json()["id"]
+    check(
+        budget.json()["items"][0]["display_name"] == "Budin e2e · Vainilla",
+        f"S3: item {budget.json()['items'][0]['display_name']!r}",
+    )
+    sent = await ctx.admin.post(f"/api/v1/budgets/{budget_id}/send")
+    check(sent.status_code == 200, f"S3: enviar {sent.status_code} {sent.text[:200]}")
+    # WHEN lo convierte en pedido
+    converted = await ctx.admin.post(f"/api/v1/budgets/{budget_id}/convert-to-order")
+    check(
+        converted.status_code == 201,
+        f"S3: convertir {converted.status_code} {converted.text[:200]}",
+    )
+    # THEN el pedido lleva el sabor
+    order = await ctx.admin.get(f"/api/v1/orders/{converted.json()['order_id']}")
+    check(order.status_code == 200, f"S3: pedido {order.status_code}")
+    item = order.json()["items"][0]
+    check(
+        (item["variant_id"], item["display_name"], item["qty"])
+        == (FLAVOR_VAINILLA_ID, "Budin e2e · Vainilla", 3),
+        f"S3: item del pedido {item!r}",
+    )
+
+
+# --------------------------------------------------------------------------
 # registro
 # --------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------
+# I — foto de producto (US-IMG-01)
+# --------------------------------------------------------------------------
+
+
+def _png(width: int, height: int) -> bytes:
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+    ihdr = chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    raw = b"".join(b"\x00" + b"\x11\x22\x33" * width for _ in range(height))
+    return b"\x89PNG\r\n\x1a\n" + ihdr + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+async def _catalog_image_url(client: httpx.AsyncClient, product_id: str) -> str | None:
+    resp = await client.get("/api/v1/products", params={"audience": "consumidor_final"})
+    check(resp.status_code == 200, f"catalogo: {resp.status_code} {resp.text[:200]}")
+    for item in resp.json()["products"]:
+        if item["id"] == product_id:
+            return item["image_url"]
+    raise E2EFailure(f"producto {product_id} no aparece en el catalogo")
+
+
+async def case_i1(ctx: Ctx) -> None:
+    # GIVEN producto publicado sin foto
+    # WHEN el admin sube un PNG, el cliente lo ve en el catalogo y lo baja
+    data = _png(300, 300)
+    resp = await ctx.admin.post(
+        f"/api/v1/products/{ctx.product_id}/image",
+        files={"file": ("foto.png", data, "image/png")},
+    )
+    # THEN 201 con URL absoluta y clave versionada del WebP normalizado
+    # (US-IMG-02); /media lo sirve inmutable
+    check(resp.status_code == 201, f"I1: upload {resp.status_code} {resp.text[:200]}")
+    url = resp.json()["image_url"]
+    prefix = f"{ctx.base_url}/media/products/{ctx.product_id}/"
+    check(url.startswith(prefix) and url.endswith(".webp"), f"I1: image_url {url!r}")
+    check(await _catalog_image_url(ctx.cust_a, ctx.product_id) == url, "I1: catalogo con otra URL")
+    served = await ctx.public.get(url)
+    check(served.status_code == 200, f"I1: GET media {served.status_code}")
+    body = served.content
+    check(body[:4] == b"RIFF" and body[8:12] == b"WEBP", "I1: el archivo servido no es WebP")
+    stem = url[len(prefix) : -len(".webp")]
+    check(stem == hashlib.sha256(body).hexdigest()[:16], f"I1: clave {stem!r} no es el hash del WebP")
+    check(
+        served.headers.get("cache-control") == "public, max-age=31536000, immutable",
+        f"I1: cache-control {served.headers.get('cache-control')!r}",
+    )
+    check(served.headers.get("x-content-type-options") == "nosniff", "I1: falta nosniff")
+    # AND al quitarla, el catalogo vuelve a null y el archivo ya no se sirve
+    deleted = await ctx.admin.delete(f"/api/v1/products/{ctx.product_id}/image")
+    check(deleted.status_code == 204, f"I1: delete {deleted.status_code}")
+    check(await _catalog_image_url(ctx.cust_a, ctx.product_id) is None, "I1: image_url no volvio a null")
+    check((await ctx.public.get(url)).status_code == 404, "I1: el archivo sigue servido")
+
 
 CaseFn = Callable[[Ctx], Awaitable[None]]
 
@@ -1052,4 +1263,8 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R14", "download sin comprobante: 404 not_found", case_r14),
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
+    ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
+    ("S2", "pedido de admin con sabor en el resumen semanal", case_s2),
+    ("S3", "presupuesto con sabor convertido en pedido", case_s3),
+    ("I1", "foto de producto: URL absoluta versionada, /media inmutable", case_i1),
 ]
