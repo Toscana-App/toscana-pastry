@@ -218,10 +218,13 @@ function CouponsAdmin() {
                             checked={coupon.status === "active"}
                             onCheckedChange={() => void toggleStatus(coupon)}
                             disabled={busy}
-                            aria-label={`Activar/pausar ${coupon.code}`}
                           >
-                            <Switch.Control />
-                            <Switch.Indicator />
+                            <Switch.HiddenInput
+                              aria-label={`Activar/pausar ${coupon.code}`}
+                            />
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
                           </Switch.Root>
                           <Badge
                             colorPalette={

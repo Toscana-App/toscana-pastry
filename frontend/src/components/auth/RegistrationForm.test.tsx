@@ -99,7 +99,6 @@ describe("RegistrationForm", () => {
     expect(h.register).toHaveBeenCalledWith({
       email: "gaspar@toscana.pa",
       password: STRONG,
-      first_name: undefined,
     });
     expect(h.toastSuccess).toHaveBeenCalled();
     expect(h.routerReplace).toHaveBeenCalledWith("/");
@@ -131,23 +130,21 @@ describe("RegistrationForm", () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  it("nombre opcional: si se ingresa, viaja en el payload", async () => {
+  it("no pide nombre y usa el copy pedido en repetir contraseña y footer", () => {
     renderWithProviders(<RegistrationForm />);
-    fireEvent.change(screen.getByTestId("register-first-name"), {
-      target: { value: "Gaspar" },
-    });
-    fillEmail();
-    fillPassword(STRONG);
-    fillConfirm(STRONG);
-    await waitFor(() => expect(submitButton()).toBeEnabled());
-
-    await act(async () => {
-      fireEvent.click(submitButton());
-    });
-
-    expect(h.register).toHaveBeenCalledWith(
-      expect.objectContaining({ first_name: "Gaspar" }),
+    expect(screen.queryByLabelText(/nombre/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Ingresar nuevamente la contraseña"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ingresá aquí" })).toHaveAttribute(
+      "href",
+      "/login",
     );
+  });
+
+  it("muestra el logo horizontal dentro de la card", () => {
+    renderWithProviders(<RegistrationForm />);
+    expect(screen.getByRole("img", { name: "Toscana" })).toBeInTheDocument();
   });
 
   it("email ya registrado: muestra el error del backend en el campo email", async () => {

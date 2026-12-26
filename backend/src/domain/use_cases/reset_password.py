@@ -33,7 +33,8 @@ class ResetPassword:
         self.reset_token_repo = reset_token_repo
         self.refresh_token_repo = refresh_token_repo
 
-    async def execute(self, token: str, new_password: str) -> None:
+    async def execute(self, token: str, new_password: str) -> str:
+        """Set the new password; returns the id of the user it belongs to."""
         validate_password(new_password)
         token_hash = hash_reset_token(token)
         # RF-P1-19: pre-leer el usuario SIN consumir el token — una
@@ -58,3 +59,4 @@ class ResetPassword:
             consumed, hash_password(new_password)
         )
         await self.refresh_token_repo.revoke_all_for_user(consumed)
+        return consumed

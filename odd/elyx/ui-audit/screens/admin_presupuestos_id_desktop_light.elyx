@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/presupuestos_id.desktop.light.jpg" as capture
+
+presupuestos_id_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54. Viewport desktop 1440x900, tema light. Titulo: Detalle de presupuesto · Presupuestos. Encabezados: H1:Presupuesto ##00002. Botones: 10; inputs: ?; tablas: [{'cols': 5, 'rows': 1}]; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/presupuestos/6c1edd7e-a107-4f05-9f0b-b091535c3d54",
+    source: "odd/evidence/ui-audit/admin/presupuestos_id.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}
