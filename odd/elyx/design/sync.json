@@ -105,7 +105,7 @@
         "frontend/src/components/portal/hero_section.tsx",
         "frontend/src/components/layout/PortalSearch.tsx"
       ],
-      "commit": "8af606e96e554d8e50e46064a5b9610d533bf5a4"
+      "commit": "fa241a59a9ff5788d8ff7182dcc619419c931ee3"
     },
     "screens/login.elyx": {
       "sources": [

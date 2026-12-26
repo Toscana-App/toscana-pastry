@@ -9,7 +9,7 @@ hero = frame {
     code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
     route: "/",
     search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch",
-    syncedCommit: "8af606e96e55"
+    syncedCommit: "fa241a59a9ff"
   },
   width: 1280px,
   height: 720px,
@@ -65,7 +65,7 @@ hero = frame {
     subtitle = text {
       width: 640px,
       fill: tokens.colors.fg-muted,
-      contents: "Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.",
+      contents: "Con harina de almendras, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.",
       font-size: 18,
       font-family: "DejaVu Sans",
       align: .center
@@ -108,7 +108,7 @@ hero = frame {
 
       attr1Label = text {
         fill: tokens.colors.fg,
-        contents: "Sin gluten",
+        contents: "Harina de almendras",
         font-size: 18,
         font-family: "DejaVu Sans",
         font-style: "Bold"
@@ -116,7 +116,7 @@ hero = frame {
 
       attr1Status = text {
         fill: tokens.colors.fg-success,
-        contents: "100 % harina de almendras",
+        contents: "La base de nuestras recetas",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
