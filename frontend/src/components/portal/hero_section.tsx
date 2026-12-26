@@ -10,7 +10,7 @@ interface HeroAttribute {
 }
 
 export const HERO_ATTRIBUTES: readonly HeroAttribute[] = [
-  { label: "Sin gluten", status: "100 % harina de almendras" },
+  { label: "Harina de almendras", status: "La base de nuestras recetas" },
   { label: "100 % Natural", status: "Sin conservantes" },
   { label: "Ricos", status: "Pastelería artesanal" },
 ]
@@ -55,7 +55,7 @@ export function HeroSection() {
           </Heading>
 
           <Text mt={7} fontSize={{ base: "md", sm: "lg" }} lineHeight="tall" color="fg.muted" css={{ textWrap: "pretty" }}>
-            Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.
+            Con harina de almendras, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.
           </Text>
 
           <Box mt={9} display="flex" flexDirection="column" alignItems="center" gap={5}>

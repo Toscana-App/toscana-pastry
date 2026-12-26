@@ -62,4 +62,11 @@ describe("HeroSection", () => {
       expect(rows[index]).toHaveTextContent(status.replace(/ /g, " "))
     })
   })
+
+  it("does not claim the products are gluten-free, since Toscana is not certified", () => {
+    const { container } = renderWithProviders(<HeroSection />)
+
+    expect(container).not.toHaveTextContent(/sin gluten|sin tacc|gluten[ -]?free/i)
+    expect(container).toHaveTextContent(/harina de almendras/i)
+  })
 })
