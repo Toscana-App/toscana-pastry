@@ -12,6 +12,7 @@ from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from domain.models import User, UserRole
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -45,9 +46,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _create_ingredient(
@@ -509,3 +509,24 @@ async def test_import_line_rejected_by_the_domain_is_reported_not_500(client):
     assert body["created"] == 2
     assert [error["line"] for error in body["errors"]] == [2]
     assert body["errors"][0]["message"]
+
+
+@pytest.mark.asyncio
+async def test_import_non_finite_number_is_reported_not_500(client):
+    token = await _token_for(client)
+    response = await client.post(
+        "/api/v1/ingredients/import",
+        json={
+            "lines": [
+                "harina 0000, 5, 2800",
+                "aceite, NaN, 300",
+                "azúcar, Infinity, 1200",
+                "leche, 1 L, 250",
+            ]
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["created"] == 2
+    assert [error["line"] for error in body["errors"]] == [2, 3]

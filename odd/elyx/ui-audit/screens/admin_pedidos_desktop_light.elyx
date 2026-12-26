@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/pedidos.desktop.light.jpg" as capture
+
+pedidos_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /pedidos. Viewport desktop 1440x900, tema light. Titulo: Pedidos. Encabezados: H1:Pedidos. Botones: 15; inputs: ?; tablas: [{'cols': 8, 'rows': 4}]; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/pedidos",
+    source: "odd/evidence/ui-audit/admin/pedidos.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

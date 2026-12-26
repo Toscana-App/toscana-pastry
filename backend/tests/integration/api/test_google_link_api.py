@@ -8,6 +8,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
 from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from session_support import login_as
 
 NONCE_PATH = "/api/v1/auth/google/nonce"
 SIGNIN_PATH = "/api/v1/auth/google/signin"
@@ -80,8 +81,7 @@ async def _fetch_nonce(ac) -> str:
 
 
 async def _login_local(ac, email=LOCAL_EMAIL) -> None:
-    response = await ac.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
+    await login_as(ac, email=email)
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/admin.desktop.light.jpg" as capture
+
+admin_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /admin. Viewport desktop 1425x984, tema light. Titulo: Administración. Encabezados: H1:Usuarios. Botones: 7; inputs: ?; tablas: [{'cols': 3, 'rows': 3}, {'cols': 5, 'rows': 1}]; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/admin",
+    source: "odd/evidence/ui-audit/admin/admin.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1425px,
+  height: 984px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

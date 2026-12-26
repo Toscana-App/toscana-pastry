@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/admin_calculator_products.desktop.light.jpg" as capture
+
+admin_calculator_products_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /admin/calculator/products. Viewport desktop 1440x900, tema light. Titulo: Administración. Encabezados: H1:Calculadora de costos. Botones: 8; inputs: ?; tablas: [{'cols': 7, 'rows': 1}]; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/admin/calculator/products",
+    source: "odd/evidence/ui-audit/admin/admin_calculator_products.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

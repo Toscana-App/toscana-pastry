@@ -281,10 +281,10 @@ export function BudgetDetailPage({ budgetId }: BudgetDetailPageProps) {
           </thead>
           <tbody>
             {budget.items.map((item) => (
-              <tr key={item.product_id} style={{ borderBottom: "1px solid var(--chakra-colors-border-muted)" }}>
+              <tr key={`${item.product_id}:${item.variant_id ?? ""}`} style={{ borderBottom: "1px solid var(--chakra-colors-border-muted)" }}>
                 <td style={{ padding: "10px 14px", fontWeight: 500, overflowWrap: "anywhere" }}>
                   <Box>
-                    {item.product_name}
+                    {item.display_name}
                     <TagChips tags={item.tags ?? []} />
                   </Box>
                 </td>

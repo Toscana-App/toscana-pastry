@@ -157,7 +157,8 @@ mensajes descriptivos, sin work-in-progress.
 - **T3 (AR-04) — Módulo frontend: service core** · branch `feature/arca-frontend-service` (sobre main)
   · `frontend/src/modules/arca/{types,schema,service}.ts` core (health, files,
     invoices, comprobantes, stats) + tests (fetch mockeado) + `frontend/.env.example`
-    (NEXT_PUBLIC_ARCA_URL / NEXT_PUBLIC_ARCA_TOKEN)
+    (NEXT_PUBLIC_ARCA_URL / NEXT_PUBLIC_ARCA_TOKEN; reemplazadas el 2026-12-19 por el
+    proxy del backend, ver Log)
   · Commits: 2-3 · Deps: T0 · Status: OPEN
 - **T4 (AR-05) — Módulo frontend: service extensión** · branch `feature/arca-frontend-service2` (sobre T3)
   · Extensión del service: expected-invoices, emisores, categories,
@@ -239,3 +240,15 @@ notes de progreso mientras tanto.
   endpoints). Env del servicio: PORT/DB_PATH/COMPANY_CUIT/BANK_DATA_DIR. El
   SPA fallback de app.ts lanza sin client/build → guard declarado (D5).
   Decisiones D1-D5 registradas (ver Decisions).
+- **L3 (2026-12-19):** `NEXT_PUBLIC_ARCA_TOKEN` exponía el token en el JS del
+  navegador (lo detectó `frontend/src/public-env.test.ts`, US-SEC-17). Fix: el
+  backend expone `/api/v1/admin/arca/*` (solo admin) y reenvía a
+  arca-processor con `ARCA_API_TOKEN`, variable solo de servidor. El frontend
+  llama al proxy con la cookie de sesión; se borran `NEXT_PUBLIC_ARCA_URL` y
+  `NEXT_PUBLIC_ARCA_TOKEN`.
+- **L4 (2026-12-19):** revisión de #176: el proxy dejaba pasar `files/%2Fproc/...`
+  y `GET /api/files/*` del processor servía rutas absolutas (podía leer
+  `/proc/self/environ` con el token). Fix: el proxy rechaza rutas absolutas,
+  codificadas (también doble encoding) y con `..`; el processor solo sirve
+  archivos dentro de `data/` (`utils/data-file-path.ts`). La descarga cortada a
+  mitad ahora cierra siempre la conexión con el processor.
