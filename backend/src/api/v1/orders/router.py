@@ -99,7 +99,6 @@ from domain.order import (
     OrderValidationError,
     PaymentMethod,
     PaymentStatus,
-    is_payment_expired,
 )
 from domain.pricing_service import resolve_audience, derive_audience_price
 from data.repositories.sql_ingredient_repository import SQLIngredientRepository
@@ -132,6 +131,7 @@ from domain.repositories import (
 from domain.receipt import ReceiptVerificationError
 from domain.use_cases.confirm_receipt import ConfirmReceipt
 from domain.use_cases.delete_receipt import DeleteReceipt
+from domain.use_cases.expire_pending_payment import ExpirePendingPayment
 from domain.use_cases.reject_receipt import RejectReceipt
 from domain.use_cases.upload_receipt import UploadReceipt
 from domain.use_cases.transition_order_status import TransitionOrderStatus
@@ -240,9 +240,10 @@ async def _get_own_order(repo: SQLOrderRepository, order_id: str, user: User) ->
 async def _expire_if_due(
     repo: SQLOrderRepository, order: Order, now: datetime.datetime
 ) -> Order:
-    if is_payment_expired(order, now) and await repo.expire_pending_payment(order.id):
-        return await repo.get(order.id) or order
-    return order
+    # Shared expiry use case: the domain decides via is_payment_expired and
+    # the repo only applies the transition under its optimistic guard
+    # (odd/tasks/payment-expiry-sweep.md — same use case as the sweep).
+    return await ExpirePendingPayment(repo).execute(order, now)
 
 
 

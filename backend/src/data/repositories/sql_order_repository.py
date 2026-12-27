@@ -40,6 +40,7 @@ from domain.order import (
     PaymentMethod,
 )
 from domain.payment_states import PaymentStatus
+from domain.repositories import PaymentExpiryStore
 from domain.models import Ingredient, StockMovement
 from domain.order_window import OrderWindow
 from domain.orders import Order as P6Order
@@ -220,7 +221,7 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
     )
 
 
-class SQLOrderRepository:
+class SQLOrderRepository(PaymentExpiryStore):
 
     def __init__(self, session: AsyncSession):
         self.session = session
