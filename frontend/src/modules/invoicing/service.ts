@@ -21,7 +21,7 @@ function toEndpoint(pdfUrl: string): string {
   if (base && base !== "/" && path.startsWith(base)) {
     path = path.slice(base.length);
   }
-  if (!path.startsWith("/")) path = `/${path}`;
+  if (!path.startsWith("/")) path = "/" + path;
   return path;
 }
 
