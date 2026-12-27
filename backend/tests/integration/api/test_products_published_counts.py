@@ -130,3 +130,36 @@ async def test_non_admin_tags_skip_unpublished_products(client, email, audience)
     )
     assert response.status_code == 200
     assert response.json() == {"tags": [{"name": "vegano", "count": 1}]}
+
+
+@pytest.mark.asyncio
+async def test_tags_group_spellings_case_insensitively(client, db_session):
+    """The tag filter ignores case, so its chips and counts must too."""
+    for name, tags in (
+        ("Muffin", ["Vegano"]),
+        ("Brownie", ["Sin TACC", "sin tacc"]),
+        ("Alfajor", ["sin TACC"]),
+    ):
+        db_session.add(
+            ProductORM(
+                id=str(uuid.uuid4()),
+                name=name,
+                category="Tortas",
+                description="",
+                prep_time_min=0,
+                servings=6,
+                difficulty="simple",
+                available=True,
+                tags=tags,
+            )
+        )
+    await db_session.commit()
+    headers = await _headers_for(client, _ADMIN)
+
+    response = await client.get("/api/v1/products/tags", headers=headers)
+
+    assert response.status_code == 200
+    tags = response.json()["tags"]
+    counts = {tag["name"].lower(): tag["count"] for tag in tags}
+    assert len(tags) == len(counts)
+    assert counts == {"oculto": 1, "sin tacc": 2, "vegano": 3}
