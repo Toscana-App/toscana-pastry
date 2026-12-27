@@ -40,6 +40,7 @@ from domain.order import (
     PaymentMethod,
 )
 from domain.payment_states import PaymentStatus
+from domain.repositories import PaymentExpiryStore
 from domain.models import Ingredient, StockMovement
 from domain.order_window import OrderWindow
 from domain.orders import Order as P6Order
@@ -220,7 +221,7 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
     )
 
 
-class SQLOrderRepository:
+class SQLOrderRepository(PaymentExpiryStore):
 
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -420,6 +421,18 @@ class SQLOrderRepository:
             .values(payment_status=None)
         )
         await self.session.commit()
+
+    async def list_payment_expiry_candidates(self) -> list[Order]:
+        # State-only primitive (odd/tasks/payment-expiry-sweep.md S2): which
+        # of these orders is actually past 24 h is the domain's decision.
+        result = await self.session.execute(
+            select(OrderORM).where(
+                OrderORM.status == OrderStatus.NEW.value,
+                OrderORM.payment_status == PaymentStatus.PENDING.value,
+                OrderORM.paid_at.is_(None),
+            )
+        )
+        return [_to_domain(row) for row in result.scalars().all()]
 
     async def expire_pending_payment(self, order_id: str) -> bool:
         coupon_code = (

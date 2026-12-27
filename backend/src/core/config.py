@@ -188,6 +188,15 @@ class Settings:
     DB_STATEMENT_TIMEOUT_MS: int = int(
         os.getenv("DB_STATEMENT_TIMEOUT_MS", str(DEFAULT_DB_STATEMENT_TIMEOUT_MS))
     )
+    # payment-expiry-sweep (odd/tasks/payment-expiry-sweep.md): periodic task
+    # in the lifespan that expires portal orders with a pending MP payment
+    # after 24 h. Off unless the flag is explicitly on (tests run off).
+    PAYMENT_EXPIRY_SWEEP_ENABLED: bool = _parse_flag(
+        os.getenv("PAYMENT_EXPIRY_SWEEP_ENABLED")
+    )
+    PAYMENT_EXPIRY_SWEEP_INTERVAL_SECONDS: int = int(
+        os.getenv("PAYMENT_EXPIRY_SWEEP_INTERVAL_SECONDS", "300")
+    )
 
     @property
     def database_url(self) -> str:

@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from datetime import datetime, date
 from decimal import Decimal
 from domain.customer_address import CustomerAddress
+from domain.order import Order as PortalOrder
 from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
 from domain.orders import Customer, Order, WeeklyProductTotal
 from domain.budgets import Budget
@@ -499,6 +500,35 @@ class PaymentEventStore(ABC):
         status: str,
         paid_at: datetime,
     ) -> bool:
+        pass
+
+
+class PaymentExpiryStore(ABC):
+    """Primitivas de persistencia del vencimiento de pago (payment-expiry-sweep).
+
+    Ningun filtrado temporal vive aqui: la decision de vencimiento la toma
+    `is_payment_expired` en el dominio para cada candidato. La transicion se
+    aplica con el guard optimista existente (`rowcount == 1`), de modo que
+    dos corridas expiran una sola vez y liberan el cupon una sola vez.
+    """
+
+    @abstractmethod
+    async def get(self, order_id: str) -> Optional[PortalOrder]:
+        pass
+
+    @abstractmethod
+    async def list_payment_expiry_candidates(self) -> "list[PortalOrder]":
+        """Orders to evaluate for expiry: `new` + `pending` + unpaid.
+
+        State-only filter: no time predicate here. The 24 h decision is the
+        domain's (`is_payment_expired`), applied to every candidate.
+        """
+        pass
+
+    @abstractmethod
+    async def expire_pending_payment(self, order_id: str) -> bool:
+        """Apply the new/pending -> cancelled/failed transition; False if the
+        optimistic guard lost (the order was already expired or paid)."""
         pass
 
 
