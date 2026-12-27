@@ -358,6 +358,58 @@ describe("LoginForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("500 with error_id: toast shows the support code, never the server text", async () => {
+    h.login.mockRejectedValue(
+      new ApiError(500, "Traceback: RuntimeError secreto interno", {
+        detail: "Traceback: RuntimeError secreto interno",
+        error_id: "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b",
+      }),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(vi.mocked(gooeyToast.error)).toHaveBeenCalledWith(
+      "¡Ups! No se pudo iniciar sesión con Google",
+      {
+        description:
+          "Ocurrió un error. Código: 3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b",
+      },
+    );
+  });
+
+  it("500 without error_id: toast shows the generic server message", async () => {
+    h.login.mockRejectedValue(new ApiError(500, "Internal Server Error"));
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "jwt-1" });
+    });
+
+    expect(vi.mocked(gooeyToast.error)).toHaveBeenCalledWith(
+      "¡Ups! No se pudo iniciar sesión con Google",
+      { description: "Algo salió mal en el servidor. Intenta de nuevo." },
+    );
+  });
+
+  it("401 never shows the backend text", async () => {
+    h.login.mockRejectedValue(
+      new ApiError(401, "Invalid Google token: Token expired, 1700000000 < 1700000500"),
+    );
+    renderWithProviders(<LoginForm googleClientId="client-123" />);
+    await waitFor(() => expect(h.callback).not.toBeNull());
+
+    await act(async () => {
+      h.callback!({ credential: "bad-jwt" });
+    });
+
+    expect(screen.queryByText(/Token expired/)).not.toBeInTheDocument();
+  });
+
   it("other errors: toast, no alert, no redirect", async () => {
     h.login.mockRejectedValue(new Error("network down"));
     renderWithProviders(<LoginForm googleClientId="client-123" />);

@@ -9,6 +9,7 @@ from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from domain.models import User, UserRole
 from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 
 @pytest_asyncio.fixture
@@ -49,7 +50,7 @@ async def test_require_role_negocio_allows_negocio(db_session, client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert "Admin" in response.json()["detail"] or "admin" in response.json()["detail"].lower()
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -89,4 +90,4 @@ async def test_require_role_admin_blocks_negocio(db_session, client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert "Admin" in response.json()["detail"] or "admin" in response.json()["detail"].lower()
+    assert response.json()["detail"] == FORBIDDEN_DETAIL

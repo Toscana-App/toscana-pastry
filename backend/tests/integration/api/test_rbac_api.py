@@ -12,6 +12,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
 from session_support import login_as
+from api.v1.dependencies import FORBIDDEN_DETAIL
 
 
 @pytest_asyncio.fixture
@@ -67,7 +68,7 @@ async def test_admin_users_forbidden_for_customer(client):
         "/api/v1/admin/users", headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -134,7 +135,7 @@ async def test_settings_write_forbidden_for_customer(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
