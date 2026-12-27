@@ -746,7 +746,10 @@ async def test_ingredient_delete_409_when_used_in_product(client):
         headers=headers,
     )
     assert response.status_code == 409
-    assert response.json()["impacted_recipes"] == 1
+    assert response.json() == {
+        "detail": "El insumo se usa en recetas activas y no se puede borrar.",
+        "impacted_recipes": 1,
+    }
 
 
 @pytest.mark.asyncio

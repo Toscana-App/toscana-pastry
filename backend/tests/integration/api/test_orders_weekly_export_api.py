@@ -1,5 +1,8 @@
+import csv
+import io
 import datetime
 import json
+from io import StringIO
 
 import pytest
 import pytest_asyncio
@@ -313,10 +316,125 @@ async def test_orders_export_csv_default(client, db_session):
     assert "text/csv" in response.headers["content-type"]
     assert "attachment" in response.headers["content-disposition"]
     body = response.text
-    assert "id,cliente,fecha,items,total,estado,pago,metodo" in body
+    assert (
+        "id,cliente,fecha,estado,pago,metodo,producto,sabor,cantidad,"
+        "precio_unitario,subtotal,total_pedido"
+    ) in body
+    assert "Tortín de vainilla" in body
     assert "Juan Pérez" in body
     assert "confirmed" in body
     assert "$12.345,67" in body
+
+
+@pytest.mark.asyncio
+async def test_orders_export_csv_with_no_customer_name(client, db_session):
+    # customer_name is nullable: the export shows an empty cell instead of
+    # failing with a 500.
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-9", "c9", "Ana", "+54 9 11 5555-0009",
+                      monday, "confirmed", 100000)
+    order = await db_session.get(OrderORM, "ord-9")
+    order.customer_name = None
+    await db_session.commit()
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/export", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200, response.text
+    row = next(csv.DictReader(io.StringIO(response.text)))
+    assert row["id"] == "ord-9"
+    assert row["cliente"] == ""
+    assert row["metodo"] == "cash"
+
+
+async def _seed_same_day_with_and_without_name(db_session) -> None:
+    """Two orders on the same day, the second with no customer name."""
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-a", "ca", "Beto", "+54 9 11 5555-0010",
+                      monday, "confirmed", 100000)
+    await _seed_order(db_session, "ord-b", "cb", "Carla", "+54 9 11 5555-0011",
+                      monday, "confirmed", 200000)
+    order = await db_session.get(OrderORM, "ord-b")
+    order.customer_name = None
+    await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/orders/weekly",
+        "/api/v1/orders/weekly/pdf",
+        "/api/v1/orders/export",
+        "/api/v1/orders/export?format=pdf",
+        "/api/v1/orders",
+    ],
+)
+async def test_same_day_order_with_no_customer_name_does_not_fail(
+    client, db_session, path
+):
+    # Sorting by (date, customer_name) compared None with text and answered 500.
+    await _seed_same_day_with_and_without_name(db_session)
+
+    token = await _admin_token(client)
+    response = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_orders_list_shows_an_empty_name_for_an_order_without_one(
+    client, db_session
+):
+    await _seed_same_day_with_and_without_name(db_session)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    names = {item["id"]: item["customer_name"] for item in response.json()["items"]}
+    assert names == {"ord-a": "Beto", "ord-b": ""}
+
+
+@pytest.mark.asyncio
+async def test_weekly_and_export_put_the_order_without_a_name_first_that_day(
+    client, db_session
+):
+    await _seed_same_day_with_and_without_name(db_session)
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    weekly = await client.get("/api/v1/orders/weekly", headers=headers)
+    export = await client.get("/api/v1/orders/export", headers=headers)
+
+    assert [o["id"] for o in weekly.json()["items"]] == ["ord-b", "ord-a"]
+    assert [o["customer"] for o in weekly.json()["items"]] == ["", "Beto"]
+    rows = list(csv.DictReader(io.StringIO(export.text)))
+    assert [r["id"] for r in rows] == ["ord-b", "ord-a"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path,call",
+    [
+        ("/api/v1/orders/weekly/pdf", "render_weekly"),
+        ("/api/v1/orders/export?format=pdf", "render_orders_export"),
+    ],
+)
+async def test_pdfs_get_an_empty_name_for_an_order_without_one(
+    client, db_session, pdf_fake, path, call
+):
+    await _seed_same_day_with_and_without_name(db_session)
+    token = await _admin_token(client)
+
+    response = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200, response.text
+    payload = next(p for name, p in pdf_fake.calls if name == call)
+    assert [o["cliente"] for o in payload["orders"]] == ["", "Beto"]
 
 
 @pytest.mark.asyncio
@@ -422,3 +540,50 @@ async def test_budgets_export_pdf(client, db_session):
 @pytest.mark.asyncio
 async def test_budgets_export_requires_authentication(client, db_session):
     assert (await client.get("/api/v1/budgets/export")).status_code == 401
+
+
+_EVIL_NAME = '=HYPERLINK("http://evil","x")'
+
+
+def _csv_rows(text: str) -> list[list[str]]:
+    return list(csv.reader(StringIO(text)))
+
+
+@pytest.mark.asyncio
+async def test_orders_export_csv_neutralizes_formulas(client, db_session):
+    monday, _ = _this_week()
+    await _seed_order(db_session, "ord-1", "c1", _EVIL_NAME, "+54 9 11 5555-0001",
+                      monday, "confirmed", -50000, paid=True, method="@cash")
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["metodo"] == "'@cash"
+    assert by_column["total_pedido"] == "-$500,00"
+    assert by_column["producto"] == "Tortín de vainilla"
+    assert by_column["sabor"] == ""
+
+
+@pytest.mark.asyncio
+async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
+    created = datetime.date(2026, 11, 1)
+    await _seed_budget(db_session, "bud-1", "00042", "c1", _EVIL_NAME,
+                       "+5491155550100", created, "enviado", 452000)
+
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/budgets/export", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    header, row = _csv_rows(response.text)
+    by_column = dict(zip(header, row))
+    assert by_column["cliente"] == "'" + _EVIL_NAME
+    assert by_column["telefono"] == "'+5491155550100"
+    assert by_column["seq"] == "#00042"
+    assert by_column["total_venta"] == "$4.520,00"
+    assert by_column["iva"] == "$949,20"

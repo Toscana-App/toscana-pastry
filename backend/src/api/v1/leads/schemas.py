@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -12,7 +13,7 @@ class LeadCreateRequest(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=200)
     email: EmailStr = Field(..., max_length=320)
-    customer_type: str = Field(..., pattern="^(consumer|business)$")
+    customer_type: Literal["consumer", "business"]
     message: str = Field(..., min_length=1, max_length=2000)
     phone: str | None = Field(default=None, max_length=50)
     business_name: str | None = Field(default=None, max_length=200)
@@ -44,6 +45,8 @@ class LeadListResponse(BaseModel):
 
 
 class LeadReadPatch(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
 
     read: bool
 

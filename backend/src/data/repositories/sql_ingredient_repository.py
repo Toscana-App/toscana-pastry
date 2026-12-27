@@ -2,12 +2,24 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional, Sequence, Tuple
 
-from sqlalchemy import REAL, func, select
+from sqlalchemy import REAL, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.accent import build_search_pattern
-from data.models import IngredientORM, ProductORM, RecipeItemORM, StockMovementORM
-from domain.models import Ingredient, StockMovement, StockStatus
+from data.models import (
+    IngredientORM,
+    ProductORM,
+    ProductVariantORM,
+    RecipeItemORM,
+    StockMovementORM,
+    VariantRecipeItemORM,
+)
+from domain.models import (
+    Ingredient,
+    IngredientInUseError,
+    StockMovement,
+    StockStatus,
+)
 
 
 def _to_domain(orm: IngredientORM) -> Ingredient:
@@ -35,6 +47,39 @@ def _movement_to_domain(orm: StockMovementORM) -> StockMovement:
 
 def _not_deleted():
     return [IngredientORM.deleted_at.is_(None)]
+
+
+def _active_recipe_lines(ingredient_id: str):
+    return select(RecipeItemORM.id).join(
+        ProductORM, RecipeItemORM.product_id == ProductORM.id
+    ).where(
+        RecipeItemORM.ingredient_id == ingredient_id,
+        ProductORM.deleted_at.is_(None),
+    )
+
+
+def _active_variant_lines(ingredient_id: str):
+    return (
+        select(VariantRecipeItemORM.id)
+        .join(
+            ProductVariantORM,
+            VariantRecipeItemORM.variant_id == ProductVariantORM.id,
+        )
+        .join(ProductORM, ProductVariantORM.product_id == ProductORM.id)
+        .where(
+            VariantRecipeItemORM.ingredient_id == ingredient_id,
+            ProductVariantORM.deleted_at.is_(None),
+            ProductORM.deleted_at.is_(None),
+        )
+    )
+
+
+def _active_recipe_exists(ingredient_id: str):
+    """Base recipes and variant extras of live products."""
+    return or_(
+        _active_recipe_lines(ingredient_id).exists(),
+        _active_variant_lines(ingredient_id).exists(),
+    )
 
 
 def _status_filter(status: StockStatus):
@@ -95,6 +140,15 @@ class SQLIngredientRepository:
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
 
+    async def get_for_update(self, ingredient_id: str) -> Optional[Ingredient]:
+        result = await self.session.execute(
+            select(IngredientORM)
+            .where(IngredientORM.id == ingredient_id, *(_not_deleted()))
+            .with_for_update()
+        )
+        orm = result.scalars().first()
+        return _to_domain(orm) if orm else None
+
     async def get_many(self, ingredient_ids: Sequence[str]) -> List[Ingredient]:
         if not ingredient_ids:
             return []
@@ -144,30 +198,57 @@ class SQLIngredientRepository:
         return ingredient
 
     async def soft_delete(self, ingredient_id: str) -> Optional[Ingredient]:
-        result = await self.session.execute(
-            select(IngredientORM).where(
-                IngredientORM.id == ingredient_id,
-                *(_not_deleted()),
-            )
-        )
-        orm = result.scalars().first()
-        if orm is None:
-            return None
-        orm.deleted_at = datetime.now(timezone.utc)
-        await self.session.commit()
-        return _to_domain(orm)
+        try:
+            # Locking the row first makes the delete wait for any product write
+            # that holds it FOR SHARE (see SQLProductRepository), so the recipe
+            # check below runs on a snapshot that already includes that recipe.
+            locked = (
+                await self.session.execute(
+                    select(IngredientORM.id)
+                    .where(IngredientORM.id == ingredient_id, *(_not_deleted()))
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if locked is None:
+                await self.session.rollback()
+                return None
+            deleted = (
+                await self.session.execute(
+                    update(IngredientORM)
+                    .where(
+                        IngredientORM.id == ingredient_id,
+                        *(_not_deleted()),
+                        ~_active_recipe_exists(ingredient_id),
+                    )
+                    .values(deleted_at=datetime.now(timezone.utc))
+                    .returning(IngredientORM)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars().first()
+            if deleted is None:
+                impacted = await self.count_active_recipes(ingredient_id)
+                await self.session.rollback()
+                raise IngredientInUseError(impacted)
+            await self.session.commit()
+            return _to_domain(deleted)
+        except IngredientInUseError:
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
 
     async def count_active_recipes(self, ingredient_id: str) -> int:
-        result = await self.session.execute(
-            select(func.count())
-            .select_from(RecipeItemORM)
-            .join(ProductORM, RecipeItemORM.product_id == ProductORM.id)
-            .where(
-                RecipeItemORM.ingredient_id == ingredient_id,
-                ProductORM.deleted_at.is_(None),
-            )
-        )
-        return result.scalar_one()
+        lines = 0
+        for query in (
+            _active_recipe_lines(ingredient_id),
+            _active_variant_lines(ingredient_id),
+        ):
+            lines += (
+                await self.session.execute(
+                    select(func.count()).select_from(query.subquery())
+                )
+            ).scalar_one()
+        return lines
 
     def _movement_orm(self, ingredient_id: str, movement: StockMovement):
         return StockMovementORM(

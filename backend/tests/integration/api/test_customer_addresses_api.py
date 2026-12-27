@@ -567,3 +567,23 @@ async def test_integrity_error_on_default_index_maps_to_409(client, db_session):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_patch_response_updated_at_matches_stored_value(client):
+    token = await _customer_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    address = await _create(client, token)
+    response = await client.patch(
+        f"{PATH}/{address['id']}",
+        json={"city": "Toscana"},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    patched = response.json()["address"]
+
+    items = (await client.get(PATH, headers=headers)).json()["items"]
+    stored = next(item for item in items if item["id"] == address["id"])
+    assert patched["updated_at"] == stored["updated_at"]
+    assert patched["updated_at"] > address["updated_at"]

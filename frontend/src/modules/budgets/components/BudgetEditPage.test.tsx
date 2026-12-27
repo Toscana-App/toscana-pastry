@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getDetail: vi.fn(),
   update: vi.fn(),
   list: vi.fn(),
+  productDetail: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -16,7 +17,7 @@ vi.mock("../service", () => ({
   budgetsService: { getDetail: mocks.getDetail, update: mocks.update },
 }));
 vi.mock("@/modules/products/service", () => ({
-  productsService: { list: mocks.list },
+  productsService: { list: mocks.list, getDetail: mocks.productDetail },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
@@ -110,5 +111,67 @@ describe("BudgetEditPage", () => {
     renderPage();
     expect(await screen.findByRole("button", { name: "Guardar cambios" })).toBeInTheDocument();
     expect(screen.getByText(/hay que reenviarlo/)).toBeInTheDocument();
+  });
+});
+
+describe("BudgetEditPage — sabor por ítem (US-SAB-07)", () => {
+  const flavor = (id: string, name: string, position: number) => ({
+    id, name, available: true, position, extras: [], complete: true,
+    missing_ingredients: [], price: null, price_per_serving: null, prices: null,
+  });
+
+  beforeEach(() => {
+    mocks.list.mockResolvedValue({
+      items: [
+        { id: "p1", name: "Prod 1", price_final: 1000, variant_count: 0 },
+        { id: "p9", name: "Budín mediano", price_final: 3000, variant_count: 2 },
+      ],
+      total: 2,
+      page: 1,
+      page_size: 100,
+    });
+    mocks.productDetail.mockResolvedValue({
+      id: "p9",
+      variants: [flavor("v-choco", "Chocolate", 1), flavor("v-vaini", "Vainilla", 2)],
+    });
+  });
+
+  it("precarga el sabor de cada ítem y guarda dos sabores del mismo producto", async () => {
+    const user = userEvent.setup();
+    mocks.getDetail.mockResolvedValue(
+      budget({
+        calculation_mode: "cost_plus",
+        items: [
+          { ...item(9, false), variant_id: "v-choco", variant_name: "Chocolate" },
+          { ...item(9, false), id: "i10", variant_id: "v-vaini", variant_name: "Vainilla" },
+        ],
+      } as never),
+    );
+    renderPage();
+
+    const first = await screen.findByRole("combobox", { name: "Sabor de la línea 1" });
+    await waitFor(() => expect(first).toHaveValue("v-choco"));
+    expect(screen.getByRole("combobox", { name: "Sabor de la línea 2" })).toHaveValue("v-vaini");
+
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    expect(mocks.update.mock.calls[0][1].items).toEqual([
+      { product_id: "p9", variant_id: "v-choco", qty: 1, price_override: null },
+      { product_id: "p9", variant_id: "v-vaini", qty: 1, price_override: null },
+    ]);
+  });
+
+  it("un producto con sabores sin sabor elegido no se guarda", async () => {
+    const user = userEvent.setup();
+    mocks.getDetail.mockResolvedValue(
+      budget({ calculation_mode: "cost_plus", items: [item(1, false)] } as never),
+    );
+    renderPage();
+
+    await user.selectOptions(await screen.findByLabelText("Producto de la línea 1"), "p9");
+    expect(await screen.findByRole("combobox", { name: "Sabor de la línea 1" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect((await screen.findAllByText("Elegí un sabor")).length).toBeGreaterThan(0);
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });

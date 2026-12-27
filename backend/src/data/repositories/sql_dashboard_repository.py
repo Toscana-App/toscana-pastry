@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from sqlalchemy import Numeric, cast, func, literal_column, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import OrderItemORM, OrderORM
@@ -136,11 +137,18 @@ class SQLDashboardRepository(DashboardRepository):
         start, end = period_bounds(period)
         revenue = func.sum(_line_total())
         quantity = func.sum(OrderItemORM.quantity)
+        # Group by product only: a renamed product keeps one row, labelled
+        # with the name of its most recent order item.
+        latest_name = func.array_agg(
+            aggregate_order_by(
+                OrderItemORM.product_name, OrderORM.date.desc(), OrderItemORM.id
+            )
+        )[1]
         rows = (
             await self.session.execute(
                 select(
                     OrderItemORM.product_id,
-                    OrderItemORM.product_name,
+                    latest_name,
                     quantity,
                     revenue,
                 )
@@ -150,8 +158,8 @@ class SQLDashboardRepository(DashboardRepository):
                     OrderORM.date < end,
                     OrderORM.status != _CANCELLED,
                 )
-                .group_by(OrderItemORM.product_id, OrderItemORM.product_name)
-                .order_by(revenue.desc(), quantity.desc(), OrderItemORM.product_name)
+                .group_by(OrderItemORM.product_id)
+                .order_by(revenue.desc(), quantity.desc(), latest_name)
                 .limit(limit)
             )
         ).all()

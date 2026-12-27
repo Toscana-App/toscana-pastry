@@ -5,6 +5,7 @@ from data.accent import (
     SEARCH_MAX_LENGTH,
     SearchQueryError,
     build_search_pattern,
+    contains_pattern,
     escape_like,
     validate_search_term,
 )
@@ -91,3 +92,8 @@ class TestBuildSearchPattern:
     def test_invalid_term_rejected(self, bad):
         with pytest.raises(SearchQueryError):
             build_search_pattern(bad)
+
+
+class TestContainsPattern:
+    def test_escapes_wildcards_and_wraps_with_percent(self):
+        assert contains_pattern("50%_off") == "%50\\%\\_off%"

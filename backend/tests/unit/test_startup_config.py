@@ -22,8 +22,8 @@ def _settings(**kw) -> Settings:
     s.AFIP_ENV = "prod"
     s.AFIP_PRIVATE_KEY_PATH = "/run/secrets/afip_key.pem"
     s.AFIP_CERT_PATH = "/run/secrets/afip_cert.pem"
-    s.AFRELAY_URL = "http://afrelay.internal:8110"
-    s.AFRELAY_JWT_SECRET = "jwt-secret"
+    s.ARCA_SERVICE_URL = "http://arca-service.internal:8120"
+    s.ARCA_SERVICE_TOKEN = "service-token"
     s.CORS_ORIGINS = [PROD_ORIGIN]
     s.IMAGE_STORAGE = "local"
     s.MEDIA_PUBLIC_BASE_URL = "https://img.example.com/media"

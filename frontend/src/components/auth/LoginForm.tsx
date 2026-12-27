@@ -20,6 +20,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { AuthCard } from "@/components/auth/auth_card";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/authService";
 import {
@@ -345,24 +346,15 @@ export default function LoginForm({
   }, [gsiReady, nonce, googleClientId, handleCredential]);
 
   return (
-    <Box
-      width="100%"
-      maxW="400px"
-      p={8}
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor="border"
-      boxShadow="lg"
-      bg="bg.panel"
-    >
+    <AuthCard>
       <Stack gap={6} align="center">
         <Heading as="h1" fontSize="2xl">
           Iniciar sesión
         </Heading>
         <Text color="fg.muted" textAlign="center">
-          Continúa con tu cuenta de Google
+          Continuá con tu cuenta de Google
         </Text>
-        <Separator />
+        <Separator width="full" />
 
         {googleClientId ? (
           <>
@@ -400,10 +392,14 @@ export default function LoginForm({
           </Stack>
         )}
 
-        <Separator />
+        <Separator width="full" />
 
         {!isAuthenticated && (
-          <form onSubmit={handlePasswordLogin} noValidate>
+          <form
+            onSubmit={handlePasswordLogin}
+            noValidate
+            style={{ width: "100%" }}
+          >
             <Stack gap={3} width="full">
               <Text fontSize="sm" color="fg.muted" textAlign="center">
                 o con email y contraseña
@@ -442,6 +438,7 @@ export default function LoginForm({
                   Email
                 </Field.Label>
                 <Input
+              size="lg"
                   id={pwEmailId}
                   data-testid="login-email"
                   type="email"
@@ -461,6 +458,7 @@ export default function LoginForm({
                   Contraseña
                 </Field.Label>
                 <Input
+              size="lg"
                   id={pwPasswordId}
                   data-testid="login-password"
                   type="password"
@@ -475,6 +473,7 @@ export default function LoginForm({
               </Field.Root>
               <Button
                 type="submit"
+                colorPalette="brand"
                 data-testid="login-submit"
                 size="lg"
                 width="full"
@@ -503,6 +502,6 @@ export default function LoginForm({
           </Link>
         </Stack>
       </Stack>
-    </Box>
+    </AuthCard>
   );
 }

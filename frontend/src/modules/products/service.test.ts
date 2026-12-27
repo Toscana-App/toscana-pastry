@@ -177,3 +177,30 @@ describe("productsService — preview de costos (RF-P4-04)", () => {
     });
   });
 });
+
+describe("productsService — sabores (US-SAB-01)", () => {
+  it("listVariantNames pide los nombres ya usados", async () => {
+    const fetchMock = mockFetch(200, { names: ["Chocolate", "Limón"] });
+
+    const result = await productsService.listVariantNames();
+    expect(lastCall(fetchMock).url).toBe(`${API_BASE}/products/variants`);
+    expect(result).toEqual({ names: ["Chocolate", "Limón"] });
+  });
+
+  it("update manda los sabores con su id, disponibilidad y extras", async () => {
+    const fetchMock = mockFetch(200, { id: "abc" });
+    const variants = [
+      {
+        id: "v1",
+        name: "Chocolate",
+        available: true,
+        extras: [{ ingredient_id: "cacao", qty: 50, unit: "g" as const }],
+      },
+      { name: "Limón", available: false, extras: [] },
+    ];
+
+    await productsService.update("abc", { variants });
+    const { init } = lastCall(fetchMock);
+    expect(JSON.parse(String(init.body))).toEqual({ variants });
+  });
+});

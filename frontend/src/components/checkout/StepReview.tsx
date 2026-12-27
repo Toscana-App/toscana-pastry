@@ -19,8 +19,10 @@ import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
 import { trackEvent } from "@/lib/analytics";
 import { cartItems } from "@/lib/ga4-ecommerce";
 import { toaster } from "@/lib/toaster";
+import { cartLineErrorOf } from "@/services/cartService";
 import { createPortalOrder } from "@/services/ordersService";
 import {
+  cartLineName,
   CartResponse,
   OrderDetail,
   PortalOrderPayload,
@@ -71,6 +73,7 @@ export function StepReview({
       const payload: PortalOrderPayload = {
         items: availableItems.map((item) => ({
           product_id: item.product_id,
+          ...(item.variant_id ? { variant_id: item.variant_id } : {}),
           quantity: item.qty,
           portion_note: "",
         })),
@@ -99,7 +102,19 @@ export function StepReview({
       onConfirmed(order);
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      if (message === "order_window_closed") {
+      const lineError = cartLineErrorOf(error);
+      if (lineError) {
+        const line = availableItems.find(
+          (item) => (item.variant_id ?? null) === lineError.variant_id,
+        );
+        toaster.create({
+          title: line
+            ? `${cartLineName(line)} ya no está disponible`
+            : "Un producto de tu carrito ya no está disponible",
+          description: "Volvé al carrito, quitalo e intentá de nuevo.",
+          type: "error",
+        });
+      } else if (message === "order_window_closed") {
         setWindowClosed(true);
       } else {
         toaster.create({
@@ -202,9 +217,9 @@ export function StepReview({
       >
         <Stack gap={2}>
           {availableItems.map((item) => (
-            <Flex key={item.product_id} justify="space-between" gap={2}>
+            <Flex key={item.line_id} justify="space-between" gap={2}>
               <Text fontSize="sm" minW={0} overflowWrap="anywhere">
-                {item.name} × {item.qty}
+                {cartLineName(item)} × {item.qty}
               </Text>
               <Text fontSize="sm" fontVariantNumeric="tabular-nums"><FormatNumber value={Number(item.total)} style="currency" currency="ARS" /></Text>
             </Flex>

@@ -4,7 +4,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from sqlalchemy import update
+
 from main import app
+from data.models import OrderORM
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
@@ -923,6 +926,28 @@ class TestWhatsApp:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert detail.json()["whatsapp_sent_at"]
+
+    async def test_link_pedido_sin_nombre_de_cliente_no_muestra_none(
+        self, client: AsyncClient, db_session
+    ):
+        token, _, torta_id, customer_id = await _setup(client)
+        order = await _create_order(client, token, customer_id, torta_id, qty=1)
+        await db_session.execute(
+            update(OrderORM)
+            .where(OrderORM.id == order["id"])
+            .values(customer_name=None)
+        )
+        await db_session.commit()
+
+        response = await client.post(
+            f"/api/v1/orders/{order['id']}/whatsapp-link",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200, response.text
+        message = response.json()["message"]
+        assert "None" not in message
+        assert message.startswith("Hola:\n")
+        assert "Torta de Limón" in message
 
     async def test_link_requiere_admin(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)

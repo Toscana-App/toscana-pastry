@@ -3,9 +3,15 @@ from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
 from domain.budget_pricing import unit_product_cost
-from domain.budgets import CalculationMode, derive_budget_items
-from domain.models import BusinessSettings, Ingredient, Product
+from domain.budgets import BudgetItemInput, CalculationMode, derive_budget_items
+from domain.models import BusinessSettings, Ingredient, Product, Variant
 from domain.repositories import IngredientRepository, ProductRepository
+from domain.variants import (
+    VariantError,
+    resolve_variant,
+    variant_error_message,
+    with_variant,
+)
 
 
 class UnknownProductError(LookupError):
@@ -15,12 +21,28 @@ class UnknownProductError(LookupError):
         self.product_id = product_id
 
 
+class BudgetVariantError(ValueError):
+    """A budget line asks for a flavor the product can't sell; Spanish message."""
+
+
+def resolve_budget_variant(
+    product: Product, variant_id: Optional[str]
+) -> Optional[Variant]:
+    try:
+        return resolve_variant(product, variant_id)
+    except VariantError as error:
+        raise BudgetVariantError(
+            variant_error_message(error.code, product, variant_id)
+        ) from error
+
+
 @dataclass(frozen=True)
 class BudgetItemDraft:
 
     product_id: str
     qty: int
     price_override: Optional[Decimal] = None
+    variant_id: Optional[str] = None
 
 
 async def load_products(
@@ -70,18 +92,29 @@ class DeriveBudgetItems:
         margin_applied = (
             margin_override if margin_override is not None else settings.margin_pct
         )
-        raw = []
+        inputs = []
         for entry in drafts:
-            product = products[entry.product_id]
-            unit_cost = unit_product_cost(product, ingredients_by_id, settings)
+            listed = products[entry.product_id]
+            variant = resolve_budget_variant(listed, entry.variant_id)
+            unit_cost = unit_product_cost(
+                with_variant(listed, variant), ingredients_by_id, settings
+            )
             override = (
                 entry.price_override
                 if entry.price_override is not None and mode == CalculationMode.MANUAL
                 else None
             )
-            raw.append(
-                (entry.product_id, product.name, entry.qty, unit_cost, override,
-                 tuple(product.tags))
+            inputs.append(
+                BudgetItemInput(
+                    product_id=entry.product_id,
+                    product_name=listed.name,
+                    qty=entry.qty,
+                    unit_cost=unit_cost,
+                    price_override=override,
+                    tags=tuple(listed.tags),
+                    variant_id=variant.id if variant else None,
+                    variant_name=variant.name if variant else None,
+                )
             )
-        items, _totals = derive_budget_items(tuple(raw), margin_applied)
+        items, _totals = derive_budget_items(tuple(inputs), margin_applied)
         return list(items), margin_applied

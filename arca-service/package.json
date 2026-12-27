@@ -1,0 +1,24 @@
+{
+  "name": "toscana-arca-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capa de emisión ARCA (WSFEv1) del backend de Toscana Pastry, sobre el SDK facturas (LaPyme). Loopback-only, Bearer fail-closed.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "facturas": "0.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  }
+}

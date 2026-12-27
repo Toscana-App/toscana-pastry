@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/anon/home.desktop.dark.jpg" as capture
+
+home_desktop_dark = frame {
+  doc: "Captura previa E2E (2026-12-21) de /. Viewport desktop 1425x1411, tema dark. Titulo: Pastelería Toscana. Encabezados: H1:Pastelería natural, para cada momento.; H2:Catálogo. Botones: 1; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "anon",
+    route: "/",
+    source: "odd/evidence/ui-audit/anon/home.desktop.dark.jpg",
+    theme: "dark",
+    viewport: "desktop"
+  },
+  width: 1425px,
+  height: 1411px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}
