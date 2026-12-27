@@ -61,7 +61,7 @@ class FakeAfipClient:
 
 
 class FakeInvoicePdfRenderer:
-    def render_invoice_arca(self, payload: dict) -> bytes:
+    async def render_invoice_arca(self, payload: dict) -> bytes:
         return b"%PDF-1.4\n%fake invoice\n%%EOF\n"
 
 

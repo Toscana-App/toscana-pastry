@@ -51,6 +51,7 @@ from data.db import (
 from data.accent import SearchQueryError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
+from api.v1.pdf.dependencies import close_pdf_http_client
 from core.config import (
     CORS_ALLOWED_HEADERS,
     CORS_ALLOWED_METHODS,
@@ -72,6 +73,7 @@ async def lifespan(app: FastAPI):
     else:
         await init_db(Base)
     yield
+    await close_pdf_http_client()
 
 
 def _api_docs_urls(environment: str) -> dict[str, "str | None"]:

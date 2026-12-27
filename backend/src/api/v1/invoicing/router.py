@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from decimal import Decimal
 
@@ -325,8 +324,8 @@ async def download_invoice_pdf(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="invoicing_not_configured",
         )
-    pdf = await asyncio.to_thread(
-        renderer.render_invoice_arca, invoice_arca_pdf_payload(invoice, settings)
+    pdf = await renderer.render_invoice_arca(
+        invoice_arca_pdf_payload(invoice, settings)
     )
     filename = f"FACTURA_{invoice.punto_venta:04d}-{invoice.numero:08d}.pdf"
     return Response(
