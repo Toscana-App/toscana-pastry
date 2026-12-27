@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
@@ -50,6 +51,7 @@ from data.db import (
     init_db,
 )
 from data.accent import SearchQueryError
+from data.payment_expiry_sweep import start_payment_expiry_sweep
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 from data.pdf.client import PdfServiceError
 from api.v1.pdf.dependencies import close_pdf_http_client
@@ -73,7 +75,15 @@ async def lifespan(app: FastAPI):
         await assert_schema_ready(Base, engine)
     else:
         await init_db(Base)
+    # payment-expiry-sweep (odd/tasks/payment-expiry-sweep.md): the task
+    # starts only when the config switch is on; None keeps the shutdown a
+    # no-op when it is off.
+    sweep_task = start_payment_expiry_sweep(app_settings)
     yield
+    if sweep_task is not None:
+        sweep_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await sweep_task
     await close_pdf_http_client()
 
 

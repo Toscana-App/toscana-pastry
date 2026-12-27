@@ -422,6 +422,18 @@ class SQLOrderRepository(PaymentExpiryStore):
         )
         await self.session.commit()
 
+    async def list_payment_expiry_candidates(self) -> list[Order]:
+        # State-only primitive (odd/tasks/payment-expiry-sweep.md S2): which
+        # of these orders is actually past 24 h is the domain's decision.
+        result = await self.session.execute(
+            select(OrderORM).where(
+                OrderORM.status == OrderStatus.NEW.value,
+                OrderORM.payment_status == PaymentStatus.PENDING.value,
+                OrderORM.paid_at.is_(None),
+            )
+        )
+        return [_to_domain(row) for row in result.scalars().all()]
+
     async def expire_pending_payment(self, order_id: str) -> bool:
         coupon_code = (
             await self.session.execute(

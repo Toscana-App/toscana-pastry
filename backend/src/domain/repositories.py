@@ -517,6 +517,15 @@ class PaymentExpiryStore(ABC):
         pass
 
     @abstractmethod
+    async def list_payment_expiry_candidates(self) -> "list[PortalOrder]":
+        """Orders to evaluate for expiry: `new` + `pending` + unpaid.
+
+        State-only filter: no time predicate here. The 24 h decision is the
+        domain's (`is_payment_expired`), applied to every candidate.
+        """
+        pass
+
+    @abstractmethod
     async def expire_pending_payment(self, order_id: str) -> bool:
         """Apply the new/pending -> cancelled/failed transition; False if the
         optimistic guard lost (the order was already expired or paid)."""
