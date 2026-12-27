@@ -1,22 +1,23 @@
+import "../assets/hero_placeholder.svg" as heroPlaceholder
 import "../tokens/colors.elyx" as tokens
 import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 import "../components/forms.elyx" as forms
 
 hero = frame {
-  doc: "Hero de la home pública: search centrado (HeroSearchNav/PortalSearch), eyebrow, H1 con segunda línea en brand.fg, CTA al ancla #catalogo y enlace a /my-orders. Debajo, 3 tarjetas HERO_ATTRIBUTES. Animaciones hero-rise en el código; aquí se muestra el estado final.",
+  doc: "Hero de la home pública (US-HERO-01), escritorio 1280: search arriba (HeroSearchNav), Container 6xl con Grid de dos columnas 6:5 (7:5 en md, una columna en base: texto, imagen, beneficios). Texto alineado a la izquierda: badge, H1 con segunda línea en brand.fg, subtítulo y dos botones xl (48px). A la derecha, imagen HERO_MAIN en arco (borderTopRadius full, borderBottomRadius 2xl, 4:5, maxH 560) con capa de acento brand.muted desplazada 16px abajo a la derecha desde md. Debajo, un panel de beneficios HERO_ATTRIBUTES con ícono. Sin claims de sin gluten, sin TACC ni 100 %. Animaciones hero-rise/hero-slide en el código; aquí se muestra el estado final.",
   meta: {
     code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
     route: "/",
     search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch",
-    syncedCommit: "8af606e96e55"
+    syncedCommit: "9e818131b93f"
   },
   width: 1280px,
-  height: 720px,
+  height: 900px,
   layout: {stack: {direction: .column, align-items: .center, item-gap: 40px}},
   fill: tokens.colors.bg,
   padding: [48px, 64px, 64px],
-  children: [search, welcome, attributes],
+  children: [search, grid, benefits],
 
   search = frame : forms.textInput {
     width: 640px,
@@ -26,145 +27,173 @@ hero = frame {
     }
   }
 
-  welcome = frame {
-    layout: {stack: {direction: .column, align-items: .center, item-gap: 20px}},
-    children: [eyebrow, title, subtitle, actions],
+  grid = frame {
+    doc: "Grid templateColumns lg minmax(0,6fr) minmax(0,5fr), gap 48, alignItems center.",
+    width: 1152px,
+    layout: {stack: {align-items: .center, item-gap: 48px}},
+    children: [welcome, media],
 
-    eyebrow = text {
-      fill: tokens.colors.brand-fg,
-      contents: "Horneando momentos",
-      font-size: 14,
-      font-family: "DejaVu Sans",
-      font-style: "Bold",
-      align: .center
-    }
+    welcome = frame {
+      width: 628px,
+      layout: {stack: {direction: .column, item-gap: 24px}},
+      children: [badge, title, subtitle, actions],
 
-    title = frame {
-      layout: {stack: {direction: .column, align-items: .center}},
-      children: [titleLine1, titleLine2],
+      badge = frame {
+        doc: "Chakra Badge colorPalette=brand variant=subtle size=md rounded=full, con punto de 6px brand.solid aria-hidden.",
+        layout: {stack: {align-items: .center, item-gap: 8px}},
+        fill: tokens.colors.brand-subtle,
+        corner-radius: scale.lengths.radius-full,
+        padding: [4px, 12px],
+        children: [badgeDot, badgeLabel],
 
-      titleLine1 = text {
-        fill: tokens.colors.fg,
-        contents: "Pastelería natural,",
-        font-size: 60,
-        font-family: "DejaVu Sans",
-        font-style: "Bold",
-        align: .center
-      }
+        badgeDot = frame {
+          width: 6px,
+          height: 6px,
+          fill: tokens.colors.brand-solid,
+          corner-radius: scale.lengths.radius-full
+        }
 
-      titleLine2 = text {
-        fill: tokens.colors.brand-fg,
-        contents: "para cada momento.",
-        font-size: 60,
-        font-family: "DejaVu Sans",
-        font-style: "Bold",
-        align: .center
-      }
-    }
-
-    subtitle = text {
-      width: 640px,
-      fill: tokens.colors.fg-muted,
-      contents: "Sin gluten, sanos y ricos. Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.",
-      font-size: 18,
-      font-family: "DejaVu Sans",
-      align: .center
-    }
-
-    actions = frame {
-      layout: {
-        stack: {direction: .column, align-items: .center, item-gap: 20px}
-      },
-      children: [cta, ordersLink],
-
-      cta = frame : buttons.buttonPrimary {
-        label {
-          contents: "Ver el catálogo →"
+        badgeLabel = text {
+          fill: tokens.colors.brand-fg,
+          contents: "Horneando momentos",
+          font-size: 14,
+          font-family: "DejaVu Sans",
+          font-style: "Bold"
         }
       }
 
-      ordersLink = text {
+      title = frame {
+        doc: "Heading h1#hero-title, fontSize 4xl/5xl/6xl (60 en xl), lineHeight 1.05, maxW 16ch.",
+        layout: {stack: {direction: .column}},
+        children: [titleLine1, titleLine2],
+
+        titleLine1 = text {
+          fill: tokens.colors.fg,
+          contents: "Con harina de almendras,",
+          font-size: 60,
+          font-family: "DejaVu Sans",
+          font-style: "Bold"
+        }
+
+        titleLine2 = text {
+          fill: tokens.colors.brand-fg,
+          contents: "sanos y ricos.",
+          font-size: 60,
+          font-family: "DejaVu Sans",
+          font-style: "Bold"
+        }
+      }
+
+      subtitle = text {
+        width: 560px,
         fill: tokens.colors.fg-muted,
-        contents: "¿Ya pediste? Mirá tus pedidos y en qué estado está cada uno.",
-        font-size: 16,
-        font-family: "DejaVu Sans",
-        align: .center
+        contents: "Elegí del catálogo con los precios de tu lista, armá tu pedido y seguilo hasta que llega.",
+        font-size: 18,
+        font-family: "DejaVu Sans"
+      }
+
+      actions = frame {
+        doc: "Stack row desde sm (column a ancho completo en base), gap 12. Primario colorPalette=brand size=xl a #catalogo; secundario variant=outline size=xl borderColor=fg.muted a /my-orders, visible con y sin sesión.",
+        layout: {stack: {item-gap: 12px}},
+        children: [cta, orders],
+
+        cta = frame : buttons.buttonPrimary {
+          min-height: 48px,
+
+          label {
+            contents: "Ver el catálogo →"
+          }
+        }
+
+        orders = frame : buttons.buttonOutline {
+          min-height: 48px,
+          border: tokens.colors.fg-muted,
+
+          label {
+            contents: "Mis pedidos"
+          }
+        }
+      }
+    }
+
+    media = frame {
+      doc: "Contenedor de la imagen HERO_MAIN. La capa de acento (brand.muted) va detrás, desplazada 16px abajo a la derecha, solo desde md; aquí se omite porque brand.muted y bg.muted no están en tokens/colors.elyx (el marco usa bg-subtle como aproximación). Forma real: arco, borderTopRadius full y borderBottomRadius 2xl.",
+      width: 476px,
+      height: 560px,
+      fill: tokens.colors.bg-subtle,
+      corner-radius: scale.lengths.radius-lg,
+      children: heroImage,
+
+      heroImage = frame {
+        doc: "next/image fill, objectFit cover, priority, sizes (min-width: 48em) 42vw, 100vw, alt vacío. Placeholder del isotipo (public/images/hero/placeholder.svg) hasta tener la foto real (T12); en oscuro lleva filter invert(1).",
+        width: 476px,
+        height: 560px,
+        fill: {image: {ref: heroPlaceholder, sizing: .fit}}
       }
     }
   }
 
-  attributes = frame {
-    layout: {stack: {justify-content: .center, item-gap: 16px}},
-    children: [attr1, attr2, attr3],
+  benefits = frame {
+    doc: "ul role=list aria-label=\"Etiquetas del catálogo\": un panel bg.panel, borde 1px, rounded xl. Desde md, columnas iguales (una por HERO_ATTRIBUTES) con divideX 1px y texto centrado; en base, filas de 64px con ícono a la izquierda y divideY. Ícono de 20px (sprite leaf / cake-slice) en círculo de 40px brand.subtle, aria-hidden.",
+    width: 1152px,
+    layout: {stack: {item-gap: 0px}},
+    fill: tokens.colors.panel,
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-lg,
+    children: [benefit1, benefit2],
 
-    attr1 = frame {
-      width: 320px,
-      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-      fill: tokens.colors.panel,
-      border: tokens.colors.border,
-      corner-radius: scale.lengths.radius-lg,
-      padding: 24px,
-      children: [attr1Label, attr1Status],
+    benefit1 = frame {
+      width: 576px,
+      layout: {stack: {direction: .column, align-items: .center, item-gap: 10px}},
+      padding: [20px, 16px],
+      children: [benefit1Icon, benefit1Label, benefit1Status],
 
-      attr1Label = text {
+      benefit1Icon = frame {
+        width: 40px,
+        height: 40px,
+        fill: tokens.colors.brand-subtle,
+        corner-radius: scale.lengths.radius-full
+      }
+
+      benefit1Label = text {
         fill: tokens.colors.fg,
-        contents: "Sin gluten",
-        font-size: 18,
+        contents: "Harina de almendras",
+        font-size: 16,
         font-family: "DejaVu Sans",
         font-style: "Bold"
       }
 
-      attr1Status = text {
+      benefit1Status = text {
         fill: tokens.colors.fg-success,
-        contents: "100 % harina de almendras",
+        contents: "La base de nuestras recetas",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
     }
 
-    attr2 = frame {
-      width: 320px,
-      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-      fill: tokens.colors.panel,
+    benefit2 = frame {
+      width: 576px,
+      layout: {stack: {direction: .column, align-items: .center, item-gap: 10px}},
       border: tokens.colors.border,
-      corner-radius: scale.lengths.radius-lg,
-      padding: 24px,
-      children: [attr2Label, attr2Status],
+      padding: [20px, 16px],
+      children: [benefit2Icon, benefit2Label, benefit2Status],
 
-      attr2Label = text {
-        fill: tokens.colors.fg,
-        contents: "100 % Natural",
-        font-size: 18,
-        font-family: "DejaVu Sans",
-        font-style: "Bold"
+      benefit2Icon = frame {
+        width: 40px,
+        height: 40px,
+        fill: tokens.colors.brand-subtle,
+        corner-radius: scale.lengths.radius-full
       }
 
-      attr2Status = text {
-        fill: tokens.colors.fg-success,
-        contents: "Sin conservantes",
-        font-size: 14,
-        font-family: "DejaVu Sans"
-      }
-    }
-
-    attr3 = frame {
-      width: 320px,
-      layout: {stack: {direction: .column, align-items: .center, item-gap: 4px}},
-      fill: tokens.colors.panel,
-      border: tokens.colors.border,
-      corner-radius: scale.lengths.radius-lg,
-      padding: 24px,
-      children: [attr3Label, attr3Status],
-
-      attr3Label = text {
+      benefit2Label = text {
         fill: tokens.colors.fg,
         contents: "Ricos",
-        font-size: 18,
+        font-size: 16,
         font-family: "DejaVu Sans",
         font-style: "Bold"
       }
 
-      attr3Status = text {
+      benefit2Status = text {
         fill: tokens.colors.fg-success,
         contents: "Pastelería artesanal",
         font-size: 14,
