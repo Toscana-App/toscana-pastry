@@ -346,12 +346,18 @@ class SQLProductRepository(ProductRepository):
     async def tag_counts(
         self, published_only: bool = False
     ) -> list[tuple[str, int]]:
+        # The tag filter ignores case (_tag_match), so "Vegano" and "vegano"
+        # are one tag: one row for all its spellings, counting each product once.
         column = _tags_from()
+        key = func.lower(column.c.value)
         result = await self.session.execute(
-            select(column.c.value, func.count())
+            select(
+                func.min(column.c.value),
+                func.count(func.distinct(ProductORM.id)),
+            )
             .select_from(ProductORM)
             .join(column, true())
             .where(*_listed(published_only))
-            .group_by(column.c.value)
+            .group_by(key)
         )
         return [(row[0], row[1]) for row in result.all()]

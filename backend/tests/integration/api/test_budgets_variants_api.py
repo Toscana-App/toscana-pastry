@@ -263,3 +263,54 @@ class TestConvert:
         assert orders["total"] == 0
         detail = (await client.get(f"{BUDGETS}/{budget['id']}")).json()
         assert detail["items"][0]["display_name"] == "Budín · Chocolate"
+
+
+class TestRecomputeKeepsFlavor:
+    """PUT sin items y /recalculate rearman las líneas del presupuesto guardado."""
+
+    async def test_changing_only_the_margin_keeps_each_flavor(self, client):
+        budget = await _create(
+            client, _item("budin", "v-choco", 2), _item("budin", "v-vainilla", 1)
+        )
+        response = await client.put(f"{BUDGETS}/{budget['id']}", json={"margin_pct": 50})
+        assert response.status_code == 200, response.text
+        items = _by_variant(response.json())
+        assert set(items) == {"v-choco", "v-vainilla"}
+        assert (items["v-choco"]["display_name"], items["v-choco"]["unit_selling"]) == (
+            "Budín · Chocolate",
+            1950,
+        )
+        assert items["v-vainilla"]["unit_selling"] == 1500
+
+    async def test_manual_override_on_a_flavored_item_survives_a_put(self, client):
+        response = await client.post(
+            BUDGETS,
+            json={
+                "customer_id": "c1",
+                "calculation_mode": "manual",
+                "items": [_item("budin", "v-choco", 1, price_override=5000)],
+            },
+        )
+        assert response.status_code == 201, response.text
+        budget = response.json()
+        response = await client.put(
+            f"{BUDGETS}/{budget['id']}", json={"delivery_address": "Calle 1"}
+        )
+        assert response.status_code == 200, response.text
+        item = response.json()["items"][0]
+        assert (item["variant_id"], item["unit_selling"], item["price_overridden"]) == (
+            "v-choco",
+            5000,
+            True,
+        )
+
+    async def test_recalculate_keeps_each_flavor(self, client):
+        budget = await _create(
+            client, _item("budin", "v-choco", 2), _item("budin", "v-vainilla", 1)
+        )
+        response = await client.post(f"{BUDGETS}/{budget['id']}/recalculate")
+        assert response.status_code == 200, response.text
+        detail = (await client.get(f"{BUDGETS}/{budget['id']}")).json()
+        items = _by_variant(detail)
+        assert set(items) == {"v-choco", "v-vainilla"}
+        assert items["v-choco"]["unit_selling"] == 2600

@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/products.desktop.light.jpg" as capture
+
+products_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /products. Viewport desktop 1440x900, tema light. Titulo: Pastelería Toscana. Encabezados: H1:Lista de precios. Botones: 7; inputs: ?; tablas: [{'cols': 2, 'rows': 7}]; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/products",
+    source: "odd/evidence/ui-audit/admin/products.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

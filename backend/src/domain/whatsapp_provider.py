@@ -9,6 +9,7 @@ DEFAULT_COUNTRY_CODE = "+54"
 _E164_MIN_DIGITS = 8
 _E164_MAX_DIGITS = 15
 _LOCAL_AR_LENGTHS = (10, 11)
+_AR_TRUNK_PREFIX = "0"
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,14 @@ def normalize_e164(phone: str) -> str:
         digits = cleaned[1:]
     elif cleaned.startswith("00"):
         digits = cleaned[2:]
+    elif (
+        cleaned.isdigit()
+        and cleaned.startswith(_AR_TRUNK_PREFIX)
+        and len(cleaned) - len(_AR_TRUNK_PREFIX) in _LOCAL_AR_LENGTHS
+    ):
+        # Local number written with the trunk prefix ("0351 412-3456"):
+        # the 0 is dialled only inside Argentina and never goes after +54.
+        digits = DEFAULT_COUNTRY_CODE[1:] + cleaned[len(_AR_TRUNK_PREFIX):]
     elif cleaned.isdigit() and len(cleaned) in _LOCAL_AR_LENGTHS:
         digits = DEFAULT_COUNTRY_CODE[1:] + cleaned
     else:

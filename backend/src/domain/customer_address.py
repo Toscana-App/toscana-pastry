@@ -85,14 +85,21 @@ def add_address(
 
 
 def apply_changes(
-    address: CustomerAddress, changes: dict, *, set_default: bool | None = None
+    address: CustomerAddress,
+    changes: dict,
+    *,
+    set_default: bool | None = None,
+    now: datetime.datetime | None = None,
 ) -> CustomerAddress:
     if set_default is False and address.is_default:
         raise CannotUnsetDefault(
             "No se puede quitar el default: debe existir exactamente una"
         )
     return replace(
-        address, **changes, is_default=address.is_default or set_default is True
+        address,
+        **changes,
+        is_default=address.is_default or set_default is True,
+        updated_at=now or datetime.datetime.now(datetime.UTC),
     )
 
 

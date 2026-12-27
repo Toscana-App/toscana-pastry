@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { apiFetch: vi.fn(), apiPath: actual.apiPath };
+});
 
 import { apiFetch } from "@/lib/api";
 import { calcMaterialsService } from "./calcMaterialsService";

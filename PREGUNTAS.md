@@ -235,3 +235,31 @@ Log de dudas que el orquestador (sesión de pi) no puede resolver solo. El usuar
 **Pregunta**: ¿qué pasa si AFRelay se muda a otra máquina (p. ej. TrueNAS)?
 
 **Decisión propuesta (lo que voy a hacer)**: no hace nada ahora — es una decisión de infraestructura futura. Si se muda: cambia el env (`AFRELAY_URL`) y se revisa el binding del puerto en el compose (hoy `127.0.0.1` por diseño). Sin impacto en código del backend. Se documenta en el PR como nota de despliegue.
+
+---
+
+## [CERRADA por decisión] 2026-12-19 — Eliminación de cuenta (US-BAJA-01..05): decisiones de diseño y de backlog
+
+**Contexto**: la US de producto "Eliminación de cuenta", su diseño y la arquitectura dejaron decisiones abiertas para el dueño del producto. Se cerraron antes de pasar el backlog a desarrollo (ODD `odd/tasks/us-baja-01..05`).
+
+**Decisiones** (fuente entre paréntesis):
+
+- **D2 plazo**: la eliminación se completa dentro de los 5 días hábiles desde la solicitud (Ley 25.326 art. 16, supuesto de la arquitectura, no es asesoramiento legal). Días hábiles = lunes a viernes, sin feriados en v1 (Gaspar, 2026-12-19, vía principal-engineer).
+- **Política de privacidad y términos**: se alinean con D2 en US-BAJA-05; dejan de prometer 30 días (Gaspar, 2026-12-19, vía principal-engineer).
+- **D3 comprobantes de pago**: se conservan todos en v1, también los de pedidos no pagados, sin operaciones de archivo (Gaspar, 2026-12-19, vía principal-engineer).
+- **D4 tenant del negocio**: se anonimizan nombre ("Negocio eliminado") y ciudad (NULL); la fila se conserva (Gaspar, 2026-12-19, vía principal-engineer).
+- **D5 re-registro**: con la misma cuenta de Google se permite registrarse como cuenta nueva, sin historial (Gaspar, 2026-12-19, vía principal-engineer).
+- **D6 leads y CRM**: el CRM no cambia en v1; al completar la baja se borran las consultas del formulario de contacto con el mismo email (Gaspar, 2026-12-19, vía principal-engineer).
+- **D7 sesión reciente**: no se exige en v1, porque la baja es recuperable (Gaspar, 2026-12-19, vía principal-engineer).
+- **D8 emails**: ninguno en v1 (Gaspar, 2026-12-19, vía principal-engineer).
+- **D10 pedidos en curso**: se puede pedir la baja con pedidos en curso; el diálogo avisa y el bloqueo es solo al completar (Gaspar, 2026-12-19, vía principal-engineer).
+- **D12**: confirmar la baja no pide escribir "ELIMINAR" (diseño, 2026-12-13).
+- **D13**: el botón "Eliminar mi cuenta" es visible y discreto (diseño, 2026-12-13).
+- **D14**: al pedir la baja se muestra la fecha hasta la que la recuperación está garantizada (diseño, 2026-12-13).
+- **ADR 0004**: el estado de la cuenta vive en `users.status`, como excepción a ADR 0001 (Gaspar, 2026-12-19, vía principal-engineer; `docs/adr/0004-account-status-on-users.md` llega con US-BAJA-01).
+- **PB1**: US-BAJA-02 y US-BAJA-03 salen juntas a producción (Gaspar, 2026-12-19 04:01 UTC, "Sí, todo como recomendás", vía scrum-master).
+- **PB2**: textos legales con el texto propuesto en el backlog; antes del merge los revisa quien asesore a Gaspar en lo legal (Gaspar, 2026-12-19 04:01 UTC, vía scrum-master).
+- **PB3**: #172 (login email + contraseña) se mergea antes de US-BAJA-01 (Gaspar, 2026-12-19 04:01 UTC, vía scrum-master).
+- **PB4**: en v1, los pedidos de una cuenta eliminada muestran "Cliente eliminado" solo como texto, sin estilo especial (Gaspar, 2026-12-19 04:01 UTC, vía scrum-master).
+
+**Decisión propuesta (lo que voy a hacer)**: implementar US-BAJA-01..05 con estas decisiones. Cambiar cualquiera requiere actualizar el ODD correspondiente antes del código.

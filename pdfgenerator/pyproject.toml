@@ -19,7 +19,7 @@ pdfgenerator = "pdfgenerator.server:run"
 dev = [
     "pytest>=8.0",
     "httpx>=0.27",
-    "pypdf>=4.0",
+    "pypdf>=7.2.0",
 ]
 
 [build-system]

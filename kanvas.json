@@ -25,7 +25,18 @@
     {
       "id": "DA",
       "name": "Documentos ARCA"
-    }
+    },
+    {
+      "id": "IMG",
+      "name": "Imágenes"
+    },
+    {
+      "id": "CFG",
+      "name": "Configuración"
+    },
+    {
+      "id": "DS",
+      "name": "Diseño (Elyx)"    }
   ],
   "tasks": [
     {
@@ -667,6 +678,23 @@
       ]
     },
     {
+      "id": "IMG-01",
+      "title": "Downscale de la foto en el cliente antes del upload",
+      "state": "proposed",
+      "group": "IMG",
+      "at": "2026-12-15T12:01:35Z",
+      "by": "hermes",
+      "desc": "El upload de foto de producto viaja al servidor con el original (hasta 15 MB) y el backend lo re-encoda de todos modos capado a 2048 px. Agregar preparacion en el cliente (canvas -> WebP, lado largo 2048) para reducir el payload ~90-95% sin cambiar el contrato. Solo frontend: modules/products. Criterios: archivos chicos (<300KB) no se tocan; fallback al original si el browser no puede procesar; EXIF orientation respetada (imageOrientation: from-image). PR unico frontend, gates: vitest + tsc + eslint + build.",
+      "notes": [
+        {
+          "at": "2026-12-15T12:02:13Z",
+          "by": "hermes",
+          "text": "Gaspar lo pidio explícitamente en Telegram: arranco la implementacion ahora (ub-mode, TDD). Rama feat/downscale-product-image, solo frontend."
+
+        }
+      ]
+    },
+    {
       "id": "GS-04",
       "title": "Auth: cierre de huecos (gate prod /auth/login + enlace Google autenticado)",
       "state": "proposed",
@@ -881,6 +909,92 @@
       "by": "hermes",
       "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09.",
       "notes": []
+    },
+    {
+      "id": "CFG-01",
+      "title": "Configuración de servicios externos para e2e",
+      "state": "proposed",
+      "group": "CFG",
+      "at": "2026-12-09T23:02:41Z",
+      "by": "hermes",
+      "desc": "Tarea de Gaspar (configuración, no código). Pendientes para pruebas e2e reales de main:\n\n1. GOOGLE_CLIENT_ID (OAuth Client ID Web de Google Cloud, con origins autorizados localhost:3000 + dominio real). Va en backend (.env) y frontend. Sin esto: Google Sign-In responde 'no configurado' y el botón GSI no renderiza.\n2. Mercado Pago sandbox: MP_ACCESS_TOKEN + MP_WEBHOOK_SECRET (del panel de MP). Sin esto el checkout provider devuelve 503 payment_provider_unavailable. Opcional: MP_NOTIFICATION_URL pública para webhooks reales (si no, se usa el mock local MP_API_URL).\n3. AFIP/ARCA homologación (solo si se quiere e2e de facturación): servicio arca-service con ARCA_TAX_ID, ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM (contenido PEM en .env, ver arca-service/README.md), ARCA_SERVICE_TOKEN compartido con el backend (ARCA_SERVICE_URL + ARCA_SERVICE_TOKEN en backend/.env) + CUIT y punto de venta en invoicing_settings. Sin esto degrada a 503 afip_unavailable.\n4. WhatsApp Business real: bloqueado — el provider real no existe en código (solo mock + wa.me); requiere implementar WH-02 primero. Cuando exista: app de Meta, phone_number_id, token, app secret, verify token.\n5. GA4 (opcional): NEXT_PUBLIC_GA4_MEASUREMENT_ID, solo analytics, no bloquea e2e.\n\nMínimo para e2e completo: items 1 y 2. Referencia: exploración de main b9e16e2 (09/12/2026); punto 3 actualizado al arca-service (23/12/2026).",
+      "notes": []
+    },
+    {
+      "id": "DS-01",
+      "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
+      "state": "completed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-23T20:20:42Z",
+      "by": "hermes",
+      "desc": "Relevamiento del diseño en Elyx (odd/elyx/design: tokens de theme.ts, librería Chakra UI v3, 8 pantallas: login, hero, catálogo, carrito, checkout, mis pedidos, admin, admin productos) y guard de sincronización diseño↔frontend: odd/elyx/design/sync.json mapea cada .elyx a sus fuentes de código y al commit con el que está sincronizado (espejo meta.syncedCommit en los layers); odd/elyx/tools/design_sync.py check/stamp; hooks .githooks (post-commit avisa, pre-push bloquea diseños desatrasados). Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-23T20:20:42Z",
+          "by": "hermes",
+          "text": "Hecho en feature/auth-link-ui: 18 diseños stampeados con el último commit real de sus fuentes; check 18/18 ok (login y cards avisan por el WIP sin commitear de auth); elyx diagnostics 0/0; 29 tests de design_sync verdes, 10/10 mutantes muertos (sin crapper/mutator instalados: mutación manual); hooks probados e2e en repo descartable (push en sync pasa, desatrasado se bloquea, re-stamp desbloquea). Activación por checkout: git config core.hooksPath .githooks."
+        },
+        {
+          "at": "2026-12-24T15:33:28Z",
+          "by": "hermes",
+          "text": "Completada con OK de Gaspar: mergeada en main (#186, #187) con suite verde."
+        }
+      ]
+    },
+
+    {
+      "id": "DS-02",
+      "title": "Switch coral: verificación en toda la app y estándar en DESIGN.md",
+      "state": "completed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T14:29:48Z",
+      "by": "hermes",
+      "desc": "El switch coral ya está en el tema (PR #188, aca5fc18: slotRecipes.switch en frontend/src/components/ui/theme.ts, colorPalette brand, track apagado brand.emphasized, thumb blanco; cubre los 8 Switch.Root). Queda: 1) verificar los 8 switches en light y dark, estados activado/desactivado/disabled y foco por teclado (oscuro no revisado); 2) documentar el estándar en DESIGN.md (hoy sin sección); 3) accesibilidad: thumb blanco sobre coral #ff7078 = 2,7:1 (bajo 3:1) — colores elegidos por Gaspar, no cambiarlos, reportar opciones y que decida; 4) defectos solo se corrigen en el tema, con test, y tocar theme.ts/DESIGN.md obliga a sincronizar Elyx (design_sync.py stamp). Brief: odd/briefs/ds-02-switch-coral.md. Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-24T15:33:28Z",
+          "by": "hermes",
+          "text": "Completada con OK de Gaspar: estándar en main (#191, #192); contraste resuelto con borde 1px brand.contrast en el thumb."
+        }
+      ]
+    },
+    {
+      "id": "DS-03",
+      "title": "Auth y onboarding de negocio: logo en card, registro simplificado, tabla y paddings",
+      "state": "completed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T18:25:08Z",
+      "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas.",
+      "by": "hermes",
+      "desc": "Pedido de Gaspar: quitar Nombre (opcional), logo horizontal SVG dentro de la card de auth, copy de repetir contraseña y footer, ocultar 'Paso 1 de 1', tabla de solicitudes en una fila con elipsis, paddings estándar, responsive y sync Elyx.",
+      "notes": [
+        {
+          "at": "2026-12-24T21:09:43Z",
+          "by": "hermes",
+          "text": "Completada: mergeada en main (PR #194, a87f7798); CI de main 3/3 verde (run 51665492009)."
+        }
+      ]
+    },
+    {
+      "id": "DS-04",
+      "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
+      "state": "completed",
+      "group": "DS",
+      "deps": [],
+      "at": "2026-12-24T19:06:45Z",
+      "summary": "Implementado y verificado en navegador: verify.cjs 6/6 casos con errores=0. Causa raíz S3 (revisada): el Suspense del Navbar hidrata después de que AuthProvider puso loading=false, así que loading no era guard de hidratación; fix con useSyncExternalStore (server snapshot false). Gates: tsc 0, eslint 0, vitest 1086, build 0, design_sync check y elyx diagnostics limpios. Pendiente: merge de #194 primero, luego este PR.",
+      "by": "hermes",
+      "desc": "ODD: odd/tasks/auth_onboarding_followups.md. Delegado a frontend-developer.",
+      "notes": [
+        {
+          "at": "2026-12-24T21:09:43Z",
+          "by": "hermes",
+          "text": "Completada: mergeada en main (PR #195, e0f5c6e8); CI de main 3/3 verde (run 51665492009)."
+        }
+      ]
     }
   ]
 }
