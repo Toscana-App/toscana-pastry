@@ -77,9 +77,14 @@ jobs:
       - name: Audit locked dependencies
         # Fails on any known vulnerability in the lockfile: pip-audit has no
         # severity filter. The report is also kept as an artifact.
+        #
+        # --ignore-vuln CVE-2026-137940: pillow sin fix upstream publicado
+        # (OSV: last_affected 13.0.0, fixed: []). Ignore acotado a este CVE;
+        # REMOVER cuando Pillow publique versión corregida — issue #201.
         run: |
           set -o pipefail
           pip-audit -r "${RUNNER_TEMP}/requirements.txt" --require-hashes --disable-pip \
+            --ignore-vuln CVE-2026-137940 \
             --progress-spinner off --format markdown | tee "${RUNNER_TEMP}/pip-audit.md"
 
       - name: Upload report
