@@ -33,12 +33,15 @@ Source: [Clean coding guideline for Python backend development](https://medium.c
 |---|---|---|
 | Re-implement rounding, cents conversion or price derivation | `round_to_step` and the `quantize(..., ROUND_HALF_UP)` helpers in `domain/pricing.py`, `decimal_to_cents`/`format_money_cents` in `api/v1/money.py`, `derive_product_price` and `domain/pricing_service.py` | Two formulas drift and prices stop matching |
 | Copy a block from another router | Move the shared part to `domain/` (rules) or a repository (queries) and call it from both | One fix, one place |
+| Write a new guard or helper without looking for an existing one | Reuse the shared ones: `csv_safe` (`api/v1/csv_export.py`), `read_upload_capped` (`api/v1/uploads.py`), `contains_pattern` (`data/accent.py`), the limiters and key functions in `api/v1/rate_limit.py`. When you find a second copy, merge both into one module in the same PR | PR #115 found two CSV guards, one missing `\r`; PR #119 found the upload loop copied twice |
 
 ## Constants
 
 | Don't | Do instead | Why |
 |---|---|---|
 | Magic numbers or strings (`* 0.21`, `5 * 1024 * 1024`, `"admin"`) | A module constant (`MAX_RECEIPT_BYTES`), an `Enum` (`UserRole`, `OrderStatus`) or a `Settings` field | The name explains the value and changes in one place |
+| Inline limits, caps or lock keys (`max_length=300`, `le=999`, `pg_advisory_xact_lock(42)`) | Named constants with a comment that cites their source (`MAX_PORTAL_ORDER_ITEMS`, `WHATSAPP_DAILY_LIMIT_LOCK_KEY`, `# Budgets from docs/specs/security.md §11`) | Security limits get reviewed and tuned; they must be easy to find |
+| Copy a user-facing message into several routes and tests | A module constant (`RATE_LIMITED_DETAIL`, `DATABASE_TIMEOUT_DETAIL`, `INGREDIENT_IN_USE_DETAIL`) that tests import | Changing the wording does not break tests one by one |
 | Hard-code business values the shop can change (markups, steps, windows) | Read them from business settings | The PRD keeps them configurable |
 
 ## Types
@@ -57,6 +60,7 @@ Source: [Clean coding guideline for Python backend development](https://medium.c
 | `except Exception:` for cleanup without re-raising | Clean up (rollback, delete the written file) and `raise`, as in `domain/use_cases/upload_receipt.py` | The caller still learns that it failed |
 | Lose the cause when re-raising | `raise NewError(...) from exc` | Keeps the original traceback |
 | `print()` | `logger = logging.getLogger(__name__)`; never log tokens, passwords, CUIT or card data | Logs are the only trace in production |
+| Answer a 5xx or 503 without a log line | `logger.warning` (or `exception` for a 500) with the method, path and error class before responding | Without it nobody knows which endpoint or query failed (review of PR #110) |
 | New exception types that inherit from `Exception` for invalid input | Subclass `ValueError` or an existing domain error (`InvalidTransitionError`) | Matches `domain/` and the router mappings |
 
 ## Comments and docstrings

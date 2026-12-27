@@ -17,10 +17,21 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 | Don't | Do instead | Why |
 |---|---|---|
 | Call `fetch()` from a component or hook | Add a function to the feature's `service.ts` and call it | One place for URLs, auth and error mapping (`ApiError`) |
+| Add a new service or type file under `src/services/` or `src/types/` | `modules/<feature>/service.ts` and `modules/<feature>/types.ts`. The files in `src/services/` and `src/types/` are older; do not move them in passing | One place per feature; PR #114 had to patch services in both trees |
+| Interpolate a value into an API path with a plain template literal (`` `/products/${id}` ``) | The `apiPath` tag from `lib/api.ts`: `` apiPath`/orders/${orderId}/payment` ``. Build query strings with `URLSearchParams` and append them after. `lib/apiPathUsage.test.ts` fails on an untagged `/${...}` or `=${...}` in a service (PR #114) | An id with `/`, `?` or `..` would change the request's path |
+| Branch on `error.message` to tell backend errors apart | Branch on `ApiError.status`, or on a `code` field in `ApiError.payload` when the backend sends one; show `error.message` to the user. `StepReview.tsx` still compares the message with `order_window_closed` and `out_of_stock`, which the backend sends as bare codes; keep both sides in step if you touch them | The message is a Spanish sentence meant for people (`.claude/rules/fastapi.md`, "Errors") |
 | Add SWR, React Query, server actions or server-side data fetching on your own | Ask the user first | Auth depends on the client-side session refresh in `lib/api.ts` |
 | Compute or adjust prices in the browser | Call `POST /api/v1/pricing/preview` (or `/dual`) and show the server's values | `AGENTS.md` prohibition |
 | Let a slow response overwrite a newer one | Use a `cancelled` flag in the effect cleanup, as in `modules/orders/hooks/useOrders.ts` | Typing in a search box fires several requests |
 | Fire a request on every keystroke | `useDebounce` from `modules/shared/useDebounce` (250 ms in `useOrders`) | Fewer requests, no flicker |
+
+## URLs, redirects and headers
+
+| Don't | Do instead | Why |
+|---|---|---|
+| Navigate to a path read from the query string, storage or an API response (`?from=`) | `safeRedirectTarget` from `lib/portalRoutes.ts`: same origin only, with a fixed fallback (PR #114) | `?from=/\evil.com` and `/..//evil.com` sent users to another site |
+| Render an external link from an API response (a payment `checkout_url`) after a suffix check (`host.endsWith(".mercadopago.com")`) or rebuild it from its parts | Parse it with `new URL`, require `https`, an exact host from a named allow-list, no user, password or port, and render `parsed.href` (`toTrustedCheckoutUrl` in `components/checkout/PaymentCard.tsx`, PR #114) | Suffix checks trust any subdomain, and the old list missed the real Argentine host, so the pay button never showed |
+| Set security headers per page or in middleware | `headers()` in `frontend/next.config.ts`, with `src/next-config.test.ts` and `docs/specs/security.md` §18 updated in the same change. No CSP until its own story (P17, PR #113) | One list, tested, matching the spec |
 
 ## Waterfalls (critical)
 
@@ -59,6 +70,8 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 ## Forms and types
 
 - Forms use `react-hook-form` with `zodResolver` and the zod schema in `modules/<feature>/schema.ts`. Do not validate by hand in `onSubmit`.
+- Keep the zod limits equal to the backend schema's (`max_length`, item counts, closed values), so the user sees the error before the request; the backend stays the authority (PR #119).
+- A honeypot field is positioned off screen inside an `aria-hidden="true"` wrapper, with `tabIndex={-1}` and `autoComplete="off"`, never `display: none` (bots skip hidden fields). Test that it is not reachable by role or by Tab (`components/contact/LeadForm.tsx`, PR #117).
 - Types for API payloads live in `modules/<feature>/types.ts`. No `any`; map raw responses with typed helpers as `modules/budgets/service.ts` does.
 - UI copy is Spanish (es-AR); identifiers are English.
 
@@ -66,6 +79,8 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 
 - `vitest` + React Testing Library, test file next to the source (`Foo.tsx` → `Foo.test.tsx`). Query by role and label, not by class or test id when a role exists.
 - Accessibility: `jest-axe` in component tests; the role-leak e2e is in `frontend/e2e/`.
+- Security helpers (`apiPath`, `safeRedirectTarget`, `toTrustedCheckoutUrl`) are tested with a table of hostile inputs (`//x`, `/\x`, control characters, `javascript:`, `data:`, dot segments). Add the new case to the table when you find one.
+- CI runs `npm audit --audit-level=high --omit=dev` (PR #113). Check it before adding a production dependency.
 
 ## Not adopted from the source
 
