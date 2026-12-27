@@ -31,9 +31,9 @@ PARA que nadie en la red pueda entrar a Postgres con el superuser.
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
 | T1 | docs | Registrar la decisión de topología (ADR 0005) o actualizar §3 | `docs/adr/0005-*.md` o `docs/specs/security.md` §3 | P1 | Estándar y diseño dicen lo mismo | blocked |
-| T2 | infra | `db` en `127.0.0.1:5432`, `POSTGRES_PASSWORD` obligatorio, red `toscana` (S1) | `docker-compose.yml`, el `.env.example` que lea el compose | T1 | `docker compose config` falla sin `POSTGRES_PASSWORD`; `uv run pytest -q` y el e2e siguen andando contra `localhost:5432` | blocked |
-| T3 | infra (CI) | Check de CI sobre el compose (S3) | `.github/workflows/ci.yml` | T1, T2 | El check falla si `db` publica en algo distinto de lo permitido | blocked |
-| T4 | docs | Nota para volúmenes de desarrollo ya inicializados (cambiar la variable no rota la password: `ALTER USER postgres PASSWORD` o recrear el volumen) | `README.md` o `security.md` | T2 | La nota existe y nombra los dos caminos | blocked |
+| T2 | infra | `db` en `127.0.0.1:5432`, `POSTGRES_PASSWORD` obligatorio, red `toscana` (S1) | `docker-compose.yml`, el `.env.example` que lea el compose | T1 | `docker compose config` falla sin `POSTGRES_PASSWORD`; `uv run pytest -q` y el e2e siguen andando contra `localhost:5432` | done |
+| T3 | infra (CI) | Check de CI sobre el compose (S3) | `.github/workflows/ci.yml` | T1, T2 | El check falla si `db` publica en algo distinto de lo permitido | done |
+| T4 | docs | Nota para volúmenes de desarrollo ya inicializados (cambiar la variable no rota la password: `ALTER USER postgres PASSWORD` o recrear el volumen) | `README.md` o `security.md` | T2 | La nota existe y nombra los dos caminos | done |
 | T5 | infra/docs | Producción según D1 (S2) | a definir con D1 | P1 | Producción documentada sin Postgres expuesto | blocked |
 
 ## DoD
@@ -57,3 +57,4 @@ PARA que nadie en la red pueda entrar a Postgres con el superuser.
 ## Log
 
 - L1 (2026-12-12): backlog creado por el Scrum Master. US marcada bloqueada por D1 según el doble check.
+- L2 (2026-12-12): por pedido de Gaspar (vía scrum-master) se adelantan T2-T4 sin esperar D1. T2: `db` en `127.0.0.1:5432`, `POSTGRES_PASSWORD` con `${...:?}` y red `toscana`; `.env.example` nuevo en la raíz (el que lee el compose). T3: job `compose` en CI con `.github/scripts/check_compose_db_ports.py` (lee `docker compose config --format json`; falla si `db` publica fuera de 127.0.0.1/::1 o usa `network_mode: host`) y sus tests; contra el compose de `main` el check falla. T4: sección "Base de datos local" en el README con los dos caminos. T1 (ADR 0005 o §3) y T5 siguen bloqueadas por D1: hasta T1, `security.md` §3 ("sin puerto publicado") y el check de CI (loopback permitido) dicen cosas distintas.
