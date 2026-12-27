@@ -31,18 +31,18 @@ PARA no terminar en un sitio falso por un link manipulado.
 
 | ID | Capa | Qué | Archivos | Depende de | Criterio de aceptación | Estado |
 |----|------|-----|----------|------------|------------------------|--------|
-| T1 | frontend | `safeRedirectTarget` por origen (S1) | `src/lib/portalRoutes.ts`, `src/lib/portalRoutes.test.ts` | — | Vitest en tabla: `/a` pasa; `//x`, `/\x`, tab, salto de línea, `https://x`, `javascript:` → fallback | pending |
-| T2 | frontend | `toTrustedCheckoutUrl` endurecida (S2) | `src/components/checkout/PaymentCard.tsx` (+ test) | P11 | Vitest: `//evil`, credenciales, host no listado → `null`; host real de prod → URL intacta | pending |
-| T3 | frontend | Helper `apiPath` (S3) | `src/lib/api.ts`, `src/lib/api.test.ts` | — | Vitest: `../`, `/`, `?`, `#` en un id salen codificados | pending |
-| T4 | frontend | Usar `apiPath` en `src/services/*` (S4) | `src/services/*.ts` | T3 | Ningún service de esa carpeta interpola un id sin `apiPath`; tests verdes | pending |
-| T5 | frontend | Usar `apiPath` en `src/modules/*/service.ts` (S4) | `src/modules/*/service.ts` | T3 | Igual que T4 para modules | pending |
+| T1 | frontend | `safeRedirectTarget` por origen (S1) | `src/lib/portalRoutes.ts`, `src/lib/portalRoutes.test.ts` | — | Vitest en tabla: `/a` pasa; `//x`, `/\x`, tab, salto de línea, `https://x`, `javascript:` → fallback | done (#114) |
+| T2 | frontend | `toTrustedCheckoutUrl` endurecida (S2) | `src/components/checkout/PaymentCard.tsx` (+ test) | P11 | Vitest: `//evil`, credenciales, host no listado → `null`; host real de prod → URL intacta | done (#114) |
+| T3 | frontend | Helper `apiPath` (S3) | `src/lib/api.ts`, `src/lib/api.test.ts` | — | Vitest: `../`, `/`, `?`, `#` en un id salen codificados | done (#114) |
+| T4 | frontend | Usar `apiPath` en `src/services/*` (S4) | `src/services/*.ts` | T3 | Ningún service de esa carpeta interpola un id sin `apiPath`; tests verdes | done (#114) |
+| T5 | frontend | Usar `apiPath` en `src/modules/*/service.ts` (S4) | `src/modules/*/service.ts` | T3 | Igual que T4 para modules | done (#114) |
 
 ## DoD
 
-- [ ] TDD: tablas de casos en Vitest rojas antes del cambio.
-- [ ] `npx eslint src`, `npx tsc --noEmit`, `npm test`, `npm run build` verdes; sin `any`.
-- [ ] Un PR, CI verde (incluye Lighthouse). El merge lo hace Gaspar.
-- [ ] Log actualizado.
+- [x] TDD: tablas de casos en Vitest rojas antes del cambio.
+- [x] `npx eslint src`, `npx tsc --noEmit`, `npm test`, `npm run build` verdes; sin `any`.
+- [x] Un PR, CI verde (incluye Lighthouse). El merge lo hace Gaspar.
+- [x] Log actualizado.
 
 ## Dependencias
 
@@ -51,7 +51,11 @@ PARA no terminar en un sitio falso por un link manipulado.
 ## Preguntas abiertas
 
 - P11: ¿cuál es el host real del `checkout_url` que devuelve Mercado Pago en producción (`www.mercadopago.com.ar`)? El diseño sospecha que hoy el link de pago de Argentina puede estar saliendo vacío; conviene verificarlo en prod.
+  - Estado (2026-12-27): sigue sin verificar en prod. #114 deja como válidos `www.mercadopago.com.ar` (`init_point`) y `sandbox.mercadopago.com.ar` (`sandbox_init_point`, credenciales `TEST-`), en `ALLOWED_CHECKOUT_HOSTS` de `PaymentCard.tsx`. Si prod devuelve otro host, se agrega ahí.
 
 ## Log
 
 - L1 (2026-12-12): backlog creado por el Scrum Master desde el diseño (sección Frontend).
+- L2 (2026-12-12): T1 a T5 implementadas con TDD en `fix/us-sec-08-urls-seguras` (PR #114). Además del ODD: el redirect rechaza dot segments que colapsan a `//` (`/..//x`) y caracteres de control; `apiPath` rechaza `.` y `..` como valor; test guardia `src/lib/apiPathUsage.test.ts` falla si un service interpola `/${...}` o `=${...}` sin `apiPath`.
+- L3 (2026-12-19 y 2026-12-20): dos merges de `main` en #114. El servicio nuevo `modules/arca/service.ts` pasó a `apiPath` y `removeCartLine` del carrito con sabores también.
+- L4 (2026-12-27): revisión de #114 sin hallazgos que bloqueen; CI verde (frontend, Lighthouse, backend). Gaspar mergeó #114. P11 queda abierta.
