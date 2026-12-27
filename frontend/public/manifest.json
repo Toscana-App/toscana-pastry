@@ -1,7 +1,7 @@
 {
   "name": "Pastelería Toscana",
   "short_name": "Pastelería Toscana",
-  "description": "Pastelería artesanal sin gluten: catálogo, pedidos y seguimiento.",
+  "description": "Pastelería artesanal con harina de almendras: catálogo, pedidos y seguimiento.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
