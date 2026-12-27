@@ -46,6 +46,7 @@ function detailBody(over: Record<string, unknown> = {}) {
       {
         product_id: "p1",
         product_name: "Torta de Limón",
+        display_name: "Torta de Limón",
         qty: 1,
         unit_cost: 10000,
         unit_selling: 15000,
@@ -199,6 +200,7 @@ describe("BudgetDetailPage — tags de restricción", () => {
           {
             product_id: "p1",
             product_name: "Torta de Limón",
+            display_name: "Torta de Limón",
             qty: 1,
             unit_cost: 10000,
             unit_selling: 15000,
@@ -210,6 +212,7 @@ describe("BudgetDetailPage — tags de restricción", () => {
           {
             product_id: "p2",
             product_name: "Cheesecake de Frutillas",
+            display_name: "Cheesecake de Frutillas",
             qty: 2,
             unit_cost: 8000,
             unit_selling: 12000,
@@ -237,6 +240,7 @@ describe("BudgetDetailPage — tags de restricción", () => {
           {
             product_id: "p1",
             product_name: "Torta de Limón",
+            display_name: "Torta de Limón",
             qty: 1,
             unit_cost: 10000,
             unit_selling: 15000,
@@ -253,5 +257,31 @@ describe("BudgetDetailPage — tags de restricción", () => {
 
     expect(screen.getByText("Torta de Limón")).toBeInTheDocument();
     expect(screen.queryByText(/\+\d/)).not.toBeInTheDocument();
+  });
+});
+
+describe("BudgetDetailPage — sabor por ítem (US-SAB-07)", () => {
+  it("el detalle dice el producto y su sabor, con dos sabores del mismo producto", async () => {
+    const line = (variant_id: string, variant_name: string) => ({
+      product_id: "p1",
+      product_name: "Budín mediano",
+      variant_id,
+      variant_name,
+      display_name: `Budín mediano · ${variant_name}`,
+      qty: 1,
+      unit_cost: 10000,
+      unit_selling: 15000,
+      line_cost: 10000,
+      line_selling: 15000,
+      price_overridden: false,
+      tags: [],
+    });
+    mocks.getDetail.mockResolvedValue(
+      detailBody({ items: [line("v1", "Chocolate"), line("v2", "Vainilla")] }),
+    );
+    renderDetail();
+
+    expect(await screen.findByText("Budín mediano · Chocolate")).toBeInTheDocument();
+    expect(screen.getByText("Budín mediano · Vainilla")).toBeInTheDocument();
   });
 });

@@ -201,3 +201,22 @@ async def test_mark_all_read_partial(lead_repo: SQLLeadRepository):
 
     count = await lead_repo.mark_all_read()
     assert count == 1
+
+
+@pytest.mark.asyncio
+async def test_list_search_treats_like_wildcards_as_literals(
+    lead_repo: SQLLeadRepository,
+):
+    await lead_repo.create(
+        Lead(name="Ana_Ruiz", email="ana@example.com", customer_type="consumer", message="Hi")
+    )
+    await lead_repo.create(
+        Lead(name="AnaXRuiz", email="anax@example.com", customer_type="consumer", message="Hi")
+    )
+
+    leads, total = await lead_repo.list(q="a_r", read=None, customer_type=None, page=1, page_size=20)
+    _, percent_total = await lead_repo.list(q="%", read=None, customer_type=None, page=1, page_size=20)
+
+    assert [lead.name for lead in leads] == ["Ana_Ruiz"]
+    assert total == 1
+    assert percent_total == 0

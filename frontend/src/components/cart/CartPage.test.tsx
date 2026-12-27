@@ -17,8 +17,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/services/cartService", () => ({
   fetchCart: vi.fn(),
-  addCartItem: vi.fn(),
-  removeCartItem: vi.fn(),
+  setCartItemQty: vi.fn(),
+  removeCartLine: vi.fn(),
   applyCoupon: vi.fn(),
   removeCoupon: vi.fn(),
 }));
@@ -26,12 +26,13 @@ vi.mock("@/lib/toaster", () => ({
   toaster: { create: vi.fn() },
 }));
 
-import { fetchCart, addCartItem, removeCartItem, applyCoupon, removeCoupon } from "@/services/cartService";
+import { fetchCart, setCartItemQty, removeCartLine, applyCoupon, removeCoupon } from "@/services/cartService";
 
 const mockCart: CartResponse = {
   audience: "customer",
   items: [
     {
+      line_id: "line-prod-1",
       product_id: "prod-1",
       name: "Torta",
       unit_price: "1000.00",
@@ -39,6 +40,7 @@ const mockCart: CartResponse = {
       total: "2000.00",
     },
     {
+      line_id: "line-prod-2",
       product_id: "prod-2",
       name: "Alfajor",
       unit_price: "200.00",
@@ -55,8 +57,8 @@ const mockCart: CartResponse = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchCart).mockResolvedValue(mockCart);
-  vi.mocked(addCartItem).mockResolvedValue(mockCart);
-  vi.mocked(removeCartItem).mockResolvedValue(mockCart);
+  vi.mocked(setCartItemQty).mockResolvedValue(mockCart);
+  vi.mocked(removeCartLine).mockResolvedValue(mockCart);
   vi.mocked(applyCoupon).mockResolvedValue(mockCart);
   vi.mocked(removeCoupon).mockResolvedValue(mockCart);
 });
@@ -122,7 +124,7 @@ describe("CartPage", () => {
     fireEvent.click(plusButton);
     
     await waitFor(() => {
-      expect(addCartItem).toHaveBeenCalledWith("prod-1", 3);
+      expect(setCartItemQty).toHaveBeenCalledWith("prod-1", null, 3);
     });
   });
 
@@ -160,5 +162,97 @@ describe("CartPage", () => {
       expect(applyCoupon).toHaveBeenCalledWith("ENTERSOLO");
     });
     expect(applyCoupon).toHaveBeenCalledTimes(1);
+  });
+
+  describe("con sabores (US-SAB-04)", () => {
+    const variantCart: CartResponse = {
+      ...mockCart,
+      items: [
+        {
+          line_id: "l1",
+          product_id: "p9",
+          variant_id: "v1",
+          variant_name: "Chocolate",
+          name: "Budín mediano",
+          unit_price: "9000.00",
+          qty: 2,
+          total: "18000.00",
+        },
+        {
+          line_id: "l2",
+          product_id: "p9",
+          variant_id: "v2",
+          variant_name: "Vainilla",
+          name: "Budín mediano",
+          unit_price: "8500.00",
+          qty: 1,
+          total: "8500.00",
+        },
+        {
+          line_id: "l3",
+          product_id: "p9",
+          variant_id: "v3",
+          variant_name: "Limón",
+          name: "Budín mediano",
+          unit_price: "0",
+          qty: 1,
+          total: "0",
+          available: false,
+          issue: "variant_not_available",
+        },
+      ],
+    };
+
+    it("muestra una línea por sabor con su precio, cantidad y total", async () => {
+      vi.mocked(fetchCart).mockResolvedValue(variantCart);
+      render(<CartPage />);
+
+      expect(await screen.findByText("Budín mediano · Chocolate")).toBeInTheDocument();
+      expect(screen.getByText("Budín mediano · Vainilla")).toBeInTheDocument();
+      const text = (document.body.textContent ?? "").replace(/\s/g, " ");
+      expect(text).toMatch(/\$ 9\.000,00 c\/u/);
+      expect(text).toMatch(/\$ 18\.000,00/);
+      expect(text).toMatch(/\$ 8\.500,00 c\/u/);
+    });
+
+    it("+/- de chocolate fija esa línea con su sabor y no toca vainilla", async () => {
+      vi.mocked(fetchCart).mockResolvedValue(variantCart);
+      render(<CartPage />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Agregar un Budín mediano · Chocolate" }),
+      );
+
+      await waitFor(() => expect(setCartItemQty).toHaveBeenCalledWith("p9", "v1", 3));
+      expect(setCartItemQty).toHaveBeenCalledTimes(1);
+    });
+
+    it("quitar borra solo la línea por su line_id", async () => {
+      vi.mocked(fetchCart).mockResolvedValue(variantCart);
+      render(<CartPage />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Quitar Budín mediano · Chocolate del carrito" }),
+      );
+
+      await waitFor(() => expect(removeCartLine).toHaveBeenCalledWith("l1"));
+    });
+
+    it("una línea cuyo sabor ya no se vende pide quitarla", async () => {
+      vi.mocked(fetchCart).mockResolvedValue(variantCart);
+      render(<CartPage />);
+
+      expect(await screen.findByText("Budín mediano · Limón")).toBeInTheDocument();
+      expect(screen.getByText("No disponible")).toBeInTheDocument();
+      expect(
+        screen.getByText("Este sabor ya no está a la venta. Quitalo del carrito."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Agregar un Budín mediano · Limón" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Quitar Budín mediano · Limón del carrito" }),
+      ).toBeEnabled();
+    });
   });
 });

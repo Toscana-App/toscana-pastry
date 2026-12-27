@@ -9,10 +9,47 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly payload: unknown = null,
+    /** Segundos restantes hasta que se levante el bloqueo (429, RF-P1-21). */
+    public readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+export type ApiPathValue = string | number;
+
+/**
+ * Tagged template for API paths: every interpolated value goes through
+ * `encodeURIComponent`, so an id cannot add segments (`../`, `/`), a query
+ * (`?`) or a fragment (`#`). The literal parts are kept as written. A value of
+ * `.` or `..` throws, because the URL parser treats it (even encoded) as a dot
+ * segment. Use it for the path and literal query keys; append query strings
+ * built with `URLSearchParams` after it.
+ *
+ * @example apiPath`/orders/${orderId}/payment`
+ */
+export function apiPath(
+  strings: TemplateStringsArray,
+  ...values: ApiPathValue[]
+): string {
+  return strings.reduce((path, literal, index) => {
+    if (index >= values.length) return path + literal;
+    const value = String(values[index]);
+    if (value === "." || value === "..") {
+      throw new Error(`Invalid API path value: ${JSON.stringify(value)}`);
+    }
+    return path + literal + encodeURIComponent(value);
+  }, "");
+}
+
+/** RF-P1-21: el backend emite Retry-After en TODOS los 429 de /auth — la FE
+ *  lo usa como fuente de verdad del countdown de lockout (RNF-P1-14). */
+function parseRetryAfter(response: Response): number | undefined {
+  const raw = response.headers?.get("Retry-After");
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
@@ -97,7 +134,7 @@ export async function apiFetch<T>(
     } else {
       message = JSON.stringify(candidate);
     }
-    throw new ApiError(response.status, message, body);
+    throw new ApiError(response.status, message, body, parseRetryAfter(response));
   }
 
   if (response.status === 204) return undefined as T;
@@ -126,7 +163,12 @@ export async function apiFetchText(
               .map((i) => i?.msg)
               .find((m): m is string => typeof m === "string") ?? "Solicitud inválida")
           : JSON.stringify(candidate);
-    throw new ApiError(response.status, message, body);
+    throw new ApiError(
+      response.status,
+      message,
+      body,
+      parseRetryAfter(response),
+    );
   }
 
   return response.text();
@@ -238,7 +280,7 @@ export async function getAdminBusinessApplications(
   status = "pending",
 ): Promise<BusinessApplicationListResponse> {
   return apiFetch<BusinessApplicationListResponse>(
-    `/admin/business-applications?status=${status}`,
+    apiPath`/admin/business-applications?status=${status}`,
   );
 }
 
@@ -246,7 +288,7 @@ export async function approveBusinessApplication(
   id: string,
 ): Promise<{ id: string; status: string }> {
   return apiFetch<{ id: string; status: string }>(
-    `/admin/business-applications/${id}/approve`,
+    apiPath`/admin/business-applications/${id}/approve`,
     { method: "POST" },
   );
 }
@@ -255,7 +297,7 @@ export async function rejectBusinessApplication(
   id: string,
 ): Promise<{ id: string; status: string }> {
   return apiFetch<{ id: string; status: string }>(
-    `/admin/business-applications/${id}/reject`,
+    apiPath`/admin/business-applications/${id}/reject`,
     { method: "POST" },
   );
 }

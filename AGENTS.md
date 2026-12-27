@@ -33,6 +33,7 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 - **Work plans (ODD):** `odd/tasks/<topic>.md`, one per body of work, with Specs, Tasks and a dated Log. Read the Log before resuming a task and append to it when you finish a step.
 - **Task briefs:** `odd/briefs/<id>.md`, the self-contained order for one task: sources, scope by file, patterns to copy, prohibitions and the exact final gate. When a brief exists, follow it.
 - **Evidence:** screenshots and recon notes in `odd/evidence/`.
+- **UI design (Elyx):** `odd/elyx/design/` mirrors the frontend screen by screen (tokens, Chakra UI components, screens). `odd/elyx/design/sync.json` maps each `.elyx` to its code sources and the commit it is synced to. Kept in step with the code: see "Keep the Elyx design in sync".
 - **Decisions:** `PREGUNTAS.md` logs questions to the user, the proposed decision and how each was closed. Check it before re-asking something.
 - **Board:** `kanvas.json` tracks tasks by group (`state`, PR, notes).
 
@@ -51,7 +52,7 @@ cd backend
 uv sync --frozen
 uv run pytest -q                      # full suite, what CI runs
 uv run pytest -q tests/unit/domain    # domain unit tests only
-PYTHONPATH=src uv run uvicorn main:app --reload --port 8000
+./dev.sh                              # API on :8000 with ENVIRONMENT=dev (the API defaults to prod)
 
 # Frontend (Node 22)
 cd frontend
@@ -64,13 +65,16 @@ npm run dev                           # http://localhost:3000
 
 # API e2e suite (needs Postgres on 127.0.0.1:5432 and port 8100 free)
 python backend/e2e/run.py
+
+# Apply one SQL migration to the local database (once per script, in number order)
+docker compose exec -T db psql -U postgres -d toscana_db -v ON_ERROR_STOP=1 < backend/migrations/NNNN_name.sql
 ```
 
 Known traps:
 
 - Integration tests need a running Postgres. `TEST_DATABASE_URL` defaults to `postgresql+asyncpg://postgres:password@localhost:5432/toscana_test`, and `backend/tests/pg_support.py` refuses any database whose name does not end in `_test`. Integration tests truncate every table before each test.
 - Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q`. Both run the same suite; prefer `uv run`.
-- Migrations are plain SQL applied once per database (see each file's header). Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
+- There is no migration runner and no table that records applied migrations. On startup the API runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
 - `next dev` rewrites `frontend/AGENTS.md` (the Next.js agent rules block). Leave that block as generated.
 - CI also runs a Lighthouse job on `/` and `/contact` (performance 0.8; accessibility, best practices and SEO 0.9).
 
@@ -79,8 +83,9 @@ Known traps:
 - **TDD Mandatory:** No implementation without a passing test.
 - **Code Style:** Python (PEP8, type hints), TypeScript (strict mode, functional).
 - **Security:** Strict adherence to `docs/specs/security.md`.
+- **No secrets in the frontend:** API keys, tokens, passwords and any other credential live only in backend env vars. Next.js inlines every `NEXT_PUBLIC_*` variable into the JavaScript the browser downloads, so `NEXT_PUBLIC_*` is only for non-secret values in the allow-list of `frontend/src/public-env.test.ts` (enforced in CI, together with the `secret-scan-build` gitleaks step). When the browser needs a service that requires a credential, call a backend endpoint that adds it (example: `/api/v1/admin/arca/*` adds `ARCA_API_TOKEN`). Never hard-code a key in frontend source, not even a made-up one; test files may use obviously fake values.
 - **Naming:** English identifiers. Python files and dirs in snake_case; React component files in PascalCase (`ProductsCatalog.tsx`); other frontend files follow the existing names in their folder.
-- **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Never use `grep`, `rg`, or the Grep tool.
+- **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Only when CodeGraph is not installed (no MCP tool and no `codegraph` CLI, as in cloud containers), search with `rg`.
 - **Gaps:** When something is unclear, check the code and the conversation first. If still unclear, ask the user. Never invent requirements or make changes outside the requested specifications.
 
 ## Prohibitions and what to do instead
@@ -93,15 +98,18 @@ Known traps:
 | Accept computed fields from the client (costs, totals, line totals, `*_snapshot`) | Compute them on the server; Pydantic schemas with `extra="forbid"` | `security.md` §8 |
 | Return end-consumer prices to `negocio` or reseller prices to `cliente` | Resolve the price list by role in the backend and test both roles | A cross-list leak is a critical failure, not cosmetic |
 | Import the database layer from `domain` | Put SQL/ORM in `data` repositories behind domain interfaces | Layer rule below |
-| Search with `grep`, `rg` or the Grep tool | CodeGraph (`codegraph_explore` or the CLI) | Repository rule |
+| Put an API key, token or secret in a `NEXT_PUBLIC_*` variable or in frontend code | Keep it in a backend env var and expose a backend endpoint that uses it; add a `NEXT_PUBLIC_*` name to the allow-list in `frontend/src/public-env.test.ts` only for public values | Every `NEXT_PUBLIC_*` value ships in the browser bundle (`security.md` §1) |
+| Search with `grep`, `rg` or the Grep tool while CodeGraph is available | CodeGraph (`codegraph_explore` or the CLI); `rg` only when CodeGraph is not installed | Repository rule |
 | Write absolute machine paths (`C:\...`, `E:\...`) in docs, briefs or agent files | Repository-relative paths | Other machines and cloud agents cannot resolve them |
+| Change the frontend and leave its Elyx design behind, or edit `syncedCommit`/`sync.json` hashes by hand | Update the `.elyx` and run `design_sync.py stamp` | The design must always match the code it mirrors |
 
 ## Working rules
 
 ### Explore with CodeGraph
 
 Explore the project through CodeGraph: the `codegraph_explore` MCP tool first, the `codegraph` CLI (`query`, `explore`, `callers`, `callees`, `impact`) when MCP is unavailable. Run `codegraph sync -q .` before CLI reads.
-Hard guardrail: never search with `grep`, `rg`, or the Grep tool. Open a known path with a file read; every search goes through CodeGraph.
+Guardrail: while CodeGraph is available, never search with `grep`, `rg`, or the Grep tool; open a known path with a file read and send every search through CodeGraph.
+Fallback: when neither the MCP tool nor the `codegraph` CLI is installed (for example in a cloud container), search with `rg`. Do not install CodeGraph to get around this.
 
 ### Resolve gaps before acting
 
@@ -113,10 +121,14 @@ A request rarely carries every detail: part is in the message, part in the code,
 
 The more work is delegated, the more this boundary matters.
 
+### Keep the Elyx design in sync
+
+A change that touches a source listed in `odd/elyx/design/sync.json` ships with its `.elyx` updated and stamped with the code commit (`design_sync.py stamp`, never by hand). `pre-push` blocks stale designs; activate hooks once per clone with `git config core.hooksPath .githooks`. Procedure: skill `elyx-design-sync`.
+
 ## Code style
 
 ### General
-- Use English for all code (variables, functions, classes, comments).
+- Use English for all code (variables, functions, classes), comments and docstrings, even where an older brief asks for Spanish docstrings. User-facing text (UI copy, API error messages) stays in Spanish.
 - File naming: see "Naming" under Core rules.
 
 ### Python (Backend)
@@ -141,11 +153,11 @@ The more work is delegated, the more this boundary matters.
 - **Protocol:** RESTful.
 - **Version:** `/api/v1/...`
 - **Format:** `application/json`.
-- **Error Handling:** Use `problem+json` (RFC 7807).
+- **Error Handling:** `HTTPException` with the right status code and a `detail` string in Spanish; the frontend (`lib/api.ts`) shows `detail` to the user. Do not add new error formats. `problem+json` (RFC 7807) with a global handler is only for the day a third party consumes the API. Details: `.claude/rules/fastapi.md`.
 
 ### Standards
-- **Pagination:** `?page={number}&page_size={size}` (Default 50, Max 200).
-- **Rate Limiting:** Enforced via middleware (headers: `X-RateLimit-*`).
+- **Pagination:** `?page` (1-based) and `?page_size`. Max 100; default 50 (20 in orders, budgets, customers and invoicing). `GET /products` and import rows allow up to 500. `docs/specs/api_endpoints.md` says max 200: the code is the reference.
+- **Rate Limiting:** In-process sliding window per client IP (`backend/src/api/v1/rate_limit.py`), added as a route dependency. Over the limit it returns 429 without `X-RateLimit-*` or `Retry-After` headers; the spec lists those headers, but they are not implemented.
 - **Authentication:** JWT in `HttpOnly`, `Secure`, `SameSite=Strict` cookies.
 - **Concurrency:** All endpoints must be `async`.
 
@@ -171,3 +183,15 @@ The more work is delegated, the more this boundary matters.
 ## Skills
 
 Project skills live in `.claude/skills/<name>/SKILL.md` (Claude Code reads it natively; Pi loads it through `.pi/settings.json`). Load the matching skill before starting a task it covers. Unsure which fits? Use `ask-matt`.
+
+## Stack rules
+
+Coding rules per stack, adapted from external guides to this repository, with a concrete "don't / do instead" for each. Read the file for the stack before writing or reviewing code in it. Claude Code also loads them on its own when it works on a matching file (`paths` in each file's front matter). If a rule file disagrees with this guide, this guide wins.
+
+| Stack | Rules | Applies to |
+|---|---|---|
+| FastAPI | `.claude/rules/fastapi.md` | `backend/**/*.py` |
+| REST API design | `.claude/rules/api-design.md` | `backend/src/api/`, `docs/specs/api_endpoints.md` |
+| Python backend | `.claude/rules/python-backend.md` | `backend/`, `pdfgenerator/` |
+| React and Next.js | `.claude/rules/react.md` (full guide: `vercel-react-best-practices` skill) | `frontend/src/` |
+| Chakra UI v3 | `.claude/rules/chakra-ui.md` | `frontend/src/**/*.tsx` |

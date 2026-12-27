@@ -39,6 +39,10 @@ def _to_decimal(raw: str, label: str) -> Decimal:
         value = Decimal(text)
     except InvalidOperation as exc:
         raise ImportLineError(f"{label} no es un numero: {raw!r}") from exc
+    # Decimal acepta "NaN" e "Infinity": NaN rompe la comparación de abajo
+    # (InvalidOperation, 500) e Infinity se guardaría como stock o precio.
+    if not value.is_finite():
+        raise ImportLineError(f"{label} no es un numero: {raw!r}")
     if value < 0:
         raise ImportLineError(f"{label} no puede ser negativo")
     return value

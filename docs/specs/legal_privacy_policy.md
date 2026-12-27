@@ -26,7 +26,7 @@ No los usamos para enviarte publicidad.
 
 ## Cuánto los guardamos
 
-Mientras tengas cuenta. Si pedís el cierre de la cuenta, eliminamos tus datos en un plazo de 30 días. Las excepciones: los datos que la ley nos obliga a guardar (por ejemplo, comprobantes de pago), y una copia de respaldo que se elimina al expirar su ciclo (máximo 90 días).
+Mientras tengas cuenta. Podés eliminarla cuando quieras desde Mi cuenta, con el botón Eliminar mi cuenta. Completamos la eliminación dentro de los 5 días hábiles desde tu solicitud. Guardamos sin tus datos personales lo que la ley nos obliga a conservar (pedidos, facturas y comprobantes de pago), y la copia de respaldo se elimina al expirar su ciclo (máximo 90 días).
 
 ## Tus derechos
 
@@ -34,10 +34,11 @@ Podés pedir en cualquier momento:
 
 1. Ver qué datos tenemos de vos.
 2. Corregirlos.
-3. Eliminarlos.
-4. Que dejemos de usarlos para un fin.
+3. Que dejemos de usarlos para un fin.
 
 Para eso, escribinos a [EMAIL]. Respondemos dentro de 10 días hábiles.
+
+Para eliminar tus datos, pedilo desde Mi cuenta con el botón Eliminar mi cuenta. Completamos la eliminación dentro de los 5 días hábiles desde tu solicitud (ver "Cuánto los guardamos").
 
 ## Seguridad
 

@@ -6,6 +6,7 @@ import {
   TENANT_ONBOARDING_HREF,
   BUSINESS_CHOICE_HREF,
   BUSINESS_STATUS_HREF,
+  safeRedirectTarget,
 } from "./portalRoutes";
 
 const deps = {
@@ -17,6 +18,42 @@ const deps = {
 beforeEach(() => {
   vi.clearAllMocks();
   deps.getMyBusinessApplication.mockResolvedValue(null);
+});
+
+const FALLBACK = "/products";
+
+describe("safeRedirectTarget", () => {
+  it.each([
+    ["/a", "/a"],
+    ["/my-orders", "/my-orders"],
+    ["/products?category=tortas#top", "/products?category=tortas#top"],
+    ["/admin/orders/123", "/admin/orders/123"],
+  ])("keeps the same-origin path %j", (raw, expected) => {
+    expect(safeRedirectTarget(raw, FALLBACK)).toBe(expected);
+  });
+
+  it.each([
+    ["protocol-relative", "//evil.com"],
+    ["backslash", "/\\evil.com"],
+    ["tab", "/\t/evil.com"],
+    ["line feed", "/\n/evil.com"],
+    ["carriage return", "/\r/evil.com"],
+    ["control character inside the path", "/a\nb"],
+    ["absolute https URL", "https://evil.com"],
+    ["absolute http URL", "http://evil.com/products"],
+    ["javascript scheme", "javascript:alert(1)"],
+    ["data scheme", "data:text/html,hi"],
+    ["dot segments that collapse to //", "/..//evil.com"],
+    ["dot segment that collapses to //", "/.//evil.com"],
+    ["relative path without a leading slash", "products"],
+    ["empty string", ""],
+  ])("falls back on %s", (_label, raw) => {
+    expect(safeRedirectTarget(raw, FALLBACK)).toBe(FALLBACK);
+  });
+
+  it.each([null, undefined])("falls back on %s", (raw) => {
+    expect(safeRedirectTarget(raw, FALLBACK)).toBe(FALLBACK);
+  });
 });
 
 describe("postLoginTarget", () => {

@@ -1,8 +1,10 @@
 /**
  * Servicio del módulo de documentos ARCA.
- * Cliente directo de `arca-processor` (contenedor standalone, loopback 8200):
- * base y token vienen de NEXT_PUBLIC_ARCA_URL / NEXT_PUBLIC_ARCA_TOKEN.
+ * Talks to `arca-processor` only through the backend proxy
+ * (`/api/v1/admin/arca/*`, admin role). The ARCA token is a backend env var
+ * and never reaches the browser.
  */
+import { API_BASE_URL, apiPath, authorizedFetch } from "@/lib/api";
 import { ArcaApiError } from "./errors";
 import {
   arcaBalanceAddSchema,
@@ -81,19 +83,25 @@ import type {
   ArcaUploadResponse,
 } from "./types";
 
-const ARCA_BASE = () => process.env.NEXT_PUBLIC_ARCA_URL ?? "http://localhost:8200/api";
-const ARCA_TOKEN = () => process.env.NEXT_PUBLIC_ARCA_TOKEN ?? "";
+/** Backend proxy path; the backend adds the server-only ARCA token. */
+const ARCA_PROXY_PATH = "/admin/arca";
+const ARCA_UNAVAILABLE_MESSAGE = "El servicio de documentos ARCA no está disponible";
+/** The backend proxy answers 503 when arca-processor is down or too slow. */
+const PROXY_UNAVAILABLE_STATUS = 503;
 
 interface ArcaErrorBody {
   success?: boolean;
+  /** arca-processor error message. */
   error?: string;
+  /** Backend proxy error message (problem+json). */
+  detail?: unknown;
   /** Detalle de validación del processor (formatZodError): campo → mensajes. */
   details?: Record<string, string[]>;
 }
 
-/** Mensaje de error del processor, incluyendo el detalle de validación si viene. */
+/** Mensaje de error del processor o del proxy, incluyendo el detalle de validación si viene. */
 function arcaErrorMessage(body: ArcaErrorBody, fallback: string): string {
-  let message = body.error ?? fallback;
+  let message = body.error ?? (typeof body.detail === "string" ? body.detail : fallback);
   if (body.details) {
     const detail = Object.entries(body.details)
       .map(([field, messages]) => `${field}: ${messages.join(", ")}`)
@@ -103,18 +111,17 @@ function arcaErrorMessage(body: ArcaErrorBody, fallback: string): string {
   return message;
 }
 
-async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-
+/**
+ * Calls arca-processor through the backend proxy with the admin session
+ * cookie (same session refresh as the rest of the API). No token in the browser.
+ */
+async function proxyFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { ...init, headers });
+    res = await authorizedFetch(`${ARCA_PROXY_PATH}${path}`, init);
   } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
+    throw new ArcaApiError(ARCA_UNAVAILABLE_MESSAGE, 0, true);
   }
-
   if (!res.ok) {
     let error = `Error ${res.status}`;
     try {
@@ -123,48 +130,33 @@ async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* cuerpo no JSON */
     }
-    throw new ArcaApiError(error, res.status);
+    throw new ArcaApiError(error, res.status, res.status === PROXY_UNAVAILABLE_STATUS);
   }
+  return res;
+}
+
+async function arcaFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
+  const res = await proxyFetch(path, { ...init, headers });
   return (await res.json()) as T;
 }
 
 /** Fetch de un recurso binario (plantillas Excel, archivos). */
 async function fetchBlob(path: string): Promise<Blob> {
-  const headers = new Headers();
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  let res: Response;
-  try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { headers });
-  } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
-  }
-  if (!res.ok) throw new ArcaApiError(`Error ${res.status}`, res.status);
+  const res = await proxyFetch(path);
   return res.blob();
 }
 
-/** POST multipart con archivos (upload de Excel, etc.). */
-async function uploadForm<T = unknown>(path: string, fields: Record<string, File | string>): Promise<T> {
-  const form = new FormData();
-  for (const [key, value] of Object.entries(fields)) form.append(key, value);
-  const headers = new Headers();
-  if (ARCA_TOKEN()) headers.set("authorization", `Bearer ${ARCA_TOKEN()}`);
-  let res: Response;
-  try {
-    res = await fetch(`${ARCA_BASE()}${path}`, { method: "POST", body: form, headers });
-  } catch {
-    throw new ArcaApiError("El servicio de documentos ARCA no está disponible", 0, true);
-  }
-  if (!res.ok) {
-    let error = `Error ${res.status}`;
-    try {
-      const body = (await res.json()) as ArcaErrorBody;
-      error = arcaErrorMessage(body, error);
-    } catch {
-      /* */
-    }
-    throw new ArcaApiError(error, res.status);
-  }
-  return res.json();
+/** POST multipart con archivos (upload de Excel, etc.). Sin content-type: el browser pone el boundary. */
+async function uploadForm<T = unknown>(path: string, form: FormData): Promise<T> {
+  const res = await proxyFetch(path, { method: "POST", body: form });
+  return (await res.json()) as T;
+}
+
+/** Absolute proxy URL, for links and previews that the browser opens itself. */
+function proxyUrl(path: string): string {
+  return `${API_BASE_URL}${ARCA_PROXY_PATH}${path}`;
 }
 
 export const arcaService = {
@@ -179,7 +171,7 @@ export const arcaService = {
   },
 
   async getFile(id: number): Promise<ArcaFileRecord> {
-    return arcaFetch<ArcaFileRecord>(`/files/${id}`);
+    return arcaFetch<ArcaFileRecord>(apiPath`/files/${id}`);
   },
 
   /**
@@ -190,41 +182,25 @@ export const arcaService = {
     const form = new FormData();
     for (const file of files) form.append("files", file);
     if (categoryId != null) form.append("categoryId", String(categoryId));
-    // Sin content-type: el browser pone el multipart boundary.
-    const res = await fetch(`${ARCA_BASE()}/invoices/upload`, {
-      method: "POST",
-      body: form,
-      headers: ARCA_TOKEN() ? { authorization: `Bearer ${ARCA_TOKEN()}` } : {},
-    });
-    if (!res.ok) {
-      let error = `Error ${res.status}`;
-      try {
-        const body = (await res.json()) as ArcaErrorBody;
-        error = arcaErrorMessage(body, error);
-      } catch {
-        /* */
-      }
-      throw new ArcaApiError(error, res.status);
-    }
-    return (await res.json()) as ArcaUploadResponse;
+    return uploadForm<ArcaUploadResponse>("/invoices/upload", form);
   },
 
   async deleteFile(id: number): Promise<void> {
-    await arcaFetch(`/files/${id}`, { method: "DELETE" });
+    await arcaFetch(apiPath`/files/${id}`, { method: "DELETE" });
   },
 
   /**
    * URL de descarga de un archivo por su ruta guardada (GET /api/files/*).
    */
   fileUrl(filePath: string): string {
-    return `${ARCA_BASE()}/files/${encodeURIComponent(filePath)}`;
+    return proxyUrl(apiPath`/files/${filePath}`);
   },
 
   /**
    * URL del comprobante (factura/expected/file) para vista previa o descarga.
    */
   comprobanteFileUrl(kind: "factura" | "pending" | "file", id: number): string {
-    return `${ARCA_BASE()}/comprobantes/${kind}:${id}/file`;
+    return proxyUrl(apiPath`/comprobantes/${kind}:${id}/file`);
   },
 
   // ── Procesamiento (OCR / PDF text / QR) ────────────────────────────────
@@ -239,7 +215,7 @@ export const arcaService = {
   /** Pega la URL del QR de AFIP para extraer los datos. */
   async qrPaste(fileId: number, input: ArcaQrPasteInput): Promise<ArcaQrPasteResult> {
     const parsed = arcaQrPasteSchema.parse(input);
-    return arcaFetch<ArcaQrPasteResult>(`/invoices/qr-paste/${fileId}`, {
+    return arcaFetch<ArcaQrPasteResult>(apiPath`/invoices/qr-paste/${fileId}`, {
       method: "POST",
       body: JSON.stringify(parsed),
     });
@@ -251,7 +227,7 @@ export const arcaService = {
     input: ArcaInvoiceFromFileInput
   ): Promise<ArcaInvoiceFromFileResult> {
     const parsed = arcaInvoiceFromFileSchema.parse(input);
-    return arcaFetch<ArcaInvoiceFromFileResult>(`/invoices/from-file/${fileId}`, {
+    return arcaFetch<ArcaInvoiceFromFileResult>(apiPath`/invoices/from-file/${fileId}`, {
       method: "POST",
       body: JSON.stringify(parsed),
     });
@@ -263,7 +239,7 @@ export const arcaService = {
     if (params?.fileId != null) qs.set("fileId", String(params.fileId));
     if (params?.expectedInvoiceId != null) qs.set("expectedInvoiceId", String(params.expectedInvoiceId));
     const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
-    return arcaFetch<ArcaInvoiceListResponse>(`/invoices/${suffix}`);
+    return arcaFetch<ArcaInvoiceListResponse>("/invoices/" + suffix);
   },
 
   async searchInvoices(q: string, limit = 20): Promise<ArcaInvoiceListResponse> {
@@ -272,28 +248,28 @@ export const arcaService = {
   },
 
   async getInvoice(id: number): Promise<ArcaInvoice> {
-    return arcaFetch<ArcaInvoice>(`/invoices/${id}`);
+    return arcaFetch<ArcaInvoice>(apiPath`/invoices/${id}`);
   },
 
   async updateInvoice(id: number, input: ArcaInvoiceInput): Promise<ArcaInvoice> {
     const parsed = arcaInvoiceInputSchema.parse(input);
-    return arcaFetch<ArcaInvoice>(`/invoices/${id}`, {
+    return arcaFetch<ArcaInvoice>(apiPath`/invoices/${id}`, {
       method: "PATCH",
       body: JSON.stringify(parsed),
     });
   },
 
   async deleteInvoice(id: number): Promise<void> {
-    await arcaFetch(`/invoices/${id}`, { method: "DELETE" });
+    await arcaFetch(apiPath`/invoices/${id}`, { method: "DELETE" });
   },
 
   async getTaxLines(id: number): Promise<ArcaTaxLinesResponse> {
-    return arcaFetch<ArcaTaxLinesResponse>(`/invoices/${id}/tax-lines`);
+    return arcaFetch<ArcaTaxLinesResponse>(apiPath`/invoices/${id}/tax-lines`);
   },
 
   async saveTaxLines(id: number, input: ArcaTaxLinesInput): Promise<ArcaTaxLinesResponse> {
     const parsed = arcaTaxLinesSchema.parse(input);
-    return arcaFetch<ArcaTaxLinesResponse>(`/invoices/${id}/tax-lines`, {
+    return arcaFetch<ArcaTaxLinesResponse>(apiPath`/invoices/${id}/tax-lines`, {
       method: "PUT",
       body: JSON.stringify(parsed),
     });
@@ -306,7 +282,7 @@ export const arcaService = {
 
   // ── Stats ───────────────────────────────────────────────────────────────
   async statsSummary(period?: string): Promise<ArcaStatsSummary> {
-    const suffix = period ? `?period=${encodeURIComponent(period)}` : "";
+    const suffix = period ? apiPath`?period=${period}` : "";
     return arcaFetch<ArcaStatsSummary>(`/stats/summary${suffix}`);
   },
 
@@ -325,19 +301,19 @@ export const arcaService = {
     if (params?.limit != null) qs.set("limit", String(params.limit));
     if (params?.offset != null) qs.set("offset", String(params.offset));
     const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
-    return arcaFetch<ArcaExpectedListResponse>(`/expected-invoices/${suffix}`);
+    return arcaFetch<ArcaExpectedListResponse>("/expected-invoices/" + suffix);
   },
 
   /** GET /expected-invoices/:id → {success, invoice}; devuelve la esperada. */
   async getExpectedInvoice(id: number): Promise<ArcaExpectedInvoice> {
-    const res = await arcaFetch<ArcaExpectedGetResponse>(`/expected-invoices/${id}`);
+    const res = await arcaFetch<ArcaExpectedGetResponse>(apiPath`/expected-invoices/${id}`);
     return res.invoice;
   },
 
   /** PATCH /expected-invoices/:id → {success, invoice}; devuelve la esperada actualizada. */
   async updateExpectedInvoice(id: number, input: ArcaExpectedPatchInput): Promise<ArcaExpectedInvoice> {
     const parsed = arcaExpectedPatchSchema.parse(input);
-    const res = await arcaFetch<ArcaExpectedGetResponse>(`/expected-invoices/${id}`, {
+    const res = await arcaFetch<ArcaExpectedGetResponse>(apiPath`/expected-invoices/${id}`, {
       method: "PATCH",
       body: JSON.stringify(parsed),
     });
@@ -355,7 +331,9 @@ export const arcaService = {
    * Layout "Mis Comprobantes" → lote de esperadas; layout "Emitidos" → issued_invoices.
    */
   async importExpectedExcel(file: File): Promise<ArcaExpectedImportResult> {
-    return uploadForm<ArcaExpectedImportResult>("/expected-invoices/import", { file });
+    const form = new FormData();
+    form.append("file", file);
+    return uploadForm<ArcaExpectedImportResult>("/expected-invoices/import", form);
   },
 
   /** Lotes de importación: POST /expected-invoices {action:'listBatches'}. */
@@ -394,13 +372,13 @@ export const arcaService = {
   // ── Grupos de balance ───────────────────────────────────────────────────
   /** GET /expected-invoices/:id/balance → {group}; null si no hay grupo. */
   async getBalanceGroup(id: number): Promise<ArcaBalanceGroup | null> {
-    const res = await arcaFetch<ArcaBalanceGroupResponse>(`/expected-invoices/${id}/balance`);
+    const res = await arcaFetch<ArcaBalanceGroupResponse>(apiPath`/expected-invoices/${id}/balance`);
     return res.group;
   },
 
   /** POST /expected-invoices/:id/balance → {success, group, warnings?}. */
   async addBalanceMember(id: number, expectedId: number): Promise<ArcaBalanceAddResult> {
-    return arcaFetch<ArcaBalanceAddResult>(`/expected-invoices/${id}/balance`, {
+    return arcaFetch<ArcaBalanceAddResult>(apiPath`/expected-invoices/${id}/balance`, {
       method: "POST",
       body: JSON.stringify(arcaBalanceAddSchema.parse({ expectedId })),
     });
@@ -408,7 +386,7 @@ export const arcaService = {
 
   /** PATCH /expected-invoices/:id/balance → {success, group}. */
   async setBalancePrincipal(id: number, newPrincipalId: number): Promise<ArcaBalanceSetResult> {
-    return arcaFetch<ArcaBalanceSetResult>(`/expected-invoices/${id}/balance`, {
+    return arcaFetch<ArcaBalanceSetResult>(apiPath`/expected-invoices/${id}/balance`, {
       method: "PATCH",
       body: JSON.stringify(arcaBalanceSetPrincipalSchema.parse({ newPrincipalId })),
     });
@@ -416,14 +394,14 @@ export const arcaService = {
 
   /** DELETE /expected-invoices/:id/balance/:memberId → {success, message}. */
   async removeBalanceMember(id: number, memberId: number): Promise<ArcaBalanceMessageResult> {
-    return arcaFetch<ArcaBalanceMessageResult>(`/expected-invoices/${id}/balance/${memberId}`, {
+    return arcaFetch<ArcaBalanceMessageResult>(apiPath`/expected-invoices/${id}/balance/${memberId}`, {
       method: "DELETE",
     });
   },
 
   /** DELETE /expected-invoices/:id/balance → {success, message}; libera todo el grupo. */
   async dissolveBalanceGroup(id: number): Promise<ArcaBalanceMessageResult> {
-    return arcaFetch<ArcaBalanceMessageResult>(`/expected-invoices/${id}/balance`, {
+    return arcaFetch<ArcaBalanceMessageResult>(apiPath`/expected-invoices/${id}/balance`, {
       method: "DELETE",
     });
   },
@@ -431,14 +409,14 @@ export const arcaService = {
   /** POST /expected-invoices/:id/match → 201 {success, invoice} (factura creada). */
   async matchFromExpected(id: number, input: ArcaMatchFromExpectedInput): Promise<ArcaMatchFromExpectedResult> {
     const parsed = arcaMatchFromExpectedSchema.parse(input);
-    return arcaFetch<ArcaMatchFromExpectedResult>(`/expected-invoices/${id}/match`, {
+    return arcaFetch<ArcaMatchFromExpectedResult>(apiPath`/expected-invoices/${id}/match`, {
       method: "POST",
       body: JSON.stringify(parsed),
     });
   },
 
   async getArcaBreakdown(id: number): Promise<ArcaBreakdownResponse> {
-    return arcaFetch<ArcaBreakdownResponse>(`/expected-invoices/${id}/arca-breakdown`);
+    return arcaFetch<ArcaBreakdownResponse>(apiPath`/expected-invoices/${id}/arca-breakdown`);
   },
 
   // ── Emisores ────────────────────────────────────────────────────────────
@@ -449,7 +427,7 @@ export const arcaService = {
     if (params?.name) qs.set("name", params.name);
     if (params?.limit != null) qs.set("limit", String(params.limit));
     const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
-    return arcaFetch<ArcaEmitterListResponse>(`/emisores/${suffix}`);
+    return arcaFetch<ArcaEmitterListResponse>("/emisores/" + suffix);
   },
 
   async createEmitter(input: ArcaEmitterInput): Promise<{ emitter: ArcaEmitter }> {
@@ -466,29 +444,29 @@ export const arcaService = {
   ): Promise<{ success: boolean; message: string; emitter: ArcaEmitter }> {
     const parsed = arcaEmitterUpdateSchema.parse(input);
     return arcaFetch<{ success: boolean; message: string; emitter: ArcaEmitter }>(
-      `/emisores/${encodeURIComponent(cuit)}`,
+      apiPath`/emisores/${cuit}`,
       { method: "PATCH", body: JSON.stringify(parsed) }
     );
   },
 
   /** Detalle del emisor con estadísticas agregadas (el :id es el CUIT). */
   async getEmitter(cuit: string): Promise<ArcaEmitterDetailResponse> {
-    return arcaFetch<ArcaEmitterDetailResponse>(`/emisores/${encodeURIComponent(cuit)}`);
+    return arcaFetch<ArcaEmitterDetailResponse>(apiPath`/emisores/${cuit}`);
   },
 
   /** 409 si tiene comprobantes vinculados (la respuesta trae `reason`). */
   async deleteEmitter(cuit: string): Promise<void> {
-    await arcaFetch(`/emisores/${encodeURIComponent(cuit)}`, { method: "DELETE" });
+    await arcaFetch(apiPath`/emisores/${cuit}`, { method: "DELETE" });
   },
 
   /** Archivos asociados a un emisor (GET /emisores/:cuit/archivos). */
   async listEmitterFiles(cuit: string): Promise<unknown> {
-    return arcaFetch(`/emisores/${encodeURIComponent(cuit)}/archivos`);
+    return arcaFetch(apiPath`/emisores/${cuit}/archivos`);
   },
 
   /** Renombrado por lotes a paths canónicos. */
   async renameEmitterFiles(cuit: string, invoiceIds: number[]): Promise<unknown> {
-    return arcaFetch(`/emisores/${encodeURIComponent(cuit)}/archivos/rename`, {
+    return arcaFetch(apiPath`/emisores/${cuit}/archivos/rename`, {
       method: "POST",
       body: JSON.stringify({ invoiceIds }),
     });
@@ -501,7 +479,7 @@ export const arcaService = {
 
   // ── Consistencia (divergencias por campo) ───────────────────────────────
   async getConsistency(invoiceId: number): Promise<ArcaConsistencyResponse> {
-    return arcaFetch<ArcaConsistencyResponse>(`/reconciliation/consistency/${invoiceId}`);
+    return arcaFetch<ArcaConsistencyResponse>(apiPath`/reconciliation/consistency/${invoiceId}`);
   },
 
   /** Copia la categoría de la factura a la entrada esperada o al archivo. */
@@ -510,7 +488,7 @@ export const arcaService = {
     source: "expected" | "file"
   ): Promise<ArcaConsistencyUpdateResponse> {
     return arcaFetch<ArcaConsistencyUpdateResponse>(
-      `/reconciliation/consistency/${invoiceId}/category`,
+      apiPath`/reconciliation/consistency/${invoiceId}/category`,
       {
         method: "POST",
         body: JSON.stringify(arcaCopyCategorySchema.parse({ source })),
@@ -524,7 +502,7 @@ export const arcaService = {
     input: ArcaConsistencyAckInput
   ): Promise<ArcaConsistencyUpdateResponse> {
     return arcaFetch<ArcaConsistencyUpdateResponse>(
-      `/reconciliation/consistency/${invoiceId}/ack`,
+      apiPath`/reconciliation/consistency/${invoiceId}/ack`,
       {
         method: "PUT",
         body: JSON.stringify(arcaConsistencyAckSchema.parse(input)),
@@ -537,7 +515,7 @@ export const arcaService = {
     input: ArcaConsistencyAckKey
   ): Promise<ArcaConsistencyUpdateResponse> {
     return arcaFetch<ArcaConsistencyUpdateResponse>(
-      `/reconciliation/consistency/${invoiceId}/ack`,
+      apiPath`/reconciliation/consistency/${invoiceId}/ack`,
       {
         method: "DELETE",
         body: JSON.stringify(arcaConsistencyAckKeySchema.parse(input)),
@@ -547,7 +525,7 @@ export const arcaService = {
 
   // ── Conciliación de desglose impositivo ─────────────────────────────────
   async listTaxBreakdownReconciliation(period?: string): Promise<ArcaTaxBreakdownListResponse> {
-    const suffix = period ? `?period=${encodeURIComponent(period)}` : "";
+    const suffix = period ? apiPath`?period=${period}` : "";
     return arcaFetch<ArcaTaxBreakdownListResponse>(`/reconciliation/tax-breakdown${suffix}`);
   },
 
@@ -561,7 +539,7 @@ export const arcaService = {
   },
 
   async getTaxBreakdownInvoice(invoiceId: number): Promise<ArcaTaxBreakdownItemResponse> {
-    return arcaFetch<ArcaTaxBreakdownItemResponse>(`/reconciliation/tax-breakdown/${invoiceId}`);
+    return arcaFetch<ArcaTaxBreakdownItemResponse>(apiPath`/reconciliation/tax-breakdown/${invoiceId}`);
   },
 
   /** Re-lee la referencia y recalcula el estado (exige la huella vigente). */
@@ -571,7 +549,7 @@ export const arcaService = {
   ): Promise<ArcaTaxBreakdownItemResponse> {
     const parsed = arcaTaxBreakdownFingerprintSchema.parse({ arcaFingerprint });
     return arcaFetch<ArcaTaxBreakdownItemResponse>(
-      `/reconciliation/tax-breakdown/${invoiceId}/normalize`,
+      apiPath`/reconciliation/tax-breakdown/${invoiceId}/normalize`,
       { method: "POST", body: JSON.stringify(parsed) }
     );
   },
@@ -584,14 +562,14 @@ export const arcaService = {
   ): Promise<ArcaTaxBreakdownItemResponse> {
     const parsed = arcaTaxBreakdownFingerprintSchema.parse({ arcaFingerprint });
     return arcaFetch<ArcaTaxBreakdownItemResponse>(
-      `/reconciliation/tax-breakdown/${invoiceId}/ack`,
+      apiPath`/reconciliation/tax-breakdown/${invoiceId}/ack`,
       { method: "PUT", body: JSON.stringify({ ...parsed, note }) }
     );
   },
 
   async removeTaxBreakdownAck(invoiceId: number): Promise<ArcaTaxBreakdownItemResponse> {
     return arcaFetch<ArcaTaxBreakdownItemResponse>(
-      `/reconciliation/tax-breakdown/${invoiceId}/ack`,
+      apiPath`/reconciliation/tax-breakdown/${invoiceId}/ack`,
       { method: "DELETE" }
     );
   },
@@ -602,7 +580,7 @@ export const arcaService = {
     if (params?.from) qs.set("from", params.from);
     if (params?.to) qs.set("to", params.to);
     const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
-    return arcaFetch<ArcaIssuedInvoicesResponse>(`/issued-invoices/${suffix}`);
+    return arcaFetch<ArcaIssuedInvoicesResponse>("/issued-invoices/" + suffix);
   },
 
   async listKnownInvoices(): Promise<ArcaKnownInvoicesResponse> {

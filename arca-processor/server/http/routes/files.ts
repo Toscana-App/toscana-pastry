@@ -24,6 +24,7 @@ import { FileRepository } from '../../database/repositories/file';
 import { FileExtractionRepository } from '../../database/repositories/file-extraction';
 import { ExpectedInvoiceRepository } from '../../database/repositories/expected-invoice';
 import { normalizeCUIT, validateCUIT } from '@shared/validators/cuit';
+import { resolveDataFilePath } from '../../utils/data-file-path';
 
 const PROJECT_ROOT = join(import.meta.dirname, '..', '..', '..');
 const DATA_DIR = join(PROJECT_ROOT, 'data');
@@ -549,61 +550,54 @@ filesRouter.get('/*', async (c) => {
     console.info(`📂 [FILE-SERVER] Solicitado: ${filename}`);
     console.info(`   Path original: ${filePath}`);
 
-    if (filePath.includes('..') || filePath.includes('~')) {
-      console.error(`❌ [FILE-SERVER] Path inválido (directory traversal): ${filePath}`);
+    // Only files inside DATA_DIR: never absolute paths or parent segments.
+    const resolved = resolveDataFilePath(DATA_DIR, filePath);
+    if (!resolved) {
+      console.error(`❌ [FILE-SERVER] Path inválido: ${filename}`);
       throw new HTTPException(400, { message: 'Invalid file path' });
     }
 
     const projectRoot = PROJECT_ROOT;
-    let absolutePath: string;
+    let absolutePath: string = resolved;
+    if (!fs.existsSync(absolutePath)) {
+      const searchDirs = [
+        path.join(projectRoot, 'examples'),
+        path.join(projectRoot, 'data/processed'),
+        path.join(projectRoot, 'data/input'),
+      ];
 
-    if (path.isAbsolute(filePath)) {
-      absolutePath = filePath;
-      console.info(`   Usando ruta absoluta: ${absolutePath}`);
-    } else {
-      absolutePath = path.resolve(projectRoot, filePath);
-      console.info(`   Intentando ruta relativa: ${absolutePath}`);
+      console.info(`   No encontrado, buscando en directorios comunes...`);
 
-      if (!fs.existsSync(absolutePath)) {
-        const searchDirs = [
-          path.join(projectRoot, 'examples'),
-          path.join(projectRoot, 'data/processed'),
-          path.join(projectRoot, 'data/input'),
-        ];
+      const finalizedDir = path.join(projectRoot, 'data/finalized');
+      if (fs.existsSync(finalizedDir)) {
+        try {
+          const subdirs = fs.readdirSync(finalizedDir).filter((item) => {
+            const itemPath = path.join(finalizedDir, item);
+            return fs.statSync(itemPath).isDirectory();
+          });
 
-        console.info(`   No encontrado, buscando en directorios comunes...`);
-
-        const finalizedDir = path.join(projectRoot, 'data/finalized');
-        if (fs.existsSync(finalizedDir)) {
-          try {
-            const subdirs = fs.readdirSync(finalizedDir).filter((item) => {
-              const itemPath = path.join(finalizedDir, item);
-              return fs.statSync(itemPath).isDirectory();
-            });
-
-            for (const subdir of subdirs) {
-              const candidatePath = path.join(finalizedDir, subdir, path.basename(filePath));
-              console.info(`     Probando: ${candidatePath}`);
-              if (fs.existsSync(candidatePath)) {
-                absolutePath = candidatePath;
-                console.info(`     ✅ Encontrado en finalized/${subdir}!`);
-                break;
-              }
-            }
-          } catch (err) {
-            console.warn(`     Error buscando en finalized:`, err);
-          }
-        }
-
-        if (!fs.existsSync(absolutePath)) {
-          for (const dir of searchDirs) {
-            const candidatePath = path.join(dir, path.basename(filePath));
+          for (const subdir of subdirs) {
+            const candidatePath = path.join(finalizedDir, subdir, path.basename(filePath));
             console.info(`     Probando: ${candidatePath}`);
             if (fs.existsSync(candidatePath)) {
               absolutePath = candidatePath;
-              console.info(`     ✅ Encontrado!`);
+              console.info(`     ✅ Encontrado en finalized/${subdir}!`);
               break;
             }
+          }
+        } catch (err) {
+          console.warn(`     Error buscando en finalized:`, err);
+        }
+      }
+
+      if (!fs.existsSync(absolutePath)) {
+        for (const dir of searchDirs) {
+          const candidatePath = path.join(dir, path.basename(filePath));
+          console.info(`     Probando: ${candidatePath}`);
+          if (fs.existsSync(candidatePath)) {
+            absolutePath = candidatePath;
+            console.info(`     ✅ Encontrado!`);
+            break;
           }
         }
       }

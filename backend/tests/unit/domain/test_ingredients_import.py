@@ -111,3 +111,15 @@ def test_negative_qty_raises():
 def test_invalid_unit_raises():
     with pytest.raises(ImportLineError, match="unidad"):
         parse_import_line("harina, 5 onzas, 2800")
+
+
+@pytest.mark.parametrize("raw", ["NaN", "nan", "sNaN", "Infinity", "inf"])
+def test_non_finite_qty_raises(raw):
+    with pytest.raises(ImportLineError, match="cantidad"):
+        parse_import_line(f"harina, {raw}, 2800")
+
+
+@pytest.mark.parametrize("raw", ["NaN", "sNaN", "Infinity", "inf"])
+def test_non_finite_price_raises(raw):
+    with pytest.raises(ImportLineError, match="precio"):
+        parse_import_line(f"harina, 5, {raw}")

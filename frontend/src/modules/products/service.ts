@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import type {
   PriceBreakdown,
   PreviewLineItem,
@@ -11,6 +11,7 @@ import type {
   ProductListResponse,
   ProductTagsResponse,
   ProductUpdateInput,
+  VariantNamesResponse,
 } from "./types";
 
 const BASE = "/products";
@@ -28,11 +29,15 @@ export const productsService = {
   },
 
   getDetail(id: string): Promise<ProductDetail> {
-    return apiFetch<ProductDetail>(`${BASE}/${id}`);
+    return apiFetch<ProductDetail>(BASE + apiPath`/${id}`);
   },
 
   listTags(): Promise<ProductTagsResponse> {
     return apiFetch<ProductTagsResponse>(`${BASE}/tags`);
+  },
+
+  listVariantNames(): Promise<VariantNamesResponse> {
+    return apiFetch<VariantNamesResponse>(`${BASE}/variants`);
   },
 
   listCategories(): Promise<ProductCategoriesResponse> {
@@ -47,14 +52,14 @@ export const productsService = {
   },
 
   update(id: string, input: ProductUpdateInput): Promise<ProductDetail> {
-    return apiFetch<ProductDetail>(`${BASE}/${id}`, {
+    return apiFetch<ProductDetail>(BASE + apiPath`/${id}`, {
       method: "PATCH",
       body: JSON.stringify(input),
     });
   },
 
   remove(id: string): Promise<ProductDeleteImpact | null> {
-    return apiFetch<ProductDeleteImpact | void>(`${BASE}/${id}`, {
+    return apiFetch<ProductDeleteImpact | void>(BASE + apiPath`/${id}`, {
       method: "DELETE",
     }).then((body) => (body ?? null) as ProductDeleteImpact | null);
   },
@@ -62,14 +67,14 @@ export const productsService = {
   uploadImage(id: string, file: File): Promise<ProductImageResponse> {
     const form = new FormData();
     form.append("file", file);
-    return apiFetch<ProductImageResponse>(`${BASE}/${id}/image`, {
+    return apiFetch<ProductImageResponse>(BASE + apiPath`/${id}/image`, {
       method: "POST",
       body: form,
     });
   },
 
   removeImage(id: string): Promise<void> {
-    return apiFetch<void>(`${BASE}/${id}/image`, { method: "DELETE" });
+    return apiFetch<void>(BASE + apiPath`/${id}/image`, { method: "DELETE" });
   },
 
   preview(

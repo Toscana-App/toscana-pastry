@@ -1,0 +1,15 @@
+import "../../../evidence/ui-audit/admin/productos_id.desktop.light.jpg" as capture
+
+productos_id_desktop_light = frame {
+  doc: "Captura previa E2E (2026-12-21) de /productos/696567db-8997-44d8-b027-7c05c1470235. Viewport desktop 1440x900, tema light. Titulo: Detalle de producto · Productos. Encabezados: H1:Alfajor de maicena. Botones: 8; inputs: ?; tablas: []; scroll horizontal: False. Alertas: .",
+  meta: {
+    role: "admin",
+    route: "/productos/696567db-8997-44d8-b027-7c05c1470235",
+    source: "odd/evidence/ui-audit/admin/productos_id.desktop.light.jpg",
+    theme: "light",
+    viewport: "desktop"
+  },
+  width: 1440px,
+  height: 900px,
+  fill: {image: {ref: capture, sizing: .fit}}
+}

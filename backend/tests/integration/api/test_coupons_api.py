@@ -16,6 +16,7 @@ from data.repositories.sql_coupon_repository import SQLCouponRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -57,9 +58,8 @@ PATH = "/api/v1/coupons"
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_headers(client: AsyncClient) -> dict:
@@ -667,3 +667,28 @@ async def test_db_rejects_duplicate_code_key(db_session):
     with pytest.raises(IntegrityError):
         await db_session.commit()
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_list_search_treats_like_wildcards_as_literals(client):
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    await _create(client, token, code="VERANO_10")
+    await _create(client, token, code="VERANOX10")
+
+    underscore = await client.get(PATH, params={"q": "o_1"}, headers=headers)
+    percent = await client.get(PATH, params={"q": "%"}, headers=headers)
+
+    assert [c["code"] for c in underscore.json()["items"]] == ["VERANO_10"]
+    assert percent.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_list_search_ignores_surrounding_spaces(client):
+    token = await _admin_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    await _create(client, token, code="VERANO10")
+
+    response = await client.get(PATH, params={"q": "  verano "}, headers=headers)
+
+    assert response.json()["total"] == 1

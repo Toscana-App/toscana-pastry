@@ -273,7 +273,7 @@ export function DocumentDetail({ fileId }: { fileId: number }) {
             <Stack gap={3} align="center" py={8}>
               <Text color="status.error">Servicio de documentos ARCA no disponible</Text>
               <Text fontSize="sm" color="fg.muted">
-                Revisá NEXT_PUBLIC_ARCA_URL / NEXT_PUBLIC_ARCA_TOKEN y que el contenedor esté corriendo.
+                Revisá que el contenedor arca-processor esté corriendo y que el backend tenga ARCA_PROCESSOR_URL y ARCA_API_TOKEN.
               </Text>
               <Button size="sm" variant="outline" onClick={() => void load()}>
                 Reintentar

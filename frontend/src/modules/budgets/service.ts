@@ -1,10 +1,11 @@
-import { apiFetch, ApiError, authorizedFetch } from "@/lib/api";
+import { apiFetch, ApiError, authorizedFetch, apiPath } from "@/lib/api";
 import { downloadEndpoint } from "@/lib/download";
 import type {
   BudgetCreatePayload,
   BudgetDetail,
   BudgetExportParams,
   BudgetItem,
+  BudgetItemInput,
   BudgetListParams,
   BudgetListResponse,
   BudgetSummary,
@@ -20,10 +21,23 @@ import type {
 const BASE = "/budgets";
 
 
+/** Request body of one budget line; `variant_id` goes only when the line has a flavor. */
+function itemBodyOf(i: BudgetItemInput): Record<string, unknown> {
+  return {
+    product_id: i.product_id,
+    ...(i.variant_id ? { variant_id: i.variant_id } : {}),
+    qty: i.qty,
+    ...(i.price_override != null ? { price_override: i.price_override } : {}),
+  };
+}
+
 function itemOf(raw: Record<string, unknown>): BudgetItem {
   return {
     product_id: raw.product_id as string,
     product_name: raw.product_name as string,
+    variant_id: (raw.variant_id as string | null | undefined) ?? null,
+    variant_name: (raw.variant_name as string | null | undefined) ?? null,
+    display_name: (raw.display_name as string | undefined) ?? (raw.product_name as string),
     qty: raw.qty as number,
     unit_cost: raw.unit_cost as number,
     unit_selling: raw.unit_selling as number,
@@ -81,7 +95,7 @@ export const budgetsService = {
   },
 
   getDetail(id: string): Promise<BudgetDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}`).then(detailOf);
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}`).then(detailOf);
   },
 
   create(payload: BudgetCreatePayload): Promise<BudgetDetail> {
@@ -94,11 +108,7 @@ export const budgetsService = {
         ...(payload.delivery_address
           ? { delivery_address: payload.delivery_address }
           : {}),
-        items: payload.items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.price_override != null ? { price_override: i.price_override } : {}),
-        })),
+        items: payload.items.map(itemBodyOf),
       }),
     }).then(detailOf);
   },
@@ -109,33 +119,25 @@ export const budgetsService = {
     if (payload.calculation_mode != null) body.calculation_mode = payload.calculation_mode;
     if (payload.margin_pct !== undefined) body.margin_pct = payload.margin_pct;
     if (payload.items != null) {
-      body.items = payload.items.map((i) => ({
-        product_id: i.product_id,
-        qty: i.qty,
-        ...(i.price_override != null ? { price_override: i.price_override } : {}),
-      }));
+      body.items = payload.items.map(itemBodyOf);
     }
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
     }).then(detailOf);
   },
 
   patchItems(id: string, items: BudgetCreatePayload["items"]): Promise<BudgetDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/items`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/items`, {
       method: "PATCH",
       body: JSON.stringify({
-        items: items.map((i) => ({
-          product_id: i.product_id,
-          qty: i.qty,
-          ...(i.price_override != null ? { price_override: i.price_override } : {}),
-        })),
+        items: items.map(itemBodyOf),
       }),
     }).then(detailOf);
   },
 
   recalculate(id: string): Promise<RecalculateResponse> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/recalculate`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/recalculate`, {
       method: "POST",
     }).then((raw) => ({
       summary: summaryOf(raw.summary as Record<string, unknown>),
@@ -144,19 +146,19 @@ export const budgetsService = {
   },
 
   send(id: string): Promise<BudgetDetail> {
-    return apiFetch<Record<string, unknown>>(`${BASE}/${id}/send`, {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/send`, {
       method: "POST",
     }).then(detailOf);
   },
 
   convertToOrder(id: string): Promise<ConvertToOrderResponse> {
-    return apiFetch<ConvertToOrderResponse>(`${BASE}/${id}/convert-to-order`, {
+    return apiFetch<ConvertToOrderResponse>(BASE + apiPath`/${id}/convert-to-order`, {
       method: "POST",
     });
   },
 
   remove(id: string): Promise<void> {
-    return apiFetch<void>(`${BASE}/${id}`, { method: "DELETE" });
+    return apiFetch<void>(BASE + apiPath`/${id}`, { method: "DELETE" });
   },
 
   exportReport(
@@ -171,15 +173,15 @@ export const budgetsService = {
     return downloadEndpoint(`${BASE}/export?${query.toString()}`, `presupuestos.${format}`);  },
 
   async pdfUrl(id: string): Promise<string> {
-    const res = await authorizedFetch(`${BASE}/${id}/pdf`);
+    const res = await authorizedFetch(BASE + apiPath`/${id}/pdf`);
     if (!res.ok) throw new ApiError(res.status, "No se pudo generar el PDF");
     return URL.createObjectURL(await res.blob());
   },
 
   sharePdf(id: string): Promise<PdfShare> {
-    return apiFetch<PdfShare>(`${BASE}/${id}/pdf`, { method: "POST" });
+    return apiFetch<PdfShare>(BASE + apiPath`/${id}/pdf`, { method: "POST" });
   },
 
   whatsappLink(id: string): Promise<WhatsAppLink> {
-    return apiFetch<WhatsAppLink>(`${BASE}/${id}/whatsapp-link`, { method: "POST" });  },
+    return apiFetch<WhatsAppLink>(BASE + apiPath`/${id}/whatsapp-link`, { method: "POST" });  },
 };

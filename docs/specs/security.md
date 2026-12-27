@@ -8,14 +8,15 @@
 ---
 
 ## 1. Ocultar API keys
-- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`) vive en el frontend ni en el repo.
+- **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`, token de arca-processor) vive en el frontend ni en el repo. Si el navegador necesita un servicio que pide una credencial, lo llama a través de un endpoint del backend que agrega la credencial (ej.: `/api/v1/admin/arca/*` con `ARCA_API_TOKEN`).
 - **Implementación**:
   - Secrets solo en variables de entorno del runtime del backend (inyectadas en deploy; `env_file` fuera del repo).
-  - **Cero `NEXT_PUBLIC_*` en v1** (whitelist vacía). hCaptcha: `sitekey` es pública por diseño; `secretkey` solo server-side.
+  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_MEDIA_BASE_URL` (origen público de las fotos de producto), públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
   - Login Google: `GOOGLE_CLIENT_ID` es **pública por diseño** (inyectada server-side, única fuente de verdad); el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
-  - CI: escaneo del build de producción (`.next/static`, bundle) con `gitleaks` + patrón de claves (`sk-`, `AIza`, `xoxb`, `Bearer`, connection strings).
-- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (step `secret-scan-build`) · F0.
-- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle; PR bloqueado.
+  - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre `.next/static` y el HTML prerenderizado, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
+  - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `NEXT_PUBLIC_*`.
+- **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (job `frontend`, step `secret-scan-build`), `frontend/gitleaks-build.toml`, `frontend/src/public-env.test.ts` · F0.
+- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle, y `public-env.test.ts` falla si el front lee una `NEXT_PUBLIC_*` fuera de la allow-list; PR bloqueado.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
@@ -86,6 +87,7 @@
   - Secuencias (`#000NN`) vía Postgres (row lock por tenant).
 - **Dónde**: `api/presentation/schemas/` · F0 (convención) → F3.
 - **Verificación**: pytest: payload con campos extra → **422**; pedido enviado con `total` propio del cliente → el precio final siempre sale del motor (assert numérico contra la fórmula).
+- **Vigilancia (US-SEC-14)**: `tests/integration/api/test_request_schemas_hardening.py` recorre el OpenAPI que arma `app.openapi()` (sirva o no `/openapi.json`) y falla si un body de request no tiene `extra="forbid"`. Las excepciones viven en `EXEMPT_REQUEST_BODIES`, cada una con su motivo; hoy solo los tres uploads multipart (imports, comprobante de pago, imagen de producto), acotados por tamaño de archivo y por `MaxBodySizeMiddleware`.
 
 ## 9. Proteger Session cookies
 - **Control**: sesión en cookie con flags estrictos y vida corta.
@@ -114,13 +116,18 @@
   | `GET /auth/google/nonce` | 60/h por IP |
   | `POST /auth/google/signin` | 10/h por IP |
   | `POST /auth/purchase/redeem` | 5/h por IP |
-  | `POST /auth/login` | **5 fallos/5 min por email+IP** (incrementa solo en fallo) · 30/120 s por IP (router `/auth/*`) |
-  | `POST /auth/password-recovery` | 3/h por email · 10/h por IP (plan; hoy solo el límite del router) |
+  | `POST /auth/google/link` | 10/h por usuario |
+  | `POST /auth/login` | **10 fallos en 1 h → lockout 1 h**: un cupo por email para clientes desconocidos (todas las IPs juntas) y otro por navegador de confianza (cookie firmada `login_device`, OWASP device cookies), así un atacante no puede dejar afuera al dueño; los intentos en vuelo cuentan (sin carrera); el reset de contraseña desbloquea e invalida las cookies de confianza anteriores (van atadas al hash vigente); estado in-memory por proceso, con tope de entradas que nunca desaloja un bloqueo activo · 30/h por IP |
+  | `POST /auth/register` | 10/h por IP |
+  | `POST /auth/password-recovery` | 5/h por IP |
+  | `POST /auth/reset-password` | 10/h por IP |
+  | `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` | sin límite (corren en cada carga de página; US-SEC-04) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |
   | Escrituras (POST/PATCH/DELETE) | 60/min por usuario |
   | Global | 300/min por IP |
   - Exceso → **429** + `Retry-After` + headers `X-RateLimit-*`.
+- **Riesgos aceptados del lockout de cuenta** (2026-12, `odd/tasks/login-email-password.md`): por **cuenta y no por IP** (un ataque multi-IP no bloquea a la víctima; el límite global por IP sigue cubriendo barridos); **sin email de aviso** al bloquearse (confirmaría existencia de cuentas al atacante, contradice la anti-enumeración — aviso solo por UI: 429 + countdown; deuda GS-11); **single-worker** (uvicorn default): restart resetea lockouts activos (fail-open) y multi-worker no comparte estado (deuda declarada D8/RNF-P1-10); la IP se toma de `request.client.host` sin headers de proxy (afecta solo al límite global por IP, F6).
 - **Dónde**: `api/presentation/rate_limit.py` (dependency por endpoint) · F0 (auth) → F4 (todas las escrituras).
 - **Verificación**: pytest (TestClient): agotar el límite → 429 con `Retry-After`; test manual en staging.
 
@@ -154,6 +161,11 @@
   - `extra="forbid"` en todos los esquemas (ítem 8).
 - **Dónde**: `api/presentation/schemas/` · F0 (primeros formularios) → F3.
 - **Verificación**: pytest por schema: payload inválido → 422 con campo; bordes (longitud máxima, monto negativo, cantidad 0).
+- **Topes en todo body (US-SEC-14)**: el meta-test del ítem 8 también falla si un texto no tiene `max_length` o una lista no tiene tope. Se aceptan sin tope de largo los valores cerrados (`Literal`/`Enum`), las fechas y los montos `Decimal` (`Money`/`Qty`/`Pct`).
+  - Ids: `MAX_ID_LENGTH = 36` (`api/v1/request_limits.py`).
+  - Listas de documentos que arma el admin (pedidos, presupuestos, facturas, recetas de costos, vista previa de precio): `MAX_ADMIN_LIST_ITEMS = 200`.
+  - Los largos salen de la columna o del dominio cuando existen (nombre y apellido de perfil 60; solicitud de negocio 60/80/120/80; CUIT 11). Los que no tienen fuente quedan en una constante con su motivo: credencial de Google 4096, línea de import de ingredientes 500, DNI tal como se escribe 12, teléfono antes de normalizar 30, fecha ISO 10.
+  - `customer_type` del formulario de contacto es `Literal["consumer", "business"]`.
 
 ## 15. Sanitizar contenido
 - **Control**: todo contenido generado por el usuario se trata como **texto inerte**, nunca como HTML/código.
@@ -204,6 +216,16 @@
   - Probadores internos (`/health`) accesibles solo desde la red interna de Docker.
 - **Dónde**: `infra/Caddyfile` · F0.
 - **Verificación**: CI: `http://…` devuelve 301 a `https://…`; header HSTS presente; grep del bundle sin URLs `http://` absolutas.
+
+### CORS (US-SEC-12)
+- **Control**: la API solo acepta pedidos con credenciales desde los orígenes de Toscana.
+- **Implementación**:
+  - `CORS_ORIGINS` (variable de entorno, separada por comas) es la única lista de orígenes. `Settings.validate_for_startup()` corta el arranque si tiene `*` (en cualquier entorno) y, en `prod`, si está vacía o si algún origen no es exactamente `https://host[:puerto]`, en minúsculas, sin path, query ni barra final.
+  - `CORSMiddleware` con métodos (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) y headers (`Content-Type`, `Idempotency-Key`) explícitos, `Content-Disposition` expuesto para las descargas y preflight cacheado 600 s. Constantes en `backend/src/core/config.py`.
+  - Un origen fuera de la lista no recibe `Access-Control-Allow-Origin`; el navegador bloquea la respuesta. Starlette igual manda `Access-Control-Allow-Credentials: true`, que sin el origen no tiene efecto.
+  - El login con Google usa la misma lista cuando falta `Sec-Fetch-Site`.
+- **Dónde**: `backend/src/core/config.py`, `backend/src/main.py`.
+- **Verificación**: `backend/tests/unit/test_startup_config.py`, `backend/tests/integration/api/test_cors.py`, `backend/tests/unit/domain/test_google_csrf.py`.
 
 ## 20. Escanear dependencias
 - **Control**: vulnerabilidades conocidas bajo control continuo.
@@ -291,7 +313,7 @@
 
 ## Checklist de conformidad (20/20)
 
-- [x] 1. Ocultar API keys — §1 (build scan en CI, cero `NEXT_PUBLIC_*`)
+- [x] 1. Ocultar API keys — §1 (build scan en CI, allow-list de `NEXT_PUBLIC_*`)
 - [x] 2. Eliminar secretos de Git — §2 (gitleaks pre-commit + CI + runbook)
 - [x] 3. Key pública para DB — §3 (red interna, usuario dedicado, sin puerto expuesto)
 - [x] 4. Row-Level Security — §4 (RLS por rol + `set_config`, tests cross-customer)

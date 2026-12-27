@@ -1,6 +1,6 @@
 """ResendEmailSender (httpx): contrato de payload vía MockTransport, cero red.
 
-Mismo patrón que test_afrelay_client.py: el transport se inyecta.
+Mismo patrón que test_arca_service_client.py: el transport se inyecta.
 """
 
 import base64

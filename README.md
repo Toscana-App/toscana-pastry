@@ -11,7 +11,7 @@ SaaS para reposteras. Proyecto estructurado con arquitectura de paquetes indepen
 
 `docker compose up -d db` levanta Postgres solo en `127.0.0.1:5432` (no queda accesible desde la red).
 
-1. Copiá `.env.example` a `.env` en la raíz y completá `POSTGRES_PASSWORD` (y las variables de AFRelay). Sin `POSTGRES_PASSWORD` el compose no arranca.
+1. Copiá `.env.example` a `.env` en la raíz y completá `POSTGRES_PASSWORD` (y `ARCA_SERVICE_TOKEN`). Sin `POSTGRES_PASSWORD` el compose no arranca.
 2. La suite (`TEST_DATABASE_URL`) y el e2e usan `password` por defecto. Si elegís otra password, exportá `TEST_DATABASE_URL` con la nueva.
 
 Si el volumen `pgdata` ya estaba inicializado, cambiar `POSTGRES_PASSWORD` no cambia la password guardada en la base. Hay dos caminos:

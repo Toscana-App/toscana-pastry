@@ -1,0 +1,11 @@
+# Gitleaks config: narrow allowlist for a known test-mock false positive.
+# The value is a fake token used only in a frontend test mock; scoping to the
+# exact file AND the exact string keeps every other detection untouched.
+[allowlist]
+description = "Test mock token in PasswordResetForm.test.tsx (frontend/src/components/auth/PasswordResetForm.test.tsx:28)"
+paths = [
+  "frontend/src/components/auth/PasswordResetForm.test.tsx",
+]
+regexes = [
+  "tok-1234567890",
+]
