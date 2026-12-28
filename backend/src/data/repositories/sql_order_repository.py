@@ -657,11 +657,12 @@ class SQLOrderRepository(PaymentExpiryStore):
                 OrderORM.paid_at.isnot(None) if paid else OrderORM.paid_at.is_(None)
             )
         if q and q.strip():
-            from data.accent import accent_fold
+            from data.accent import accent_fold, contains_pattern
 
-            folded = accent_fold(q) or q
             filters.append(
-                func.accent_fold(OrderORM.customer_name).like(f"%{folded}%")
+                func.accent_fold(OrderORM.customer_name).like(
+                    contains_pattern(accent_fold(q) or q), escape="\\"
+                )
             )
         if date_from is not None:
             filters.append(OrderORM.date >= _as_datetime(date_from))

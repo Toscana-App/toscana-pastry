@@ -135,13 +135,15 @@ class SQLBudgetRepository:
         if status:
             filters.append(BudgetORM.status == status)
         if q and q.strip():
-            from data.accent import accent_fold
+            from data.accent import accent_fold, contains_pattern
 
-            folded = accent_fold(q) or q
+            pattern = contains_pattern(accent_fold(q) or q)
             filters.append(
                 or_(
-                    func.accent_fold(BudgetORM.customer_name).like(f"%{folded}%"),
-                    BudgetORM.seq.like(f"%{folded}%"),
+                    func.accent_fold(BudgetORM.customer_name).like(
+                        pattern, escape="\\"
+                    ),
+                    BudgetORM.seq.like(pattern, escape="\\"),
                 )
             )
         if date_from is not None:

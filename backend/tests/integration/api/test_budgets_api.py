@@ -974,6 +974,14 @@ class TestBudgetList:
         assert (await _list(client, token, q="#00002"))["total"] == 1
         assert (await _list(client, token, q="zorro"))["total"] == 0
 
+    async def test_busqueda_toma_comodines_literalmente(self, client: AsyncClient):
+        token, _, torta_id, customer_id = await _setup(client)
+        await _create_budget(client, token, customer_id, torta_id)
+
+        assert (await _list(client, token, q="_"))["total"] == 0
+        assert (await _list(client, token, q="%"))["total"] == 0
+        assert (await _list(client, token, q="ma_ia"))["total"] == 0
+
     async def test_filtro_por_estado(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         b1 = await _create_budget(client, token, customer_id, torta_id)
