@@ -175,6 +175,46 @@ async def test_consumed_inside_window_without_link_but_live_successor_recovers_i
                    for c in repo.calls)
 
 
+async def test_grace_retry_with_revoked_successor_is_rejected():
+    repo = FakeRefreshTokenRepository()
+    _seed(repo, "old", revoked_at=NOW - datetime.timedelta(seconds=10),
+          successor_jti="successor")
+    _seed(repo, "successor", revoked_at=NOW - datetime.timedelta(seconds=5))
+
+    with pytest.raises(InvalidRefreshToken):
+        await rotate_session(repo, _token("old"), now=NOW)
+
+    assert repo.calls == []
+
+
+async def test_grace_retry_with_expired_successor_is_rejected():
+    repo = FakeRefreshTokenRepository()
+    _seed(repo, "old", revoked_at=NOW - datetime.timedelta(seconds=10),
+          successor_jti="successor")
+    _seed(repo, "successor", expires_at=NOW - datetime.timedelta(seconds=1))
+
+    with pytest.raises(InvalidRefreshToken):
+        await rotate_session(repo, _token("old"), now=NOW)
+
+    assert repo.calls == []
+
+
+async def test_grace_retry_with_rotated_successor_returns_live_descendant():
+    repo = FakeRefreshTokenRepository()
+    _seed(repo, "old", revoked_at=NOW - datetime.timedelta(seconds=10),
+          successor_jti="successor")
+    _seed(repo, "successor", revoked_at=NOW - datetime.timedelta(seconds=5))
+    _seed(repo, "descendant")
+
+    tokens = await rotate_session(repo, _token("old"), now=NOW)
+
+    assert decode_refresh_token(tokens.refresh_token)["jti"] == "descendant"
+    assert repo.records["old"].successor_jti == "descendant"
+    assert repo.records["descendant"].revoked_at is None
+    assert not any(c.startswith("revoke_family") or c.startswith("add:")
+                   for c in repo.calls)
+
+
 async def test_revoked_with_no_live_successor_is_rejected_without_revoking():
     repo = FakeRefreshTokenRepository()
     _seed(repo, "old", revoked_at=NOW - datetime.timedelta(seconds=5),

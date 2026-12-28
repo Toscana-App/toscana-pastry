@@ -8,7 +8,7 @@ from domain.auth.logic import (
     create_refresh_token,
     decode_refresh_token,
 )
-from domain.repositories import RefreshTokenRepository
+from domain.repositories import RefreshTokenRecord, RefreshTokenRepository
 
 
 class InvalidRefreshToken(Exception):
@@ -43,6 +43,19 @@ async def start_session(repo: RefreshTokenRepository, user_id: str) -> SessionTo
     return tokens
 
 
+def _remint(record: RefreshTokenRecord) -> SessionTokens:
+    return SessionTokens(
+        access_token=create_access_token({"sub": record.user_id}),
+        refresh_token=create_refresh_token(
+            sub=record.user_id, jti=record.jti, family_id=record.family_id
+        ),
+    )
+
+
+def _is_live(record: RefreshTokenRecord, now: datetime.datetime) -> bool:
+    return record.revoked_at is None and record.expires_at > now
+
+
 async def rotate_session(
     repo: RefreshTokenRepository,
     refresh_token: str,
@@ -64,25 +77,18 @@ async def rotate_session(
         if now - record.revoked_at <= datetime.timedelta(
             seconds=settings.REFRESH_REUSE_GRACE_SECONDS
         ):
-            if record.successor_jti is not None:
-                return SessionTokens(
-                    access_token=create_access_token({"sub": record.user_id}),
-                    refresh_token=create_refresh_token(
-                        sub=record.user_id,
-                        jti=record.successor_jti,
-                        family_id=record.family_id,
-                    ),
-                )
+            candidate = (
+                await repo.get(record.successor_jti)
+                if record.successor_jti is not None
+                else None
+            )
+            if candidate is not None and _is_live(candidate, now):
+                return _remint(candidate)
             live = await repo.live_record(record.family_id, now)
             if live is None:
                 raise InvalidRefreshToken()
             await repo.record_successor(payload["jti"], live.jti)
-            return SessionTokens(
-                access_token=create_access_token({"sub": live.user_id}),
-                refresh_token=create_refresh_token(
-                    sub=live.user_id, jti=live.jti, family_id=live.family_id
-                ),
-            )
+            return _remint(live)
         await repo.revoke_family(payload["fam"], now)
         raise InvalidRefreshToken()
 
