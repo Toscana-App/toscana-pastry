@@ -1,8 +1,15 @@
+import datetime
+
 import pytest
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy import update
+
+from data.models import RefreshTokenORM
 from main import app
+from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from data.db import get_db
+from domain.auth.logic import decode_refresh_token
 from session_support import login_as
 
 @pytest.mark.asyncio
@@ -143,13 +150,58 @@ async def test_refresh_rotates_both_cookies(auth_app):
     assert me.status_code == 200
 
 
+async def _age_consumed_record(db_session, token: str, seconds: int) -> None:
+    jti = decode_refresh_token(token)["jti"]
+    await db_session.execute(
+        update(RefreshTokenORM)
+        .where(RefreshTokenORM.jti == jti)
+        .values(revoked_at=datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=seconds))
+    )
+    await db_session.commit()
+
+
+async def _expire_record(db_session, token: str) -> None:
+    jti = decode_refresh_token(token)["jti"]
+    await db_session.execute(
+        update(RefreshTokenORM)
+        .where(RefreshTokenORM.jti == jti)
+        .values(expires_at=datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=1))
+    )
+    await db_session.commit()
+
+
 @pytest.mark.asyncio
-async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app):
+async def test_retry_with_previous_token_inside_grace_window_returns_successor(auth_app):
     async with _client() as ac:
         await _login(ac)
         stolen = ac.cookies.get("refresh_token", path=REFRESH_PATH)
         assert (await ac.post("/api/v1/auth/refresh")).status_code == 204
         legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+
+        ac.cookies.clear()
+        reuse = await ac.post(
+            "/api/v1/auth/refresh", cookies={"refresh_token": stolen}
+        )
+        retried = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+        ac.cookies.clear()
+        after = await ac.post(
+            "/api/v1/auth/refresh", cookies={"refresh_token": legit}
+        )
+
+    assert reuse.status_code == 204
+    assert decode_refresh_token(retried)["jti"] == decode_refresh_token(legit)["jti"]
+    assert after.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app, db_session):
+    async with _client() as ac:
+        await _login(ac)
+        stolen = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+        assert (await ac.post("/api/v1/auth/refresh")).status_code == 204
+        legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+
+        await _age_consumed_record(db_session, stolen, seconds=31)
 
         ac.cookies.clear()
         reuse = await ac.post(
@@ -162,6 +214,27 @@ async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app):
 
     assert reuse.status_code == 401
     assert after.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_expired_token_is_rejected_without_revoking_family(auth_app, db_session):
+    async with _client() as ac:
+        await _login(ac)
+        assert (await ac.post("/api/v1/auth/refresh")).status_code == 204
+        legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+
+        await _expire_record(db_session, legit)
+
+        ac.cookies.clear()
+        expired = await ac.post(
+            "/api/v1/auth/refresh", cookies={"refresh_token": legit}
+        )
+
+    assert expired.status_code == 401
+    record = await SQLRefreshTokenRepository(db_session).get(
+        decode_refresh_token(legit)["jti"]
+    )
+    assert record.revoked_at is None
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from datetime import datetime, date
 from decimal import Decimal
@@ -50,6 +51,16 @@ class UserRepository(ABC):
         pass
 
 
+@dataclass(frozen=True)
+class RefreshTokenRecord:
+    jti: str
+    user_id: str
+    family_id: str
+    expires_at: datetime
+    revoked_at: Optional[datetime]
+    successor_jti: Optional[str]
+
+
 class RefreshTokenRepository(ABC):
 
     @abstractmethod
@@ -59,11 +70,35 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
-    async def consume(self, jti: str) -> bool:
+    async def get(self, jti: str) -> Optional[RefreshTokenRecord]:
         pass
 
     @abstractmethod
-    async def revoke_family(self, family_id: str) -> None:
+    async def consume(self, jti: str, now: datetime) -> bool:
+        pass
+
+    @abstractmethod
+    async def rotate(
+        self,
+        predecessor_jti: str,
+        successor_jti: str,
+        user_id: str,
+        family_id: str,
+        expires_at: datetime,
+        now: datetime,
+    ) -> bool:
+        pass
+
+    @abstractmethod
+    async def record_successor(self, predecessor_jti: str, successor_jti: str) -> None:
+        pass
+
+    @abstractmethod
+    async def live_record(self, family_id: str, now: datetime) -> Optional["RefreshTokenRecord"]:
+        pass
+
+    @abstractmethod
+    async def revoke_family(self, family_id: str, now: datetime) -> None:
         pass
 
     @abstractmethod
