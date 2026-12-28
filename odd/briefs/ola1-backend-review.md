@@ -2,7 +2,7 @@
 
 Your tasks: T0, T1, T2, T3, T5, T6, T7 (STK-01..04, 06..08). Cases: BE-*, E2E-*.
 
-Repository worktree: /root/projects/toscana-pastry/.worktrees/ola1-nucleo-stock-costo
+Work from the repository root of branch docs/ola1-nucleo-stock-costo.
 Read, in this order:
 - AGENTS.md
 - odd/tasks/ola1_nucleo_stock_costo.md (plan, specs S1-S5, decisions D1-D9, tasks T0-T8)

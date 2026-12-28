@@ -2,7 +2,7 @@
 
 Your tasks: T4, T8 (STK-05, STK-09). Cases: FE-*. They start only after the API contracts are merged to main with green CI.
 
-Repository worktree: /root/projects/toscana-pastry/.worktrees/ola1-nucleo-stock-costo
+Work from the repository root of branch docs/ola1-nucleo-stock-costo.
 Read, in this order:
 - AGENTS.md
 - odd/tasks/ola1_nucleo_stock_costo.md (plan, specs S1-S5, decisions D1-D9, tasks T0-T8)
