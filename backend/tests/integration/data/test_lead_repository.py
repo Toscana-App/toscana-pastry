@@ -220,3 +220,21 @@ async def test_list_search_treats_like_wildcards_as_literals(
     assert [lead.name for lead in leads] == ["Ana_Ruiz"]
     assert total == 1
     assert percent_total == 0
+
+
+@pytest.mark.asyncio
+async def test_list_search_q_ignores_accents(lead_repo: SQLLeadRepository):
+    await lead_repo.create(
+        Lead(name="José Gómez", email="jg@example.com", customer_type="consumer", message="Hi")
+    )
+    await lead_repo.create(
+        Lead(name="Maria Lopez", email="maria@example.com", customer_type="consumer", message="Hi")
+    )
+
+    leads, total = await lead_repo.list(q="jose gomez", read=None, customer_type=None, page=1, page_size=20)
+    assert total == 1
+    assert leads[0].name == "José Gómez"
+
+    leads, total = await lead_repo.list(q="maría", read=None, customer_type=None, page=1, page_size=20)
+    assert total == 1
+    assert leads[0].name == "Maria Lopez"
