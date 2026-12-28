@@ -87,6 +87,27 @@ async def test_live_record_returns_none_without_live_rows(repo):
     assert await repo.live_record("other-family", NOW) is None
 
 
+async def test_rotate_consumes_links_and_inserts_successor_atomically(repo):
+    await repo.add("old", "u1", "fam", FUTURE)
+    assert await repo.rotate("old", "new", "u1", "fam", FUTURE, NOW) is True
+    old = await repo.get("old")
+    assert old.revoked_at == NOW
+    assert old.successor_jti == "new"
+    new = await repo.get("new")
+    assert new.revoked_at is None
+    assert new.family_id == "fam"
+
+
+async def test_rotate_rejects_consumed_or_expired_predecessor_without_inserting(repo):
+    await repo.add("old", "u1", "fam", FUTURE)
+    await repo.consume("old", NOW)
+    assert await repo.rotate("old", "new", "u1", "fam", FUTURE, NOW) is False
+    assert await repo.get("new") is None
+    await repo.add("expired", "u1", "fam", PAST)
+    assert await repo.rotate("expired", "new2", "u1", "fam", FUTURE, NOW) is False
+    assert await repo.get("new2") is None
+
+
 async def test_revoke_family_uses_injected_now(repo):
     await repo.add("old", "u1", "fam", FUTURE)
     await repo.revoke_family("fam", NOW)

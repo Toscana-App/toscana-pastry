@@ -37,6 +37,20 @@ class FakeRefreshTokenRepository:
         )
         return True
 
+    async def rotate(self, predecessor_jti, successor_jti, user_id, family_id, expires_at, now):
+        record = self.records.get(predecessor_jti)
+        if record is None or record.revoked_at is not None or record.expires_at <= now:
+            return False
+        self.calls.append(f"rotate:{predecessor_jti}->{successor_jti}")
+        self.records[predecessor_jti] = RefreshTokenRecord(
+            **{**record.__dict__, "revoked_at": now, "successor_jti": successor_jti}
+        )
+        self.records[successor_jti] = RefreshTokenRecord(
+            jti=successor_jti, user_id=user_id, family_id=family_id,
+            expires_at=expires_at, revoked_at=None, successor_jti=None,
+        )
+        return True
+
     async def record_successor(self, predecessor_jti, successor_jti):
         self.calls.append(f"record_successor:{predecessor_jti}->{successor_jti}")
         record = self.records[predecessor_jti]
@@ -80,7 +94,7 @@ def _seed(repo: FakeRefreshTokenRepository, jti: str, **overrides) -> None:
     repo.records[jti] = RefreshTokenRecord(**fields)
 
 
-async def test_normal_rotation_consumes_issues_and_records_successor_in_order():
+async def test_normal_rotation_is_a_single_atomic_rotate():
     repo = FakeRefreshTokenRepository()
     _seed(repo, "old")
 
@@ -91,11 +105,7 @@ async def test_normal_rotation_consumes_issues_and_records_successor_in_order():
     assert payload["fam"] == FAMILY
     assert repo.records["old"].revoked_at == NOW
     assert repo.records["old"].successor_jti == payload["jti"]
-    assert repo.calls == [
-        "consume:old",
-        f"add:{payload['jti']}",
-        f"record_successor:old->{payload['jti']}",
-    ]
+    assert repo.calls == [f"rotate:old->{payload['jti']}"]
     assert not any(c.startswith("revoke_family") for c in repo.calls)
 
 

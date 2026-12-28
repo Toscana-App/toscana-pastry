@@ -52,6 +52,43 @@ class SQLRefreshTokenRepository(RefreshTokenRepository):
         await self.session.commit()
         return result.rowcount == 1
 
+    async def rotate(
+        self,
+        predecessor_jti: str,
+        successor_jti: str,
+        user_id: str,
+        family_id: str,
+        expires_at: datetime.datetime,
+        now: datetime.datetime,
+    ) -> bool:
+        result = await self.session.execute(
+            update(RefreshTokenORM)
+            .where(
+                RefreshTokenORM.jti == predecessor_jti,
+                RefreshTokenORM.revoked_at.is_(None),
+                RefreshTokenORM.expires_at > now,
+            )
+            .values(revoked_at=now)
+        )
+        if result.rowcount != 1:
+            await self.session.rollback()
+            return False
+        self.session.add(
+            RefreshTokenORM(
+                jti=successor_jti,
+                user_id=user_id,
+                family_id=family_id,
+                expires_at=expires_at,
+            )
+        )
+        await self.session.execute(
+            update(RefreshTokenORM)
+            .where(RefreshTokenORM.jti == predecessor_jti)
+            .values(successor_jti=successor_jti)
+        )
+        await self.session.commit()
+        return True
+
     async def record_successor(self, predecessor_jti: str, successor_jti: str) -> None:
         await self.session.execute(
             update(RefreshTokenORM)

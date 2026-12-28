@@ -78,6 +78,18 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
+    async def rotate(
+        self,
+        predecessor_jti: str,
+        successor_jti: str,
+        user_id: str,
+        family_id: str,
+        expires_at: datetime,
+        now: datetime,
+    ) -> bool:
+        pass
+
+    @abstractmethod
     async def record_successor(self, predecessor_jti: str, successor_jti: str) -> None:
         pass
 

@@ -21,19 +21,20 @@ class SessionTokens:
     refresh_token: str
 
 
+def _mint(user_id: str, jti: str, family_id: str) -> SessionTokens:
+    return SessionTokens(
+        access_token=create_access_token({"sub": user_id}),
+        refresh_token=create_refresh_token(sub=user_id, jti=jti, family_id=family_id),
+    )
+
+
 async def _issue(
     repo: RefreshTokenRepository, user_id: str, family_id: str, now: datetime.datetime
 ) -> tuple[SessionTokens, str]:
     jti = uuid.uuid4().hex
     expires_at = now + datetime.timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     await repo.add(jti, user_id, family_id, expires_at)
-    return (
-        SessionTokens(
-            access_token=create_access_token({"sub": user_id}),
-            refresh_token=create_refresh_token(sub=user_id, jti=jti, family_id=family_id),
-        ),
-        jti,
-    )
+    return _mint(user_id, jti, family_id), jti
 
 
 async def start_session(repo: RefreshTokenRepository, user_id: str) -> SessionTokens:
@@ -67,10 +68,16 @@ async def rotate_session(
         raise InvalidRefreshToken() from exc
 
     now = now or datetime.datetime.now(datetime.UTC)
-    if await repo.consume(payload["jti"], now):
-        tokens, successor_jti = await _issue(repo, payload["sub"], payload["fam"], now)
-        await repo.record_successor(payload["jti"], successor_jti)
-        return tokens
+    successor_jti = uuid.uuid4().hex
+    if await repo.rotate(
+        payload["jti"],
+        successor_jti,
+        payload["sub"],
+        payload["fam"],
+        now + datetime.timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        now,
+    ):
+        return _mint(payload["sub"], successor_jti, payload["fam"])
 
     record = await repo.get(payload["jti"])
     if record is not None and record.revoked_at is not None:
