@@ -121,6 +121,9 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
     REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+    REFRESH_REUSE_GRACE_SECONDS: int = int(
+        os.getenv("REFRESH_REUSE_GRACE_SECONDS", "30")
+    )
     # RF-P1-23 (odd/tasks/login-email-password.md): lockout de cuenta por
     # fuerza bruta en /auth/login — fallos por email antes del bloqueo, y
     # duración del bloqueo en segundos. Env-overridable.

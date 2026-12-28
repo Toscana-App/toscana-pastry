@@ -82,6 +82,10 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
+    async def live_record(self, family_id: str, now: datetime) -> Optional["RefreshTokenRecord"]:
+        pass
+
+    @abstractmethod
     async def revoke_family(self, family_id: str, now: datetime) -> None:
         pass
 
