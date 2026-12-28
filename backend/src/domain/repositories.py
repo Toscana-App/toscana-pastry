@@ -74,10 +74,6 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
-    async def consume(self, jti: str, now: datetime) -> bool:
-        pass
-
-    @abstractmethod
     async def rotate(
         self,
         predecessor_jti: str,

@@ -27,16 +27,6 @@ class FakeRefreshTokenRepository:
     async def get(self, jti):
         return self.records.get(jti)
 
-    async def consume(self, jti, now):
-        record = self.records.get(jti)
-        if record is None or record.revoked_at is not None or record.expires_at <= now:
-            return False
-        self.calls.append(f"consume:{jti}")
-        self.records[jti] = RefreshTokenRecord(
-            **{**record.__dict__, "revoked_at": now}
-        )
-        return True
-
     async def rotate(self, predecessor_jti, successor_jti, user_id, family_id, expires_at, now):
         record = self.records.get(predecessor_jti)
         if record is None or record.revoked_at is not None or record.expires_at <= now:
@@ -118,7 +108,7 @@ async def test_retry_inside_grace_window_returns_stored_successor_without_new_to
     tokens = await rotate_session(repo, _token("old"), now=NOW)
 
     assert decode_refresh_token(tokens.refresh_token)["jti"] == "successor"
-    assert repo.calls == []  # no consume, no add, no revoke, no record
+    assert repo.calls == []  # no rotate, no add, no revoke, no record
     assert repo.records["successor"].revoked_at is None
 
 
