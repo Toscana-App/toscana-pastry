@@ -47,8 +47,9 @@ async def rotate_session(
     except ValueError as exc:
         raise InvalidRefreshToken() from exc
 
-    if not await repo.consume(payload["jti"]):
-        await repo.revoke_family(payload["fam"])
+    now = datetime.datetime.now(datetime.UTC)
+    if not await repo.consume(payload["jti"], now):
+        await repo.revoke_family(payload["fam"], now)
         raise InvalidRefreshToken()
     return await _issue(repo, payload["sub"], payload["fam"])
 
@@ -58,4 +59,4 @@ async def end_session(repo: RefreshTokenRepository, refresh_token: str) -> None:
         payload = decode_refresh_token(refresh_token)
     except ValueError:
         return
-    await repo.revoke_family(payload["fam"])
+    await repo.revoke_family(payload["fam"], datetime.datetime.now(datetime.UTC))
