@@ -857,6 +857,25 @@ class TestOrderStatus:
 
 
 class TestOrderFilters:
+    async def test_busqueda_toma_comodines_literalmente(self, client):
+        token, _, torta_id, customer_id = await _setup(client)
+        jorge = await _make_customer(client, token, "Jorge", "3575557777")
+        await _create_order(client, token, jorge, torta_id, date="2026-10-01")
+
+        async def _total(q: str) -> int:
+            response = await client.get(
+                "/api/v1/orders",
+                params={"q": q},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert response.status_code == 200
+            return response.json()["total"]
+
+        assert await _total("jorge") == 1
+        assert await _total("_") == 0
+        assert await _total("%") == 0
+        assert await _total("jo_ge") == 0
+
     async def test_filtro_por_estado_cliente_y_fechas(self, client):
         token, _, torta_id, customer_id = await _setup(client)
         jorge = await _make_customer(client, token, "Jorge", "3575557777")
