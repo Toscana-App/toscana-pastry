@@ -59,6 +59,34 @@ async def test_record_successor_persists_link(repo):
     assert (await repo.get("old")).successor_jti == "new"
 
 
+async def test_live_record_returns_newest_unrevoked_unexpired(repo):
+    from data.models import RefreshTokenORM
+
+    for jti, created in (("old", NOW - datetime.timedelta(minutes=1)), ("new", NOW)):
+        repo.session.add(RefreshTokenORM(
+            jti=jti, user_id="u1", family_id="fam",
+            expires_at=FUTURE, created_at=created,
+        ))
+    await repo.session.commit()
+    assert (await repo.live_record("fam", NOW)).jti == "new"
+
+
+async def test_live_record_skips_revoked_and_expired(repo):
+    await repo.add("revoked", "u1", "fam", FUTURE)
+    await repo.add("expired", "u1", "fam", PAST)
+    await repo.add("live", "u1", "fam", FUTURE)
+    await repo.consume("revoked", NOW)
+    assert (await repo.live_record("fam", NOW)).jti == "live"
+
+
+async def test_live_record_returns_none_without_live_rows(repo):
+    await repo.add("expired", "u1", "fam", PAST)
+    await repo.add("revoked", "u1", "fam", FUTURE)
+    await repo.consume("revoked", NOW)
+    assert await repo.live_record("fam", NOW) is None
+    assert await repo.live_record("other-family", NOW) is None
+
+
 async def test_revoke_family_uses_injected_now(repo):
     await repo.add("old", "u1", "fam", FUTURE)
     await repo.revoke_family("fam", NOW)

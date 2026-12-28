@@ -95,7 +95,7 @@
 - **Implementación**:
   - `Set-Cookie: access=…; HttpOnly; Secure; SameSite=Strict; Path=/` con TTL corto (15–30 min) + rotación en cada `verify`. Strict es compatible con ambos flujos (magic link y GIS son navegaciones top-level).
   - Logout: invalidación server-side (blocklist con TTL = expiración del token).
-  - Cero sesión en `localStorage` (RNF-P1-03, ya en spec de P1).
+  - Rotación de refresh: cada `POST /auth/refresh` consume el token presentado y emite un sucesor en la misma familia (consume → emitir → registrar el vínculo, en ese orden). Reuso del token anterior dentro de la ventana de gracia de 30 s (`REFRESH_REUSE_GRACE_SECONDS`) devuelve el sucesor ya emitido, sin token nuevo, solo si ese sucesor sigue vivo; fuera de la ventana o con `jti` desconocido se revoca la familia; un token vencido responde 401 sin revocar la familia (el vencimiento no prueba robo). Sin sesión en `localStorage` (RNF-P1-03, ya en spec de P1).
 - **Dónde**: `api/presentation/auth.py` · F0.
 - **Verificación**: pytest + curl: la cookie tiene `HttpOnly`, `Secure`, `SameSite=Strict`; E2E: `document.cookie` no la expone.
 
