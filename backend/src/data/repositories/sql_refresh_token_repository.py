@@ -39,19 +39,6 @@ class SQLRefreshTokenRepository(RefreshTokenRepository):
             successor_jti=row.successor_jti,
         )
 
-    async def consume(self, jti: str, now: datetime.datetime) -> bool:
-        result = await self.session.execute(
-            update(RefreshTokenORM)
-            .where(
-                RefreshTokenORM.jti == jti,
-                RefreshTokenORM.revoked_at.is_(None),
-                RefreshTokenORM.expires_at > now,
-            )
-            .values(revoked_at=now)
-        )
-        await self.session.commit()
-        return result.rowcount == 1
-
     async def rotate(
         self,
         predecessor_jti: str,
