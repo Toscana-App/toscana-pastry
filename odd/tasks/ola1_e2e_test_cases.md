@@ -10,7 +10,7 @@ Estado: **definidos, no ejecutados**. Compras, conteo y sugerencia no existen to
 2. Cada caso termina con una verificacion SQL (**DB**) en una conexion propia, distinta de la de la API. Un 2xx o un texto en pantalla no alcanza.
 3. Casos de error: se toma un snapshot antes del When y la DB debe quedar identica. Se abrevia **DB: sin cambios** = `SNAP` antes == `SNAP` despues.
 4. `SNAP` = filas completas, ordenadas por id, de `ingredients`, `stock_movements`, `purchase_orders`, `purchase_order_lines`, `count_sessions`, `count_session_lines`.
-5. Cantidades y precios se comparan como `numeric` (`stock_qty` y `price_per_unit` son texto). La API habla en centavos; la DB guarda pesos: `1500` en API = `15.00` en DB.
+5. Cantidades y precios se comparan como `numeric` (`stock_qty` y `price_per_unit` son texto). En la API el dinero va en centavos enteros y las cantidades como string (`api/v1/money.py`); la DB guarda pesos: `1500` en API = `15.00` en DB. Los `unit_price` de los casos son centavos; la UI trabaja en pesos.
 6. Cada caso siembra sus propios datos y no depende de otro.
 
 Datos base: `A` = admin, `N` = negocio, `C` = cliente. Proveedor `P1`. Insumos `H` (harina, kg, stock 10, costo 10.00, umbral 2) y `Z` (azucar, kg, stock 5, costo 8.00, umbral 1). Producto `T` cuya receta usa 0.5 kg de `H`.
@@ -28,7 +28,7 @@ SELECT ingredient_id, qty_ordered::numeric, qty_received::numeric, unit_price::n
 -- Q_CS(cs)
 SELECT status FROM count_sessions WHERE id = :cs;
 SELECT ingredient_id, expected_qty::numeric, counted_qty::numeric, cause FROM count_session_lines WHERE count_session_id = :cs ORDER BY ingredient_id;
--- Q_INV (invariante de stock, se corre al final de todo caso de exito; baseline = stock sembrado)
+-- Q_INV (invariante de stock, al final de todo caso de exito; `baseline` = id, stock y hora que captura el test al sembrar, no es una tabla de la app)
 SELECT i.id FROM ingredients i JOIN baseline b ON b.id = i.id
 LEFT JOIN stock_movements m ON m.ingredient_id = i.id AND m.created_at > b.seeded_at
 GROUP BY i.id, i.stock_qty, b.stock_qty
@@ -65,7 +65,7 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 ### BE-PO-05 El costo nuevo llega al precio de producto sin persistirlo (happy)
 - Given `T` con su precio leido antes; orden `sent` de `H` a 2000.
 - When `A` recibe todo y vuelve a leer el precio de `T`.
-- Then el precio derivado cambia segun el nuevo costo.
+- Then el precio derivado es igual al de un producto gemelo cuyo insumo se sembro directamente con costo `20.00`.
 - DB: `price_per_unit` de `H` = `20.00`; las filas de `products` y `recipe_items` de `T` identicas a antes.
 
 ### BE-PO-06 Cerrar anulando el remanente (happy)
@@ -134,6 +134,30 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then 500.
 - DB: sin cambios (ni stock, ni movimientos, ni costo, ni estado).
 
+### BE-PO-17 Cantidades invalidas al recibir (error, tabla)
+- Given orden `sent`: `H` 20.
+- When `A` recibe con `qty_received` 0 o negativa, sin lineas, con `H` repetido en dos lineas, o un insumo que no esta en la orden.
+- Then 422.
+- DB: sin cambios.
+
+### BE-PO-18 Recibir sin precio (happy, a confirmar en T0)
+- Given orden `sent`: `H` 20 a 1200.
+- When `A` recibe `H` 20 sin `unit_price`.
+- Then 200. Recomendado: vale el precio ordenado.
+- DB: `price_per_unit = 12.00`; `Q_MOV(po)` = `(H, +20, compra)`.
+
+### BE-PO-19 Cerrar una orden enviada sin recibir nada (happy y error, a confirmar en T0)
+- Given orden `sent`.
+- When `POST /{po}/close` sin `void_remaining` y despues con `true`.
+- Then recomendado: 409 y despues 200.
+- DB: tras el 409, sin cambios; al final `closed`, `qty_received = 0`, 0 movimientos, stock y costo intactos.
+
+### BE-PO-20 Borrar proveedor o insumo con orden abierta (error, depende de D10)
+- Given orden `sent` de `P1` con `H`.
+- When `A` borra `P1` y, aparte, `H`.
+- Then recomendado: 409.
+- DB: sin cambios; proveedor, insumo y orden siguen.
+
 ## Compras — frontend
 
 ### FE-PO-01 Alta, envio y recepcion en dos tandas (happy)
@@ -163,14 +187,32 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 ### FE-PO-05 Rol sin permiso (error)
 - Given `N` o `C` logueado.
 - When abre `/admin/compras` y el detalle por URL directa.
-- Then redireccion o pantalla sin permiso; ningun costo en el DOM ni en las respuestas.
+- Then redireccion o pantalla sin permiso; ningun costo en el DOM y el navegador no hace requests a `/purchase-orders`. El 403 de la API lo cubre BE-PO-14.
 - DB: sin cambios.
 
 ### FE-PO-06 Sesion vencida o API caida al recibir (error)
 - Given formulario de recepcion cargado.
-- When se borra la cookie (caso 1) o se corta la API (caso 2) y se confirma.
+- When se borran las cookies de acceso y de refresh, para que falle el reintento de `lib/api.ts` (caso 1), o se corta la API (caso 2) y se confirma.
 - Then pide login o muestra error con reintento; no muestra exito.
 - DB: sin cambios.
+
+### FE-PO-07 Validacion del alta (error)
+- Given `A` en `/admin/compras/new`.
+- When guarda sin proveedor, sin lineas, o con cantidad 0.
+- Then error junto al campo y no se envia el request.
+- DB: sin cambios; 0 ordenes.
+
+### FE-PO-08 Editar un borrador (happy)
+- Given orden `draft`: `H` 20.
+- When `A` cambia a 15, agrega `Z` 10 y guarda.
+- Then el detalle muestra las dos lineas.
+- DB: `draft`; lineas `H 15`, `Z 10`; sin movimientos.
+
+### FE-PO-09 Recibir con precio distinto (happy, depende de D2)
+- Given orden `sent`: `H` 20 a 12,00.
+- When `A` recibe todo cargando 15,00.
+- Then la UI muestra el costo que devuelve el servidor.
+- DB: como BE-PO-04.
 
 ## Conteo fisico — backend
 
@@ -232,6 +274,18 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then 401 / 403.
 - DB: sin cambios.
 
+### BE-CS-12 Carga parcial de lineas (happy, a confirmar en T0)
+- Given sesion con `H` y `Z`.
+- When `PATCH /lines` solo con `H` y despues solo con `Z`.
+- Then 200. Recomendado: parcial, no reemplaza lo anterior.
+- DB: las dos lineas con su `counted_qty`; stock sin cambios.
+
+### BE-CS-13 Causa en linea sin diferencia (error, a confirmar en T0)
+- Given sesion con `H` 10.
+- When carga `H` 10 con causa `merma`.
+- Then recomendado: 422.
+- DB: sin cambios.
+
 ## Conteo fisico — frontend
 
 ### FE-CS-01 Flujo completo (happy)
@@ -256,6 +310,12 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then la segunda muestra que ya esta cerrada.
 - DB: un solo juego de ajustes.
 
+### FE-CS-05 Crear una sesion sin insumos (error)
+- Given `A` en `/admin/conteo`.
+- When intenta crear sin elegir insumos.
+- Then error y no se envia el request.
+- DB: 0 sesiones.
+
 ## Sugerencia de reposicion
 
 Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/status`), no insertando movimientos. Excepcion: para fechas fuera de ventana el test corre `created_at` hacia atras.
@@ -268,7 +328,7 @@ Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/s
 
 ### BE-RS-02 Respeta la ventana (happy)
 - Given 6 kg dentro y 9 kg con fecha de hace 45 dias.
-- Then con 30 dias: 6. Con 60 dias: 15.
+- Then con 30 dias: 6. Con 60 dias: 15. Los 45 dias se simulan con un `UPDATE` de `created_at` desde la conexion del test.
 - DB: las dos sumas SQL coinciden; sin cambios.
 
 ### BE-RS-03 Sin consumo (happy, borde)
@@ -293,6 +353,8 @@ Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/s
 - DB: el consumo mostrado = la suma SQL; sin cambios.
 
 ### FE-RS-02 Sin consumo o endpoint caido (error)
+- Given (a) un insumo sin movimientos `pedido`; (b) el endpoint de sugerencia responde 500.
+- When `A` abre el detalle del insumo.
 - Then sin consumo lo dice; si el endpoint falla, la tarjeta muestra error y el resto del detalle funciona.
 - DB: sin cambios.
 
@@ -316,7 +378,8 @@ Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/s
 - **D7 movimientos durante un conteo abierto.** El esperado se congela al abrir. Recomendacion: ajuste = contado - esperado, y avisar en el cierre los insumos que se movieron desde la apertura.
 - **D8 runner de navegador.** `frontend/e2e/` solo tiene un script `.mjs`; no hay runner declarado. Recomendacion: agregar `@playwright/test` como devDependency. Es una dependencia nueva y requiere OK.
 - **D9 reenvio de una recepcion parcial.** Sin clave de idempotencia, repetir un request parcial acredita dos veces (BE-PO-15 solo cubre la recepcion total). Recomendacion: `Idempotency-Key` en `receive`, como en pedidos (`OrderIdempotencyKeyORM`).
+- **D10 borrar proveedor o insumo con orden abierta.** Recomendacion: 409.
 
 ## Fuera de cobertura
 
-Carga con volumen, migraciones SQL sobre una base existente, accesibilidad y vista movil. Proveedor referenciado que se borra e insumo borrado con orden abierta: T0 todavia no define el comportamiento.
+Carga con volumen, migraciones SQL sobre una base existente, accesibilidad y vista movil. Filtros y paginacion de los listados.

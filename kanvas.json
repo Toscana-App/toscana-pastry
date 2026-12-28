@@ -1031,7 +1031,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-06..11). Decisiones pendientes de OK: D1. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-06..11, 19). Decisiones pendientes de OK: D1. Material enviado a devs solo para revision."
         }
       ]
     },
@@ -1048,7 +1048,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-01, 11..14). Decisiones pendientes de OK: D1. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-01, 11..14, 20). Decisiones pendientes de OK: D1, D10. Material enviado a devs solo para revision."
         }
       ]
     },
@@ -1065,7 +1065,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-02..10, 13..16, E2E-01, E2E-02). Decisiones pendientes de OK: D2, D9. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-02..10, 13..18, E2E-01, E2E-02). Decisiones pendientes de OK: D2, D9. Material enviado a devs solo para revision."
         }
       ]
     },
@@ -1082,7 +1082,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-PO-01..06). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-PO-01..09). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
         }
       ]
     },
@@ -1116,7 +1116,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..11). Decisiones pendientes de OK: D3, D7. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..13). Decisiones pendientes de OK: D3, D7. Material enviado a devs solo para revision."
         }
       ]
     },
@@ -1150,7 +1150,7 @@
         {
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
-          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-CS-01..04, FE-RS-01..02). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-CS-01..05, FE-RS-01..02). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
         }
       ]
     }
