@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@chakra-ui/charts": "^3.38.0",
-    "@chakra-ui/react": "^3.37.0",
+    "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@hookform/resolvers": "^5.9.2",
     "@zxcvbn-ts/core": "^4.3.0",
