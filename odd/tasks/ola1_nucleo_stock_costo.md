@@ -44,16 +44,16 @@ Reglas de repo aplicables a todas las tareas: cero logica de negocio en SQL/tran
 
 ## Decisiones
 
-- **D1 — D-compras-proveedor** (bloquea T1/T2). Recomendacion: reutilizar `CalcSupplier` (`domain/calc_settings.py:147`, CRUD `calc/router.py:470-586`) como unico registro de proveedores y referenciarlo por `supplier_id` desde `purchase_orders` (sin tercer registro). Alternativa: registro de proveedores propio (rechazada: duplica datos y diverge de la calculadora). Pendiente: OK del dueno.
-- **D2 — D-compras-costo** (bloquea T3). Recomendacion: ultimo costo recibido (la ultima recepcion actualiza `Ingredient.price_per_unit`); es simple, auditable y coincide con "segun lo recibido" de la spec. Alternativa: promedio ponderado por stock (mas fiel, exige guardar stock previo al acreditar y un criterio de ajuste cuando el stock es 0). Pendiente: OK del dueno. Sin OK no se implementa la actualizacion de costo; la recepcion de stock podria avanzar sin ella solo si el dueno lo autoriza expresamente.
-- **D3 — D-inventario-causas** (bloquea T5/T6). Recomendacion: catalogo cerrado en dominio (`merma`, `rotura`, `error_carga`, `devolucion`, `otro` — nombre final a definir en la tarea) para poder agrupar y auditar; texto libre solo en un campo complementario opcional. Alternativa: texto libre (simple pero no permite agrupar por causa). Pendiente: OK del dueno.
-- **D4 — D-inventario-ventana** (bloquea T5/T7). Recomendacion: ventana por defecto 30 dias, editable por query param `window_days` en la API y por setting del admin (nuevo setting, sin dependencia nueva). Alternativa: ventana fija 30 dias sin configuracion. Pendiente: OK del dueno.
-- **D5 — Dependencias / cambios de spec.** Ninguna dependencia nueva propuesta en Ola 1. Cambios a `docs/specs/*` (api_endpoints, p02) se hacen en T0 sin OK adicional (reflejan la spec aprobada de la ola); cualquier cambio de contrato posterior requiere OK explicito del dueno. Pendiente: solo si aparece durante la implementacion.
-- **D6 — consumo neto de anulaciones** (bloquea T5/T7). Recomendacion: restar `anulacion` del consumo `pedido` (`domain/use_cases/order_stock_effects.py`). Pendiente: OK del dueno.
-- **D7 — movimientos durante un conteo abierto** (bloquea T5/T6). Recomendacion: ajuste = contado - esperado, avisando al cerrar que insumos se movieron; puede dar mal segun cuando se conto. Pendiente: OK del dueno.
-- **D8 — runner de navegador** (bloquea los casos FE automatizados de T4/T8). Recomendacion: `@playwright/test` como devDependency (dependencia nueva; reemplaza lo dicho en D5). Pendiente: OK del dueno.
-- **D9 — reenvio de recepcion parcial** (bloquea T3). Recomendacion: `Idempotency-Key` en `receive`. Pendiente: OK del dueno.
-- **D10 — borrar proveedor o insumo con orden abierta** (bloquea T2). Recomendacion: `409`. Pendiente: OK del dueno.
+- **D1 — D-compras-proveedor** (bloquea T1/T2). Decision: reutilizar `CalcSupplier` (`domain/calc_settings.py:147`, CRUD `calc/router.py:470-586`) como unico registro de proveedores y referenciarlo por `supplier_id` desde `purchase_orders` (sin tercer registro). Alternativa: registro de proveedores propio (rechazada: duplica datos y diverge de la calculadora). Aprobada por Gaspar (2026-12-28).
+- **D2 — D-compras-costo** (bloquea T3). Decision: ultimo costo recibido (la ultima recepcion actualiza `Ingredient.price_per_unit`); es simple, auditable y coincide con "segun lo recibido" de la spec. Alternativa: promedio ponderado por stock (mas fiel, exige guardar stock previo al acreditar y un criterio de ajuste cuando el stock es 0). Aprobada por Gaspar (2026-12-28).
+- **D3 — D-inventario-causas** (bloquea T5/T6). Decision: catalogo cerrado en dominio (`merma`, `rotura`, `error_carga`, `devolucion`, `otro` — nombre final a definir en la tarea) para poder agrupar y auditar; texto libre solo en un campo complementario opcional. Alternativa: texto libre (simple pero no permite agrupar por causa). Aprobada por Gaspar (2026-12-28).
+- **D4 — D-inventario-ventana** (bloquea T5/T7). Decision: ventana por defecto 30 dias, editable por query param `window_days` en la API y por setting del admin (nuevo setting, sin dependencia nueva). Alternativa: ventana fija 30 dias sin configuracion. Aprobada por Gaspar (2026-12-28).
+- **D5 — Dependencias / cambios de spec.** Ninguna dependencia nueva propuesta en Ola 1. Cambios a `docs/specs/*` (api_endpoints, p02) se hacen en T0 sin OK adicional (reflejan la spec aprobada de la ola); cualquier cambio de contrato posterior requiere OK explicito del dueno. Aprobada por Gaspar (2026-12-28).
+- **D6 — consumo neto de anulaciones** (bloquea T5/T7). Decision: restar `anulacion` del consumo `pedido` (`domain/use_cases/order_stock_effects.py`). Aprobada por Gaspar (2026-12-28).
+- **D7 — movimientos durante un conteo abierto** (bloquea T5/T6). Decision: ajuste = contado - esperado, avisando al cerrar que insumos se movieron; puede dar mal segun cuando se conto. Aprobada por Gaspar (2026-12-28).
+- **D8 — runner de navegador** (bloquea los casos FE automatizados de T4/T8). Decision: `@playwright/test` como devDependency (dependencia nueva; reemplaza lo dicho en D5). Aprobada por Gaspar (2026-12-28).
+- **D9 — reenvio de recepcion parcial** (bloquea T3). Decision: `Idempotency-Key` en `receive`. Aprobada por Gaspar (2026-12-28).
+- **D10 — borrar proveedor o insumo con orden abierta** (bloquea T2). Decision: `409`. Aprobada por Gaspar (2026-12-28).
 
 Casos de prueba: `odd/tasks/ola1_e2e_test_cases.md` (criterio de aceptacion de T1-T8; cada caso verifica en la DB).
 
@@ -100,7 +100,7 @@ Archivos: `GET /ingredients/{id}/replenishment-suggestion` en `backend/src/api/v
 ### T8 — UI conteo + sugerencia (STK-09)
 Archivos: `frontend/src/modules/count-sessions/{types,schema,service,hooks,components}/`, rutas `frontend/src/app/admin/conteo/{page,[id]}`, tarjeta de sugerencia en `frontend/src/modules/ingredients/components/IngredientDetailPage.tsx`, tests vitest. Commits: `feat(inventory-ui): sesiones de conteo y sugerencia de reposicion`. Criterios: consume T6/T7; Chakra via MCP; la diferencia se muestra tal como la devuelve el servidor; Elyx en sync.
 
-Prioridad y orden de despacho: T0 -> T1 -> T2 -> T3 -> T4 (Ola 1.1, prioridad 1); en paralelo T5 -> T6/T7 -> T8 (Ola 1.2, prioridad 2). Backend antes que frontend y contrato antes que UI en ambas cadenas. Ninguna tarea se despacha sin el OK de sus decisiones D* (T1/T2 requieren D1; T3 requiere D2; T5/T6 requieren D3; T5/T7 requieren D4).
+Prioridad y orden de despacho: T0 -> T1 -> T2 -> T3 -> T4 (Ola 1.1, prioridad 1); en paralelo T5 -> T6/T7 -> T8 (Ola 1.2, prioridad 2). Backend antes que frontend y contrato antes que UI en ambas cadenas. D1-D10 aprobadas (2026-12-28); cada tarea se despacha recien cuando el dueno la pasa a `todo` en el board.
 
 ## Status
 
@@ -113,3 +113,4 @@ Prioridad y orden de despacho: T0 -> T1 -> T2 -> T3 -> T4 (Ola 1.1, prioridad 1)
 - **L2 — 2026-12-28 (Kanvas):** el CLI `.agents/skills/kanvas/kanvas.py` no existe en ninguna rama auditada; se uso el fallback documentado en la skill `toscana-pastry` (edicion acotada de `kanvas.json` preservando formato, verificar con `git diff` solo el cambio intencionado, commit por edicion). Se agrego el grupo `STK` (Stock / costo) porque ninguno existente (CP/ON/AF/WH/GS/DA/IMG/CFG/DS) lo cubre. Tareas `STK-01..STK-09` en estado `proposed`; `proposed -> todo` queda para el dueno en el board.
 - 2026-12-28: casos e2e Given/When/Then en `odd/tasks/ola1_e2e_test_cases.md` (definidos, no ejecutados). Abre D6-D9, pendientes de OK del dueno.
 - 2026-12-28: revision de backend-developer y frontend-developer (sin cambios de codigo). Casos 46 -> 56, `/close` sin flag fijado en 409, `difference` en S3, D10 nueva. Para T0: formas de respuesta de S1-S4, formula y limites de la sugerencia (D4), columnas de 0036/0037, semantica de `PATCH`, serializacion Money/Qty.
+- 2026-12-28: Gaspar aprueba D1-D10 segun las recomendaciones (D2 = ultimo costo; D8 habilita `@playwright/test` como devDependency).

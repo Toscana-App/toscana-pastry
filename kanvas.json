@@ -1015,6 +1015,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (Fijar rutas, tablas y codigos propuestos en los casos). Decisiones pendientes de OK: D1-D4, D6, D7, D9. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D1-D4, D6, D7, D9 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1032,6 +1037,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-06..11, 19). Decisiones pendientes de OK: D1. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D1 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1049,6 +1059,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-01, 11..14, 20). Decisiones pendientes de OK: D1, D10. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D1, D10 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1066,6 +1081,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-02..10, 13..18, E2E-01, E2E-02). Decisiones pendientes de OK: D2, D9. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D2, D9 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1083,6 +1103,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-PO-01..09). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D8 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1100,6 +1125,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..10, BE-RS-01..04). Decisiones pendientes de OK: D3, D4, D6, D7. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D3, D4, D6, D7 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1117,6 +1147,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..13). Decisiones pendientes de OK: D3, D7. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D3, D7 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1134,6 +1169,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-RS-01..05). Decisiones pendientes de OK: D4, D6. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D4, D6 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     },
@@ -1151,6 +1191,11 @@
           "at": "2026-12-28T22:56:35Z",
           "by": "scrum-master",
           "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-CS-01..05, FE-RS-01..02). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
+        },
+        {
+          "at": "2026-12-29T00:34:02Z",
+          "by": "scrum-master",
+          "text": "Decisiones D8 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
     }
