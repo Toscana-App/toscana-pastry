@@ -611,7 +611,7 @@
     {
       "id": "DA-10",
       "title": "T8: vista de comprobantes esperados",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-09"
@@ -640,7 +640,7 @@
     {
       "id": "DA-11",
       "title": "T9: vista de facturas",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-10"
@@ -664,7 +664,7 @@
     {
       "id": "DA-12",
       "title": "T10: gestión — reconciliación + emisores",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-11"
@@ -936,7 +936,7 @@
     {
       "id": "DS-01",
       "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-23T20:20:42Z",
@@ -959,7 +959,7 @@
     {
       "id": "DS-02",
       "title": "Switch coral: verificación en toda la app y estándar en DESIGN.md",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T14:29:48Z",
@@ -976,7 +976,7 @@
     {
       "id": "DS-03",
       "title": "Auth y onboarding de negocio: logo en card, registro simplificado, tabla y paddings",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T18:25:08Z",
@@ -994,7 +994,7 @@
     {
       "id": "DS-04",
       "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T19:06:45Z",
