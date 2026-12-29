@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 import pytest
 
 from domain.budgets import Budget, derive_budget_items
@@ -7,6 +8,7 @@ from domain.whatsapp import (
     budget_whatsapp_message,
     mask_phone,
     normalize_e164_ar,
+    whatsapp_greeting,
 )
 
 
@@ -70,6 +72,18 @@ class TestMaskPhone:
         assert "5491155556789" not in masked
 
 
+class TestWhatsAppGreeting:
+    def test_saluda_por_nombre(self):
+        assert whatsapp_greeting("María") == "Hola María:"
+
+    def test_recorta_espacios_del_nombre(self):
+        assert whatsapp_greeting("  María  ") == "Hola María:"
+
+    @pytest.mark.parametrize("name", [None, "", "   "])
+    def test_sin_nombre_saluda_sin_nombre(self, name):
+        assert whatsapp_greeting(name) == "Hola:"
+
+
 class TestBudgetWhatsAppMessage:
     def test_contiene_saldo_items_total_y_firma(self):
         budget = _budget()
@@ -94,7 +108,11 @@ class TestBudgetWhatsAppMessage:
         items, _totals = derive_budget_items(
             (
                 (
-                    "p1", "Torta de Limón", 2, Decimal("775"), None,
+                    "p1",
+                    "Torta de Limón",
+                    2,
+                    Decimal("775"),
+                    None,
                     ("sin gluten", "sin lactosa"),
                 ),
             ),
@@ -110,9 +128,7 @@ class TestBudgetWhatsAppMessage:
             version=1,
             status="enviado",
         )
-        msg = budget_whatsapp_message(
-            budget, "Toscana Pastry", "http://x/api/v1/pdf/t"
-        )
+        msg = budget_whatsapp_message(budget, "Toscana Pastry", "http://x/api/v1/pdf/t")
         assert "2 x Torta de Limón (sin gluten, sin lactosa) — $3.100,00" in msg
 
     def test_item_sin_tags_no_muestra_parentesis(self):

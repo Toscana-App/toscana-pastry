@@ -1,44 +1,75 @@
+import datetime
+
 import pytest
-from httpx import AsyncClient, ASGITransport
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import update
+
 from data.db import get_db
-import asyncio
+from data.models import RefreshTokenORM
+from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.auth.logic import decode_refresh_token
+from main import app
+from session_support import login_as
+
 
 @pytest.mark.asyncio
 async def test_health():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         response = await ac.get("/health")
         assert response.status_code == 200
         assert response.json() == {"status": "healthy"}
 
+
 @pytest.mark.asyncio
-async def test_login_invalid_payload(db_session):
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"email": "admin@example.com"},
+        {"google_id": "any-google-id"},
+        {"email": "admin@example.com", "google_id": "any-google-id"},
+        {},
+    ],
+)
+async def test_login_without_password_never_creates_a_session(db_session, payload):
     async def override_get_db():
         async with db_session as session:
             yield session
+
     app.dependency_overrides[get_db] = override_get_db
-    
+
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.post("/api/v1/auth/login", json={})
-            assert response.status_code == 422
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://test"
+        ) as ac:
+            response = await ac.post("/api/v1/auth/login", json=payload)
     finally:
         app.dependency_overrides = {}
+
+    assert response.status_code == 422
+    assert "auth_token" not in response.cookies
+    assert "refresh_token" not in response.cookies
+
 
 @pytest.mark.asyncio
 async def test_me_unauthorized(db_session):
     async def override_get_db():
         async with db_session as session:
             yield session
+
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             response = await ac.get("/api/v1/auth/me")
             assert response.status_code == 401
     finally:
         app.dependency_overrides = {}
+
 
 REFRESH_PATH = "/api/v1/auth"
 
@@ -53,7 +84,7 @@ def auth_app(db_session):
         async with db_session as session:
             yield SQLUserRepository(session)
 
-    from api.v1.auth.router import get_user_repository
+    from api.v1.auth.dependencies import get_user_repository
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = get_user_repo_for_test
@@ -73,18 +104,17 @@ def _set_cookies(response) -> dict[str, str]:
 
 
 async def _login(ac):
-    response = await ac.post("/api/v1/auth/login", json={"email": "test@example.com"})
-    assert response.status_code == 200
-    return response
+    return await login_as(ac, email="test@example.com")
 
 
 @pytest.mark.asyncio
-async def test_login_sets_hardened_session_cookies(auth_app):
+async def test_refresh_sets_hardened_session_cookies(auth_app):
     async with _client() as ac:
-        response = await _login(ac)
+        await _login(ac)
+        response = await ac.post("/api/v1/auth/refresh")
 
-    body = response.json()
-    assert "access_token" not in body and "refresh_token" not in body
+    assert response.status_code == 204
+    assert response.content == b""
     cookies = _set_cookies(response)
     for name in ("auth_token", "refresh_token"):
         header = cookies[name].lower()
@@ -108,14 +138,13 @@ async def test_me_authenticated_with_access_cookie(auth_app):
 @pytest.mark.asyncio
 async def test_me_still_accepts_bearer_header(auth_app):
     async with _client() as ac:
-        login = await _login(ac)
-        token = ac.cookies.get("auth_token")
+        tokens = await _login(ac)
         ac.cookies.clear()
         response = await ac.get(
-            "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {tokens.access_token}"},
         )
 
-    assert login.status_code == 200
     assert response.status_code == 200
 
 
@@ -134,8 +163,36 @@ async def test_refresh_rotates_both_cookies(auth_app):
     assert me.status_code == 200
 
 
+async def _age_consumed_record(db_session, token: str, seconds: int) -> None:
+    jti = decode_refresh_token(token)["jti"]
+    await db_session.execute(
+        update(RefreshTokenORM)
+        .where(RefreshTokenORM.jti == jti)
+        .values(
+            revoked_at=datetime.datetime.now(datetime.UTC)
+            - datetime.timedelta(seconds=seconds)
+        )
+    )
+    await db_session.commit()
+
+
+async def _expire_record(db_session, token: str) -> None:
+    jti = decode_refresh_token(token)["jti"]
+    await db_session.execute(
+        update(RefreshTokenORM)
+        .where(RefreshTokenORM.jti == jti)
+        .values(
+            expires_at=datetime.datetime.now(datetime.UTC)
+            - datetime.timedelta(seconds=1)
+        )
+    )
+    await db_session.commit()
+
+
 @pytest.mark.asyncio
-async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app):
+async def test_retry_with_previous_token_inside_grace_window_returns_successor(
+    auth_app,
+):
     async with _client() as ac:
         await _login(ac)
         stolen = ac.cookies.get("refresh_token", path=REFRESH_PATH)
@@ -143,16 +200,54 @@ async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app):
         legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
 
         ac.cookies.clear()
-        reuse = await ac.post(
-            "/api/v1/auth/refresh", cookies={"refresh_token": stolen}
-        )
+        reuse = await ac.post("/api/v1/auth/refresh", cookies={"refresh_token": stolen})
+        retried = ac.cookies.get("refresh_token", path=REFRESH_PATH)
         ac.cookies.clear()
-        after = await ac.post(
-            "/api/v1/auth/refresh", cookies={"refresh_token": legit}
-        )
+        after = await ac.post("/api/v1/auth/refresh", cookies={"refresh_token": legit})
+
+    assert reuse.status_code == 204
+    assert decode_refresh_token(retried)["jti"] == decode_refresh_token(legit)["jti"]
+    assert after.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_reusing_rotated_refresh_token_revokes_the_family(auth_app, db_session):
+    async with _client() as ac:
+        await _login(ac)
+        stolen = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+        assert (await ac.post("/api/v1/auth/refresh")).status_code == 204
+        legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+
+        await _age_consumed_record(db_session, stolen, seconds=31)
+
+        ac.cookies.clear()
+        reuse = await ac.post("/api/v1/auth/refresh", cookies={"refresh_token": stolen})
+        ac.cookies.clear()
+        after = await ac.post("/api/v1/auth/refresh", cookies={"refresh_token": legit})
 
     assert reuse.status_code == 401
     assert after.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_expired_token_is_rejected_without_revoking_family(auth_app, db_session):
+    async with _client() as ac:
+        await _login(ac)
+        assert (await ac.post("/api/v1/auth/refresh")).status_code == 204
+        legit = ac.cookies.get("refresh_token", path=REFRESH_PATH)
+
+        await _expire_record(db_session, legit)
+
+        ac.cookies.clear()
+        expired = await ac.post(
+            "/api/v1/auth/refresh", cookies={"refresh_token": legit}
+        )
+
+    assert expired.status_code == 401
+    record = await SQLRefreshTokenRepository(db_session).get(
+        decode_refresh_token(legit)["jti"]
+    )
+    assert record.revoked_at is None
 
 
 @pytest.mark.asyncio

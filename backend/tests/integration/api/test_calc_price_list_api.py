@@ -1,11 +1,6 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from sqlalchemy import event
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -16,7 +11,6 @@ from api.v1.calc.dependencies import (
     get_calc_settings_repository,
     get_calc_supplier_repository,
 )
-from data.accent import accent_fold
 from data.db import get_db
 from data.repositories.calc.sql_calc_material_category_repository import (
     SQLCalcMaterialCategoryRepository,
@@ -39,7 +33,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
-
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -99,12 +93,9 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin(client: AsyncClient) -> str:
@@ -165,9 +156,11 @@ async def _create_product_category(
 
 async def _seed_price_list(client: AsyncClient, token: str) -> dict:
     material = await _create_material(
-        client, token,
+        client,
+        token,
         unit_of_measure="kg",
-        purchase_total_price=10000, package_quantity="1",
+        purchase_total_price=10000,
+        package_quantity="1",
     )
     cat = await _create_product_category(client, token, name="Postres")
     await _create_product(
@@ -225,8 +218,6 @@ async def _seed_price_list(client: AsyncClient, token: str) -> dict:
     return {"cat": cat, "material": material}
 
 
-
-
 class TestPriceListAuth:
     async def test_price_list_without_session_returns_401(self, client):
         response = await client.get("/api/v1/calc/products/price-list")
@@ -242,8 +233,6 @@ class TestPriceListAuth:
             "/api/v1/calc/products/price-list", headers=_auth(token)
         )
         assert response.status_code == 403
-
-
 
 
 class TestPriceList:
@@ -268,9 +257,7 @@ class TestPriceList:
         token = await _admin(client)
         seed = await _seed_price_list(client, token)
         body = (
-            await client.get(
-                "/api/v1/calc/products/price-list", headers=_auth(token)
-            )
+            await client.get("/api/v1/calc/products/price-list", headers=_auth(token))
         ).json()
         by_name = {item["name"]: item for item in body["items"]}
         alpha = by_name["Alpha"]
@@ -304,9 +291,7 @@ class TestPriceList:
         await _seed_price_list(client, token)
         await _set_settings(client, token, rounding_mode="integer")
         body = (
-            await client.get(
-                "/api/v1/calc/products/price-list", headers=_auth(token)
-            )
+            await client.get("/api/v1/calc/products/price-list", headers=_auth(token))
         ).json()
         finals = {item["name"]: item["final_sale_price"] for item in body["items"]}
         assert finals == {"Alpha": 23800, "Beta": 34000, "Gamma": 39700}
@@ -346,6 +331,69 @@ class TestPriceList:
         assert body["total"] == 2
         assert [item["name"] for item in body["items"]] == ["Alpha", "Gamma"]
 
+    async def test_paginated_request_enriches_only_the_returned_page(
+        self, client, db_session, monkeypatch
+    ):
+        token = await _admin(client)
+        await _seed_price_list(client, token)
+
+        seen_line_ids: list[list[str]] = []
+        original_lines_for = SQLCalcProductRepository._lines_for
+
+        async def spy(self, product_ids):
+            seen_line_ids.append(list(product_ids))
+            return await original_lines_for(self, product_ids)
+
+        monkeypatch.setattr(SQLCalcProductRepository, "_lines_for", spy)
+
+        statements: list[str] = []
+
+        def _record(conn, cursor, statement, parameters, context, executemany):
+            if "calc_products" in statement:
+                statements.append(statement)
+
+        bind = db_session.get_bind()
+        engine = getattr(bind, "sync_engine", bind)
+        event.listen(engine, "before_cursor_execute", _record)
+        try:
+            page2 = (
+                await client.get(
+                    "/api/v1/calc/products/price-list",
+                    params={"page": 2, "page_size": 2},
+                    headers=_auth(token),
+                )
+            ).json()
+        finally:
+            event.remove(engine, "before_cursor_execute", _record)
+
+        assert page2["total"] == 3
+        assert [item["name"] for item in page2["items"]] == ["Gamma"]
+        assert [item["product_total_cost"] for item in page2["items"]] == [30000]
+        assert any("LIMIT" in stmt and "OFFSET" in stmt for stmt in statements)
+        assert seen_line_ids == [[page2["items"][0]["id"]]]
+
+    async def test_pagination_with_duplicate_names_returns_each_product_once(
+        self, client
+    ):
+        token = await _admin(client)
+        for _ in range(60):
+            await _create_product(client, token, name="Torta", status="active")
+
+        seen_ids: list[str] = []
+        for page in range(1, 13):
+            body = (
+                await client.get(
+                    "/api/v1/calc/products/price-list",
+                    params={"page": page, "page_size": 5},
+                    headers=_auth(token),
+                )
+            ).json()
+            assert body["total"] == 60
+            seen_ids.extend(item["id"] for item in body["items"])
+
+        assert len(seen_ids) == 60
+        assert len(set(seen_ids)) == 60
+
     async def test_pagination(self, client):
         token = await _admin(client)
         await _seed_price_list(client, token)
@@ -366,8 +414,6 @@ class TestPriceList:
         assert page1["total"] == 3
         assert [item["name"] for item in page1["items"]] == ["Alpha", "Beta"]
         assert [item["name"] for item in page2["items"]] == ["Gamma"]
-
-
 
 
 class TestPriceListExport:

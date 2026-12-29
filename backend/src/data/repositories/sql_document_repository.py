@@ -24,9 +24,7 @@ class SQLDocumentRepository:
 
     async def save(self, budget_id: str, content_hash: str, pdf: bytes) -> None:
         result = await self.session.execute(
-            select(BudgetDocumentORM).where(
-                BudgetDocumentORM.budget_id == budget_id
-            )
+            select(BudgetDocumentORM).where(BudgetDocumentORM.budget_id == budget_id)
         )
         orm = result.scalars().first()
         now = datetime.now(timezone.utc)

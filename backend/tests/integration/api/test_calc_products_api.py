@@ -1,12 +1,6 @@
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -39,7 +33,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
-
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -99,12 +93,9 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin(client: AsyncClient) -> str:
@@ -204,8 +195,6 @@ PARITY_COSTS = {
 }
 
 
-
-
 class TestProductsAuth:
     async def test_list_without_session_returns_401(self, client):
         response = await client.get("/api/v1/calc/products")
@@ -235,9 +224,7 @@ class TestProductsAuth:
 
     async def test_delete_as_customer_returns_403(self, client):
         token = await _token_for(client, "customer@example.com")
-        response = await client.delete(
-            "/api/v1/calc/products/p1", headers=_auth(token)
-        )
+        response = await client.delete("/api/v1/calc/products/p1", headers=_auth(token))
         assert response.status_code == 403
 
     async def test_recalculate_as_customer_returns_403(self, client):
@@ -248,16 +235,12 @@ class TestProductsAuth:
         assert response.status_code == 403
 
 
-
-
 class TestCreateProduct:
     async def test_parity_case_full_breakdown(self, client):
         token = await _admin(client)
         material = await _parity_material(client, token)
         assert material["unit_cost"] == 45680
-        body = await _create_product(
-            client, token, **_parity_payload(material["id"])
-        )
+        body = await _create_product(client, token, **_parity_payload(material["id"]))
         assert body["costs"] == PARITY_COSTS
         assert body["product"]["id"]
         assert body["product"]["status"] == "draft"
@@ -270,9 +253,7 @@ class TestCreateProduct:
     async def test_parity_snapshots_resolved_by_server(self, client):
         token = await _admin(client)
         material = await _parity_material(client, token)
-        body = await _create_product(
-            client, token, **_parity_payload(material["id"])
-        )
+        body = await _create_product(client, token, **_parity_payload(material["id"]))
         material_lines = body["product_lines"]["materials"]
         assert material_lines[0]["material_name"] == "Mantequilla"
         assert material_lines[0]["unit_of_measure_snapshot"] == "kg"
@@ -343,9 +324,7 @@ class TestCreateProduct:
         assert Decimal(body["product"]["discount_percent"]) == Decimal("10")
         assert Decimal(body["product"]["tax_percent"]) == Decimal("0")
 
-    async def test_settings_defaults_applied_when_payload_omits_percents(
-        self, client
-    ):
+    async def test_settings_defaults_applied_when_payload_omits_percents(self, client):
         token = await _admin(client)
         await _set_settings(
             client,
@@ -374,9 +353,7 @@ class TestCreateProduct:
             "/api/v1/calc/products",
             json={
                 "name": "X",
-                "materials": [
-                    {"material_id": "no-existe", "quantity_used": "1"}
-                ],
+                "materials": [{"material_id": "no-existe", "quantity_used": "1"}],
             },
             headers=_auth(token),
         )
@@ -467,9 +444,7 @@ class TestCreateProduct:
             "/api/v1/calc/products",
             json={
                 "name": "X",
-                "materials": [
-                    {"material_id": material["id"], "quantity_used": "-1"}
-                ],
+                "materials": [{"material_id": material["id"], "quantity_used": "-1"}],
             },
             headers=_auth(token),
         )
@@ -517,8 +492,6 @@ class TestCreateProduct:
             "/api/v1/calc/products", json={"name": "   "}, headers=_auth(token)
         )
         assert response.status_code == 422
-
-
 
 
 class TestGetProduct:
@@ -647,13 +620,9 @@ class TestGetProduct:
         await client.delete(
             f"/api/v1/calc/products/{created['product']['id']}", headers=_auth(token)
         )
-        body = (
-            await client.get("/api/v1/calc/products", headers=_auth(token))
-        ).json()
+        body = (await client.get("/api/v1/calc/products", headers=_auth(token))).json()
         assert body["total"] == 1
         assert body["items"][0]["id"] == other["product"]["id"]
-
-
 
 
 class TestPatchProduct:
@@ -686,9 +655,7 @@ class TestPatchProduct:
         assert "al menos un campo" in response.json()["detail"]
 
     @pytest.mark.parametrize("field", ["name", "margin_percent"])
-    async def test_patch_explicit_null_on_non_nullable_returns_422(
-        self, client, field
-    ):
+    async def test_patch_explicit_null_on_non_nullable_returns_422(self, client, field):
         token = await _admin(client)
         created = await _create_product(client, token)
         response = await client.patch(
@@ -741,9 +708,7 @@ class TestPatchProduct:
         assert response.status_code == 200
         assert response.json()["product"]["sku"] == "mia-1"
 
-    async def test_patch_materials_replaces_set_and_refreshes_snapshots(
-        self, client
-    ):
+    async def test_patch_materials_replaces_set_and_refreshes_snapshots(self, client):
         token = await _admin(client)
         material = await _parity_material(client, token)
         created = await _create_product(
@@ -820,8 +785,6 @@ class TestPatchProduct:
         assert len(detail["extra_costs"]) == 1
 
 
-
-
 class TestDeleteProduct:
     async def test_delete_returns_204_then_404(self, client):
         token = await _admin(client)
@@ -852,8 +815,6 @@ class TestDeleteProduct:
         )
         body = await _create_product(client, token, name="Dos", sku="rel-1")
         assert body["product"]["sku"] == "rel-1"
-
-
 
 
 class TestRecalculate:
@@ -975,16 +936,12 @@ class TestRecalculate:
         token = await _admin(client)
         created = await _create_product(client, token)
         product_id = created["product"]["id"]
-        await client.delete(
-            f"/api/v1/calc/products/{product_id}", headers=_auth(token)
-        )
+        await client.delete(f"/api/v1/calc/products/{product_id}", headers=_auth(token))
         response = await client.post(
             f"/api/v1/calc/products/{product_id}/recalculate",
             headers=_auth(token),
         )
         assert response.status_code == 404
-
-
 
 
 class TestProductVersions:
@@ -1065,8 +1022,6 @@ class TestProductVersions:
         assert response.status_code == 404
 
 
-
-
 class TestCountInUse:
     async def test_material_in_product_cannot_be_deleted(self, client):
         token = await _admin(client)
@@ -1120,9 +1075,7 @@ class TestCountInUse:
     async def test_product_category_in_use_cannot_be_deleted(self, client):
         token = await _admin(client)
         cat = await _create_product_category(client, token, name="Panaderia")
-        await _create_product(
-            client, token, name="Pan Blanco", category_id=cat["id"]
-        )
+        await _create_product(client, token, name="Pan Blanco", category_id=cat["id"])
         response = await client.delete(
             f"/api/v1/calc/product-categories/{cat['id']}", headers=_auth(token)
         )
@@ -1153,12 +1106,8 @@ class TestCountInUse:
         assert response.status_code == 204
 
 
-
-
 class TestVersionUniqueness:
-    async def test_duplicate_version_number_raises_integrity_error(
-        self, db_session
-    ):
+    async def test_duplicate_version_number_raises_integrity_error(self, db_session):
         import datetime
 
         from sqlalchemy.exc import IntegrityError

@@ -5,18 +5,18 @@ import "../components/forms.elyx" as forms
 import "./checkout.elyx" as Checkout
 
 cart = frame {
-  doc: "Carrito: filas con nombre, precio c/u, stepper −/+, total de línea y Quitar; cupón (Código de cupón… + Aplicar); Total y nota de audiencia; CTA Ir a pagar. Datos de muestra. No descuenta stock al agregar (contrato de carrito).",
+  doc: "Carrito: filas con nombre, precio c/u, stepper −/+, total de línea y Quitar; cupón (Código de cupón… + Aplicar); Total y nota de audiencia; CTA Ir a pagar. Cada línea es producto + sabor (nombre \"Producto · Sabor\"). Línea no disponible: badge Sin stock / No disponible y, si el sabor se retiró, el aviso. Datos de muestra. No descuenta stock al agregar (contrato de carrito).",
   meta: {
     code: "frontend/src/components/cart/CartPage.tsx#CartPage",
     route: "/carrito",
-    syncedCommit: "0a206304175c"
+    syncedCommit: "adc94d50bf7e"
   },
   width: 1280px,
-  height: 720px,
+  height: 860px,
   layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
   fill: tokens.colors.bg,
   padding: 64px,
-  children: [heading, itemRow, separator, coupon, totals],
+  children: [heading, itemRow, unavailableRow, separator, coupon, totals],
 
   heading = text {
     fill: tokens.colors.fg,
@@ -39,7 +39,7 @@ cart = frame {
 
       itemNameText = text {
         fill: tokens.colors.fg,
-        contents: "Torta de almendras",
+        contents: "Torta de almendras · Chocolate",
         font-size: 16,
         font-family: "DejaVu Sans",
         font-style: "Bold"
@@ -88,6 +88,62 @@ cart = frame {
     }
 
     removeBtn = text {
+      fill: tokens.colors.fg-error,
+      contents: "Quitar",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  unavailableRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [unavailableInfo, unavailableRemove],
+
+    unavailableInfo = frame {
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [unavailableName, unavailableBadgeRow, unavailableHint],
+
+      unavailableName = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Cookies · Limón",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      unavailableBadgeRow = frame {
+        layout: {stack: {}},
+        children: unavailableBadge,
+
+        unavailableBadge = frame {
+          layout: {stack: {align-items: .center}},
+          fill: tokens.colors.red-subtle,
+          corner-radius: scale.lengths.radius-sm,
+          padding: [4px, 8px],
+          children: unavailableBadgeLabel,
+
+          unavailableBadgeLabel = text {
+            fill: tokens.colors.fg-error,
+            contents: "No disponible",
+            font-size: 12,
+            font-family: "DejaVu Sans",
+            font-style: "Bold"
+          }
+        }
+      }
+
+      unavailableHint = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Este sabor ya no está a la venta. Quitalo del carrito.",
+        font-size: 14,
+        font-family: "DejaVu Sans"
+      }
+    }
+
+    unavailableRemove = text {
       fill: tokens.colors.fg-error,
       contents: "Quitar",
       font-size: 14,

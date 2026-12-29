@@ -2,13 +2,15 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
+from api.v1.dependencies import FORBIDDEN_DETAIL
 from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -38,11 +40,8 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, headers) -> None:
@@ -68,9 +67,24 @@ async def _set_settings(client: AsyncClient, headers) -> None:
 
 
 TORTA_ITEMS = [
-    {"qty": "250", "unit": "g", "price_per_purchase_unit": 280000, "purchase_unit": "kg"},
-    {"qty": "4", "unit": "unidad", "price_per_purchase_unit": 9000, "purchase_unit": "unidad"},
-    {"qty": "1.5", "unit": "l", "price_per_purchase_unit": 120000, "purchase_unit": "l"},
+    {
+        "qty": "250",
+        "unit": "g",
+        "price_per_purchase_unit": 280000,
+        "purchase_unit": "kg",
+    },
+    {
+        "qty": "4",
+        "unit": "unidad",
+        "price_per_purchase_unit": 9000,
+        "purchase_unit": "unidad",
+    },
+    {
+        "qty": "1.5",
+        "unit": "l",
+        "price_per_purchase_unit": 120000,
+        "purchase_unit": "l",
+    },
 ]
 
 
@@ -105,17 +119,15 @@ async def test_preview_uses_persisted_settings(client):
 
 @pytest.mark.asyncio
 async def test_preview_forbidden_for_customer(client):
-    login = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    token = login.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    token = tokens.access_token
     response = await client.post(
         "/api/v1/pricing/preview",
         json={"line_items": TORTA_ITEMS, "prep_minutes": 30},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -125,7 +137,12 @@ async def test_preview_incompatible_units_returns_422(client):
         "/api/v1/pricing/preview",
         json={
             "line_items": [
-                {"qty": "100", "unit": "g", "price_per_purchase_unit": 9000, "purchase_unit": "unidad"},
+                {
+                    "qty": "100",
+                    "unit": "g",
+                    "price_per_purchase_unit": 9000,
+                    "purchase_unit": "unidad",
+                },
             ],
             "prep_minutes": 30,
         },
@@ -141,7 +158,12 @@ async def test_preview_dual_incompatible_units_returns_422(client):
         "/api/v1/pricing/preview/dual",
         json={
             "line_items": [
-                {"qty": "100", "unit": "g", "price_per_purchase_unit": 9000, "purchase_unit": "unidad"},
+                {
+                    "qty": "100",
+                    "unit": "g",
+                    "price_per_purchase_unit": 9000,
+                    "purchase_unit": "unidad",
+                },
             ],
             "prep_minutes": 30,
         },

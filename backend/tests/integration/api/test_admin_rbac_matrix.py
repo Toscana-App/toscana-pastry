@@ -8,10 +8,33 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from main import app
+from api.v1.auth.dependencies import get_user_repository
+from api.v1.budgets.dependencies import get_budget_repository
+from api.v1.calc.dependencies import (
+    get_calc_default_cost_repository,
+    get_calc_material_category_repository,
+    get_calc_material_repository,
+    get_calc_product_category_repository,
+    get_calc_product_repository,
+    get_calc_settings_repository,
+    get_calc_supplier_repository,
+)
+from api.v1.ingredients.dependencies import get_ingredient_repository
+from api.v1.orders.dependencies import (
+    get_customer_repository,
+    get_order_repository,
+)
+from api.v1.orders.dependencies import (
+    get_product_repository as get_product_repository_orders,
+)
+from api.v1.pdf.dependencies import get_document_repository
+from api.v1.products.dependencies import (
+    get_product_repository as get_product_repository_products,
+)
+from api.v1.settings.dependencies import get_settings_repository
+from data.accent import accent_fold
 from data.db import get_db
 from data.models import Base
-from data.accent import accent_fold
 from data.repositories.calc.sql_calc_default_cost_repository import (
     SQLCalcDefaultCostRepository,
 )
@@ -33,37 +56,17 @@ from data.repositories.calc.sql_calc_settings_repository import (
 from data.repositories.calc.sql_calc_supplier_repository import (
     SQLCalcSupplierRepository,
 )
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.repositories.sql_customer_repository import SQLCustomerRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_budget_repository import SQLBudgetRepository
+from data.repositories.sql_customer_repository import SQLCustomerRepository
 from data.repositories.sql_document_repository import SQLDocumentRepository
-from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
-from api.v1.ingredients.dependencies import get_ingredient_repository
-from api.v1.products.dependencies import (
-    get_product_repository as get_product_repository_products,
-)
-from api.v1.orders.dependencies import (
-    get_customer_repository,
-    get_order_repository,
-    get_product_repository as get_product_repository_orders,
-)
-from api.v1.budgets.dependencies import get_budget_repository
-from api.v1.pdf.dependencies import get_document_repository
-from api.v1.calc.dependencies import (
-    get_calc_default_cost_repository,
-    get_calc_material_category_repository,
-    get_calc_material_repository,
-    get_calc_product_category_repository,
-    get_calc_product_repository,
-    get_calc_settings_repository,
-    get_calc_supplier_repository,
-)
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -140,9 +143,7 @@ async def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
-    app.dependency_overrides[get_settings_repository] = (
-        override_get_settings_repository
-    )
+    app.dependency_overrides[get_settings_repository] = override_get_settings_repository
     app.dependency_overrides[get_ingredient_repository] = (
         override_get_ingredient_repository
     )
@@ -152,14 +153,10 @@ async def client(db_session):
     app.dependency_overrides[get_product_repository_orders] = (
         override_get_product_repository_orders
     )
-    app.dependency_overrides[get_customer_repository] = (
-        override_get_customer_repository
-    )
+    app.dependency_overrides[get_customer_repository] = override_get_customer_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
     app.dependency_overrides[get_budget_repository] = override_get_budget_repository
-    app.dependency_overrides[get_document_repository] = (
-        override_get_document_repository
-    )
+    app.dependency_overrides[get_document_repository] = override_get_document_repository
     app.dependency_overrides[get_calc_settings_repository] = (
         override_get_calc_settings_repository
     )
@@ -197,9 +194,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict:
@@ -247,9 +243,7 @@ async def _seed(client: AsyncClient) -> dict:
             "name": "Torta de Limon",
             "category": "Tortas",
             "description": "Torta clasica",
-            "recipe": [
-                {"ingredient_id": ingredient_id, "qty": "250", "unit": "g"}
-            ],
+            "recipe": [{"ingredient_id": ingredient_id, "qty": "250", "unit": "g"}],
             "prep_time_min": 30,
             "servings": 6,
         },
@@ -392,9 +386,7 @@ async def test_customer_portal_audience_still_allowed(
     assert response.status_code == 200, response.text
 
 
-async def test_negocio_portal_audience_still_allowed(
-    client: AsyncClient, seeded: dict
-):
+async def test_negocio_portal_audience_still_allowed(client: AsyncClient, seeded: dict):
     token = await _token_for(client, "negocio@example.com")
     response = await client.get(
         "/api/v1/products?audience=revendedores", headers=_auth(token)

@@ -1,11 +1,5 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -38,7 +32,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
-
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -98,12 +92,9 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin(client: AsyncClient) -> str:
@@ -144,9 +135,12 @@ async def _recalculate_all(client: AsyncClient, token: str) -> dict:
 
 async def _seed_full(client: AsyncClient, token: str) -> dict:
     material = await _create_material(
-        client, token, name="Mantequilla",
+        client,
+        token,
+        name="Mantequilla",
         unit_of_measure="kg",
-        purchase_total_price=10000, package_quantity="1",
+        purchase_total_price=10000,
+        package_quantity="1",
     )
     assert material["unit_cost"] == 10000
     lines = [{"material_id": material["id"], "quantity_used": "1"}]
@@ -198,8 +192,6 @@ async def _versions_total(client: AsyncClient, token: str, product_id: str) -> i
     return response.json()["total"]
 
 
-
-
 class TestRecalculateAllAuth:
     async def test_without_session_returns_401(self, client):
         response = await client.post("/api/v1/calc/products/recalculate-all")
@@ -213,8 +205,6 @@ class TestRecalculateAllAuth:
         assert response.status_code == 403
 
 
-
-
 class TestRecalculateAll:
     async def test_counts_only_active_products(self, client):
         token = await _admin(client)
@@ -226,9 +216,7 @@ class TestRecalculateAll:
         await _create_product(client, token, name="SoloDraft")
         assert await _recalculate_all(client, token) == {"recalculated": 0}
 
-    async def test_sets_last_recalculated_on_all_actives_without_version(
-        self, client
-    ):
+    async def test_sets_last_recalculated_on_all_actives_without_version(self, client):
         token = await _admin(client)
         seed = await _seed_full(client, token)
         await _recalculate_all(client, token)
@@ -325,8 +313,11 @@ class TestRecalculateAll:
         incomplete = await _create_material(client, token, name="Harina")
         assert incomplete["unit_cost"] is None
         priced = await _create_material(
-            client, token, name="Azucar",
-            purchase_total_price=5000, package_quantity="1",
+            client,
+            token,
+            name="Azucar",
+            purchase_total_price=5000,
+            package_quantity="1",
         )
         p1 = await _create_product(
             client,

@@ -1,15 +1,13 @@
-
 import pytest
 
 from data.accent import (
     SEARCH_MAX_LENGTH,
     SearchQueryError,
     build_search_pattern,
+    contains_pattern,
     escape_like,
     validate_search_term,
 )
-
-
 
 
 class TestValidateSearchTerm:
@@ -51,8 +49,6 @@ class TestValidateSearchTerm:
         assert validate_search_term("50% off_2") == "50% off_2"
 
 
-
-
 class TestEscapeLike:
     def test_plain_text_unchanged(self):
         assert escape_like("harina") == "harina"
@@ -65,13 +61,18 @@ class TestEscapeLike:
 
     def test_backslash_first_then_others(self):
         assert list(escape_like("a\\%_b")) == [
-            "a", "\\", "\\", "\\", "%", "\\", "_", "b",
+            "a",
+            "\\",
+            "\\",
+            "\\",
+            "%",
+            "\\",
+            "_",
+            "b",
         ]
 
     def test_double_escaped_percent_stays_literal(self):
         assert list(escape_like("\\%")) == ["\\", "\\", "\\", "%"]
-
-
 
 
 class TestBuildSearchPattern:
@@ -87,7 +88,14 @@ class TestBuildSearchPattern:
     def test_input_is_stripped(self):
         assert build_search_pattern("  harina  ") == "%harina%"
 
-    @pytest.mark.parametrize("bad", ["", "   ", "x\x00", "\u202e", "a" * (SEARCH_MAX_LENGTH + 1)])
+    @pytest.mark.parametrize(
+        "bad", ["", "   ", "x\x00", "\u202e", "a" * (SEARCH_MAX_LENGTH + 1)]
+    )
     def test_invalid_term_rejected(self, bad):
         with pytest.raises(SearchQueryError):
             build_search_pattern(bad)
+
+
+class TestContainsPattern:
+    def test_escapes_wildcards_and_wraps_with_percent(self):
+        assert contains_pattern("50%_off") == "%50\\%\\_off%"

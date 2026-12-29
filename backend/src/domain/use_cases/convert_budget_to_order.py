@@ -1,9 +1,9 @@
 import dataclasses
-import datetime
 from dataclasses import dataclass
 from typing import Dict, List
 
 from domain.budgets import BudgetAlreadyConvertedError, BudgetNotConvertibleError
+from domain.dates import local_today
 from domain.order_pricing import price_order_item
 from domain.orders import Order, OrderItem, OrderItemSnapshot
 from domain.repositories import (
@@ -13,8 +13,13 @@ from domain.repositories import (
     ProductRepository,
     SettingsRepository,
 )
-from domain.use_cases.derive_budget_items import load_ingredients, load_products
+from domain.use_cases.derive_budget_items import (
+    load_ingredients,
+    load_products,
+    resolve_budget_variant,
+)
 from domain.use_cases.get_settings import GetSettings
+from domain.variants import with_variant
 
 
 class BudgetNotFoundError(LookupError):
@@ -28,7 +33,6 @@ class ConversionResult:
 
 
 class ConvertBudgetToOrder:
-
     def __init__(
         self,
         budget_repo: BudgetRepository,
@@ -59,7 +63,11 @@ class ConvertBudgetToOrder:
         order_items: List[OrderItem] = []
         snapshots: Dict[str, OrderItemSnapshot] = {}
         for item in budget.items:
-            product = products[item.product_id]
+            listed = products[item.product_id]
+            # A flavor deleted or turned off since the budget blocks the
+            # conversion until the budget is changed.
+            variant = resolve_budget_variant(listed, item.variant_id)
+            product = with_variant(listed, variant)
             portions = product.servings
             snapshot = price_order_item(
                 product,
@@ -78,7 +86,9 @@ class ConvertBudgetToOrder:
                 qty=item.qty,
                 portions=portions,
                 note="",
-                product_name=product.name,
+                product_name=listed.name,
+                variant_id=item.variant_id,
+                variant_name=item.variant_name,
             )
             order_items.append(order_item)
             snapshots[order_item.id or ""] = snapshot
@@ -86,7 +96,7 @@ class ConvertBudgetToOrder:
             customer_id=budget.customer_id,
             customer_name=budget.customer_name,
             customer_phone=budget.customer_phone,
-            date=datetime.date.today(),
+            date=local_today(),
             margin_pct=budget.margin_pct,
             items=tuple(order_items),
             snapshots=snapshots,

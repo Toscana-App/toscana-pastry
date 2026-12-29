@@ -1,10 +1,11 @@
-from typing import Optional
 from decimal import Decimal
+from typing import Optional
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.calc_settings import CalcSettings, DEFAULT_CALC_SETTINGS
 from data.models import CalcSettingsORM
+from domain.calc_settings import DEFAULT_CALC_SETTINGS, CalcSettings
 
 
 def _to_domain(orm: CalcSettingsORM) -> CalcSettings:
@@ -20,7 +21,6 @@ def _to_domain(orm: CalcSettingsORM) -> CalcSettings:
 
 
 class SQLCalcSettingsRepository:
-
     def __init__(self, session: AsyncSession):
         self.session = session
 

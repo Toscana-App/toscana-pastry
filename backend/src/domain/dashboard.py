@@ -3,13 +3,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
+from domain.dates import BUSINESS_TZ
+
 DEFAULT_PERIOD_DAYS = 30
 MAX_PERIOD_DAYS = 366
 DEFAULT_TOP_PRODUCTS_LIMIT = 5
 MIN_TOP_PRODUCTS_LIMIT = 1
 MAX_TOP_PRODUCTS_LIMIT = 20
-BUSINESS_TZ_NAME = "America/Argentina/Buenos_Aires"
-BUSINESS_TZ = datetime.timezone(datetime.timedelta(hours=-3), "ART")
 _DAYS_IN_WEEK = 7
 _MONTHS_IN_YEAR = 12
 
@@ -21,14 +21,12 @@ class Granularity(StrEnum):
 
 
 class InvalidDashboardPeriodError(ValueError):
-
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
 
 
 class InvalidTopProductsLimitError(ValueError):
-
     def __init__(self, limit: int):
         self.limit = limit
         super().__init__("invalid_limit")
@@ -36,7 +34,6 @@ class InvalidTopProductsLimitError(ValueError):
 
 @dataclass(frozen=True)
 class DashboardPeriod:
-
     date_from: datetime.date
     date_to: datetime.date
 
@@ -68,7 +65,6 @@ class DashboardPeriod:
 
 @dataclass(frozen=True)
 class SalesTotals:
-
     revenue: Decimal
     orders_count: int
     paid_revenue: Decimal
@@ -77,7 +73,6 @@ class SalesTotals:
 
 @dataclass(frozen=True)
 class SalesSummary:
-
     revenue: Decimal
     orders_count: int
     average_ticket: Decimal
@@ -88,7 +83,6 @@ class SalesSummary:
 
 @dataclass(frozen=True)
 class SalesPoint:
-
     bucket: datetime.date
     revenue: Decimal
     orders_count: int
@@ -96,14 +90,12 @@ class SalesPoint:
 
 @dataclass(frozen=True)
 class StatusCount:
-
     status: str
     orders_count: int
 
 
 @dataclass(frozen=True)
 class TopProduct:
-
     product_id: str
     product_name: str
     quantity: int
@@ -112,15 +104,9 @@ class TopProduct:
 
 @dataclass(frozen=True)
 class PaymentSplit:
-
     payment_method: str
     orders_count: int
     revenue: Decimal
-
-
-def local_today(now: datetime.datetime | None = None) -> datetime.date:
-    current = now or datetime.datetime.now(datetime.UTC)
-    return current.astimezone(BUSINESS_TZ).date()
 
 
 def period_bounds(

@@ -7,8 +7,8 @@ from domain.order import Order, OrderItem, PaymentMethod
 from domain.order_states import OrderStatus
 from domain.payment_states import PaymentStatus
 from domain.receipt import (
-    ReceiptNotFoundError,
     ReceiptNotDeletableError,
+    ReceiptNotFoundError,
 )
 from domain.use_cases.delete_receipt import DeleteReceipt
 
@@ -72,7 +72,11 @@ async def test_delete_delivered_order_clears_fields_and_audits():
     store = FakeStorageStore()
     fixed_now = datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC)
     deleted = []
-    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: deleted.append((order_id, ext)), now=lambda: fixed_now)
+    uc = DeleteReceipt(
+        store,
+        delete_file=lambda order_id, ext: deleted.append((order_id, ext)),
+        now=lambda: fixed_now,
+    )
     result = await uc.execute(_order())
 
     assert deleted == [("o1", "pdf")]
@@ -89,11 +93,23 @@ async def test_delete_delivered_order_clears_fields_and_audits():
     assert result.status == OrderStatus.DELIVERED
 
 
-@pytest.mark.parametrize("status", [OrderStatus.NEW, OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.PENDING_DELIVERY])
+@pytest.mark.parametrize(
+    "status",
+    [
+        OrderStatus.NEW,
+        OrderStatus.CONFIRMED,
+        OrderStatus.PREPARING,
+        OrderStatus.PENDING_DELIVERY,
+    ],
+)
 async def test_delete_non_delivered_order_rejected(status):
     store = FakeStorageStore()
     deleted = []
-    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: deleted.append((order_id, ext)), now=lambda: datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC))
+    uc = DeleteReceipt(
+        store,
+        delete_file=lambda order_id, ext: deleted.append((order_id, ext)),
+        now=lambda: datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC),
+    )
     with pytest.raises(ReceiptNotDeletableError):
         await uc.execute(_order(status=status))
     assert deleted == []
@@ -104,7 +120,11 @@ async def test_delete_non_delivered_order_rejected(status):
 async def test_delete_order_without_receipt_raises_not_found():
     store = FakeStorageStore()
     deleted = []
-    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: deleted.append((order_id, ext)), now=lambda: datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC))
+    uc = DeleteReceipt(
+        store,
+        delete_file=lambda order_id, ext: deleted.append((order_id, ext)),
+        now=lambda: datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC),
+    )
     with pytest.raises(ReceiptNotFoundError):
         await uc.execute(_order(receipt_file=None))
     assert deleted == []
@@ -114,7 +134,9 @@ async def test_delete_order_without_receipt_raises_not_found():
 async def test_delete_already_deleted_receipt_raises_not_found():
     store = FakeStorageStore()
     fixed_now = datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC)
-    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: None, now=lambda: fixed_now)
+    uc = DeleteReceipt(
+        store, delete_file=lambda order_id, ext: None, now=lambda: fixed_now
+    )
     with pytest.raises(ReceiptNotFoundError):
         await uc.execute(_order(deleted_at=fixed_now))
     assert store.cleared is None
@@ -135,7 +157,11 @@ async def test_delete_file_removed_only_after_commit():
     def delete(order_id, ext):
         calls.append("deleted")
 
-    uc = DeleteReceipt(store, delete_file=delete, now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC))
+    uc = DeleteReceipt(
+        store,
+        delete_file=delete,
+        now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC),
+    )
     await uc.execute(_order())
     assert calls == ["commit", "deleted"]
 
@@ -147,7 +173,11 @@ async def test_delete_commit_failure_keeps_file_and_rolls_back():
 
     store = FailingStore()
     deleted = []
-    uc = DeleteReceipt(store, delete_file=lambda order_id, ext: deleted.append((order_id, ext)), now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC))
+    uc = DeleteReceipt(
+        store,
+        delete_file=lambda order_id, ext: deleted.append((order_id, ext)),
+        now=lambda: datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC),
+    )
     with pytest.raises(RuntimeError):
         await uc.execute(_order())
     assert deleted == []

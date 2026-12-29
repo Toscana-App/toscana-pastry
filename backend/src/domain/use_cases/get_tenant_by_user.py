@@ -3,7 +3,6 @@ from domain.repositories import TenantRepository
 
 
 class GetTenantByUser:
-
     def __init__(self, repository: TenantRepository):
         self._repository = repository
 

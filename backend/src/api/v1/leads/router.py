@@ -1,3 +1,4 @@
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -10,11 +11,23 @@ from api.v1.leads.schemas import (
     LeadReadPatch,
     LeadResponse,
 )
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from data.repositories.sql_lead_repository import SQLLeadRepository
 from domain.lead import Lead
 from domain.models import User
 
 router = APIRouter(prefix="/leads", tags=["leads"])
+
+ONE_HOUR_SECONDS = 3600
+# Budget from docs/specs/security.md §11, per client IP.
+LEADS_MAX_PER_HOUR = 5
+LEAD_NOT_FOUND_DETAIL = "Consulta no encontrada"
+
+public_lead_limiter = SlidingWindowRateLimiter(
+    max_requests=LEADS_MAX_PER_HOUR,
+    window_seconds=ONE_HOUR_SECONDS,
+    key_func=client_ip_key,
+)
 
 
 def _response(lead: Lead) -> LeadResponse:
@@ -31,12 +44,19 @@ def _response(lead: Lead) -> LeadResponse:
     )
 
 
-
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(public_lead_limiter.dependency())],
+)
 async def create_lead(
     body: LeadCreateRequest,
     repo: SQLLeadRepository = Depends(get_lead_repository),
 ):
+    if body.website and body.website.strip():
+        # Same answer as a real lead so a bot cannot tell it was dropped.
+        return {"id": str(uuid.uuid4())}
+
     lead = Lead(
         name=body.name.strip(),
         email=body.email.strip(),
@@ -49,7 +69,6 @@ async def create_lead(
 
     created = await repo.create(lead)
     return {"id": created.id}
-
 
 
 @router.get("", response_model=LeadListResponse)
@@ -82,11 +101,14 @@ async def patch_lead_read(
     if lead is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lead not found",
+            detail=LEAD_NOT_FOUND_DETAIL,
         )
 
     updated = await repo.set_read(id, body.read)
-    assert updated is not None
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="lead no encontrado"
+        )
     return _response(updated)
 
 

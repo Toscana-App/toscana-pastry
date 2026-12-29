@@ -1,6 +1,5 @@
-
-
 from typing import List, Optional, Tuple
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,23 +41,33 @@ class SQLCalcProductCategoryRepository:
         filters = []
         if q and q.strip():
             folded = accent_fold(q) or q
-            filters.append(func.accent_fold(CalcProductCategoryORM.name).like(f"%{folded}%"))
-        count_stmt = select(func.count()).select_from(CalcProductCategoryORM).where(*filters)
+            filters.append(
+                func.accent_fold(CalcProductCategoryORM.name).like(f"%{folded}%")
+            )
+        count_stmt = (
+            select(func.count()).select_from(CalcProductCategoryORM).where(*filters)
+        )
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CalcProductCategoryORM)
-                .where(*filters)
-                .order_by(func.lower(CalcProductCategoryORM.name))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CalcProductCategoryORM)
+                    .where(*filters)
+                    .order_by(func.lower(CalcProductCategoryORM.name))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows], total
 
     async def get(self, category_id: str) -> Optional[CalcProductCategory]:
         result = await self.session.execute(
-            select(CalcProductCategoryORM).where(CalcProductCategoryORM.id == category_id)
+            select(CalcProductCategoryORM).where(
+                CalcProductCategoryORM.id == category_id
+            )
         )
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
@@ -78,9 +87,13 @@ class SQLCalcProductCategoryRepository:
         await self.session.commit()
         return category
 
-    async def update(self, category: CalcProductCategory) -> Optional[CalcProductCategory]:
+    async def update(
+        self, category: CalcProductCategory
+    ) -> Optional[CalcProductCategory]:
         result = await self.session.execute(
-            select(CalcProductCategoryORM).where(CalcProductCategoryORM.id == category.id)
+            select(CalcProductCategoryORM).where(
+                CalcProductCategoryORM.id == category.id
+            )
         )
         orm = result.scalars().first()
         if orm is None:
@@ -93,7 +106,9 @@ class SQLCalcProductCategoryRepository:
 
     async def delete(self, category_id: str) -> Optional[CalcProductCategory]:
         result = await self.session.execute(
-            select(CalcProductCategoryORM).where(CalcProductCategoryORM.id == category_id)
+            select(CalcProductCategoryORM).where(
+                CalcProductCategoryORM.id == category_id
+            )
         )
         orm = result.scalars().first()
         if orm is None:

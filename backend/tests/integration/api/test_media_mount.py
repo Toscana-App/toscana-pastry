@@ -16,7 +16,9 @@ def _settings(storage: str, root) -> SimpleNamespace:
 
 
 async def _status(app: FastAPI, path: str) -> int:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
         return (await client.get(path)).status_code
 
 

@@ -8,10 +8,10 @@ from domain.repositories import (
 )
 from domain.use_cases.get_settings import GetSettings
 from domain.use_cases.product_assembly import assemble_product
+from domain.variants import VariantDraft
 
 
 class CreateProduct:
-
     def __init__(
         self,
         products: ProductRepository,
@@ -32,11 +32,13 @@ class CreateProduct:
         servings: Optional[int] = None,
         difficulty: Optional[str] = None,
         tags: Optional[Sequence[str]] = None,
+        variants: Sequence[VariantDraft] = (),
     ) -> Product:
         settings = await GetSettings(self._settings).execute()
-        ingredients = await self._ingredients.get_many(
-            [item.ingredient_id for item in recipe]
-        )
+        ids = {item.ingredient_id for item in recipe}
+        for draft in variants:
+            ids.update(item.ingredient_id for item in draft.extras)
+        ingredients = await self._ingredients.get_many(list(ids))
         product = assemble_product(
             name=name,
             category=category,
@@ -49,6 +51,7 @@ class CreateProduct:
             settings=settings,
             ingredients_by_id={i.id: i for i in ingredients},
             tags=tags,
+            variants=variants,
         )
         await self._products.create(product)
         return product

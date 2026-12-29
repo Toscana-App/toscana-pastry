@@ -1,41 +1,5 @@
-
-import pytest
-from domain.auth.logic import validate_google_id_token
-
-
-def test_validate_google_id_token_success():
-    valid_payload = {
-        "sub": "google-user-123",
-        "email": "user@example.com",
-        "email_verified": True
-    }
-    
-    user_data = validate_google_id_token(valid_payload)
-    
-    assert user_data["google_id"] == "google-user-123"
-    assert user_data["email"] == "user@example.com"
-
-def test_validate_google_id_token_unverified_email():
-    invalid_payload = {
-        "sub": "google-user-123",
-        "email": "user@example.com",
-        "email_verified": False
-    }
-    
-    with pytest.raises(ValueError, match="Email not verified"):
-        validate_google_id_token(invalid_payload)
-
-def test_validate_google_id_token_missing_sub():
-    invalid_payload = {
-        "email": "user@example.com",
-        "email_verified": True
-    }
-    
-    with pytest.raises(ValueError, match="Missing 'sub' in payload"):
-        validate_google_id_token(invalid_payload)
-
-
 import jwt as pyjwt
+import pytest
 
 from core.config import settings
 from domain.auth.logic import (
@@ -43,7 +7,39 @@ from domain.auth.logic import (
     create_refresh_token,
     decode_access_token,
     decode_refresh_token,
+    validate_google_id_token,
 )
+
+
+def test_validate_google_id_token_success():
+    valid_payload = {
+        "sub": "google-user-123",
+        "email": "user@example.com",
+        "email_verified": True,
+    }
+
+    user_data = validate_google_id_token(valid_payload)
+
+    assert user_data["google_id"] == "google-user-123"
+    assert user_data["email"] == "user@example.com"
+
+
+def test_validate_google_id_token_unverified_email():
+    invalid_payload = {
+        "sub": "google-user-123",
+        "email": "user@example.com",
+        "email_verified": False,
+    }
+
+    with pytest.raises(ValueError, match="Email not verified"):
+        validate_google_id_token(invalid_payload)
+
+
+def test_validate_google_id_token_missing_sub():
+    invalid_payload = {"email": "user@example.com", "email_verified": True}
+
+    with pytest.raises(ValueError, match="Missing 'sub' in payload"):
+        validate_google_id_token(invalid_payload)
 
 
 def test_refresh_token_carries_jti_and_family():

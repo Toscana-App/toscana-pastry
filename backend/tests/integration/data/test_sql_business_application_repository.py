@@ -1,5 +1,6 @@
 """Primitiva apply_decision: aplicacion + rol del usuario en una sola
 transaccion (ADR 0001)."""
+
 import pytest
 import pytest_asyncio
 from sqlalchemy.exc import IntegrityError
@@ -29,7 +30,9 @@ def _user(email: str, role: UserRole = UserRole.CUSTOMER) -> User:
     return User(email=email, role=role)
 
 
-def _application(user_id: str, status: BusinessApplicationStatus) -> BusinessApplication:
+def _application(
+    user_id: str, status: BusinessApplicationStatus
+) -> BusinessApplication:
     return BusinessApplication(
         id="app-1",
         user_id=user_id,

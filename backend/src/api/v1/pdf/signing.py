@@ -1,4 +1,5 @@
 import base64
+import binascii
 import hashlib
 import hmac
 import time
@@ -20,9 +21,7 @@ def _b64decode(data: str) -> bytes:
 
 
 def _signing_key(secret: str) -> bytes:
-    return hmac.new(
-        secret.encode("utf-8"), _KEY_CONTEXT, hashlib.sha256
-    ).digest()
+    return hmac.new(secret.encode("utf-8"), _KEY_CONTEXT, hashlib.sha256).digest()
 
 
 def make_share_token(
@@ -38,9 +37,7 @@ def verify_share_token(token: str, secret: str) -> Optional[str]:
     try:
         payload_part, sig_part = token.split(".", 1)
         payload = _b64decode(payload_part)
-        expected = hmac.new(
-            _signing_key(secret), payload, hashlib.sha256
-        ).digest()
+        expected = hmac.new(_signing_key(secret), payload, hashlib.sha256).digest()
         if not hmac.compare_digest(expected, _b64decode(sig_part)):
             return None
         version, budget_id, expires = payload.decode("utf-8").split("|")
@@ -49,5 +46,5 @@ def verify_share_token(token: str, secret: str) -> Optional[str]:
         if int(expires) < time.time():
             return None
         return budget_id
-    except Exception:
+    except (ValueError, UnicodeDecodeError, binascii.Error):  # noqa: BLE001 - malformed token -> invalid, not a 500
         return None

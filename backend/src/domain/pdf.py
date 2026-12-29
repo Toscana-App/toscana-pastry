@@ -28,7 +28,7 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
         "customer": {"name": budget.customer_name, "phone": budget.customer_phone},
         "items": [
             {
-                "name": item.product_name,
+                "name": item.display_name,
                 "qty": item.qty,
                 "unit_selling": str(item.unit_selling),
                 "line_selling": str(item.line_selling),
@@ -46,9 +46,10 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
 
 
 class PdfRenderer(ABC):
-
     @abstractmethod
-    def render(self, budget: Budget, business_name: str, footer_text: str) -> bytes:
+    async def render(
+        self, budget: Budget, business_name: str, footer_text: str
+    ) -> bytes:
         pass
 
 
@@ -56,7 +57,7 @@ class InvoicePdfRenderer(ABC):
     """Borde de render del PDF oficial de un comprobante ARCA (pdfgenerator)."""
 
     @abstractmethod
-    def render_invoice_arca(self, payload: dict) -> bytes:
+    async def render_invoice_arca(self, payload: dict) -> bytes:
         pass
 
 

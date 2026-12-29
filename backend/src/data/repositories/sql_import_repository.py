@@ -10,11 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import ImportRowORM, ImportSessionORM
 from domain.imports import (
+    STAGING_TTL,
     ImportRow,
     ImportRowStatus,
     ImportSession,
     ImportStatus,
-    STAGING_TTL,
 )
 from domain.repositories import ImportRepository
 
@@ -41,7 +41,9 @@ class SQLImportRepository(ImportRepository):
                 filename=session.filename,
                 delimiter=session.delimiter,
                 encoding=session.encoding,
-                template_columns=json.dumps(session.template_columns, ensure_ascii=False),
+                template_columns=json.dumps(
+                    session.template_columns, ensure_ascii=False
+                ),
                 total_rows=session.total_rows,
                 valid_rows=session.valid_rows,
                 invalid_rows=session.invalid_rows,
@@ -74,9 +76,7 @@ class SQLImportRepository(ImportRepository):
         await self.session.commit()
         return len(rows)
 
-    async def get_session(
-        self, import_id: str, tenant_id: str
-    ) -> ImportSession | None:
+    async def get_session(self, import_id: str, tenant_id: str) -> ImportSession | None:
         result = await self.session.execute(
             select(ImportSessionORM).where(
                 ImportSessionORM.id == import_id,
@@ -129,6 +129,29 @@ class SQLImportRepository(ImportRepository):
             .where(ImportSessionORM.id == import_id)
             .values(**values)
         )
+
+    async def claim_status(
+        self,
+        import_id: str,
+        tenant_id: str,
+        allowed_from: Sequence[str],
+        status: str,
+        confirmed_at: datetime | None = None,
+    ) -> bool:
+        values: dict[str, Any] = {"status": status}
+        if confirmed_at is not None:
+            values["confirmed_at"] = confirmed_at
+        result = await self.session.execute(
+            update(ImportSessionORM)
+            .where(
+                ImportSessionORM.id == import_id,
+                ImportSessionORM.tenant_id == tenant_id,
+                ImportSessionORM.status.in_(list(allowed_from)),
+            )
+            .values(**values)
+            .returning(ImportSessionORM.id)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def delete_staging_rows(self, import_id: str) -> int:
         result = await self.session.execute(

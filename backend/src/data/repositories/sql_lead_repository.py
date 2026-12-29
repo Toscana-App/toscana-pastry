@@ -1,9 +1,9 @@
-
 from __future__ import annotations
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from data.accent import accent_fold, contains_pattern
 from data.models import LeadORM
 from domain.lead import Lead
 
@@ -37,7 +37,6 @@ def _to_orm(domain: Lead) -> LeadORM:
 
 
 class SQLLeadRepository:
-
     def __init__(self, session: AsyncSession):
         self.session = session
 
@@ -56,30 +55,32 @@ class SQLLeadRepository:
     ) -> tuple[list[Lead], int]:
         filters = []
         if q and q.strip():
-            q_lower = q.lower()
+            pattern = contains_pattern(accent_fold(q.strip()))
             filters.append(
-                func.lower(LeadORM.name).like(f"%{q_lower}%")
-                | func.lower(LeadORM.email).like(f"%{q_lower}%")
+                func.accent_fold(LeadORM.name).like(pattern, escape="\\")
+                | func.accent_fold(LeadORM.email).like(pattern, escape="\\")
             )
         if read is not None:
             filters.append(LeadORM.read == read)
         if customer_type:
             filters.append(LeadORM.customer_type == customer_type)
 
-        count_stmt = (
-            select(func.count()).select_from(LeadORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(LeadORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         rows = (
-            await self.session.execute(
-                select(LeadORM)
-                .where(*filters)
-                .order_by(LeadORM.created_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(LeadORM)
+                    .where(*filters)
+                    .order_by(LeadORM.created_at.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         return [_to_domain(r) for r in rows], total
 
@@ -103,7 +104,7 @@ class SQLLeadRepository:
 
     async def mark_all_read(self) -> int:
         result = await self.session.execute(
-            select(LeadORM).where(LeadORM.read == False)
+            select(LeadORM).where(LeadORM.read.is_(False))
         )
         rows = result.scalars().all()
         count = len(rows)

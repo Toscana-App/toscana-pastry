@@ -1,18 +1,15 @@
-
 import pytest
 import pytest_asyncio
 from sqlalchemy import text
 
 from data.models import UserORM
-from domain.models import User, UserRole
 from data.repositories.sql_user_repository import SQLUserRepository
+from domain.models import User, UserRole
 
 
 @pytest_asyncio.fixture
 async def user_repository(db_session):
     return SQLUserRepository(db_session)
-
-
 
 
 @pytest.mark.asyncio
@@ -40,10 +37,10 @@ async def test_get_all_by_role_negocio(user_repository: SQLUserRepository):
     assert negocios[0].email == "n1@example.com"
 
 
-
-
 @pytest.mark.asyncio
-async def test_legacy_uppercase_admin_does_not_explode(user_repository: SQLUserRepository):
+async def test_legacy_uppercase_admin_does_not_explode(
+    user_repository: SQLUserRepository,
+):
     orm = UserORM(
         id="legacy-1",
         email="legacy@example.com",
@@ -58,7 +55,9 @@ async def test_legacy_uppercase_admin_does_not_explode(user_repository: SQLUserR
 
 
 @pytest.mark.asyncio
-async def test_legacy_uppercase_customer_does_not_explode(user_repository: SQLUserRepository):
+async def test_legacy_uppercase_customer_does_not_explode(
+    user_repository: SQLUserRepository,
+):
     orm = UserORM(
         id="legacy-2",
         email="legacy2@example.com",
@@ -70,8 +69,6 @@ async def test_legacy_uppercase_customer_does_not_explode(user_repository: SQLUs
     found = await user_repository.get_by_email("legacy2@example.com")
     assert found is not None
     assert found.role == UserRole.CUSTOMER
-
-
 
 
 @pytest.mark.asyncio

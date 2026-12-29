@@ -1,4 +1,3 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
@@ -33,7 +32,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
-
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -90,14 +89,9 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _admin(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict:
@@ -126,12 +120,18 @@ async def _create_product(client: AsyncClient, token: str, **overrides) -> dict:
 
 async def _seed_dashboard(client: AsyncClient, token: str) -> None:
     await _create_material(
-        client, token, name="Mantequilla",
-        purchase_total_price=10000, package_quantity="1",
+        client,
+        token,
+        name="Mantequilla",
+        purchase_total_price=10000,
+        package_quantity="1",
     )
     await _create_material(
-        client, token, name="Harina",
-        purchase_total_price=5000, package_quantity="1",
+        client,
+        token,
+        name="Harina",
+        purchase_total_price=5000,
+        package_quantity="1",
     )
     await _create_material(client, token, name="Azucar")
     await _create_material(client, token, name="Huevo")
@@ -199,8 +199,6 @@ async def _dashboard(client: AsyncClient, token: str) -> dict:
     return response.json()
 
 
-
-
 class TestDashboard:
     async def test_without_session_returns_401(self, client):
         response = await client.get("/api/v1/calc/dashboard")
@@ -262,8 +260,11 @@ class TestDashboard:
     async def test_truncates_at_five_with_more_actives(self, client):
         token = await _admin(client)
         material = await _create_material(
-            client, token, name="Base",
-            purchase_total_price=10000, package_quantity="1",
+            client,
+            token,
+            name="Base",
+            purchase_total_price=10000,
+            package_quantity="1",
         )
         for index in range(6):
             await _create_product(

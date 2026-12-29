@@ -1,4 +1,3 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
@@ -33,6 +32,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -90,9 +90,8 @@ async def client(db_session):
 
 
 async def _admin(client: AsyncClient) -> dict:
-    response = await client.post("/api/v1/auth/login", json={"email": "admin@example.com"})
-    assert response.status_code == 200
-    return {"Authorization": f"Bearer {response.cookies['auth_token']}"}
+    tokens = await login_as(client, email="admin@example.com")
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 async def _set_settings(client: AsyncClient, headers: dict, **overrides) -> None:
@@ -113,10 +112,11 @@ async def _set_settings(client: AsyncClient, headers: dict, **overrides) -> None
 async def _create_material(client: AsyncClient, headers: dict, **overrides) -> dict:
     payload = {"name": "Material"}
     payload.update(overrides)
-    response = await client.post("/api/v1/calc/materials", json=payload, headers=headers)
+    response = await client.post(
+        "/api/v1/calc/materials", json=payload, headers=headers
+    )
     assert response.status_code == 201, response.text
     return response.json()
-
 
 
 TORTA_MATERIALS = [
@@ -167,9 +167,7 @@ async def _create_torta_corazon(client: AsyncClient, headers: dict) -> dict:
             {"concept_name": "Gas y luz", "unit_cost": 80000, "quantity": "1"}
         ],
     }
-    response = await client.post(
-        "/api/v1/calc/products", json=payload, headers=headers
-    )
+    response = await client.post("/api/v1/calc/products", json=payload, headers=headers)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -203,8 +201,6 @@ class TestTortaCorazonAcceptance:
         assert recalculated.json()["costs"] == TORTA_COSTS
 
 
-
-
 class TestLineFamilyScaleParity:
     async def test_snapshots_keep_single_scale(self, client):
         headers = await _admin(client)
@@ -222,9 +218,7 @@ class TestLineFamilyScaleParity:
         payload = {
             "name": "Torta paridad",
             "discount_percent": "0",
-            "materials": [
-                {"material_id": material["id"], "quantity_used": "2"}
-            ],
+            "materials": [{"material_id": material["id"], "quantity_used": "2"}],
             "labor": [
                 {
                     "activity_name": "Coccion",
@@ -265,9 +259,7 @@ class TestLineFamilyScaleParity:
             headers=headers,
         )
         assert recalculated.status_code == 200
-        assert (
-            recalculated.json()["costs"]["product_total_cost"] == 385000
-        )
+        assert recalculated.json()["costs"]["product_total_cost"] == 385000
 
     async def test_string_money_payload_is_rejected(self, client):
         headers = await _admin(client)
@@ -277,9 +269,7 @@ class TestLineFamilyScaleParity:
         )
         payload = {
             "name": "Torta str",
-            "materials": [
-                {"material_id": material["id"], "quantity_used": "1"}
-            ],
+            "materials": [{"material_id": material["id"], "quantity_used": "1"}],
             "labor": [
                 {
                     "activity_name": "Coccion",

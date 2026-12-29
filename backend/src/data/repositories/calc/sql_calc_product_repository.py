@@ -1,5 +1,3 @@
-
-
 from __future__ import annotations
 
 import uuid
@@ -172,9 +170,7 @@ def _material_to_domain(orm: CalcMaterialORM) -> CalcMaterial:
             else None
         ),
         package_quantity=(
-            Decimal(orm.package_quantity)
-            if orm.package_quantity is not None
-            else None
+            Decimal(orm.package_quantity) if orm.package_quantity is not None else None
         ),
         notes=orm.notes,
         created_at=orm.created_at,
@@ -225,9 +221,7 @@ class SQLCalcProductRepository:
                     await self.session.execute(
                         select(CalcProductORM)
                         .where(*filters)
-                        .order_by(
-                            name_order.desc() if dir == "desc" else name_order
-                        )
+                        .order_by(name_order.desc() if dir == "desc" else name_order)
                         .limit(page_size)
                         .offset((page - 1) * page_size)
                     )
@@ -253,11 +247,28 @@ class SQLCalcProductRepository:
         page_size: int | None,
         rounding_mode: str,
     ) -> tuple[list[ListRow], int]:
-        rows, total = await self._matched_rows(q, category_id, "active", rounding_mode)
         if page_size is None:
-            return rows, total
-        start = (page - 1) * page_size
-        return rows[start : start + page_size], total
+            return await self._matched_rows(q, category_id, "active", rounding_mode)
+        filters = self._filters(q, category_id, "active")
+        total = (
+            await self.session.execute(
+                select(func.count()).select_from(CalcProductORM).where(*filters)
+            )
+        ).scalar_one()
+        orms = (
+            (
+                await self.session.execute(
+                    select(CalcProductORM)
+                    .where(*filters)
+                    .order_by(func.lower(CalcProductORM.name), CalcProductORM.id)
+                    .limit(page_size)
+                    .offset((page - 1) * page_size)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return await self._enrich(orms, rounding_mode), total
 
     async def dashboard_data(
         self, rounding_mode: str
@@ -282,9 +293,7 @@ class SQLCalcProductRepository:
         )
         active = [
             (product, costs)
-            for product, costs, _category in await self._enrich(
-                orms, rounding_mode
-            )
+            for product, costs, _category in await self._enrich(orms, rounding_mode)
         ]
         return counts, active
 
@@ -296,9 +305,7 @@ class SQLCalcProductRepository:
         rounding_mode: str,
     ) -> tuple[list[ListRow], int]:
         filters = self._filters(q, category_id, status_filter)
-        count_stmt = (
-            select(func.count()).select_from(CalcProductORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(CalcProductORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
             (
@@ -383,9 +390,7 @@ class SQLCalcProductRepository:
 
     async def _category_names(self) -> dict[str, str]:
         rows = (
-            (await self.session.execute(select(CalcProductCategoryORM)))
-            .scalars()
-            .all()
+            (await self.session.execute(select(CalcProductCategoryORM))).scalars().all()
         )
         return {str(row.id): str(row.name) for row in rows}
 
@@ -406,17 +411,13 @@ class SQLCalcProductRepository:
         orm = result.scalars().first()
         return _material_to_domain(orm) if orm else None
 
-    async def get_materials(
-        self, material_ids: list[str]
-    ) -> dict[str, CalcMaterial]:
+    async def get_materials(self, material_ids: list[str]) -> dict[str, CalcMaterial]:
         if not material_ids:
             return {}
         rows = (
             (
                 await self.session.execute(
-                    select(CalcMaterialORM).where(
-                        CalcMaterialORM.id.in_(material_ids)
-                    )
+                    select(CalcMaterialORM).where(CalcMaterialORM.id.in_(material_ids))
                 )
             )
             .scalars()
@@ -435,9 +436,7 @@ class SQLCalcProductRepository:
         ]
         if exclude_product_id is not None:
             filters.append(CalcProductORM.id != exclude_product_id)
-        result = await self.session.execute(
-            select(CalcProductORM).where(*filters)
-        )
+        result = await self.session.execute(select(CalcProductORM).where(*filters))
         return result.scalars().first()
 
     async def get_lines(
@@ -651,9 +650,7 @@ class SQLCalcProductRepository:
         orm.last_recalculated_at = last_recalculated_at
         return _product_to_domain(orm)
 
-    async def add_version(
-        self, product_id: str, costs: CalcProductCosts
-    ) -> None:
+    async def add_version(self, product_id: str, costs: CalcProductCosts) -> None:
         version_number = await self._next_version_number(product_id)
         self.session.add(
             CalcProductVersionORM(
@@ -691,9 +688,7 @@ class SQLCalcProductRepository:
     ) -> tuple[list[CalcProductVersion], int]:
         filters = [CalcProductVersionORM.product_id == product_id]
         count_stmt = (
-            select(func.count())
-            .select_from(CalcProductVersionORM)
-            .where(*filters)
+            select(func.count()).select_from(CalcProductVersionORM).where(*filters)
         )
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (

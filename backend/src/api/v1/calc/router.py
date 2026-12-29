@@ -8,9 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from api.v1.dependencies import get_current_user, require_admin
-from api.v1.money import cents_to_decimal
-from domain.models import User
 from api.v1.calc.dependencies import (
     get_calc_default_cost_repository,
     get_calc_material_category_repository,
@@ -61,6 +58,9 @@ from api.v1.calc.schemas import (
     SupplierResponse,
     SupplierUpdate,
 )
+from api.v1.csv_export import csv_safe
+from api.v1.dependencies import require_admin
+from api.v1.money import cents_to_decimal
 from data.repositories.calc.sql_calc_default_cost_repository import (
     SQLCalcDefaultCostRepository,
 )
@@ -90,11 +90,10 @@ from domain.calc_product import (
     CalcProductMaterialLine,
     calc_extra_line_cost,
     calc_labor_line_cost,
-    calc_material_line_cost,
     compute_costs,
-    recalculate_product as recalculate_product_domain,
     resolve_material_line,
 )
+from domain.calc_product import recalculate_product as recalculate_product_domain
 from domain.calc_settings import (
     DEFAULT_DISCOUNT_PERCENT,
     DEFAULT_MARGIN_PERCENT,
@@ -106,9 +105,9 @@ from domain.calc_settings import (
     CalcSettings,
     CalcSupplier,
 )
+from domain.models import User
 
 router = APIRouter(prefix="/calc", tags=["calc"])
-
 
 
 def _category_response(cat) -> CategoryResponse:
@@ -165,7 +164,6 @@ def _material_response(material: CalcMaterial) -> MaterialResponse:
     )
 
 
-
 PAGINATION_MAX = 100
 
 
@@ -175,7 +173,10 @@ async def get_calc_settings(
     current_user: User = Depends(require_admin),
 ):
     settings = await repo.get()
-    assert settings is not None
+    if settings is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="settings no configuradas"
+        )
     return CalcSettingsResponse(
         business_name=settings.business_name,
         main_currency_name=settings.main_currency_name,
@@ -219,7 +220,6 @@ async def update_calc_settings(
     )
 
 
-
 @router.get(
     "/material-categories",
     response_model=CategoryListResponse,
@@ -228,7 +228,9 @@ async def list_material_categories(
     q: str | None = Query(default=None, min_length=1, max_length=120),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=PAGINATION_MAX),
-    repo: SQLCalcMaterialCategoryRepository = Depends(get_calc_material_category_repository),
+    repo: SQLCalcMaterialCategoryRepository = Depends(
+        get_calc_material_category_repository
+    ),
     current_user: User = Depends(require_admin),
 ):
     items, total = await repo.list(q, page, page_size)
@@ -247,7 +249,9 @@ async def list_material_categories(
 )
 async def create_material_category(
     payload: CategoryCreate,
-    repo: SQLCalcMaterialCategoryRepository = Depends(get_calc_material_category_repository),
+    repo: SQLCalcMaterialCategoryRepository = Depends(
+        get_calc_material_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get_by_name(payload.name)
@@ -257,7 +261,9 @@ async def create_material_category(
             detail=f"Ya existe una categoria con ese nombre: {payload.name}",
         )
     try:
-        category = CalcMaterialCategory(name=payload.name, description=payload.description)
+        category = CalcMaterialCategory(
+            name=payload.name, description=payload.description
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
@@ -273,7 +279,9 @@ async def create_material_category(
 async def update_material_category(
     category_id: str,
     payload: CategoryUpdate,
-    repo: SQLCalcMaterialCategoryRepository = Depends(get_calc_material_category_repository),
+    repo: SQLCalcMaterialCategoryRepository = Depends(
+        get_calc_material_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get(category_id)
@@ -318,7 +326,9 @@ async def update_material_category(
 )
 async def delete_material_category(
     category_id: str,
-    repo: SQLCalcMaterialCategoryRepository = Depends(get_calc_material_category_repository),
+    repo: SQLCalcMaterialCategoryRepository = Depends(
+        get_calc_material_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get(category_id)
@@ -342,7 +352,6 @@ async def delete_material_category(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-
 @router.get(
     "/product-categories",
     response_model=CategoryListResponse,
@@ -351,7 +360,9 @@ async def list_product_categories(
     q: str | None = Query(default=None, min_length=1, max_length=120),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=PAGINATION_MAX),
-    repo: SQLCalcProductCategoryRepository = Depends(get_calc_product_category_repository),
+    repo: SQLCalcProductCategoryRepository = Depends(
+        get_calc_product_category_repository
+    ),
     current_user: User = Depends(require_admin),
 ):
     items, total = await repo.list(q, page, page_size)
@@ -370,7 +381,9 @@ async def list_product_categories(
 )
 async def create_product_category(
     payload: CategoryCreate,
-    repo: SQLCalcProductCategoryRepository = Depends(get_calc_product_category_repository),
+    repo: SQLCalcProductCategoryRepository = Depends(
+        get_calc_product_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get_by_name(payload.name)
@@ -380,7 +393,9 @@ async def create_product_category(
             detail=f"Ya existe una categoria con ese nombre: {payload.name}",
         )
     try:
-        category = CalcProductCategory(name=payload.name, description=payload.description)
+        category = CalcProductCategory(
+            name=payload.name, description=payload.description
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
@@ -396,7 +411,9 @@ async def create_product_category(
 async def update_product_category(
     category_id: str,
     payload: CategoryUpdate,
-    repo: SQLCalcProductCategoryRepository = Depends(get_calc_product_category_repository),
+    repo: SQLCalcProductCategoryRepository = Depends(
+        get_calc_product_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get(category_id)
@@ -441,7 +458,9 @@ async def update_product_category(
 )
 async def delete_product_category(
     category_id: str,
-    repo: SQLCalcProductCategoryRepository = Depends(get_calc_product_category_repository),
+    repo: SQLCalcProductCategoryRepository = Depends(
+        get_calc_product_category_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get(category_id)
@@ -463,7 +482,6 @@ async def delete_product_category(
             detail="Categoria no encontrada",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
 
 
 @router.get(
@@ -589,7 +607,6 @@ async def delete_supplier(
             detail="Proveedor no encontrado",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
 
 
 @router.get(
@@ -720,7 +737,6 @@ async def delete_default_cost(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-
 @router.post(
     "/materials",
     response_model=MaterialResponse,
@@ -786,7 +802,9 @@ async def list_materials(
     repo: SQLCalcMaterialRepository = Depends(get_calc_material_repository),
     current_user: User = Depends(require_admin),
 ):
-    items, total = await repo.list(q, category_id, supplier_id, status_filter, page, page_size)
+    items, total = await repo.list(
+        q, category_id, supplier_id, status_filter, page, page_size
+    )
     return MaterialListResponse(
         items=[_material_response(item) for item in items],
         total=total,
@@ -955,7 +973,6 @@ async def list_material_cost_history(
     )
 
 
-
 def _product_response(p: CalcProduct) -> ProductResponse:
     return ProductResponse(
         id=p.id,
@@ -1001,9 +1018,7 @@ def _costs_response(costs: CalcProductCosts) -> ProductCostsResponse:
     )
 
 
-def _product_lines_out(
-    material_lines, labor_lines, extra_lines
-) -> ProductLinesOut:
+def _product_lines_out(material_lines, labor_lines, extra_lines) -> ProductLinesOut:
     return ProductLinesOut(
         materials=[
             ProductLineMaterialOut(
@@ -1074,9 +1089,7 @@ async def _build_material_lines(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Material no encontrado",
             )
-        lines.append(
-            resolve_material_line(material, line.quantity_used, index)
-        )
+        lines.append(resolve_material_line(material, line.quantity_used, index))
     return lines
 
 
@@ -1107,9 +1120,7 @@ def _build_extra_lines(payload_lines) -> list[CalcProductExtraCostLine]:
                 concept_name=line.concept_name,
                 unit_cost=unit_cost,
                 quantity=line.quantity,
-                line_total_cost=calc_extra_line_cost(
-                    unit_cost, line.quantity
-                ),
+                line_total_cost=calc_extra_line_cost(unit_cost, line.quantity),
                 sort_order=index,
             )
         )
@@ -1140,9 +1151,7 @@ async def create_product(
     product_category_repo: SQLCalcProductCategoryRepository = Depends(
         get_calc_product_category_repository
     ),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     _admin: User = Depends(require_admin),
 ):
     if payload.category_id is not None:
@@ -1154,8 +1163,8 @@ async def create_product(
             )
     await _raise_sku_conflict(repo, payload.sku)
     settings = await settings_repo.get()
-    default_margin, default_discount, default_tax, rounding_mode = (
-        _settings_defaults(settings)
+    default_margin, default_discount, default_tax, rounding_mode = _settings_defaults(
+        settings
     )
     try:
         material_lines = await _build_material_lines(payload.materials, repo)
@@ -1178,9 +1187,7 @@ async def create_product(
                 else default_discount
             ),
             tax_percent=(
-                payload.tax_percent
-                if payload.tax_percent is not None
-                else default_tax
+                payload.tax_percent if payload.tax_percent is not None else default_tax
             ),
             status=payload.status,
         )
@@ -1218,9 +1225,7 @@ async def list_products(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=PAGINATION_MAX),
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     current_user: User = Depends(require_admin),
 ):
     settings = await settings_repo.get()
@@ -1239,7 +1244,6 @@ async def list_products(
     )
 
 
-
 @router.get(
     "/products/price-list",
     response_model=PriceListResponse,
@@ -1250,9 +1254,7 @@ async def list_price_list(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=PAGINATION_MAX),
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     current_user: User = Depends(require_admin),
 ):
     settings = await settings_repo.get()
@@ -1280,27 +1282,17 @@ async def list_price_list(
     )
 
 
-def _csv_safe(value: str) -> str:
-    if value[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + value
-    return value
-
-
 @router.get("/products/price-list/export")
 async def export_price_list_csv(
     q: str | None = Query(default=None, min_length=1, max_length=120),
     category_id: str | None = Query(default=None),
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     current_user: User = Depends(require_admin),
 ):
     settings = await settings_repo.get()
     _, _, _, rounding_mode = _settings_defaults(settings)
-    rows, _total = await repo.list_price_list(
-        q, category_id, 1, None, rounding_mode
-    )
+    rows, _total = await repo.list_price_list(q, category_id, 1, None, rounding_mode)
     buffer = StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["id", "name", "category", "cost", "margin_pct", "final_price"])
@@ -1308,8 +1300,8 @@ async def export_price_list_csv(
         writer.writerow(
             [
                 product.id,
-                _csv_safe(product.name),
-                _csv_safe(category_name if category_name is not None else ""),
+                csv_safe(product.name),
+                csv_safe(category_name if category_name is not None else ""),
                 str(costs.product_total_cost),
                 str(product.margin_percent),
                 str(costs.final_sale_price),
@@ -1328,9 +1320,7 @@ async def export_price_list_csv(
 )
 async def recalculate_all_products(
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     _admin: User = Depends(require_admin),
 ):
     settings = await settings_repo.get()
@@ -1339,9 +1329,7 @@ async def recalculate_all_products(
     now = datetime.datetime.now(datetime.UTC)
     try:
         for product in products:
-            material_lines, labor_lines, extra_lines = await repo.get_lines(
-                product.id
-            )
+            material_lines, labor_lines, extra_lines = await repo.get_lines(product.id)
             materials_by_id = await repo.get_materials(
                 [line.material_id for line in material_lines]
             )
@@ -1382,9 +1370,7 @@ async def get_product(
     product_id: str,
     include_versions: bool = Query(default=False),
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     current_user: User = Depends(require_admin),
 ):
     product = await repo.get(product_id)
@@ -1475,9 +1461,7 @@ async def update_product(
     product_category_repo: SQLCalcProductCategoryRepository = Depends(
         get_calc_product_category_repository
     ),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     _admin: User = Depends(require_admin),
 ):
     existing = await repo.get(product_id)
@@ -1508,9 +1492,7 @@ async def update_product(
                 detail="Categoria no encontrada",
             )
     if "sku" in updates:
-        await _raise_sku_conflict(
-            repo, updates["sku"], exclude_product_id=product_id
-        )
+        await _raise_sku_conflict(repo, updates["sku"], exclude_product_id=product_id)
     settings = await settings_repo.get()
     _, _, _, rounding_mode = _settings_defaults(settings)
     material_lines = None
@@ -1531,9 +1513,7 @@ async def update_product(
             description=updates.get("description", existing.description),
             notes=updates.get("notes", existing.notes),
             margin_percent=updates.get("margin_percent", existing.margin_percent),
-            discount_percent=updates.get(
-                "discount_percent", existing.discount_percent
-            ),
+            discount_percent=updates.get("discount_percent", existing.discount_percent),
             tax_percent=updates.get("tax_percent", existing.tax_percent),
             status=updates.get("status", existing.status),
             last_recalculated_at=existing.last_recalculated_at,
@@ -1567,25 +1547,18 @@ async def update_product(
     )
 
 
-
 @router.get("/dashboard", response_model=DashboardResponse)
 async def get_dashboard(
     product_repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
     material_repo: SQLCalcMaterialRepository = Depends(get_calc_material_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     current_user: User = Depends(require_admin),
 ):
     settings = await settings_repo.get()
     _, _, _, rounding_mode = _settings_defaults(settings)
-    product_counts, active_with_costs = await product_repo.dashboard_data(
-        rounding_mode
-    )
+    product_counts, active_with_costs = await product_repo.dashboard_data(rounding_mode)
     material_counts = await material_repo.count_by_status()
-    stats = build_dashboard_stats(
-        material_counts, product_counts, active_with_costs
-    )
+    stats = build_dashboard_stats(material_counts, product_counts, active_with_costs)
     return DashboardResponse(
         active_materials=stats.active_materials,
         active_products=stats.active_products,
@@ -1639,9 +1612,7 @@ async def delete_product(
 async def recalculate_product(
     product_id: str,
     repo: SQLCalcProductRepository = Depends(get_calc_product_repository),
-    settings_repo: SQLCalcSettingsRepository = Depends(
-        get_calc_settings_repository
-    ),
+    settings_repo: SQLCalcSettingsRepository = Depends(get_calc_settings_repository),
     _admin: User = Depends(require_admin),
 ):
     product = await repo.get(product_id)

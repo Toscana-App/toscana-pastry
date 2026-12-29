@@ -6,6 +6,7 @@ from api.v1.profile.router import get_user_repository
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
 from main import app
+from session_support import login_as
 
 PROFILE_PATH = "/api/v1/profile"
 
@@ -30,9 +31,8 @@ async def client(db_session):
 
 
 async def _auth(client: AsyncClient, email: str) -> dict[str, str]:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return {"Authorization": f"Bearer {response.cookies['auth_token']}"}
+    tokens = await login_as(client, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 @pytest.mark.asyncio
@@ -82,7 +82,9 @@ async def test_d3_patch_phone_too_short_returns_422(client):
 @pytest.mark.asyncio
 async def test_d4_patch_empty_first_name_returns_422(client):
     headers = await _auth(client, "profile-d4@example.com")
-    response = await client.patch(PROFILE_PATH, json={"first_name": ""}, headers=headers)
+    response = await client.patch(
+        PROFILE_PATH, json={"first_name": ""}, headers=headers
+    )
     assert response.status_code == 422
 
 
@@ -128,7 +130,9 @@ async def test_d7_patch_last_name_keeps_first_name(client):
 @pytest.mark.asyncio
 async def test_d8_endpoints_require_session(client):
     assert (await client.get(PROFILE_PATH)).status_code == 401
-    assert (await client.patch(PROFILE_PATH, json={"first_name": "X"})).status_code == 401
+    assert (
+        await client.patch(PROFILE_PATH, json={"first_name": "X"})
+    ).status_code == 401
 
 
 @pytest.mark.asyncio

@@ -1,29 +1,28 @@
+import uuid
+
 import pytest
 import pytest_asyncio
-import uuid
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 
-from main import app
-from data.db import get_db
-from data.models import CustomerORM, IngredientORM, ImportSessionORM
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.imports.adapters.ingredients_adapter import IngredientsAdapter
 from api.v1.imports.router import MAX_FILE_BYTES
+from api.v1.settings.dependencies import get_settings_repository
+from api.v1.unhandled_errors import GENERIC_500_DETAIL
+from data.db import get_db
+from data.models import CustomerORM, ImportSessionORM, IngredientORM
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 INGREDIENTS_CSV = (
-    "nombre,cantidad,unidad,precio\n"
-    "Harina 000,10,kg,1200\n"
-    "Aceite,1,L,300\n"
+    "nombre,cantidad,unidad,precio\nHarina 000,10,kg,1200\nAceite,1,L,300\n"
 )
 INGREDIENTS_SEMI_CSV = (
-    "nombre;cantidad;unidad;precio\n"
-    "Harina 000;10;kg;1200\n"
-    "Azúcar;2;kg;1.200,5\n"
+    "nombre;cantidad;unidad;precio\nHarina 000;10;kg;1200\nAzúcar;2;kg;1.200,5\n"
 )
 PRODUCTS_CSV = (
     "nombre,categoria,unidad,costo_unitario,precio_venta,stock_inicial\n"
@@ -31,9 +30,7 @@ PRODUCTS_CSV = (
     "Factura,Facturas,unidad,1200,2500,20\n"
 )
 CUSTOMERS_CSV = (
-    "nombre,telefono\n"
-    "María González,11 5555-0101\n"
-    "Pedro López,11-5555-0202\n"
+    "nombre,telefono\nMaría González,11 5555-0101\nPedro López,11-5555-0202\n"
 )
 
 
@@ -67,9 +64,8 @@ async def client(db_session):
 
 
 async def _login(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _upload_body(client: AsyncClient, token: str, csv_text: str, entity: str):
@@ -81,12 +77,14 @@ async def _upload_body(client: AsyncClient, token: str, csv_text: str, entity: s
     )
 
 
-
-
 @pytest.mark.asyncio
 async def test_imports_requires_authentication(client):
-    assert (await client.get("/api/v1/imports/template?entity=ingredients")).status_code == 401
-    assert (await client.post("/api/v1/imports", data={"entity": "ingredients"})).status_code == 401
+    assert (
+        await client.get("/api/v1/imports/template?entity=ingredients")
+    ).status_code == 401
+    assert (
+        await client.post("/api/v1/imports", data={"entity": "ingredients"})
+    ).status_code == 401
     assert (await client.get("/api/v1/imports/x/rows")).status_code == 401
     assert (await client.post("/api/v1/imports/x/confirm")).status_code == 401
     assert (await client.delete("/api/v1/imports/x")).status_code == 401
@@ -100,8 +98,6 @@ async def test_imports_forbidden_for_non_admin(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -126,8 +122,6 @@ async def test_template_unknown_entity_422(client):
     )
     assert response.status_code == 422
     assert "widgets" in response.json()["detail"]["message"]
-
-
 
 
 @pytest.mark.asyncio
@@ -188,7 +182,10 @@ async def test_upload_empty_file_422(client):
 @pytest.mark.asyncio
 async def test_upload_oversize_413(client):
     token = await _login(client)
-    big = "nombre,cantidad,unidad,precio\n" + ("Harina,1,kg,10" + "x" * 600 + "\n") * 10000
+    big = (
+        "nombre,cantidad,unidad,precio\n"
+        + ("Harina,1,kg,10" + "x" * 600 + "\n") * 10000
+    )
     response = await client.post(
         "/api/v1/imports",
         files={"file": ("big.csv", big.encode("utf-8"), "text/csv")},
@@ -247,12 +244,12 @@ async def test_upload_bom_and_semicolon(client):
     assert response.json()["valid_rows"] == 2
 
 
-
-
 @pytest.mark.asyncio
 async def test_rows_returns_session_and_rows(client):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
     response = await client.get(
         f"/api/v1/imports/{import_id}/rows",
         headers={"Authorization": f"Bearer {token}"},
@@ -269,7 +266,9 @@ async def test_rows_returns_session_and_rows(client):
 async def test_rows_filter_invalid(client):
     token = await _login(client)
     csv = "nombre,cantidad,unidad,precio\n,1,kg,10\nOk,1,kg,10\n"
-    import_id = (await _upload_body(client, token, csv, "ingredients")).json()["import_id"]
+    import_id = (await _upload_body(client, token, csv, "ingredients")).json()[
+        "import_id"
+    ]
     response = await client.get(
         f"/api/v1/imports/{import_id}/rows?status=invalid",
         headers={"Authorization": f"Bearer {token}"},
@@ -298,7 +297,9 @@ async def test_rows_scoped_by_owner(client, db_session):
     )
     admin_token = await _login(client, "admin@example.com")
     other_token = await _login(client, "admin2@example.com")
-    import_id = (await _upload_body(client, admin_token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
+    import_id = (
+        await _upload_body(client, admin_token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
     response = await client.get(
         f"/api/v1/imports/{import_id}/rows",
         headers={"Authorization": f"Bearer {other_token}"},
@@ -306,12 +307,12 @@ async def test_rows_scoped_by_owner(client, db_session):
     assert response.status_code == 404
 
 
-
-
 @pytest.mark.asyncio
 async def test_confirm_inserts_valid_ingredients(client, db_session):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
     response = await client.post(
         f"/api/v1/imports/{import_id}/confirm",
         headers={"Authorization": f"Bearer {token}"},
@@ -321,7 +322,9 @@ async def test_confirm_inserts_valid_ingredients(client, db_session):
     assert body["created"] == 2
     assert body["skipped"] == 0
     assert body["status"] == "confirmed"
-    count = (await db_session.execute(select(func.count()).select_from(IngredientORM))).scalar()
+    count = (
+        await db_session.execute(select(func.count()).select_from(IngredientORM))
+    ).scalar()
     assert count == 2
 
 
@@ -340,7 +343,9 @@ async def test_confirm_skips_duplicates(client, db_session):
     )
     await db_session.commit()
     csv = "nombre,cantidad,unidad,precio\nHarina 000,10,kg,1200\nAceite,1,L,300\n"
-    import_id = (await _upload_body(client, token, csv, "ingredients")).json()["import_id"]
+    import_id = (await _upload_body(client, token, csv, "ingredients")).json()[
+        "import_id"
+    ]
     response = await client.post(
         f"/api/v1/imports/{import_id}/confirm",
         headers={"Authorization": f"Bearer {token}"},
@@ -353,10 +358,18 @@ async def test_confirm_skips_duplicates(client, db_session):
 @pytest.mark.asyncio
 async def test_confirm_twice_409(client):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
-    first = await client.post(f"/api/v1/imports/{import_id}/confirm", headers={"Authorization": f"Bearer {token}"})
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
+    first = await client.post(
+        f"/api/v1/imports/{import_id}/confirm",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert first.status_code == 200
-    second = await client.post(f"/api/v1/imports/{import_id}/confirm", headers={"Authorization": f"Bearer {token}"})
+    second = await client.post(
+        f"/api/v1/imports/{import_id}/confirm",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     assert second.status_code == 409
 
 
@@ -378,22 +391,28 @@ async def test_confirm_rolls_back_on_insert_error(client, db_session, monkeypatc
 
     monkeypatch.setattr(IngredientsAdapter, "insert", staticmethod(boom))
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
-    with pytest.raises(RuntimeError, match="fallo simulado"):
-        await client.post(
-            f"/api/v1/imports/{import_id}/confirm",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-    count = (await db_session.execute(select(func.count()).select_from(IngredientORM))).scalar()
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
+    response = await client.post(
+        f"/api/v1/imports/{import_id}/confirm",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 500
+    assert response.json()["detail"] == GENERIC_500_DETAIL
+    assert "fallo simulado" not in response.text
+    count = (
+        await db_session.execute(select(func.count()).select_from(IngredientORM))
+    ).scalar()
     assert count == 0
-
-
 
 
 @pytest.mark.asyncio
 async def test_delete_discards(client, db_session):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
     response = await client.delete(
         f"/api/v1/imports/{import_id}", headers={"Authorization": f"Bearer {token}"}
     )
@@ -410,8 +429,13 @@ async def test_delete_discards(client, db_session):
 @pytest.mark.asyncio
 async def test_delete_confirmed_409(client):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")).json()["import_id"]
-    await client.post(f"/api/v1/imports/{import_id}/confirm", headers={"Authorization": f"Bearer {token}"})
+    import_id = (
+        await _upload_body(client, token, INGREDIENTS_CSV, "ingredients")
+    ).json()["import_id"]
+    await client.post(
+        f"/api/v1/imports/{import_id}/confirm",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     response = await client.delete(
         f"/api/v1/imports/{import_id}", headers={"Authorization": f"Bearer {token}"}
     )
@@ -428,12 +452,12 @@ async def test_delete_unknown_404(client):
     assert response.status_code == 404
 
 
-
-
 @pytest.mark.asyncio
 async def test_products_confirm_v1_no_inserts(client, db_session):
     token = await _login(client)
-    import_id = (await _upload_body(client, token, PRODUCTS_CSV, "products")).json()["import_id"]
+    import_id = (await _upload_body(client, token, PRODUCTS_CSV, "products")).json()[
+        "import_id"
+    ]
     response = await client.post(
         f"/api/v1/imports/{import_id}/confirm",
         headers={"Authorization": f"Bearer {token}"},
@@ -443,7 +467,10 @@ async def test_products_confirm_v1_no_inserts(client, db_session):
     assert body["created"] == 0
     assert "receta" in body["message"]
     from data.models import ProductORM
-    count = (await db_session.execute(select(func.count()).select_from(ProductORM))).scalar()
+
+    count = (
+        await db_session.execute(select(func.count()).select_from(ProductORM))
+    ).scalar()
     assert count == 0
 
 
@@ -456,7 +483,9 @@ async def test_customers_confirm_creates_and_dedups(client, db_session):
         "María González,1155550101\n"
         "Pedro López,11-5555-0202\n"
     )
-    import_id = (await _upload_body(client, token, csv, "customers")).json()["import_id"]
+    import_id = (await _upload_body(client, token, csv, "customers")).json()[
+        "import_id"
+    ]
     response = await client.post(
         f"/api/v1/imports/{import_id}/confirm",
         headers={"Authorization": f"Bearer {token}"},
@@ -464,5 +493,7 @@ async def test_customers_confirm_creates_and_dedups(client, db_session):
     body = response.json()
     assert body["created"] == 2
     assert body["skipped"] == 1
-    count = (await db_session.execute(select(func.count()).select_from(CustomerORM))).scalar()
+    count = (
+        await db_session.execute(select(func.count()).select_from(CustomerORM))
+    ).scalar()
     assert count == 2

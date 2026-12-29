@@ -3,7 +3,6 @@ from domain.repositories import SettingsRepository
 
 
 class UpdateSettings:
-
     def __init__(self, repository: SettingsRepository):
         self._repository = repository
 

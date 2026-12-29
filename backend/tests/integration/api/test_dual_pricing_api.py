@@ -1,25 +1,41 @@
-
-from pg_support import make_test_engine
-import pytest
 from decimal import Decimal
-from httpx import AsyncClient, ASGITransport
+
+import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from main import app
-from data.models import Base
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.models import Base
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from pg_support import make_test_engine
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 
 TORTA_ITEMS = [
-    {"qty": "250", "unit": "g", "price_per_purchase_unit": 280000, "purchase_unit": "kg"},
-    {"qty": "4", "unit": "unidad", "price_per_purchase_unit": 9000, "purchase_unit": "unidad"},
-    {"qty": "1.5", "unit": "l", "price_per_purchase_unit": 120000, "purchase_unit": "l"},
+    {
+        "qty": "250",
+        "unit": "g",
+        "price_per_purchase_unit": 280000,
+        "purchase_unit": "kg",
+    },
+    {
+        "qty": "4",
+        "unit": "unidad",
+        "price_per_purchase_unit": 9000,
+        "purchase_unit": "unidad",
+    },
+    {
+        "qty": "1.5",
+        "unit": "l",
+        "price_per_purchase_unit": 120000,
+        "purchase_unit": "l",
+    },
 ]
 
 
@@ -59,9 +75,8 @@ def _override_deps(session_factory):
 
 
 async def _token_for(ac: AsyncClient, email: str) -> str:
-    resp = await ac.post("/api/v1/auth/login", json={"email": email})
-    assert resp.status_code == 200
-    return resp.cookies["auth_token"]
+    tokens = await login_as(ac, email=email)
+    return tokens.access_token
 
 
 async def _put_settings(ac: AsyncClient, token: str, markup: str = "40") -> None:
@@ -86,23 +101,29 @@ async def _put_settings(ac: AsyncClient, token: str, markup: str = "40") -> None
     )
 
 
-
-
 @pytest.mark.asyncio
 async def test_admin_gets_both_prices():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)])
+    await _seed(
+        engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)]
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "admin@example.com")
         headers = {"Authorization": f"Bearer {token}"}
         await _put_settings(ac, token, markup="40")
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "revendedores"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "revendedores",
+            },
             headers=headers,
         )
         assert r.status_code == 200
@@ -111,7 +132,11 @@ async def test_admin_gets_both_prices():
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "consumidor_final"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "consumidor_final",
+            },
             headers=headers,
         )
         assert r.status_code == 200
@@ -120,23 +145,30 @@ async def test_admin_gets_both_prices():
     app.dependency_overrides.clear()
 
 
-
-
 @pytest.mark.asyncio
 async def test_negocio_only_revendedores():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="negocio-1", email="negocio@example.com", role=UserRole.NEGOCIO)])
+    await _seed(
+        engine,
+        [User(id="negocio-1", email="negocio@example.com", role=UserRole.NEGOCIO)],
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "negocio@example.com")
         headers = {"Authorization": f"Bearer {token}"}
         await _put_settings(ac, token, markup="40")
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "revendedores"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "revendedores",
+            },
             headers=headers,
         )
         assert r.status_code == 200
@@ -144,7 +176,11 @@ async def test_negocio_only_revendedores():
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "consumidor_final"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "consumidor_final",
+            },
             headers=headers,
         )
         assert r.status_code == 403
@@ -152,23 +188,30 @@ async def test_negocio_only_revendedores():
     app.dependency_overrides.clear()
 
 
-
-
 @pytest.mark.asyncio
 async def test_cliente_only_consumer_final():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="cliente-1", email="cliente@example.com", role=UserRole.CUSTOMER)])
+    await _seed(
+        engine,
+        [User(id="cliente-1", email="cliente@example.com", role=UserRole.CUSTOMER)],
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "cliente@example.com")
         headers = {"Authorization": f"Bearer {token}"}
         await _put_settings(ac, token, markup="40")
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "consumidor_final"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "consumidor_final",
+            },
             headers=headers,
         )
         assert r.status_code == 200
@@ -176,7 +219,11 @@ async def test_cliente_only_consumer_final():
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "revendedores"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "revendedores",
+            },
             headers=headers,
         )
         assert r.status_code == 403
@@ -184,23 +231,29 @@ async def test_cliente_only_consumer_final():
     app.dependency_overrides.clear()
 
 
-
-
 @pytest.mark.asyncio
 async def test_markup_configurable_25():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)])
+    await _seed(
+        engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)]
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "admin@example.com")
         headers = {"Authorization": f"Bearer {token}"}
         await _put_settings(ac, token, markup="25")
 
         r = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "consumidor_final"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "consumidor_final",
+            },
             headers=headers,
         )
         assert r.status_code == 200
@@ -211,23 +264,29 @@ async def test_markup_configurable_25():
     app.dependency_overrides.clear()
 
 
-
-
 @pytest.mark.asyncio
 async def test_exact_numeric_base_x_1_40():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)])
+    await _seed(
+        engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)]
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "admin@example.com")
         headers = {"Authorization": f"Bearer {token}"}
         await _put_settings(ac, token, markup="40")
 
         r_base = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "revendedores"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "revendedores",
+            },
             headers=headers,
         )
         assert r_base.status_code == 200
@@ -235,7 +294,11 @@ async def test_exact_numeric_base_x_1_40():
 
         r_cons = await ac.post(
             "/api/v1/pricing/preview/dual",
-            json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": "consumidor_final"},
+            json={
+                "line_items": TORTA_ITEMS,
+                "prep_minutes": 30,
+                "audience": "consumidor_final",
+            },
             headers=headers,
         )
         assert r_cons.status_code == 200
@@ -247,8 +310,6 @@ async def test_exact_numeric_base_x_1_40():
         assert cons_rounded == expected
 
     app.dependency_overrides.clear()
-
-
 
 
 @pytest.mark.asyncio
@@ -265,7 +326,9 @@ async def test_role_audience_matrix():
     )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         tok_admin = await _token_for(ac, "admin@example.com")
         tok_negocio = await _token_for(ac, "negocio@example.com")
         tok_cliente = await _token_for(ac, "cliente@example.com")
@@ -284,7 +347,11 @@ async def test_role_audience_matrix():
         for role, tok, audience, expected in matrix:
             r = await ac.post(
                 "/api/v1/pricing/preview/dual",
-                json={"line_items": TORTA_ITEMS, "prep_minutes": 30, "audience": audience},
+                json={
+                    "line_items": TORTA_ITEMS,
+                    "prep_minutes": 30,
+                    "audience": audience,
+                },
                 headers={"Authorization": f"Bearer {tok}"},
             )
             assert r.status_code == expected, (
@@ -292,8 +359,6 @@ async def test_role_audience_matrix():
             )
 
     app.dependency_overrides.clear()
-
-
 
 
 @pytest.mark.asyncio
@@ -309,7 +374,9 @@ async def test_preview_without_audience_param_uses_role_default():
     )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         tok_negocio = await _token_for(ac, "negocio@example.com")
         tok_cliente = await _token_for(ac, "cliente@example.com")
 
@@ -334,16 +401,18 @@ async def test_preview_without_audience_param_uses_role_default():
     app.dependency_overrides.clear()
 
 
-
-
 @pytest.mark.asyncio
 async def test_admin_without_audience_param_defaults_to_revendedores():
     engine = _make_engine()
     factory = _make_session_factory(engine)
-    await _seed(engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)])
+    await _seed(
+        engine, [User(id="admin-1", email="admin@example.com", role=UserRole.ADMIN)]
+    )
     _override_deps(factory)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         token = await _token_for(ac, "admin@example.com")
         await _put_settings(ac, token, markup="40")
 

@@ -3,6 +3,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from api.v1.auth.dependencies import get_user_repository
+from api.v1.dependencies import FORBIDDEN_DETAIL
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.settings.dependencies import get_settings_repository
 from data.db import get_db
@@ -11,6 +12,7 @@ from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -30,7 +32,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     try:
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
@@ -41,9 +45,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 @pytest.mark.asyncio
@@ -67,7 +70,7 @@ async def test_admin_users_forbidden_for_customer(client):
         "/api/v1/admin/users", headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -86,7 +89,6 @@ async def test_admin_users_allowed_for_admin(client, db_session):
     assert body["total"] == 1
     assert body["users"][0]["email"] == "admin@example.com"
     assert body["users"][0]["role"] == "admin"
-
 
 
 _SETTINGS_PAYLOAD = {
@@ -134,7 +136,7 @@ async def test_settings_write_forbidden_for_customer(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -165,18 +167,32 @@ async def test_ingredient_write_forbidden_for_customer(client):
     token = await _token_for(client, "customer@example.com")
     headers = {"Authorization": f"Bearer {token}"}
     assert (
-        await client.post("/api/v1/ingredients", json=_INGREDIENT_PAYLOAD, headers=headers)
+        await client.post(
+            "/api/v1/ingredients", json=_INGREDIENT_PAYLOAD, headers=headers
+        )
     ).status_code == 403
     assert (
-        await client.post("/api/v1/ingredients/import", json={"lines": ["harina, 5, 2800"]}, headers=headers)
+        await client.post(
+            "/api/v1/ingredients/import",
+            json={"lines": ["harina, 5, 2800"]},
+            headers=headers,
+        )
     ).status_code == 403
     assert (
-        await client.post("/api/v1/ingredients/abc/stock", json={"delta": "1", "reason": "compra"}, headers=headers)
+        await client.post(
+            "/api/v1/ingredients/abc/stock",
+            json={"delta": "1", "reason": "compra"},
+            headers=headers,
+        )
     ).status_code == 403
     assert (
-        await client.patch("/api/v1/ingredients/abc", json={"name": "Otra"}, headers=headers)
+        await client.patch(
+            "/api/v1/ingredients/abc", json={"name": "Otra"}, headers=headers
+        )
     ).status_code == 403
-    assert (await client.delete("/api/v1/ingredients/abc", headers=headers)).status_code == 403
+    assert (
+        await client.delete("/api/v1/ingredients/abc", headers=headers)
+    ).status_code == 403
 
 
 @pytest.mark.asyncio

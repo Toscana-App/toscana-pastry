@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from PIL import Image
 from httpx import ASGITransport, AsyncClient
+from PIL import Image
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -19,30 +19,32 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from main import app
-from domain.image_validation import MAX_IMAGE_BYTES
-from data.accent import accent_fold
-from data.models import Base
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.products.dependencies import (
     get_image_storage,
     get_product_repository,
 )
+from api.v1.settings.dependencies import get_settings_repository
+from api.v1.unhandled_errors import GENERIC_500_DETAIL
+from data.accent import accent_fold
+from data.db import get_db
+from data.models import Base
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.image_normalize import (
     PLACEHOLDER_DATA_URL_PREFIX,
     make_blur_placeholder,
     normalize_image,
 )
 from domain.image_storage import ImageStorageUnavailable
+from domain.image_validation import MAX_IMAGE_BYTES
 from domain.models import User, UserRole
 from image_storage_fakes import InMemoryImageStorage
+from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -141,7 +143,9 @@ async def client(db_session, storage, events, repo_state):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_image_storage] = lambda: storage
     user_repo = SQLUserRepository(db_session)
@@ -157,27 +161,18 @@ async def client(db_session, storage, events, repo_state):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _negocio_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "negocio@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="negocio@example.com")
+    return tokens.access_token
 
 
 def _bearer(token: str) -> dict:
@@ -256,7 +251,13 @@ def _stored_image(storage, key: str) -> Image.Image:
     return Image.open(io.BytesIO(storage.objects[key][0]))
 
 
-async def _upload(client: AsyncClient, product_id: str, data: bytes, headers, content_type="application/octet-stream"):
+async def _upload(
+    client: AsyncClient,
+    product_id: str,
+    data: bytes,
+    headers,
+    content_type="application/octet-stream",
+):
     return await client.post(
         f"/api/v1/products/{product_id}/image",
         files={"file": ("foto.png", data, content_type)},
@@ -264,10 +265,10 @@ async def _upload(client: AsyncClient, product_id: str, data: bytes, headers, co
     )
 
 
-
-
 @pytest.mark.asyncio
-async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(client, storage):
+async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(
+    client, storage
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     data = _png(300, 300)
@@ -286,11 +287,15 @@ async def test_upload_valid_png_stores_versioned_key_and_returns_absolute_url(cl
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("builder", [lambda: _jpeg(400, 300), lambda: _webp(320, 240)])
-async def test_every_upload_is_stored_as_webp_whatever_its_type(client, storage, builder):
+async def test_every_upload_is_stored_as_webp_whatever_its_type(
+    client, storage, builder
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     data = builder()
-    response = await _upload(client, product["id"], data, headers, content_type="image/png")
+    response = await _upload(
+        client, product["id"], data, headers, content_type="image/png"
+    )
     assert response.status_code == 201, response.text
     key = _expected_key(product["id"], data)
     assert response.json()["image_url"] == f"{MEDIA_BASE}/{key}"
@@ -318,9 +323,7 @@ async def test_upload_oversize_is_422(client, storage):
     product = await _create_product(client, headers)
     huge = (
         b"\x89PNG\r\n\x1a\n"
-        + _png_chunk(
-            b"IHDR", struct.pack(">IIBBBBB", 300, 300, 8, 2, 0, 0, 0)
-        )
+        + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", 300, 300, 8, 2, 0, 0, 0))
         + _png_chunk(b"IDAT", zlib.compress(os.urandom(MAX_IMAGE_BYTES)))
         + _png_chunk(b"IEND", b"")
     )
@@ -384,7 +387,9 @@ async def test_upload_nonexistent_product_is_404(client, storage):
 
 
 @pytest.mark.asyncio
-async def test_replace_changes_url_and_deletes_old_key_after_commit(client, storage, events):
+async def test_replace_changes_url_and_deletes_old_key_after_commit(
+    client, storage, events
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     first = _png(300, 300)
@@ -403,7 +408,9 @@ async def test_replace_changes_url_and_deletes_old_key_after_commit(client, stor
 
 
 @pytest.mark.asyncio
-async def test_reupload_of_same_bytes_keeps_the_key_and_the_file(client, storage, events):
+async def test_reupload_of_same_bytes_keeps_the_key_and_the_file(
+    client, storage, events
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     data = _png(300, 300)
@@ -420,7 +427,9 @@ async def test_reupload_of_same_bytes_keeps_the_key_and_the_file(client, storage
 
 
 @pytest.mark.asyncio
-async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, repo_state, db_session):
+async def test_db_failure_discards_new_key_and_keeps_old_one(
+    client, storage, repo_state, db_session
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     first = _png(300, 300)
@@ -430,9 +439,11 @@ async def test_db_failure_discards_new_key_and_keeps_old_one(client, storage, re
     new_key = _expected_key(product["id"], second)
     repo_state["fail_update"] = True
 
-    with pytest.raises(RuntimeError, match="database write failed"):
-        await _upload(client, product["id"], second, headers)
+    response = await _upload(client, product["id"], second, headers)
 
+    assert response.status_code == 500
+    assert response.json()["detail"] == GENERIC_500_DETAIL
+    assert "database write failed" not in response.text
     assert list(storage.objects) == [old_key]
     assert new_key not in storage.objects
     stored = await SQLProductRepository(db_session).get(product["id"])
@@ -467,7 +478,9 @@ async def test_storage_unavailable_is_503_in_spanish_and_keeps_old_photo(
 
 
 @pytest.mark.asyncio
-async def test_failure_deleting_old_key_is_logged_and_upload_succeeds(client, storage, caplog):
+async def test_failure_deleting_old_key_is_logged_and_upload_succeeds(
+    client, storage, caplog
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     await _upload(client, product["id"], _png(300, 300), headers)
@@ -483,7 +496,9 @@ async def test_failure_deleting_old_key_is_logged_and_upload_succeeds(client, st
 
 
 @pytest.mark.asyncio
-async def test_delete_image_clears_row_before_deleting_file(client, storage, events, db_session):
+async def test_delete_image_clears_row_before_deleting_file(
+    client, storage, events, db_session
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     data = _png(300, 300)
@@ -504,7 +519,9 @@ async def test_delete_image_clears_row_before_deleting_file(client, storage, eve
 
 
 @pytest.mark.asyncio
-async def test_delete_image_file_failure_is_logged_and_still_204(client, storage, caplog, db_session):
+async def test_delete_image_file_failure_is_logged_and_still_204(
+    client, storage, caplog, db_session
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     await _upload(client, product["id"], _png(300, 300), headers)
@@ -532,7 +549,9 @@ async def test_delete_without_image_is_404(client):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("token_of", [_customer_token, _negocio_token])
-async def test_delete_image_forbidden_for_customer_and_negocio(client, storage, token_of):
+async def test_delete_image_forbidden_for_customer_and_negocio(
+    client, storage, token_of
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     await _upload(client, product["id"], _png(300, 300), headers)
@@ -545,7 +564,14 @@ async def test_delete_image_forbidden_for_customer_and_negocio(client, storage, 
 
 
 def test_router_has_no_synchronous_file_io():
-    source = Path(__file__).resolve().parents[3] / "src" / "api" / "v1" / "products" / "router.py"
+    source = (
+        Path(__file__).resolve().parents[3]
+        / "src"
+        / "api"
+        / "v1"
+        / "products"
+        / "router.py"
+    )
     tree = ast.parse(source.read_text(encoding="utf-8"))
     names = {
         node.attr if isinstance(node, ast.Attribute) else node.id
@@ -566,7 +592,9 @@ async def _publish_with_image(db_session, product_id: str, key: str | None) -> N
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("key", ["products/p/0123456789abcdef.webp", None])
-async def test_admin_list_and_detail_return_absolute_url_or_null(client, db_session, key):
+async def test_admin_list_and_detail_return_absolute_url_or_null(
+    client, db_session, key
+):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     await _publish_with_image(db_session, product["id"], key)
@@ -587,7 +615,9 @@ async def test_admin_list_and_detail_return_absolute_url_or_null(client, db_sess
     [(_negocio_token, "revendedores"), (_customer_token, "consumidor_final")],
 )
 @pytest.mark.parametrize("key", ["products/p/0123456789abcdef.webp", None])
-async def test_store_catalog_and_detail_return_absolute_url_or_null(client, db_session, token_of, audience, key):
+async def test_store_catalog_and_detail_return_absolute_url_or_null(
+    client, db_session, token_of, audience, key
+):
     product = await _create_product(client, _bearer(await _admin_token(client)))
     await _publish_with_image(db_session, product["id"], key)
     headers = _bearer(await token_of(client))
@@ -721,7 +751,9 @@ async def _store_placeholders(client, product_id: str) -> dict:
         (_customer_token, "consumidor_final"),
     ]:
         headers = _bearer(await token_of(client))
-        catalog = await client.get(f"/api/v1/products?audience={audience}", headers=headers)
+        catalog = await client.get(
+            f"/api/v1/products?audience={audience}", headers=headers
+        )
         [row] = [r for r in catalog.json()["products"] if r["id"] == product_id]
         seen[f"{audience}_catalog"] = row["image_placeholder"]
         detail = await client.get(
@@ -761,7 +793,9 @@ async def test_replacing_the_photo_replaces_the_placeholder(client):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
     first = (await _upload(client, product["id"], _png(300, 300, 0x10), headers)).json()
-    second = (await _upload(client, product["id"], _png(300, 300, 0xF0), headers)).json()
+    second = (
+        await _upload(client, product["id"], _png(300, 300, 0xF0), headers)
+    ).json()
     assert first["image_placeholder"] != second["image_placeholder"]
     detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.json()["image_placeholder"] == second["image_placeholder"]
@@ -773,7 +807,9 @@ async def test_deleting_the_photo_clears_the_placeholder(client, db_session):
     product = await _create_product(client, headers)
     await _upload(client, product["id"], _png(300, 300), headers)
 
-    deleted = await client.delete(f"/api/v1/products/{product['id']}/image", headers=headers)
+    deleted = await client.delete(
+        f"/api/v1/products/{product['id']}/image", headers=headers
+    )
 
     assert deleted.status_code == 204
     stored = await SQLProductRepository(db_session).get(product["id"])
@@ -789,7 +825,9 @@ async def test_editing_the_product_keeps_its_placeholder(client):
     uploaded = (await _upload(client, product["id"], _png(300, 300), headers)).json()
 
     patched = await client.patch(
-        f"/api/v1/products/{product['id']}", json={"name": "Budín de Limón"}, headers=headers
+        f"/api/v1/products/{product['id']}",
+        json={"name": "Budín de Limón"},
+        headers=headers,
     )
 
     assert patched.status_code == 200, patched.text
@@ -801,7 +839,9 @@ async def test_editing_the_product_keeps_its_placeholder(client):
 async def test_client_cannot_send_a_placeholder(client, method):
     headers = _bearer(await _admin_token(client))
     product = await _create_product(client, headers)
-    url = "/api/v1/products" if method == "post" else f"/api/v1/products/{product['id']}"
+    url = (
+        "/api/v1/products" if method == "post" else f"/api/v1/products/{product['id']}"
+    )
     body = {"image_placeholder": "data:image/webp;base64,AA"}
     if method == "post":
         body |= {"name": "Otro", "category": "Budines", "recipe": []}
@@ -812,7 +852,9 @@ async def test_client_cannot_send_a_placeholder(client, method):
 
 
 @pytest.mark.asyncio
-async def test_normalization_uses_its_own_small_thread_limiter(client, storage, monkeypatch):
+async def test_normalization_uses_its_own_small_thread_limiter(
+    client, storage, monkeypatch
+):
     # A 40 MP RGBA bitmap is ~160 MB, so only a couple of photos decode at once.
     import anyio.to_thread
 

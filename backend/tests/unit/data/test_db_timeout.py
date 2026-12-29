@@ -39,9 +39,7 @@ def test_startup_refuses_disabled_statement_timeout(monkeypatch, value):
 
 
 def test_connect_args_set_server_statement_timeout():
-    assert db_connect_args(5000) == {
-        "server_settings": {"statement_timeout": "5000"}
-    }
+    assert db_connect_args(5000) == {"server_settings": {"statement_timeout": "5000"}}
 
 
 def test_app_engine_translates_query_timeouts():
@@ -80,7 +78,9 @@ async def test_api_answers_503_with_spanish_detail_on_query_timeout():
     app.add_api_route("/__test__/slow-query", _slow_route)
     try:
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
             response = await client.get("/__test__/slow-query")
     finally:
         app.router.routes.pop()

@@ -7,7 +7,6 @@ from api.v1.money import Money, Pct
 
 
 class SettingsUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     hourly_rate: Money = Field(ge=1, le=10_000_000)
@@ -18,9 +17,7 @@ class SettingsUpdate(BaseModel):
     gas_pct: Pct = Field(default=Decimal("3"), ge=0, le=100)
     include_waste: bool = True
     waste_pct: Pct = Field(default=Decimal("3"), ge=0, le=100)
-    urgent_surcharge_pct: Pct = Field(
-        default=Decimal("20"), ge=0, le=100
-    )
+    urgent_surcharge_pct: Pct = Field(default=Decimal("20"), ge=0, le=100)
     consumer_markup_pct: Pct = Field(default=Decimal("40"), ge=0, le=100)
     default_prep_minutes: int = Field(default=30, ge=0, le=1440)
     default_servings: int = Field(default=6, ge=1, le=999)
@@ -55,5 +52,4 @@ class SettingsResponse(BaseModel):
 
 
 class AdminSettingsResponse(SettingsResponse):
-
     consumer_markup_pct: Pct

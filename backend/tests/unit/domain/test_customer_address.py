@@ -33,13 +33,17 @@ def test_next_address_is_not_default():
 
 
 def test_sixth_address_rejected():
-    existing = [_addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER)]
+    existing = [
+        _addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER)
+    ]
     with pytest.raises(AddressLimitExceeded):
         add_address(existing, _addr("Sexta"))
 
 
 def test_fifth_address_allowed():
-    existing = [_addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER - 1)]
+    existing = [
+        _addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER - 1)
+    ]
     assert add_address(existing, _addr("Quinta")).street_line_1 == "Quinta"
 
 
@@ -87,3 +91,11 @@ def test_remove_default_promotes_oldest_remaining():
     a = _addr("A", default=True)
     b, c = _addr("B", minutes=1), _addr("C", minutes=2)
     assert remove_address([a, b, c], a.id) == b.id
+
+
+def test_apply_changes_stamps_updated_at():
+    before = _addr()
+    now = datetime.datetime(2026, 6, 1, tzinfo=datetime.UTC)
+    updated = apply_changes(before, {"city": "Toscana"}, now=now)
+    assert updated.updated_at == now
+    assert updated.created_at == before.created_at

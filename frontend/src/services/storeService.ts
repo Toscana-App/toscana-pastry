@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiPath } from "@/lib/api";
 import type { Audience, Product, StoreProductDetail } from "@/types/pricing";
 
 export interface StoreListResponse {
@@ -24,5 +24,5 @@ export function fetchStoreDetail(
   id: string,
   audience: Audience,
 ): Promise<StoreProductDetail> {
-  return apiFetch<StoreProductDetail>(`/products/${id}?audience=${audience}`);
+  return apiFetch<StoreProductDetail>(apiPath`/products/${id}?audience=${audience}`);
 }

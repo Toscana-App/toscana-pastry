@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from decimal import Decimal
 
@@ -158,7 +157,9 @@ def _settings_payload(settings: InvoicingSettings) -> InvoicingSettingsPayload:
 def _settings_response(settings: InvoicingSettings | None) -> InvoicingSettingsResponse:
     if settings is None:
         return InvoicingSettingsResponse(configured=False, settings=None)
-    return InvoicingSettingsResponse(configured=True, settings=_settings_payload(settings))
+    return InvoicingSettingsResponse(
+        configured=True, settings=_settings_payload(settings)
+    )
 
 
 def _existing_invoice_body(existing: Invoice) -> dict:
@@ -199,10 +200,10 @@ async def create_invoice(
     )
     try:
         invoice = await use_case.execute(request)
-    except OrderNotFoundError:
+    except OrderNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="pedido_no_encontrado"
-        )
+        ) from exc
     except InvoiceValidationError as exc:
         if exc.code == "pedido_ya_facturado":
             existing = getattr(exc, "invoice", None)
@@ -325,8 +326,8 @@ async def download_invoice_pdf(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="invoicing_not_configured",
         )
-    pdf = await asyncio.to_thread(
-        renderer.render_invoice_arca, invoice_arca_pdf_payload(invoice, settings)
+    pdf = await renderer.render_invoice_arca(
+        invoice_arca_pdf_payload(invoice, settings)
     )
     filename = f"FACTURA_{invoice.punto_venta:04d}-{invoice.numero:08d}.pdf"
     return Response(

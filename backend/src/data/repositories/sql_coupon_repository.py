@@ -6,7 +6,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import CouponORM
 from domain.coupon import Coupon, DuplicateCouponCodeError
 
@@ -66,25 +66,28 @@ class SQLCouponRepository:
     ) -> tuple[list[Coupon], int]:
         filters = []
         if q and q.strip():
-            folded = accent_fold(q) or q
             filters.append(
-                func.accent_fold(CouponORM.code).like(f"%{folded}%")
+                func.accent_fold(CouponORM.code).like(
+                    contains_pattern(accent_fold(q.strip())), escape="\\"
+                )
             )
         if status:
             filters.append(CouponORM.status == status)
-        count_stmt = (
-            select(func.count()).select_from(CouponORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(CouponORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CouponORM)
-                .where(*filters)
-                .order_by(func.accent_fold(CouponORM.code))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CouponORM)
+                    .where(*filters)
+                    .order_by(func.accent_fold(CouponORM.code))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows], total
 
     async def get(self, coupon_id: str) -> Coupon | None:
@@ -126,9 +129,7 @@ class SQLCouponRepository:
         await self._commit_unique()
         return _to_domain(orm)
 
-    async def set_status(
-        self, coupon_id: str, status: str
-    ) -> Coupon | None:
+    async def set_status(self, coupon_id: str, status: str) -> Coupon | None:
         result = await self.session.execute(
             select(CouponORM).where(CouponORM.id == coupon_id)
         )

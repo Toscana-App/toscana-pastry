@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
@@ -6,18 +7,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.v1.admin.router import router as admin_router
-from api.v1.media import mount_local_media
+from api.v1.arca.router import router as arca_router
+from api.v1.auth.google import router as auth_google_router
+from api.v1.auth.router import router as auth_router
 from api.v1.body_size import (
+    ARCA_UPLOAD_LIMIT,
     MAX_REQUEST_BYTES,
     PRODUCT_IMAGE_UPLOAD_LIMIT,
     MaxBodySizeMiddleware,
 )
-from api.v1.auth.router import router as auth_router
-from api.v1.auth.google import router as auth_google_router
+from api.v1.budgets.router import router as budgets_router
 from api.v1.business_applications.router import (
     router as business_applications_router,
 )
-from api.v1.budgets.router import router as budgets_router
 from api.v1.calc.router import router as calc_router
 from api.v1.cart.router import router as cart_router
 from api.v1.coupons.router import router as coupons_router
@@ -25,58 +27,105 @@ from api.v1.customers.router import router as customers_router
 from api.v1.dashboard.router import router as dashboard_router
 from api.v1.delivery.router import public_router as delivery_public_router
 from api.v1.delivery.router import router as delivery_router
-from api.v1.ingredients.router import router as ingredients_router
 from api.v1.imports.router import router as imports_router
+from api.v1.ingredients.router import router as ingredients_router
 from api.v1.invoicing.router import router as invoicing_router
 from api.v1.leads.router import router as leads_router
-from api.v1.orders.router import router as orders_router
+from api.v1.media import mount_local_media
 from api.v1.order_window.router import router as order_window_router
+from api.v1.orders.router import router as orders_router
+from api.v1.pdf.dependencies import close_pdf_http_client
 from api.v1.pdf.router import router as pdf_router
 from api.v1.pricing.router import router as pricing_router
-from api.v1.profile.router import router as profile_router
 from api.v1.products.router import router as products_router
+from api.v1.profile.router import router as profile_router
 from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
+from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
-from data.db import DatabaseQueryTimeoutError, init_db
-from data.accent import SearchQueryError
-from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
-from data.pdf.client import PdfServiceError
+from core.config import (
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
+    CORS_EXPOSED_HEADERS,
+    CORS_MAX_AGE_SECONDS,
+)
 from core.config import settings as app_settings
+from data.accent import SearchQueryError
+from data.db import (
+    DatabaseQueryTimeoutError,
+    assert_restricted_role,
+    assert_schema_ready,
+    engine,
+    init_db,
+)
 from data.models import Base
+from data.payment_expiry_sweep import start_payment_expiry_sweep
+from data.pdf.client import PdfServiceError
+from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app_settings.validate_for_startup()
-    await init_db(Base)
+    if app_settings.ENVIRONMENT == "prod":
+        # In prod the schema is built once by scripts/init_schema.py (as the
+        # owner) plus the migrations; the API's role can't create tables.
+        await assert_restricted_role(engine)
+        await assert_schema_ready(Base, engine)
+    else:
+        await init_db(Base)
+    # payment-expiry-sweep (odd/tasks/payment-expiry-sweep.md): the task
+    # starts only when the config switch is on; None keeps the shutdown a
+    # no-op when it is off.
+    sweep_task = start_payment_expiry_sweep(app_settings)
     yield
+    if sweep_task is not None:
+        sweep_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await sweep_task
+    await close_pdf_http_client()
+
+
+def _api_docs_urls(environment: str) -> dict[str, "str | None"]:
+    """Interactive docs and the OpenAPI schema are dev-only."""
+    if environment == "prod":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
 
 
 DATABASE_TIMEOUT_DETAIL = (
     "La base de datos tardó demasiado en responder. Reintentá en unos minutos."
 )
 
-app = FastAPI(title="Toscana Pastry API", lifespan=lifespan)
+app = FastAPI(
+    title="Toscana Pastry API",
+    lifespan=lifespan,
+    **_api_docs_urls(app_settings.ENVIRONMENT),
+)
 
-# Added before CORS so CORS stays outermost and the 413 keeps its CORS headers.
+# Added before CORS so CORS stays outermost and the 413 and the generic 500
+# keep their CORS headers.
+app.add_middleware(UnhandledErrorMiddleware)
 app.add_middleware(
     MaxBodySizeMiddleware,
     max_bytes=MAX_REQUEST_BYTES,
-    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT,),
+    route_limits=(PRODUCT_IMAGE_UPLOAD_LIMIT, ARCA_UPLOAD_LIMIT),
 )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=app_settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=CORS_ALLOWED_METHODS,
+    allow_headers=CORS_ALLOWED_HEADERS,
+    expose_headers=CORS_EXPOSED_HEADERS,
+    max_age=CORS_MAX_AGE_SECONDS,
 )
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(auth_google_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(arca_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(tenant_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")

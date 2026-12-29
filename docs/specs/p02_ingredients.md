@@ -58,6 +58,16 @@ Lista de insumos con unidad, precio de compra y stock. La app original muestra b
 - CTA único de la pantalla: **Nuevo ingrediente**.
 - Tokens: `paper-50` fondo, cards `surface` con outline; badge EMPTY = danger soft; LOW = warning soft; OK = success soft.
 
+## Compras y conteo físico (Ola 1, S1–S4 — T0/STK-01)
+
+Contratos completos en `api_endpoints.md` §OLA 1. Este módulo deja de ser el único ingreso de stock: el stock entra con documento (orden de compra por proveedor, D1: se reutiliza `CalcSupplier` de la calculadora) y el conteo físico deja de ser ajuste suelto.
+
+**Compras.** Estados `draft → sent → partially_received → closed`. El alta y la edición (`PATCH`, solo `draft`, `lines` presente = reemplazo completo) toman `{supplier_id, lines:[{ingredient_id, qty, unit_price}]}`; `unit_price` en centavos enteros (`Money`), cantidades como string (`Qty`). La recepción parcial (`POST /purchase-orders/{id}/receive`, header `Idempotency-Key` obligatorio, D9) acredita exactamente lo recibido con `reason="compra"` y `ref` = id de la orden, sin pisar el `unit_price` ordenado de la línea; el costo vigente del insumo pasa al último precio recibido (D2), por lo que los precios derivados de productos cambian sin persistir nada. Sobre-recepción acumulada → `422` todo o nada; cerrar con remanente exige `void_remaining: true` (si no, `409`). Borrar un proveedor o un insumo con una orden abierta (`draft`/`sent`/`partially_received`) → `409` (D10).
+
+**Conteo físico.** Sesión sobre una selección de insumos: `POST /count-sessions` congela `expected_qty` (stock al abrir). `PATCH /{id}/lines` carga el físico sin tocar stock (carga parcial, solo líneas enviadas); cada línea devuelve `difference` calculada por el servidor (`null` si aún no se contó, distinto de contar `0`). `POST /{id}/close` genera un ajuste (`reason="ajuste"`, `ref` = id de sesión) solo por diferencias, con causa obligatoria del catálogo cerrado D3 (`merma`, `rotura`, `error_carga`, `devolucion`, `otro`; texto libre solo en `cause_note` opcional). Si el stock se movió durante la sesión, el ajuste sigue siendo contado − esperado (D7) y el cierre avisa en `moved_ingredients`; un ajuste que dejaría stock negativo bloquea el cierre con `422` y sin cambios.
+
+**Sugerencia de reposición.** `GET /ingredients/{id}/replenishment-suggestion?window_days=30` (default 30, D4; rango 1–365): consumo neto de `pedido` menos `anulacion` en la ventana (D6), promedio diario (`ROUND_HALF_UP`, 4 decimales) × cobertura de 7 días (`ROUND_HALF_UP`, 2 decimales), con `suggested_until` = fecha UTC + 7 días. Sin consumo → sugerido `0`, sin error. No usa stock actual ni umbral `LOW` y nada se persiste. BE-PO-18, BE-PO-19, BE-CS-12 y BE-CS-13 aprobadas 2026-12-29 (`api_endpoints.md` §OLA 1).
+
 ---
 
 # P2-CC — Materiales de la calculadora de costos (rol administrador)

@@ -1,4 +1,3 @@
-
 import csv
 import uuid
 from decimal import Decimal
@@ -21,11 +20,21 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import Ingredient, User, UserRole
 from domain.pricing_service import derive_audience_price
 from main import app
-
+from session_support import login_as
 
 _TEST_PRODUCTS = [
-    {"name": "Harina 0000", "unit": "kg", "price_per_unit": "100.00", "stock_qty": "50"},
-    {"name": "Azúcar refinada", "unit": "kg", "price_per_unit": "200.00", "stock_qty": "30"},
+    {
+        "name": "Harina 0000",
+        "unit": "kg",
+        "price_per_unit": "100.00",
+        "stock_qty": "50",
+    },
+    {
+        "name": "Azúcar refinada",
+        "unit": "kg",
+        "price_per_unit": "200.00",
+        "stock_qty": "30",
+    },
 ]
 
 _MARKUP_PCT = Decimal(40)
@@ -51,7 +60,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
 
     user_repo = SQLUserRepository(db_session)
@@ -124,10 +135,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
-
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 _SETTINGS_PAYLOAD = {
@@ -147,15 +156,11 @@ _SETTINGS_PAYLOAD = {
 }
 
 
-
 def _expected_price(base_price: Decimal, audience: str) -> Decimal:
     return derive_audience_price(base_price, _MARKUP_PCT, audience)
 
 
-_BASE_PRICES = {
-    p["name"]: Decimal(p["price_per_unit"])
-    for p in _TEST_PRODUCTS
-}
+_BASE_PRICES = {p["name"]: Decimal(p["price_per_unit"]) for p in _TEST_PRODUCTS}
 
 
 def _parse_pricelist(csv_text: str) -> dict[str, Decimal]:
@@ -173,12 +178,15 @@ def _parse_pricelist(csv_text: str) -> dict[str, Decimal]:
 
 _PREVIEW_BODY = {
     "line_items": [
-        {"qty": "250", "unit": "g", "price_per_purchase_unit": 280000, "purchase_unit": "kg"}
+        {
+            "qty": "250",
+            "unit": "g",
+            "price_per_purchase_unit": 280000,
+            "purchase_unit": "kg",
+        }
     ],
     "prep_minutes": 30,
 }
-
-
 
 
 @pytest.mark.asyncio
@@ -190,8 +198,6 @@ async def test_case1_negocio_consumidor_final_products_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -215,8 +221,6 @@ async def test_case2_negocio_revendedores_products_200_no_leak(client):
         )
 
 
-
-
 @pytest.mark.asyncio
 async def test_case3_negocio_consumidor_final_pricelist_csv_403(client):
     token = await _token_for(client, "negocio@example.com")
@@ -226,8 +230,6 @@ async def test_case3_negocio_consumidor_final_pricelist_csv_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -247,8 +249,6 @@ async def test_case4_negocio_revendedores_pricelist_csv_200_no_leak(client):
         assert price == expected, f"CSV price {price} != base {expected} for {name}"
 
 
-
-
 @pytest.mark.asyncio
 async def test_case5_cliente_revendedores_products_403(client):
     token = await _token_for(client, "cliente@example.com")
@@ -258,8 +258,6 @@ async def test_case5_cliente_revendedores_products_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -284,8 +282,6 @@ async def test_case6_cliente_consumidor_final_products_200_no_leak(client):
         )
 
 
-
-
 @pytest.mark.asyncio
 async def test_case7_cliente_revendedores_pricelist_csv_403(client):
     token = await _token_for(client, "cliente@example.com")
@@ -295,8 +291,6 @@ async def test_case7_cliente_revendedores_pricelist_csv_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -316,8 +310,6 @@ async def test_case8_cliente_consumidor_final_pricelist_csv_200_no_leak(client):
         assert price == expected, f"CSV price {price} != expected {expected} for {name}"
 
 
-
-
 @pytest.mark.asyncio
 async def test_case9_negocio_pricing_preview_dual_403(client):
     token = await _token_for(client, "negocio@example.com")
@@ -325,7 +317,12 @@ async def test_case9_negocio_pricing_preview_dual_403(client):
         "/api/v1/pricing/preview/dual",
         json={
             "line_items": [
-                {"qty": "250", "unit": "g", "price_per_purchase_unit": 280000, "purchase_unit": "kg"}
+                {
+                    "qty": "250",
+                    "unit": "g",
+                    "price_per_purchase_unit": 280000,
+                    "purchase_unit": "kg",
+                }
             ],
             "prep_minutes": 30,
             "audience": "consumidor_final",
@@ -333,8 +330,6 @@ async def test_case9_negocio_pricing_preview_dual_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -348,8 +343,6 @@ async def test_case10_cliente_put_tenant_settings_403(client):
     assert r.status_code == 403
 
 
-
-
 @pytest.mark.asyncio
 async def test_case11_negocio_put_tenant_settings_403(client):
     token = await _token_for(client, "negocio@example.com")
@@ -359,8 +352,6 @@ async def test_case11_negocio_put_tenant_settings_403(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert r.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -375,8 +366,6 @@ async def test_case12_admin_products_revendedores_200(client):
     data = r.json()
     assert data["audience"] == "revendedores"
     assert data["total"] == len(_TEST_PRODUCTS)
-
-
 
 
 @pytest.mark.asyncio
@@ -399,8 +388,6 @@ async def test_case13_admin_products_consumidor_final_200_no_leak(client):
         assert actual == expected, (
             f"Producto {product['name']}: precio {actual} != esperado {expected} (no-fuga fallida)"
         )
-
-
 
 
 @pytest.mark.asyncio
@@ -434,8 +421,6 @@ async def test_case14_admin_put_tenant_settings_200(client):
     assert r.status_code == 200
 
 
-
-
 @pytest.mark.asyncio
 async def test_case15_admin_pricelist_csv_both_audiences_200(client):
     token = await _token_for(client, "admin@example.com")
@@ -463,14 +448,10 @@ async def test_case15_admin_pricelist_csv_both_audiences_200(client):
         assert cons[name] == _expected_price(base, "consumidor_final")
 
 
-
-
 @pytest.mark.asyncio
 async def test_case16_anonimo_products_401(client):
     r = await client.get("/api/v1/products", params={"audience": "revendedores"})
     assert r.status_code == 401
-
-
 
 
 @pytest.mark.asyncio
@@ -503,7 +484,9 @@ async def test_case18_admin_preview_dual_200_both_audiences(client):
     assert r_rev.json()["audience"] == "revendedores"
     assert r_cons.json()["audience"] == "consumidor_final"
     rev_price = Decimal(r_rev.json()["rounded"])
-    assert Decimal(r_cons.json()["rounded"]) == _expected_price(rev_price, "consumidor_final")
+    assert Decimal(r_cons.json()["rounded"]) == _expected_price(
+        rev_price, "consumidor_final"
+    )
 
 
 @pytest.mark.asyncio

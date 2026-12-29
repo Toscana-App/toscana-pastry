@@ -62,7 +62,8 @@ _INICIO_ACTIVIDADES_RE = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 _MAX_OBSERVACIONES = 10
 _OBSERVACION_MAX_LEN = 200
 _OBSERVACION_RUIDO = re.compile(
-    r"traceback|file\s+\"|line\s+\d+|column\s+\d+|exception|stack\s*trace", re.IGNORECASE
+    r"traceback|file\s+\"|line\s+\d+|column\s+\d+|exception|stack\s*trace",
+    re.IGNORECASE,
 )
 
 
@@ -150,7 +151,6 @@ class AfipClient(Protocol):
     ) -> AfipConsultResult: ...
 
 
-
 # ─── Validaciones puras ────────────────────────────────────────────────────
 
 
@@ -228,7 +228,10 @@ def validate_receptor_condicion_iva(doc_tipo: int, condicion: int) -> None:
     """
     if condicion not in RECEPTOR_CONDICIONES_IVA_ARCA:
         raise InvoiceValidationError("condicion_iva_receptor_invalida")
-    if doc_tipo == DOC_TIPO_CONSUMIDOR_FINAL and condicion != CONDICION_IVA_CONSUMIDOR_FINAL:
+    if (
+        doc_tipo == DOC_TIPO_CONSUMIDOR_FINAL
+        and condicion != CONDICION_IVA_CONSUMIDOR_FINAL
+    ):
         raise InvoiceValidationError("condicion_iva_receptor_invalida")
 
 
@@ -417,7 +420,11 @@ class InvoiceItem:
         if len(descripcion) > 300:
             raise InvoiceValidationError("descripcion_invalida")
         try:
-            cantidad = self.cantidad if isinstance(self.cantidad, Decimal) else Decimal(str(self.cantidad))
+            cantidad = (
+                self.cantidad
+                if isinstance(self.cantidad, Decimal)
+                else Decimal(str(self.cantidad))
+            )
         except (InvalidOperation, ValueError) as exc:
             raise InvoiceValidationError("cantidad_invalida") from exc
         if cantidad <= 0:
@@ -425,7 +432,11 @@ class InvoiceItem:
         validate_importe(self.precio_unit)
         object.__setattr__(self, "descripcion", descripcion)
         object.__setattr__(self, "cantidad", cantidad)
-        object.__setattr__(self, "precio_unit", str(Decimal(str(self.precio_unit)).quantize(Decimal("0.01"))))
+        object.__setattr__(
+            self,
+            "precio_unit",
+            str(Decimal(str(self.precio_unit)).quantize(Decimal("0.01"))),
+        )
 
 
 @dataclass(frozen=True)
@@ -448,11 +459,19 @@ class InvoicingSettings:
         categoria = validate_monotributo_categoria(self.categoria_monotributo)
         inicio = validate_inicio_actividades(self.inicio_actividades)
         object.__setattr__(self, "cuit", cuit)
-        object.__setattr__(self, "razon_social", (self.razon_social or "").strip()[:120])
+        object.__setattr__(
+            self, "razon_social", (self.razon_social or "").strip()[:120]
+        )
         object.__setattr__(self, "domicilio", (self.domicilio or "").strip()[:200])
-        object.__setattr__(self, "condicion_iva", (self.condicion_iva or "Responsable Monotributo").strip()[:60])
+        object.__setattr__(
+            self,
+            "condicion_iva",
+            (self.condicion_iva or "Responsable Monotributo").strip()[:60],
+        )
         object.__setattr__(self, "categoria_monotributo", categoria)
-        object.__setattr__(self, "ingresos_brutos", (self.ingresos_brutos or "").strip()[:40])
+        object.__setattr__(
+            self, "ingresos_brutos", (self.ingresos_brutos or "").strip()[:40]
+        )
         object.__setattr__(self, "inicio_actividades", inicio)
 
 
@@ -488,13 +507,24 @@ class Invoice:
             raise InvoiceValidationError("punto_venta_invalido")
         if self.numero < 1:
             raise InvoiceValidationError("numero_invalido")
-        if len(str(self.cae or "").strip()) != CAE_LENGTH or not str(self.cae or "").strip().isdigit():
+        if (
+            len(str(self.cae or "").strip()) != CAE_LENGTH
+            or not str(self.cae or "").strip().isdigit()
+        ):
             raise InvoiceValidationError("cae_invalido")
         if self.estado not in ESTADOS_VALIDOS:
             raise InvoiceValidationError("estado_invalido")
         validate_importe(self.imp_total)
         validate_doc_receptor(self.receptor_doc_tipo, self.receptor_doc_nro)
-        validate_receptor_condicion_iva(self.receptor_doc_tipo, self.receptor_condicion_iva)
+        validate_receptor_condicion_iva(
+            self.receptor_doc_tipo, self.receptor_condicion_iva
+        )
         object.__setattr__(self, "cae", str(self.cae).strip())
-        object.__setattr__(self, "imp_total", str(Decimal(str(self.imp_total)).quantize(Decimal("0.01"))))
-        object.__setattr__(self, "receptor_nombre", (self.receptor_nombre or "").strip()[:120])
+        object.__setattr__(
+            self,
+            "imp_total",
+            str(Decimal(str(self.imp_total)).quantize(Decimal("0.01"))),
+        )
+        object.__setattr__(
+            self, "receptor_nombre", (self.receptor_nombre or "").strip()[:120]
+        )

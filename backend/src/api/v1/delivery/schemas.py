@@ -7,7 +7,6 @@ from pydantic import BaseModel
 
 
 class DeliveryLinkResponse(BaseModel):
-
     token: str
     url: str
     state: Literal["active", "delivered", "cancelled", "expired"]
@@ -15,13 +14,11 @@ class DeliveryLinkResponse(BaseModel):
 
 
 class PublicDeliveryItemResponse(BaseModel):
-
     name: str
     quantity: int
 
 
 class PublicDeliveryResponse(BaseModel):
-
     state: Literal["active", "delivered", "cancelled", "expired"]
     order_code: str
     status: str

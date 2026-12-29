@@ -1,15 +1,18 @@
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
-from decimal import Decimal
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
+from api.v1.dependencies import FORBIDDEN_DETAIL
 from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 
@@ -41,9 +44,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
@@ -116,7 +118,7 @@ async def test_put_settings_forbidden_for_customer(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio

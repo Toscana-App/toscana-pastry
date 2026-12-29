@@ -20,8 +20,8 @@ from domain.dashboard import (
     DEFAULT_TOP_PRODUCTS_LIMIT,
     DashboardPeriod,
     Granularity,
-    local_today,
 )
+from domain.dates import local_today
 from domain.use_cases.get_orders_by_status import GetOrdersByStatus
 from domain.use_cases.get_payment_method_split import GetPaymentMethodSplit
 from domain.use_cases.get_sales_summary import GetSalesSummary

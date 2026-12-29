@@ -1,5 +1,3 @@
-import uuid
-
 import json
 import uuid
 from decimal import Decimal
@@ -72,7 +70,8 @@ async def _seed_product(
     recipe_qty: str = "1",
     complete: bool = True,
 ) -> tuple[str, str]:
-    ingredient = IngredientORM(id=str(uuid.uuid4()), 
+    ingredient = IngredientORM(
+        id=str(uuid.uuid4()),
         name=f"Insumo {name}",
         unit="kg",
         price_per_unit=price_per_unit,
@@ -133,7 +132,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_coupon_repository] = override_get_coupon_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
@@ -258,9 +259,7 @@ async def test_cart_line_of_retired_product_is_flagged_not_silently_dropped(
     db_session.add(CartItemORM(user_id=CUSTOMER.id, product_id=product_id, qty=1))
     await db_session.commit()
     product = (
-        await db_session.execute(
-            select(ProductORM).where(ProductORM.id == product_id)
-        )
+        await db_session.execute(select(ProductORM).where(ProductORM.id == product_id))
     ).scalar_one()
     product.available = False
     await db_session.commit()
@@ -279,7 +278,9 @@ async def test_cart_line_of_retired_product_is_flagged_not_silently_dropped(
 @pytest.mark.asyncio
 async def test_portal_order_prices_from_engine_and_product_catalog(client, db_session):
     product_id, _ = await _seed_product(db_session, "Pan de campo")
-    r = await client.post(ORDERS, json=_order_body(product_id, quantity=2), headers=_h())
+    r = await client.post(
+        ORDERS, json=_order_body(product_id, quantity=2), headers=_h()
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     item = body["items"][0]
@@ -308,7 +309,9 @@ async def test_portal_order_rejects_incomplete_product_422(client, db_session):
 @pytest.mark.asyncio
 async def test_portal_order_persists_recipe_snapshot(client, db_session):
     product_id, _ = await _seed_product(db_session, "Pan de campo")
-    r = await client.post(ORDERS, json=_order_body(product_id, quantity=2), headers=_h())
+    r = await client.post(
+        ORDERS, json=_order_body(product_id, quantity=2), headers=_h()
+    )
     assert r.status_code == 200
     order_id = r.json()["id"]
 
@@ -329,7 +332,9 @@ async def test_portal_order_persists_recipe_snapshot(client, db_session):
 @pytest.mark.asyncio
 async def test_confirm_order_discounts_stock_from_snapshot(client, db_session):
     product_id, ingredient_id = await _seed_product(db_session, "Pan de campo")
-    r = await client.post(ORDERS, json=_order_body(product_id, quantity=2), headers=_h())
+    r = await client.post(
+        ORDERS, json=_order_body(product_id, quantity=2), headers=_h()
+    )
     assert r.status_code == 200
     order_id = r.json()["id"]
     assert await _stock_of(db_session, ingredient_id) == Decimal("10")
@@ -342,7 +347,9 @@ async def test_confirm_order_discounts_stock_from_snapshot(client, db_session):
 @pytest.mark.asyncio
 async def test_cancel_order_replenishes_stock(client, db_session):
     product_id, ingredient_id = await _seed_product(db_session, "Pan de campo")
-    r = await client.post(ORDERS, json=_order_body(product_id, quantity=2), headers=_h())
+    r = await client.post(
+        ORDERS, json=_order_body(product_id, quantity=2), headers=_h()
+    )
     order_id = r.json()["id"]
     r = await client.patch(f"{ORDERS}{order_id}/status", json={"status": "confirmed"})
     assert r.status_code == 200, r.text

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetClientSchema, budgetItemsSchema } from "./schema";
+import { budgetClientSchema, budgetItemsSchema, budgetItemsSchemaFor } from "./schema";
 
 
 describe("budgetClientSchema", () => {
@@ -71,5 +71,40 @@ describe("budgetItemsSchema", () => {
 
   it("rechaza modo desconocido", () => {
     expect(budgetItemsSchema.safeParse({ ...base, mode: "auto" as never }).success).toBe(false);
+  });
+});
+
+describe("budgetItemsSchemaFor (sabor por ítem, US-SAB-07)", () => {
+  const base = {
+    mode: "cost_plus" as const,
+    margin_pct: "" as const,
+    items: [{ product_id: "p1", qty: 1, price_override: "" as const }],
+  };
+  const withFlavors = budgetItemsSchemaFor(new Set(["p1"]));
+
+  it("exige sabor cuando el producto tiene sabores", () => {
+    const res = withFlavors.safeParse(base);
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]?.path).toEqual(["items", 0, "variant_id"]);
+    expect(res.error?.issues[0]?.message).toBe("Elegí un sabor");
+  });
+
+  it("acepta dos ítems del mismo producto con sabores distintos", () => {
+    const res = withFlavors.safeParse({
+      ...base,
+      items: [
+        { product_id: "p1", variant_id: "v1", qty: 2, price_override: "" },
+        { product_id: "p1", variant_id: "v2", qty: 1, price_override: "" },
+      ],
+    });
+    expect(res.success).toBe(true);
+  });
+
+  it("un producto sin sabores sigue igual que hoy", () => {
+    const res = withFlavors.safeParse({
+      ...base,
+      items: [{ product_id: "p2", qty: 1, price_override: "" }],
+    });
+    expect(res.success).toBe(true);
   });
 });

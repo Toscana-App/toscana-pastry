@@ -31,6 +31,9 @@ tokens y componentes, con `meta.code` hacia el código fuente.
 | `my-orders.elyx` | `/my-orders` | `MyOrdersPage.tsx` |
 | `admin.elyx` | `/admin` | `app/admin/page.tsx` (bloque Usuarios) |
 | `admin-products.elyx` | `/productos` | `ProductsPage.tsx` |
+| `register.elyx` | `/registro` | `RegistrationForm.tsx` |
+| `recover.elyx` | `/recuperar` | `PasswordRecoveryForm.tsx` |
+| `recover_reset.elyx` | `/recuperar?token=` | `PasswordResetForm.tsx` |
 
 Flujo de pedido: hero → catálogo (Agregar) → carrito (Ir a pagar,
 conexión declarada) → checkout (5 pasos) → mis pedidos.

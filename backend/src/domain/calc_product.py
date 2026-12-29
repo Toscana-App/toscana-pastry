@@ -1,4 +1,3 @@
-
 import dataclasses
 import datetime
 import uuid
@@ -66,7 +65,6 @@ def _check_percent(name: str, value: Decimal) -> Decimal:
 
 @dataclass(frozen=True)
 class CalcProductCosts:
-
     product_total_cost: Decimal
     profit_amount: Decimal
     discount_amount: Decimal
@@ -91,13 +89,9 @@ def calc_product_pricing(
     if margin >= _HUNDRED:
         price_before_discount = cost_total
     else:
-        price_before_discount = _cents(
-            cost_total / (_HUNDRED - margin) * _HUNDRED
-        )
+        price_before_discount = _cents(cost_total / (_HUNDRED - margin) * _HUNDRED)
     profit_amount = _cents(price_before_discount - cost_total)
-    discount_amount = _cents(
-        -(cost_total + profit_amount) * discount / _HUNDRED
-    )
+    discount_amount = _cents(-(cost_total + profit_amount) * discount / _HUNDRED)
     adjusted_profit_amount = _cents(profit_amount + discount_amount)
     tax_amount = _cents((cost_total + adjusted_profit_amount) * tax / _HUNDRED)
     final_sale_price = _cents(cost_total + adjusted_profit_amount + tax_amount)
@@ -121,11 +115,12 @@ def apply_rounding(value: Decimal, mode: str) -> Decimal:
             Decimal("1"), rounding=ROUND_HALF_UP
         ) * Decimal("10")
     if mode == "commercial_99":
-        return (
-            (value / Decimal("100")).to_integral_value(rounding=ROUND_CEILING)
-            * Decimal("100")
-            - Decimal("1")
-        )
+        # Sin precio no hay "terminado en 99": 0 daria -1.
+        if value <= _ZERO:
+            return value
+        return (value / Decimal("100")).to_integral_value(
+            rounding=ROUND_CEILING
+        ) * Decimal("100") - Decimal("1")
     raise ValueError(
         f"rounding_mode desconocido: {mode!r} "
         "(permitido: none, integer, multiple_10, commercial_99)"
@@ -168,7 +163,6 @@ def _check_line_name(name: str | None) -> str:
 
 @dataclass(frozen=True)
 class CalcProductMaterialLine:
-
     material_id: str
     material_name: str
     quantity_used: Decimal
@@ -187,7 +181,6 @@ class CalcProductMaterialLine:
 
 @dataclass(frozen=True)
 class CalcProductLaborLine:
-
     activity_name: str
     hourly_rate: Decimal
     minutes_required: Decimal
@@ -205,7 +198,6 @@ class CalcProductLaborLine:
 
 @dataclass(frozen=True)
 class CalcProductExtraCostLine:
-
     concept_name: str
     unit_cost: Decimal
     quantity: Decimal
@@ -223,7 +215,6 @@ class CalcProductExtraCostLine:
 
 @dataclass(frozen=True)
 class CalcProduct:
-
     name: str
     margin_percent: Decimal
     sku: str | None = None
@@ -257,11 +248,12 @@ class CalcProduct:
                 object.__setattr__(self, "sku", None)
             else:
                 if len(sku) > MAX_PRODUCT_SKU:
-                    raise ValueError(
-                        f"sku max {MAX_PRODUCT_SKU}: {len(sku)}"
-                    )
+                    raise ValueError(f"sku max {MAX_PRODUCT_SKU}: {len(sku)}")
                 object.__setattr__(self, "sku", sku)
-        if self.description is not None and len(self.description) > MAX_PRODUCT_DESCRIPTION:
+        if (
+            self.description is not None
+            and len(self.description) > MAX_PRODUCT_DESCRIPTION
+        ):
             raise ValueError(
                 f"description max {MAX_PRODUCT_DESCRIPTION}: {len(self.description)}"
             )
@@ -292,7 +284,6 @@ class CalcProduct:
 
 @dataclass(frozen=True)
 class CalcProductVersion:
-
     product_id: str
     version_number: int
     product_total_cost: Decimal
@@ -337,7 +328,6 @@ def resolve_material_line(
 
 @dataclass(frozen=True)
 class RecalculationResult:
-
     material_lines: list[CalcProductMaterialLine]
     labor_lines: list[CalcProductLaborLine]
     extra_lines: list[CalcProductExtraCostLine]

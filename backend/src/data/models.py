@@ -3,12 +3,15 @@ import uuid
 from enum import StrEnum
 
 from sqlalchemy import (
+    DDL,
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     LargeBinary,
@@ -18,6 +21,7 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     Uuid,
+    event,
     func,
     text,
 )
@@ -34,7 +38,6 @@ class UserRoleEnum(StrEnum):
 
 
 class _UserRoleColumn(TypeDecorator):
-
     impl = String(50)
     cache_ok = True
 
@@ -58,11 +61,13 @@ class UserORM(Base):
     last_name = Column(String(60), nullable=True)
     birthdate = Column(Date, nullable=True)
     phone = Column(String(20), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+    password_hash = Column(String(255), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
 
 
 class TenantORM(Base):
-
     __tablename__ = "tenants"
     id = Column(String, primary_key=True)
     user_id = Column(
@@ -89,24 +94,45 @@ class TenantORM(Base):
 
 
 class RefreshTokenORM(Base):
-
     __tablename__ = "refresh_tokens"
     jti = Column(String, primary_key=True)
-    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     family_id = Column(String, nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+    successor_jti = Column(String, nullable=True, index=True)
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
+
+class PasswordResetTokenORM(Base):
+    """Token de recuperación de contraseña: solo su SHA-256 (RF-P1-16)."""
+
+    __tablename__ = "password_reset_tokens"
+    token_hash = Column(String(64), primary_key=True)
+    user_id = Column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
 
 
 class GoogleNonceORM(Base):
-
     __tablename__ = "google_nonces"
     id = Column(Uuid, primary_key=True, default=uuid.uuid4)
     nonce = Column(String, unique=True, nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     consumed_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
 
 class BusinessSettingsORM(Base):
     __tablename__ = "business_settings"
@@ -126,11 +152,12 @@ class BusinessSettingsORM(Base):
     default_difficulty = Column(String, default="simple", nullable=False)
     business_name = Column(String, default="", nullable=False)
     footer_text = Column(String, default="", nullable=False)
-    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+    updated_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
 
 
 class IngredientORM(Base):
-
     __tablename__ = "ingredients"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -147,7 +174,6 @@ class IngredientORM(Base):
 
 
 class StockMovementORM(Base):
-
     __tablename__ = "stock_movements"
     id = Column(String, primary_key=True)
     ingredient_id = Column(
@@ -160,7 +186,6 @@ class StockMovementORM(Base):
 
 
 class ProductORM(Base):
-
     __tablename__ = "products"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -185,14 +210,78 @@ class ProductORM(Base):
         order_by="RecipeItemORM.position",
         lazy="selectin",
     )
+    # Read-only view of the live variants; the repository writes them directly
+    # because removed variants stay as soft-deleted rows.
+    variants = relationship(
+        "ProductVariantORM",
+        primaryjoin=(
+            "and_(ProductVariantORM.product_id == ProductORM.id, "
+            "ProductVariantORM.deleted_at.is_(None))"
+        ),
+        order_by="ProductVariantORM.position",
+        lazy="selectin",
+        viewonly=True,
+    )
 
 
 class RecipeItemORM(Base):
-
     __tablename__ = "recipe_items"
     id = Column(String, primary_key=True)
-    product_id = Column(
-        String, ForeignKey("products.id"), nullable=False, index=True
+    product_id = Column(String, ForeignKey("products.id"), nullable=False, index=True)
+    ingredient_id = Column(String, nullable=False, index=True)
+    qty = Column(Text, nullable=False)
+    unit = Column(String, nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+
+
+class ProductVariantORM(Base):
+    __tablename__ = "product_variants"
+    id = Column(String, primary_key=True)
+    product_id = Column(String, ForeignKey("products.id"), nullable=False, index=True)
+    name = Column(String(40), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    available = Column(Boolean, nullable=False, default=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    extras = relationship(
+        "VariantRecipeItemORM",
+        cascade="all, delete-orphan",
+        order_by="VariantRecipeItemORM.position",
+        lazy="selectin",
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "length(name) BETWEEN 2 AND 40 AND name = trim(name)",
+            name="ck_product_variants_name_length",
+        ),
+        UniqueConstraint("product_id", "id", name="uq_product_variants_product_id_id"),
+        Index(
+            "uq_product_variants_name_live",
+            "product_id",
+            func.lower(name),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+            sqlite_where=text("deleted_at IS NULL"),
+        ),
+    )
+
+
+class VariantRecipeItemORM(Base):
+    __tablename__ = "variant_recipe_items"
+    id = Column(String, primary_key=True)
+    variant_id = Column(
+        String,
+        ForeignKey("product_variants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     ingredient_id = Column(String, nullable=False, index=True)
     qty = Column(Text, nullable=False)
@@ -201,7 +290,6 @@ class RecipeItemORM(Base):
 
 
 class CustomerORM(Base):
-
     __tablename__ = "customers"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -210,13 +298,10 @@ class CustomerORM(Base):
     phone_norm = Column(String, nullable=False)
     delivery_address = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False)
-    __table_args__ = (
-        {"extend_existing": True},
-    )
+    __table_args__ = ({"extend_existing": True},)
 
 
 class OrderEventORM(Base):
-
     __tablename__ = "order_events"
     id = Column(String, primary_key=True)
     order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
@@ -226,20 +311,16 @@ class OrderEventORM(Base):
 
 
 class TenantSequenceORM(Base):
-
     __tablename__ = "tenant_sequences"
     key = Column(String, primary_key=True)
     current = Column(Integer, nullable=False, default=0)
 
 
 class BudgetORM(Base):
-
     __tablename__ = "budgets"
     id = Column(String, primary_key=True)
     seq = Column(String, nullable=False, unique=True, index=True)
-    customer_id = Column(
-        String, ForeignKey("customers.id"), nullable=False, index=True
-    )
+    customer_id = Column(String, ForeignKey("customers.id"), nullable=False, index=True)
     customer_name = Column(String, nullable=False, index=True)
     customer_phone = Column(String, nullable=False)
     delivery_address = Column(String, nullable=True)
@@ -262,7 +343,6 @@ class BudgetORM(Base):
 
 
 class BudgetItemORM(Base):
-
     __tablename__ = "budget_items"
     id = Column(String, primary_key=True)
     budget_id = Column(String, ForeignKey("budgets.id"), nullable=False, index=True)
@@ -279,10 +359,11 @@ class BudgetItemORM(Base):
         server_default=text("'[]'"),
     )
     position = Column(Integer, nullable=False, default=0)
+    variant_id = Column(String, nullable=True)
+    variant_name = Column(String(40), nullable=True)
 
 
 class BudgetVersionORM(Base):
-
     __tablename__ = "budget_versions"
     id = Column(String, primary_key=True)
     budget_id = Column(String, ForeignKey("budgets.id"), nullable=False, index=True)
@@ -292,7 +373,6 @@ class BudgetVersionORM(Base):
 
 
 class BudgetDocumentORM(Base):
-
     __tablename__ = "budget_documents"
     id = Column(String, primary_key=True)
     budget_id = Column(
@@ -305,7 +385,6 @@ class BudgetDocumentORM(Base):
 
 
 class BudgetEventORM(Base):
-
     __tablename__ = "budget_events"
     id = Column(String, primary_key=True)
     budget_id = Column(String, ForeignKey("budgets.id"), nullable=False, index=True)
@@ -313,8 +392,8 @@ class BudgetEventORM(Base):
     payload = Column(Text, nullable=False, default="")
     created_at = Column(DateTime(timezone=True), nullable=False)
 
-class CalcSettingsORM(Base):
 
+class CalcSettingsORM(Base):
     __tablename__ = "calc_settings"
     id = Column(Integer, primary_key=True, autoincrement=True)
     business_name = Column(String, nullable=False, default="Mi Negocio")
@@ -324,11 +403,12 @@ class CalcSettingsORM(Base):
     default_discount_percent = Column(String, nullable=False, default="0")
     default_tax_percent = Column(String, nullable=False, default="19")
     rounding_mode = Column(String, nullable=False, default="none")
-    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC))
+    updated_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
+    )
 
 
 class CalcMaterialCategoryORM(Base):
-
     __tablename__ = "calc_material_categories"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -347,7 +427,6 @@ class CalcMaterialCategoryORM(Base):
 
 
 class CalcProductCategoryORM(Base):
-
     __tablename__ = "calc_product_categories"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -366,7 +445,6 @@ class CalcProductCategoryORM(Base):
 
 
 class CalcSupplierORM(Base):
-
     __tablename__ = "calc_suppliers"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -388,7 +466,6 @@ class CalcSupplierORM(Base):
 
 
 class CustomerAddressORM(Base):
-
     __tablename__ = "customer_addresses"
     __table_args__ = (
         Index(
@@ -424,13 +501,10 @@ class CustomerAddressORM(Base):
 
 
 class CouponORM(Base):
-
     __tablename__ = "coupons"
     id: Mapped[str] = mapped_column(String, primary_key=True)
     code: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    code_key: Mapped[str] = mapped_column(
-        String, nullable=False, unique=True
-    )
+    code_key: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     type: Mapped[str] = mapped_column(String, nullable=False)
     value: Mapped[str] = mapped_column(String, nullable=False)
     valid_from: Mapped[datetime.datetime | None] = mapped_column(
@@ -456,7 +530,6 @@ class CouponORM(Base):
 
 
 class CalcMaterialORM(Base):
-
     __tablename__ = "calc_materials"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -487,7 +560,6 @@ class CalcMaterialORM(Base):
 
 
 class CalcMaterialCostHistoryORM(Base):
-
     __tablename__ = "calc_material_cost_history"
     id = Column(String, primary_key=True)
     material_id = Column(
@@ -499,15 +571,15 @@ class CalcMaterialCostHistoryORM(Base):
 
 
 class CalcProductORM(Base):
-
     __tablename__ = "calc_products"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
     sku = Column(String, nullable=True, index=True)
     product_category_id = Column(
-        String, ForeignKey("calc_product_categories.id", ondelete="SET NULL"),
+        String,
+        ForeignKey("calc_product_categories.id", ondelete="SET NULL"),
         nullable=True,
-        index=True
+        index=True,
     )
     description = Column(String, nullable=True)
     notes = Column(String, nullable=True)
@@ -531,7 +603,6 @@ class CalcProductORM(Base):
 
 
 class CalcProductMaterialORM(Base):
-
     __tablename__ = "calc_product_materials"
     id = Column(String, primary_key=True)
     product_id = Column(
@@ -549,7 +620,6 @@ class CalcProductMaterialORM(Base):
 
 
 class CalcProductLaborORM(Base):
-
     __tablename__ = "calc_product_labor"
     id = Column(String, primary_key=True)
     product_id = Column(
@@ -563,7 +633,6 @@ class CalcProductLaborORM(Base):
 
 
 class CalcProductExtraCostORM(Base):
-
     __tablename__ = "calc_product_extra_costs"
     id = Column(String, primary_key=True)
     product_id = Column(
@@ -577,7 +646,6 @@ class CalcProductExtraCostORM(Base):
 
 
 class CalcProductVersionORM(Base):
-
     __tablename__ = "calc_product_versions"
     __table_args__ = (
         UniqueConstraint(
@@ -601,7 +669,6 @@ class CalcProductVersionORM(Base):
 
 
 class CalcDefaultCostORM(Base):
-
     __tablename__ = "calc_default_costs"
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
@@ -623,7 +690,6 @@ class CalcDefaultCostORM(Base):
 
 
 class CartORM(Base):
-
     __tablename__ = "cart"
     user_id: Mapped[str] = mapped_column(
         String, ForeignKey("users.id"), primary_key=True
@@ -638,12 +704,29 @@ class CartORM(Base):
 
 
 class CartItemORM(Base):
-
     __tablename__ = "cart_items"
-    user_id: Mapped[str] = mapped_column(
-        String, ForeignKey("users.id"), primary_key=True
+    __table_args__ = (
+        # One line per (user, product, variant); NULL variant counts as a value.
+        UniqueConstraint(
+            "user_id",
+            "product_id",
+            "variant_id",
+            name="uq_cart_items_user_product_variant",
+            postgresql_nulls_not_distinct=True,
+        ),
+        # The variant must belong to the line's product (not checked when NULL).
+        ForeignKeyConstraint(
+            ["product_id", "variant_id"],
+            ["product_variants.product_id", "product_variants.id"],
+            name="fk_cart_items_variant",
+        ),
     )
-    product_id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(
+        String, primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False)
+    product_id: Mapped[str] = mapped_column(String, nullable=False)
+    variant_id: Mapped[str | None] = mapped_column(String, nullable=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True),
@@ -659,8 +742,19 @@ class CartItemORM(Base):
     )
 
 
-class _OrderStatusColumn(TypeDecorator):
+# Same DB default as migration 0029: rows inserted without an id (code from
+# before US-SAB-06, raw SQL) still get one. Postgres only; SQLite test
+# databases rely on the Python default.
+event.listen(
+    CartItemORM.__table__,
+    "after_create",
+    DDL(
+        "ALTER TABLE cart_items ALTER COLUMN id SET DEFAULT gen_random_uuid()::text"
+    ).execute_if(dialect="postgresql"),
+)
 
+
+class _OrderStatusColumn(TypeDecorator):
     impl = String(20)
     cache_ok = True
 
@@ -671,7 +765,6 @@ class _OrderStatusColumn(TypeDecorator):
 
 
 class _PaymentMethodColumn(TypeDecorator):
-
     impl = String(20)
     cache_ok = True
 
@@ -682,7 +775,6 @@ class _PaymentMethodColumn(TypeDecorator):
 
 
 class _PaymentStatusColumn(TypeDecorator):
-
     impl = String(20)
     cache_ok = True
 
@@ -693,7 +785,6 @@ class _PaymentStatusColumn(TypeDecorator):
 
 
 class OrderORM(Base):
-
     __tablename__ = "orders"
 
     id = Column(String, primary_key=True)
@@ -725,13 +816,14 @@ class OrderORM(Base):
     receipt_uploaded_at = Column(DateTime(timezone=True), nullable=True)
     receipt_viewed_at = Column(DateTime(timezone=True), nullable=True)
     receipt_deleted_at = Column(DateTime(timezone=True), nullable=True)
-    order_items = relationship("OrderItemORM", back_populates="order", cascade="all, delete-orphan")
+    order_items = relationship(
+        "OrderItemORM", back_populates="order", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (Index("ix_orders_date_status", "date", "status"),)
 
 
 class OrderWindowORM(Base):
-
     __tablename__ = "order_window"
 
     id = Column(String, primary_key=True, default="singleton")
@@ -741,14 +833,11 @@ class OrderWindowORM(Base):
 
 
 class OrderItemORM(Base):
-
     __tablename__ = "order_items"
 
     id = Column(String, primary_key=True)
     order = relationship("OrderORM", back_populates="order_items")
-    order_id = Column(
-        String, ForeignKey("orders.id"), nullable=False, index=True
-    )
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
     product_id = Column(String, nullable=False)
     product_name = Column(String, nullable=False)
     quantity = Column(Integer, nullable=False)
@@ -758,16 +847,15 @@ class OrderItemORM(Base):
     note = Column(Text, nullable=False, default="")
     position = Column(Integer, nullable=False, default=0)
     snapshot = Column(Text, nullable=True)
+    variant_id = Column(String, nullable=True)
+    variant_name = Column(String(40), nullable=True)
 
 
 class PaymentAttemptORM(Base):
-
     __tablename__ = "payment_attempts"
 
     id = Column(String, primary_key=True)
-    order_id = Column(
-        String, ForeignKey("orders.id"), nullable=False, index=True
-    )
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
     reference = Column(String, nullable=False)
     checkout_url = Column(String, nullable=False)
     created_at = Column(
@@ -778,14 +866,11 @@ class PaymentAttemptORM(Base):
 
 
 class PaymentEventORM(Base):
-
     __tablename__ = "payment_events"
 
     id = Column(String, primary_key=True)
     provider_payment_id = Column(String, nullable=False, index=True)
-    order_id = Column(
-        String, ForeignKey("orders.id"), nullable=False, index=True
-    )
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
     status = Column(_PaymentStatusColumn(), nullable=False)
     created_at = Column(
         DateTime(timezone=True),
@@ -807,14 +892,11 @@ class OrderIdempotencyKeyORM(Base):
     user_id = Column(String, nullable=False, index=True)
     key = Column(String, nullable=False)
     body_hash = Column(String, nullable=False)
-    order_id = Column(
-        String, ForeignKey("orders.id"), nullable=False, index=True
-    )
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
 
 
 class OrderDeliveryLinkORM(Base):
-
     __tablename__ = "order_delivery_links"
 
     token = Column(String(36), primary_key=True)
@@ -844,7 +926,6 @@ class OrderDeliveryLinkORM(Base):
 
 
 class LeadORM(Base):
-
     __tablename__ = "leads"
 
     id = Column(String, primary_key=True)
@@ -864,7 +945,6 @@ class LeadORM(Base):
 
 
 class WhatsAppSendORM(Base):
-
     __tablename__ = "whatsapp_sends"
 
     id = Column(String, primary_key=True)
@@ -876,9 +956,7 @@ class WhatsAppSendORM(Base):
     status = Column(String, default="sent", nullable=False, index=True)
     message_id = Column(String, nullable=True, index=True)
     failed_reason = Column(String, nullable=True)
-    sent_at = Column(
-        DateTime(timezone=True), nullable=False, index=True
-    )
+    sent_at = Column(DateTime(timezone=True), nullable=False, index=True)
     delivered_at = Column(DateTime(timezone=True), nullable=True)
     read_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
@@ -889,7 +967,6 @@ class WhatsAppSendORM(Base):
 
 
 class ImportSessionORM(Base):
-
     __tablename__ = "import_sessions"
 
     id = Column(String, primary_key=True)
@@ -913,7 +990,6 @@ class ImportSessionORM(Base):
 
 
 class ImportRowORM(Base):
-
     __tablename__ = "import_rows"
 
     id = Column(String, primary_key=True)
@@ -980,7 +1056,9 @@ class InvoiceORM(Base):
     receptor_doc_tipo = Column(Integer, nullable=False)
     receptor_doc_nro = Column(Integer, nullable=False)
     receptor_nombre = Column(String, nullable=False)
-    receptor_condicion_iva = Column(Integer, nullable=False, default=5, server_default=text("5"))
+    receptor_condicion_iva = Column(
+        Integer, nullable=False, default=5, server_default=text("5")
+    )
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.datetime.now(datetime.UTC),
@@ -990,7 +1068,9 @@ class InvoiceORM(Base):
         "InvoiceItemORM", back_populates="invoice", cascade="all, delete-orphan"
     )
     __table_args__ = (
-        UniqueConstraint("punto_venta", "tipo_cbte", "numero", name="uq_invoices_pvt_tipo_numero"),
+        UniqueConstraint(
+            "punto_venta", "tipo_cbte", "numero", name="uq_invoices_pvt_tipo_numero"
+        ),
     )
 
 
@@ -1001,7 +1081,10 @@ class InvoiceItemORM(Base):
 
     id = Column(String, primary_key=True)
     invoice_id = Column(
-        String, ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, index=True
+        String,
+        ForeignKey("invoices.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     descripcion = Column(String, nullable=False)
     cantidad = Column(Numeric, nullable=False)
@@ -1011,7 +1094,6 @@ class InvoiceItemORM(Base):
 
 
 class BusinessApplicationORM(Base):
-
     __tablename__ = "business_applications"
 
     id = Column(String, primary_key=True)

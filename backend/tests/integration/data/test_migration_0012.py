@@ -1,7 +1,9 @@
 import sqlite3
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "migrations" / "0012_order_items_drop_qty.sql"
+SCRIPT = (
+    Path(__file__).resolve().parents[3] / "migrations" / "0012_order_items_drop_qty.sql"
+)
 
 
 def _portable_section() -> str:
@@ -71,5 +73,5 @@ def test_upgrade_drops_qty_and_preserves_canonical_quantity():
 def test_script_drops_qty_and_has_commented_downgrade():
     text = SCRIPT.read_text(encoding="utf-8")
     assert "ALTER TABLE order_items DROP COLUMN qty" in text
-    downgrade = text[text.index("-- === downgrade"):]
+    downgrade = text[text.index("-- === downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())

@@ -35,7 +35,6 @@ def _to_domain(row: Row) -> DeliveryLink:
 
 
 class SQLDeliveryLinkRepository(DeliveryLinkRepository):
-
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 

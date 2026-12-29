@@ -1,4 +1,3 @@
-import asyncio
 import datetime
 import io
 from csv import writer as csv_writer
@@ -18,15 +17,16 @@ from api.v1.budgets.schemas import (
     BudgetItemsPatch,
     BudgetListItem,
     BudgetListResponse,
+    BudgetStatus,
     BudgetSummary,
     BudgetUpdate,
-    BudgetStatus,
     CalculationMode,
     ConvertToOrderResponse,
     RecalculateResponse,
     WhatsAppLinkResponse,
 )
-from api.v1.dependencies import get_current_user, require_admin
+from api.v1.csv_export import csv_safe
+from api.v1.dependencies import require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.money import cents_to_decimal, decimal_to_cents, format_money_cents
 from api.v1.orders.dependencies import (
@@ -43,10 +43,10 @@ from domain.budgets import (
     Budget,
     BudgetAlreadyConvertedError,
     BudgetNotConvertibleError,
-    CalculationMode as CalcMode,
     NoBudgetChangesError,
     transition_to_sent,
 )
+from domain.budgets import CalculationMode as CalcMode
 from domain.models import BusinessSettings, User
 from domain.pricing import UnitConversionError
 from domain.repositories import (
@@ -60,6 +60,7 @@ from domain.repositories import (
 from domain.use_cases import (
     BudgetItemDraft,
     BudgetNotFoundError,
+    BudgetVariantError,
     ConvertBudgetToOrder,
     DeriveBudgetItems,
     GetSettings,
@@ -77,8 +78,6 @@ router = APIRouter(prefix="/budgets", tags=["budgets"])
 BUDGET_ALREADY_CONVERTED_DETAIL = "El presupuesto ya se convirtió en un pedido."
 
 
-
-
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
     return dt.isoformat() if dt is not None else None
 
@@ -87,6 +86,9 @@ def _item_response(item) -> BudgetItemResponse:
     return BudgetItemResponse(
         product_id=item.product_id,
         product_name=item.product_name,
+        variant_id=item.variant_id,
+        variant_name=item.variant_name,
+        display_name=item.display_name,
         qty=item.qty,
         unit_cost=item.unit_cost,
         unit_selling=item.unit_selling,
@@ -130,6 +132,25 @@ def _detail_response(budget: Budget) -> BudgetDetailResponse:
     )
 
 
+def _saved_item_inputs(budget: Budget) -> List[BudgetItemInput]:
+    """The saved lines as inputs, to recompute them with flavor and override.
+
+    The override only applies in manual mode (``DeriveBudgetItems`` drops it
+    otherwise), so sending it always is safe.
+    """
+    return [
+        BudgetItemInput(
+            product_id=item.product_id,
+            variant_id=item.variant_id,
+            qty=item.qty,
+            price_override=(
+                decimal_to_cents(item.unit_selling) if item.price_overridden else None
+            ),
+        )
+        for item in budget.items
+    ]
+
+
 async def _derive_items(
     product_repo: ProductRepository,
     ingredient_repo: IngredientRepository,
@@ -141,6 +162,7 @@ async def _derive_items(
     drafts = [
         BudgetItemDraft(
             product_id=i.product_id,
+            variant_id=i.variant_id,
             qty=i.qty,
             price_override=(
                 cents_to_decimal(i.price_override)
@@ -154,10 +176,10 @@ async def _derive_items(
         return await DeriveBudgetItems(product_repo, ingredient_repo).execute(
             settings, drafts, margin_override, mode
         )
-    except (UnknownProductError, UnitConversionError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
-
-
+    except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
 
 
 @router.get("", response_model=BudgetListResponse)
@@ -174,8 +196,12 @@ async def list_budgets(
     current_user: User = Depends(require_admin),
 ):
     budgets, total = await repo.list(
-        status=status_, q=q, date_from=date_from, date_to=date_to,
-        page=page, page_size=page_size,
+        status=status_,
+        q=q,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+        page_size=page_size,
     )
     return BudgetListResponse(
         items=[
@@ -216,8 +242,12 @@ async def export_budgets(
     page = 1
     while True:
         batch, total = await repo.list(
-            status=status_, q=None, date_from=from_, date_to=to_,
-            page=page, page_size=100,
+            status=status_,
+            q=None,
+            date_from=from_,
+            date_to=to_,
+            page=page,
+            page_size=100,
         )
         budgets.extend(batch)
         if not batch or len(budgets) >= total:
@@ -225,7 +255,9 @@ async def export_budgets(
         page += 1
     budgets.sort(key=lambda b: b.seq)
 
-    def _tuple(b: Budget) -> tuple[str, str, str, datetime.date, datetime.date | None, str, int, int]:
+    def _tuple(
+        b: Budget,
+    ) -> tuple[str, str, str, datetime.date, datetime.date | None, str, int, int]:
         return (
             b.seq,
             b.customer_name,
@@ -245,20 +277,28 @@ async def export_budgets(
     )
     if fmt == "csv":
         rows = [
-            ["seq", "cliente", "telefono", "fecha", "enviado", "estado",
-             "total_venta", "iva"]
+            [
+                "seq",
+                "cliente",
+                "telefono",
+                "fecha",
+                "enviado",
+                "estado",
+                "total_venta",
+                "iva",
+            ]
         ]
         for seq, cliente, telefono, fecha, enviado, estado, total_cents, iva_cents in (
             _tuple(b) for b in budgets
         ):
             rows.append(
                 [
-                    f"#{seq}",
-                    cliente,
-                    telefono,
+                    csv_safe(f"#{seq}"),
+                    csv_safe(cliente),
+                    csv_safe(telefono),
                     fecha.strftime("%d/%m/%Y"),
                     enviado.strftime("%d/%m/%Y") if enviado else "",
-                    estado,
+                    csv_safe(estado),
                     format_money_cents(total_cents),
                     format_money_cents(iva_cents),
                 ]
@@ -295,7 +335,7 @@ async def export_budgets(
             )
         ],
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_budgets_export, payload)
+    pdf_bytes = await pdf.render_budgets_export(payload)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -387,9 +427,7 @@ async def update_budget(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cliente no encontrado"
         )
     margin = provided.get("margin_pct", existing.margin_pct)
-    mode = CalcMode(
-        provided.get("calculation_mode", existing.calculation_mode.value)
-    )
+    mode = CalcMode(provided.get("calculation_mode", existing.calculation_mode.value))
     if "delivery_address" in provided:
         address = provided["delivery_address"]
     elif "customer_id" in provided:
@@ -397,32 +435,22 @@ async def update_budget(
     else:
         address = existing.delivery_address
     if "items" in provided:
-        assert payload.items is not None
+        if payload.items is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="items requeridos",
+            )
         items, _ = await _derive_items(
             product_repo, ingredient_repo, settings, payload.items, margin, mode
         )
     else:
-        inputs = [
-            BudgetItemInput(
-                product_id=item.product_id,
-                qty=item.qty,
-                price_override=None,
-            )
-            for item in existing.items
-        ]
-        if mode == CalcMode.MANUAL:
-            inputs = [
-                BudgetItemInput(
-                    product_id=item.product_id,
-                    qty=item.qty,
-                    price_override=(
-                        int(item.unit_selling * 100) if item.price_overridden else None
-                    ),
-                )
-                for item in existing.items
-            ]
         items, _ = await _derive_items(
-            product_repo, ingredient_repo, settings, inputs, margin, mode
+            product_repo,
+            ingredient_repo,
+            settings,
+            _saved_item_inputs(existing),
+            margin,
+            mode,
         )
     updated = Budget(
         customer_id=customer.id or "",
@@ -523,21 +551,11 @@ async def recalculate_budget(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
         )
     settings = await GetSettings(settings_repo).execute()
-    inputs = [
-        BudgetItemInput(
-            product_id=item.product_id,
-            qty=item.qty,
-            price_override=(
-                int(item.unit_selling * 100) if item.price_overridden else None
-            ),
-        )
-        for item in existing.items
-    ]
     items, margin_applied = await _derive_items(
         product_repo,
         ingredient_repo,
         settings,
-        inputs,
+        _saved_item_inputs(existing),
         existing.margin_pct,
         existing.calculation_mode,
     )
@@ -561,9 +579,7 @@ async def recalculate_budget(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
         )
-    return RecalculateResponse(
-        summary=_summary(saved), margin_applied=margin_applied
-    )
+    return RecalculateResponse(summary=_summary(saved), margin_applied=margin_applied)
 
 
 @router.post(
@@ -585,21 +601,23 @@ async def convert_to_order(
     )
     try:
         result = await use_case.execute(budget_id)
-    except BudgetNotFoundError:
+    except BudgetNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
-        )
-    except BudgetAlreadyConvertedError:
+        ) from exc
+    except BudgetAlreadyConvertedError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=BUDGET_ALREADY_CONVERTED_DETAIL,
-        )
-    except BudgetNotConvertibleError:
+        ) from exc
+    except BudgetNotConvertibleError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="budget_not_sent"
-        )
-    except (UnknownProductError, UnitConversionError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        ) from exc
+    except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
     return ConvertToOrderResponse(order_id=result.order_id, seq=result.seq)
 
 
@@ -617,7 +635,7 @@ async def send_budget(
     try:
         sent = transition_to_sent(budget)
     except NoBudgetChangesError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     saved = await budget_repo.mark_sent(sent)
     return _detail_response(saved)
 
@@ -638,15 +656,15 @@ async def budget_whatsapp_link(
     try:
         e164 = normalize_e164_ar(budget.customer_phone)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
 
     now = datetime.datetime.now(datetime.timezone.utc)
     settings = await GetSettings(settings_repo).execute()
     token, _expires = make_share_token(budget.id, app_settings.SECRET_KEY)
     share_url = f"{app_settings.PUBLIC_BASE_URL}/api/v1/pdf/{token}"
-    message = budget_whatsapp_message(
-        budget, settings.business_name or "", share_url
-    )
+    message = budget_whatsapp_message(budget, settings.business_name or "", share_url)
     url = f"https://wa.me/{e164}?text={quote(message)}"
     sent_at = await budget_repo.record_whatsapp_sent_within_limit(
         budget.id,

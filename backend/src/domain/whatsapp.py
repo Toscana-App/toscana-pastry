@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from domain.budgets import Budget, IVA_PCT
+from domain.budgets import IVA_PCT, Budget
 from domain.pdf import format_money_peso
 
 WHATSAPP_DAILY_LIMIT = 30
@@ -21,8 +21,7 @@ def normalize_e164_ar(phone: str) -> str:
             digits = "54" + digits
     if not (12 <= len(digits) <= 13):
         raise ValueError(
-            "Teléfono inválido para WhatsApp (esperado +54 con 10-11 "
-            "dígitos locales)"
+            "Teléfono inválido para WhatsApp (esperado +54 con 10-11 dígitos locales)"
         )
     return digits
 
@@ -31,12 +30,15 @@ def mask_phone(e164: str) -> str:
     return f"+{e164[:2]} ** ****{e164[-2:]}"
 
 
-def budget_whatsapp_message(
-    budget: Budget, business_name: str, share_url: str
-) -> str:
+def whatsapp_greeting(customer_name: str | None) -> str:
+    name = (customer_name or "").strip()
+    return f"Hola {name}:" if name else "Hola:"
+
+
+def budget_whatsapp_message(budget: Budget, business_name: str, share_url: str) -> str:
     business = business_name.strip() or "Toscana Pastry"
     totals = budget.totals
-    lines = [f"Hola {budget.customer_name}:", ""]
+    lines = [whatsapp_greeting(budget.customer_name), ""]
     lines.append(f"Te enviamos el presupuesto {budget.seq} de {business}.")
     if budget.delivery_address:
         lines.append(f"Entrega: {budget.delivery_address}")
@@ -45,13 +47,11 @@ def budget_whatsapp_message(
     lines.append("")
     for item in budget.items:
         name = (
-            f"{item.product_name} ({', '.join(item.tags)})"
+            f"{item.display_name} ({', '.join(item.tags)})"
             if item.tags
-            else item.product_name
+            else item.display_name
         )
-        lines.append(
-            f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}"
-        )
+        lines.append(f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}")
     lines.append("")
     lines.append(f"Total: {format_money_peso(totals.total_venta)}")
     lines.append(

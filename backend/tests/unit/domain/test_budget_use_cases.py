@@ -30,16 +30,22 @@ def _settings() -> BusinessSettings:
 
 def _flour() -> Ingredient:
     return Ingredient(
-        name="Harina", unit="kg", price_per_unit=Decimal("2800"),
-        stock_qty=Decimal("10"), id="flour",
+        name="Harina",
+        unit="kg",
+        price_per_unit=Decimal("2800"),
+        stock_qty=Decimal("10"),
+        id="flour",
     )
 
 
 def _torta() -> Product:
     return Product(
-        name="Torta", category="Tortas",
+        name="Torta",
+        category="Tortas",
         recipe=(RecipeItem(ingredient_id="flour", qty=Decimal("250"), unit="g"),),
-        prep_time_min=30, servings=6, id="torta",
+        prep_time_min=30,
+        servings=6,
+        id="torta",
     )
 
 
@@ -57,7 +63,7 @@ class FakeIngredients:
 
     async def list(self, q, category, page, page_size):
         start = (page - 1) * page_size
-        return self._items[start:start + page_size], len(self._items)
+        return self._items[start : start + page_size], len(self._items)
 
 
 class FakeSettings:
@@ -98,12 +104,21 @@ class FakeBudgets:
 
 def _budget(**overrides) -> Budget:
     item = BudgetItem(
-        product_id="torta", product_name="Torta", qty=2,
-        unit_cost=Decimal("775"), unit_selling=Decimal("1550"),
+        product_id="torta",
+        product_name="Torta",
+        qty=2,
+        unit_cost=Decimal("775"),
+        unit_selling=Decimal("1550"),
     )
     base = dict(
-        customer_id="c1", customer_name="Maria", customer_phone="1",
-        items=(item,), margin_pct=None, status="enviado", seq="#00001", id="b1",
+        customer_id="c1",
+        customer_name="Maria",
+        customer_phone="1",
+        items=(item,),
+        margin_pct=None,
+        status="enviado",
+        seq="#00001",
+        id="b1",
     )
     base.update(overrides)
     return Budget(**base)
@@ -113,8 +128,11 @@ def _convert(budgets, orders=None):
     orders = orders or FakeOrders()
     return (
         ConvertBudgetToOrder(
-            budgets, orders, FakeProducts(_torta()),
-            FakeIngredients(_flour()), FakeSettings(),
+            budgets,
+            orders,
+            FakeProducts(_torta()),
+            FakeIngredients(_flour()),
+            FakeSettings(),
         ),
         orders,
     )
@@ -146,28 +164,37 @@ class TestDeriveBudgetItems:
 
     async def test_margin_override_wins_over_tenant(self):
         _, margin = await self._use_case().execute(
-            _settings(), [BudgetItemDraft("torta", 1)], Decimal("50"),
+            _settings(),
+            [BudgetItemDraft("torta", 1)],
+            Decimal("50"),
             CalculationMode.COST_PLUS,
         )
         assert margin == Decimal("50")
 
     async def test_snapshotea_los_tags_del_producto(self):
         product = Product(
-            name="Torta", category="Tortas",
+            name="Torta",
+            category="Tortas",
             recipe=(RecipeItem(ingredient_id="flour", qty=Decimal("250"), unit="g"),),
-            prep_time_min=30, servings=6, id="torta",
+            prep_time_min=30,
+            servings=6,
+            id="torta",
             tags=("sin gluten", "sin lácteos"),
         )
         use_case = DeriveBudgetItems(FakeProducts(product), FakeIngredients(_flour()))
         items, _ = await use_case.execute(
-            _settings(), [BudgetItemDraft("torta", 2)], None,
+            _settings(),
+            [BudgetItemDraft("torta", 2)],
+            None,
             CalculationMode.COST_PLUS,
         )
         assert items[0].tags == ("sin gluten", "sin lácteos")
 
     async def test_producto_sin_tags_snapshotea_lista_vacia(self):
         items, _ = await self._use_case().execute(
-            _settings(), [BudgetItemDraft("torta", 1)], None,
+            _settings(),
+            [BudgetItemDraft("torta", 1)],
+            None,
             CalculationMode.COST_PLUS,
         )
         assert items[0].tags == ()
@@ -175,7 +202,9 @@ class TestDeriveBudgetItems:
     async def test_unknown_product_raises(self):
         with pytest.raises(UnknownProductError, match="ghost"):
             await self._use_case().execute(
-                _settings(), [BudgetItemDraft("ghost", 1)], None,
+                _settings(),
+                [BudgetItemDraft("ghost", 1)],
+                None,
                 CalculationMode.COST_PLUS,
             )
 
@@ -191,8 +220,11 @@ class TestConvertBudgetToOrder:
 
     async def test_manual_price_is_copied_to_the_snapshot(self):
         item = BudgetItem(
-            product_id="torta", product_name="Torta", qty=2,
-            unit_cost=Decimal("775"), unit_selling=Decimal("2000"),
+            product_id="torta",
+            product_name="Torta",
+            qty=2,
+            unit_cost=Decimal("775"),
+            unit_selling=Decimal("2000"),
             price_overridden=True,
         )
         use_case, orders = _convert(FakeBudgets(_budget(items=(item,))))

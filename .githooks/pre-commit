@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Ruff gate for staged backend files (docs/adr/0008). Staged content must be
+# formatted. A file may not end up with more lint violations than it has in HEAD,
+# so old debt does not block a commit.
+# Emergency bypass: git commit --no-verify
+set -uo pipefail
+root="$(git rev-parse --show-toplevel)"
+shared="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+
+files=()
+while IFS= read -r -d '' file; do
+  files+=("$file")
+done < <(git diff --cached --name-only --no-renames --diff-filter=ACM -z -- ':(top)backend/*.py')
+[ "${#files[@]}" -eq 0 ] && exit 0
+
+# A worktree without its own venv uses the one in the main checkout.
+ruff=""
+for base in "$root" "$shared"; do
+  for candidate in "$base/backend/.venv/bin/ruff" "$base/backend/.venv/Scripts/ruff.exe"; do
+    [ -z "$ruff" ] && [ -x "$candidate" ] && ruff="$candidate"
+  done
+done
+if [ -z "$ruff" ]; then
+  echo "ruff: not installed. Run: cd backend && uv sync --frozen" >&2
+  exit 1
+fi
+
+lint() { # <file> <git object>
+  git show "$2" | (cd "$root/backend" && "$ruff" check --quiet --no-cache --force-exclude \
+    --output-format concise --stdin-filename "${1#backend/}" -)
+  local code="${PIPESTATUS[1]}"
+  [ "$code" -le 1 ] || { echo "ruff: failed on $1 (exit $code)" >&2; return 2; }
+}
+
+formatted() { # <file>
+  git show ":$1" | (cd "$root/backend" && "$ruff" format --check --quiet --no-cache \
+    --force-exclude --stdin-filename "${1#backend/}" - >/dev/null)
+  local code="${PIPESTATUS[1]}"
+  [ "$code" -le 1 ] || { echo "ruff: failed on $1 (exit $code)" >&2; exit 1; }
+  return "$code"
+}
+
+status=0
+for file in "${files[@]}"; do
+  if ! formatted "$file"; then
+    echo "ruff: $file is not formatted. Run: cd backend && uv run ruff format ${file#backend/}" >&2
+    status=1
+  fi
+  after="$(lint "$file" ":$file")" || exit 1
+  [ -z "$after" ] && continue
+  before=""
+  if git cat-file -e "HEAD:$file" 2>/dev/null; then
+    before="$(lint "$file" "HEAD:$file")" || exit 1
+  fi
+  old="$(grep -c . <<<"$before")"
+  new="$(grep -c . <<<"$after")"
+  if [ "$new" -gt "$old" ]; then
+    echo "ruff: $file goes from $old to $new violations" >&2
+    echo "$after" >&2
+    status=1
+  fi
+done
+[ "$status" -eq 0 ] || echo "ruff: commit blocked. Fix the files above and stage them again." >&2
+exit "$status"

@@ -1,4 +1,3 @@
-
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -24,7 +23,6 @@ def _strip(value: str) -> str:
 
 @dataclass(frozen=True)
 class WhatsAppSend:
-
     provider: SendProvider
     phone: str
     message: str

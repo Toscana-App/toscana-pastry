@@ -30,12 +30,16 @@ class SQLCustomerAddressRepository(CustomerAddressRepository):
 
     async def list_by_user(self, user_id: str) -> List[CustomerAddress]:
         rows = (
-            await self.session.execute(
-                select(CustomerAddressORM)
-                .where(CustomerAddressORM.user_id == user_id)
-                .order_by(CustomerAddressORM.created_at)
+            (
+                await self.session.execute(
+                    select(CustomerAddressORM)
+                    .where(CustomerAddressORM.user_id == user_id)
+                    .order_by(CustomerAddressORM.created_at)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows]
 
     async def get_for_user(
@@ -73,9 +77,7 @@ class SQLCustomerAddressRepository(CustomerAddressRepository):
         )
         await self.session.flush()
 
-    async def set_fields(
-        self, address: CustomerAddress, user_id: str
-    ) -> None:
+    async def set_fields(self, address: CustomerAddress, user_id: str) -> None:
         result = await self.session.execute(
             select(CustomerAddressORM).where(
                 CustomerAddressORM.id == address.id,
@@ -92,7 +94,7 @@ class SQLCustomerAddressRepository(CustomerAddressRepository):
         orm.province = address.province
         orm.phone = address.phone
         orm.is_default = address.is_default
-        orm.updated_at = datetime.datetime.now(datetime.UTC)
+        orm.updated_at = address.updated_at
         await self.session.flush()
 
     async def set_default_flag(

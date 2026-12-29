@@ -10,9 +10,9 @@ from domain.dashboard import (
     InvalidDashboardPeriodError,
     bucket_start,
     bucket_starts,
-    local_today,
     period_bounds,
 )
+from domain.dates import local_today
 
 
 class TestDashboardPeriod:
@@ -63,11 +63,16 @@ class TestDashboardPeriod:
         period = DashboardPeriod.resolve(
             date(2026, 1, 1), date(2026, 1, 5), date(2026, 6, 1)
         )
-        assert (period.date_from, period.date_to) == (date(2026, 1, 1), date(2026, 1, 5))
+        assert (period.date_from, period.date_to) == (
+            date(2026, 1, 1),
+            date(2026, 1, 5),
+        )
 
     def test_resolve_invalid_explicit_bounds_rejected(self):
         with pytest.raises(InvalidDashboardPeriodError):
-            DashboardPeriod.resolve(date(2026, 2, 1), date(2026, 1, 1), date(2026, 6, 1))
+            DashboardPeriod.resolve(
+                date(2026, 2, 1), date(2026, 1, 1), date(2026, 6, 1)
+            )
 
 
 class TestBusinessDay:
@@ -80,7 +85,9 @@ class TestBusinessDay:
         assert local_today(now) == date(2026, 5, 10)
 
     def test_period_bounds_start_at_local_midnight(self):
-        start, end = period_bounds(DashboardPeriod(date(2026, 5, 10), date(2026, 5, 10)))
+        start, end = period_bounds(
+            DashboardPeriod(date(2026, 5, 10), date(2026, 5, 10))
+        )
         assert start == datetime(2026, 5, 10, 3, 0, tzinfo=UTC)
         assert end == datetime(2026, 5, 11, 3, 0, tzinfo=UTC)
 

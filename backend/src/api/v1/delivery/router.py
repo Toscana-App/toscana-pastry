@@ -65,7 +65,7 @@ async def _issue_link(
     try:
         return await IssueDeliveryLink(orders, links).execute(order_id)
     except DeliveryLinkError as exc:
-        raise _http_error(exc, _NOT_FOUND_ORDER)
+        raise _http_error(exc, _NOT_FOUND_ORDER) from exc
 
 
 @router.get("/{order_id}/delivery-link", response_model=DeliveryLinkResponse)
@@ -94,10 +94,10 @@ async def get_delivery_qr(
     link = await _issue_link(order_id, orders, links)
     try:
         svg = delivery_qr_svg(_public_url(link))
-    except QrUnavailableError:
+    except QrUnavailableError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="qr_unavailable"
-        )
+        ) from exc
     return Response(
         content=svg,
         media_type=QR_MEDIA_TYPE,
@@ -122,7 +122,7 @@ async def resolve_public_delivery(
     try:
         view = await ResolveDeliveryLink(links, orders).execute(token)
     except DeliveryLinkError as exc:
-        raise _http_error(exc, _NOT_FOUND_LINK)
+        raise _http_error(exc, _NOT_FOUND_LINK) from exc
     response.headers.update(_PUBLIC_HEADERS)
     return PublicDeliveryResponse(
         state=view.state.value,

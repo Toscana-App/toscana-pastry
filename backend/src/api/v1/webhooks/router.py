@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -10,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
 from fastapi.requests import Request
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.v1.dependencies import set_rls_webhook_order
 from api.v1.orders.dependencies import get_checkout_provider, get_order_repository
@@ -19,7 +19,6 @@ from data.repositories.sql_order_repository import SQLOrderRepository
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
 from domain.payment_states import PaymentStatus
 from domain.use_cases.apply_payment_event import ApplyPaymentEvent
-from sqlalchemy.ext.asyncio import AsyncSession
 
 _PAYMENT_CURRENCY = "ARS"
 

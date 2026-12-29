@@ -1,13 +1,13 @@
 import datetime
 from typing import Callable
 
-from domain.dashboard import DashboardPeriod, StatusCount, local_today
+from domain.dashboard import DashboardPeriod, StatusCount
+from domain.dates import local_today
 from domain.order import OrderStatus
 from domain.repositories import DashboardRepository
 
 
 class GetOrdersByStatus:
-
     def __init__(
         self,
         repository: DashboardRepository,

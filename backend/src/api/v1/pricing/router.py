@@ -2,8 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from api.v1.dependencies import require_admin, require_role
 from api.v1.money import cents_to_decimal
+from api.v1.pricing.schemas import (
+    AudiencePriceResponse,
+    PreviewRequest,
+    PreviewResponse,
+)
 from api.v1.settings.dependencies import get_settings_repository
-from api.v1.pricing.schemas import AudiencePriceResponse, PreviewRequest, PreviewResponse
 from domain.models import User, UserRole
 from domain.pricing import UnitConversionError, calculate_price
 from domain.pricing_service import AudienceForbiddenError, compute_dual_pricing
@@ -21,13 +25,20 @@ async def preview(
 ):
     settings = await GetSettings(settings_repo).execute()
     items = [
-        (item.qty, item.unit, cents_to_decimal(item.price_per_purchase_unit), item.purchase_unit)
+        (
+            item.qty,
+            item.unit,
+            cents_to_decimal(item.price_per_purchase_unit),
+            item.purchase_unit,
+        )
         for item in payload.line_items
     ]
     try:
         breakdown = calculate_price(items, payload.prep_minutes, settings.to_pricing())
     except (UnitConversionError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
     return PreviewResponse(
         materials=breakdown.materials,
         waste=breakdown.waste,
@@ -45,12 +56,19 @@ async def preview(
 @router.post("/preview/dual", response_model=PreviewResponse | AudiencePriceResponse)
 async def preview_dual(
     payload: PreviewRequest,
-    user: User = Depends(require_role(UserRole.ADMIN, UserRole.NEGOCIO, UserRole.CUSTOMER)),
+    user: User = Depends(
+        require_role(UserRole.ADMIN, UserRole.NEGOCIO, UserRole.CUSTOMER)
+    ),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
 ):
     settings = await GetSettings(settings_repo).execute()
     items = [
-        (item.qty, item.unit, cents_to_decimal(item.price_per_purchase_unit), item.purchase_unit)
+        (
+            item.qty,
+            item.unit,
+            cents_to_decimal(item.price_per_purchase_unit),
+            item.purchase_unit,
+        )
         for item in payload.line_items
     ]
 
@@ -68,7 +86,9 @@ async def preview_dual(
             detail=str(e),
         ) from e
     except (UnitConversionError, ValueError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)) from e
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
 
     if user.role != UserRole.ADMIN:
         return AudiencePriceResponse(

@@ -2,12 +2,26 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from api.v1.money import Money, Qty, Pct
+from api.v1.money import Money, Pct, Qty
+from domain.models import (
+    MAX_PRODUCT_VARIANTS,
+    MAX_RECIPE_LINES,
+    VARIANT_NAME_MAX_LENGTH,
+    VARIANT_NAME_MIN_LENGTH,
+)
 
 ProductDifficulty = Literal["simple", "intermedio", "complejo"]
 RecipeUnit = Literal["kg", "g", "L", "ml", "unidad"]
 ProductTag = Annotated[
     str, StringConstraints(min_length=1, max_length=30, strip_whitespace=True)
+]
+VariantName = Annotated[
+    str,
+    StringConstraints(
+        min_length=VARIANT_NAME_MIN_LENGTH,
+        max_length=VARIANT_NAME_MAX_LENGTH,
+        strip_whitespace=True,
+    ),
 ]
 
 
@@ -19,8 +33,20 @@ class RecipeItemInput(BaseModel):
     unit: RecipeUnit
 
 
-class ProductCreate(BaseModel):
+class VariantInput(BaseModel):
+    """A variant ("sabor"); send ``id`` to keep an existing one, omit it to add."""
 
+    model_config = ConfigDict(extra="forbid")
+
+    id: Optional[str] = Field(default=None, min_length=1, max_length=36)
+    name: VariantName
+    available: bool = True
+    extras: List[RecipeItemInput] = Field(
+        default_factory=list, max_length=MAX_RECIPE_LINES - 1
+    )
+
+
+class ProductCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=2, max_length=120)
@@ -31,10 +57,12 @@ class ProductCreate(BaseModel):
     difficulty: Optional[ProductDifficulty] = None
     tags: List[ProductTag] = Field(default_factory=list, max_length=10)
     recipe: List[RecipeItemInput] = Field(min_length=1, max_length=30)
+    variants: List[VariantInput] = Field(
+        default_factory=list, max_length=MAX_PRODUCT_VARIANTS
+    )
 
 
 class ProductUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: Optional[str] = Field(default=None, min_length=2, max_length=120)
@@ -48,10 +76,12 @@ class ProductUpdate(BaseModel):
         default=None, min_length=1, max_length=30
     )
     available: Optional[bool] = None
+    variants: Optional[List[VariantInput]] = Field(
+        default=None, max_length=MAX_PRODUCT_VARIANTS
+    )
 
 
 class ProductListItem(BaseModel):
-
     id: str
     name: str
     category: str
@@ -62,6 +92,7 @@ class ProductListItem(BaseModel):
     image_url: Optional[str] = None
     image_placeholder: Optional[str] = None
     tags: List[str] = []
+    variant_count: int = 0
 
 
 class ProductListResponse(BaseModel):
@@ -73,7 +104,6 @@ class ProductListResponse(BaseModel):
 
 
 class PriceBreakdownResponse(BaseModel):
-
     materials: Money
     waste: Money
     materials_con_merma: Money
@@ -86,7 +116,6 @@ class PriceBreakdownResponse(BaseModel):
 
 
 class RecipeItemResponse(BaseModel):
-
     ingredient_id: str
     ingredient_name: str
     qty: Qty
@@ -95,6 +124,30 @@ class RecipeItemResponse(BaseModel):
     price_per_unit: Optional[Money] = None
     line_cost: Optional[Money] = None
     missing: bool = False
+
+
+class AudiencePricesResponse(BaseModel):
+    revendedores: Money
+    consumidor_final: Money
+
+
+class VariantResponse(BaseModel):
+    """A variant with its effective recipe price; derived on every read."""
+
+    id: str
+    name: str
+    available: bool
+    position: int
+    extras: List[RecipeItemResponse]
+    complete: bool
+    missing_ingredients: List[str]
+    price: Optional[PriceBreakdownResponse] = None
+    price_per_serving: Optional[Money] = None
+    prices: Optional[AudiencePricesResponse] = None
+
+
+class VariantNamesResponse(BaseModel):
+    names: List[str]
 
 
 class ProductDetailResponse(BaseModel):
@@ -114,6 +167,7 @@ class ProductDetailResponse(BaseModel):
     price: Optional[PriceBreakdownResponse] = None
     price_per_serving: Optional[Money] = None
     recipe: List[RecipeItemResponse]
+    variants: List[VariantResponse] = []
 
 
 class ProductTagCount(BaseModel):

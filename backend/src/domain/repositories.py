@@ -1,11 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional, Sequence, Tuple
-from datetime import datetime, date
+from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
-from domain.customer_address import CustomerAddress
-from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
-from domain.orders import Customer, Order
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
 from domain.budgets import Budget
+from domain.customer_address import CustomerAddress
 from domain.dashboard import (
     DashboardPeriod,
     Granularity,
@@ -15,8 +15,21 @@ from domain.dashboard import (
     StatusCount,
     TopProduct,
 )
-from domain.imports import ImportRow, ImportSession
 from domain.delivery import DeliveryLink
+from domain.imports import ImportRow, ImportSession
+from domain.models import (
+    BusinessSettings,
+    Ingredient,
+    Product,
+    StockMovement,
+    StockStatus,
+    Tenant,
+    User,
+    UserRole,
+)
+from domain.order import Order as PortalOrder
+from domain.orders import Customer, Order, WeeklyProductTotal
+
 
 class UserRepository(ABC):
     @abstractmethod
@@ -36,6 +49,11 @@ class UserRepository(ABC):
         pass
 
     @abstractmethod
+    async def set_password_hash(self, user_id: str, password_hash: str) -> None:
+        """Guarda el hash de contraseña (registro, rehash, reset)."""
+        pass
+
+    @abstractmethod
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         pass
 
@@ -44,8 +62,17 @@ class UserRepository(ABC):
         pass
 
 
-class RefreshTokenRepository(ABC):
+@dataclass(frozen=True)
+class RefreshTokenRecord:
+    jti: str
+    user_id: str
+    family_id: str
+    expires_at: datetime
+    revoked_at: Optional[datetime]
+    successor_jti: Optional[str]
 
+
+class RefreshTokenRepository(ABC):
     @abstractmethod
     async def add(
         self, jti: str, user_id: str, family_id: str, expires_at: datetime
@@ -53,16 +80,66 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
-    async def consume(self, jti: str) -> bool:
+    async def get(self, jti: str) -> Optional[RefreshTokenRecord]:
         pass
 
     @abstractmethod
-    async def revoke_family(self, family_id: str) -> None:
+    async def rotate(
+        self,
+        predecessor_jti: str,
+        successor_jti: str,
+        user_id: str,
+        family_id: str,
+        expires_at: datetime,
+        now: datetime,
+    ) -> bool:
+        pass
+
+    @abstractmethod
+    async def record_successor(self, predecessor_jti: str, successor_jti: str) -> None:
+        pass
+
+    @abstractmethod
+    async def live_record(
+        self, family_id: str, now: datetime
+    ) -> Optional["RefreshTokenRecord"]:
+        pass
+
+    @abstractmethod
+    async def revoke_family(self, family_id: str, now: datetime) -> None:
+        pass
+
+    @abstractmethod
+    async def revoke_all_for_user(self, user_id: str) -> None:
+        """Invalida todas las sesiones activas del usuario (cambio de contraseña)."""
+        pass
+
+
+class PasswordResetTokenRepository(ABC):
+    """Tokens de recuperación: solo se persiste su SHA-256 (RF-P1-16/17)."""
+
+    @abstractmethod
+    async def create(self, user_id: str, token_hash: str, expires_at: datetime) -> None:
+        pass
+
+    @abstractmethod
+    async def consume(self, token_hash: str) -> Optional[str]:
+        """Usa el token (de un solo uso) y devuelve el user_id; None si inválido/expirado."""
+        pass
+
+    @abstractmethod
+    async def revoke_for_user(self, user_id: str) -> None:
+        """Invalida los tokens pendientes del usuario (un solo link vigente)."""
+        pass
+
+    @abstractmethod
+    async def user_id_for_token(self, token_hash: str) -> Optional[str]:
+        """Pre-lee el user_id SIN consumir el token (RF-P1-19: no quemar el
+        link por una contraseña débil). None si inválido, expirado o gastado."""
         pass
 
 
 class GoogleNonceRepository(ABC):
-
     @abstractmethod
     async def issue(self, nonce: str, ttl_seconds: int) -> str:
         pass
@@ -83,7 +160,6 @@ class SettingsRepository(ABC):
 
 
 class TenantRepository(ABC):
-
     @abstractmethod
     async def get_by_user_id(self, user_id: str) -> Tenant | None:
         pass
@@ -94,7 +170,6 @@ class TenantRepository(ABC):
 
 
 class IngredientRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -108,6 +183,15 @@ class IngredientRepository(ABC):
     @abstractmethod
     async def get(self, ingredient_id: str) -> Optional[Ingredient]:
         pass
+
+    async def get_for_update(self, ingredient_id: str) -> Optional[Ingredient]:
+        """Like ``get``, but holds the row until the transaction ends.
+
+        A stock adjustment reads with it, so a concurrent writer (an order
+        or another adjustment) can't change the stock between the read and
+        ``add_movement``.
+        """
+        return await self.get(ingredient_id)
 
     @abstractmethod
     async def get_many(self, ingredient_ids: Sequence[str]) -> List[Ingredient]:
@@ -127,7 +211,11 @@ class IngredientRepository(ABC):
 
     @abstractmethod
     async def soft_delete(self, ingredient_id: str) -> Optional[Ingredient]:
-        pass
+        """Soft-delete the ingredient in one transaction, only if unused.
+
+        Returns None when it doesn't exist or is already deleted. Raises
+        IngredientInUseError when an active product recipe uses it.
+        """
 
     @abstractmethod
     async def count_active_recipes(self, ingredient_id: str) -> int:
@@ -179,17 +267,15 @@ class CustomerAddressRepository(ABC):
         pass
 
     @abstractmethod
-    async def remove(
-        self, address_id: str, user_id: str
-    ) -> Optional[CustomerAddress]:
+    async def remove(self, address_id: str, user_id: str) -> Optional[CustomerAddress]:
         pass
 
     @abstractmethod
     async def commit(self) -> None:
         pass
 
-class ProductRepository(ABC):
 
+class ProductRepository(ABC):
     @abstractmethod
     async def list(
         self,
@@ -202,12 +288,14 @@ class ProductRepository(ABC):
         pass
 
     @abstractmethod
-    async def tag_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def tag_counts(self, published_only: bool = False) -> List[Tuple[str, int]]:
+        """Count products per tag; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
-    async def category_counts(self) -> List[Tuple[str, int]]:
-        pass
+    async def category_counts(
+        self, published_only: bool = False
+    ) -> List[Tuple[str, int]]:
+        """Count products per category; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
     async def get(self, product_id: str) -> Optional[Product]:
@@ -233,9 +321,12 @@ class ProductRepository(ABC):
     async def distinct_categories(self) -> List[str]:
         pass
 
+    @abstractmethod
+    async def variant_names(self) -> List[str]:
+        """Live variant names of live products, once each ignoring case."""
+
 
 class CustomerRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -256,14 +347,11 @@ class CustomerRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_or_create(
-        self, customer: "Customer"
-    ) -> tuple["Customer", bool]:
+    async def get_or_create(self, customer: "Customer") -> tuple["Customer", bool]:
         pass
 
 
 class OrderRepository(ABC):
-
     @abstractmethod
     async def list_orders(
         self,
@@ -287,9 +375,7 @@ class OrderRepository(ABC):
         pass
 
     @abstractmethod
-    async def create_full_from_budget(
-        self, order: "Order", budget_id: str
-    ) -> "Order":
+    async def create_full_from_budget(self, order: "Order", budget_id: str) -> "Order":
         """Insert the order and link it to the budget in one transaction.
 
         Raises BudgetAlreadyConvertedError, with nothing persisted, when the
@@ -301,14 +387,17 @@ class OrderRepository(ABC):
         pass
 
     @abstractmethod
-    async def mark_whatsapp_sent(
-        self, order: "Order", sent_at: datetime
-    ) -> None:
+    async def mark_whatsapp_sent(self, order: "Order", sent_at: datetime) -> None:
         pass
+
+    @abstractmethod
+    async def weekly_product_totals(
+        self, date_from: date, date_to: date, statuses: Sequence[str]
+    ) -> List["WeeklyProductTotal"]:
+        """Units per product + flavor of the orders in range with those statuses."""
 
 
 class BudgetRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -345,8 +434,8 @@ class BudgetRepository(ABC):
     async def mark_sent(self, budget: "Budget") -> "Budget":
         pass
 
-class OrderTransitionStore(ABC):
 
+class OrderTransitionStore(ABC):
     @abstractmethod
     async def lock_order(self, order_id: str) -> Optional["Order"]:
         pass
@@ -375,7 +464,6 @@ class OrderTransitionStore(ABC):
     async def rollback(self) -> None:
         pass
 
-
     @abstractmethod
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
@@ -384,7 +472,6 @@ class OrderTransitionStore(ABC):
 
 
 class DeliveryLinkRepository(ABC):
-
     @abstractmethod
     async def active_for_order(self, order_id: str) -> Optional["DeliveryLink"]:
         pass
@@ -441,6 +528,35 @@ class PaymentEventStore(ABC):
         pass
 
 
+class PaymentExpiryStore(ABC):
+    """Primitivas de persistencia del vencimiento de pago (payment-expiry-sweep).
+
+    Ningun filtrado temporal vive aqui: la decision de vencimiento la toma
+    `is_payment_expired` en el dominio para cada candidato. La transicion se
+    aplica con el guard optimista existente (`rowcount == 1`), de modo que
+    dos corridas expiran una sola vez y liberan el cupon una sola vez.
+    """
+
+    @abstractmethod
+    async def get(self, order_id: str) -> Optional[PortalOrder]:
+        pass
+
+    @abstractmethod
+    async def list_payment_expiry_candidates(self) -> "list[PortalOrder]":
+        """Orders to evaluate for expiry: `new` + `pending` + unpaid.
+
+        State-only filter: no time predicate here. The 24 h decision is the
+        domain's (`is_payment_expired`), applied to every candidate.
+        """
+        pass
+
+    @abstractmethod
+    async def expire_pending_payment(self, order_id: str) -> bool:
+        """Apply the new/pending -> cancelled/failed transition; False if the
+        optimistic guard lost (the order was already expired or paid)."""
+        pass
+
+
 class ReceiptVerificationStore(ABC):
     """O5/S4 — persistencia de ConfirmReceipt/RejectReceipt.
 
@@ -457,11 +573,15 @@ class ReceiptVerificationStore(ABC):
         pass
 
     @abstractmethod
-    async def lock_ingredients(self, ingredient_ids: List[str]) -> Dict[str, Ingredient]:
+    async def lock_ingredients(
+        self, ingredient_ids: List[str]
+    ) -> Dict[str, Ingredient]:
         pass
 
     @abstractmethod
-    async def apply_movements(self, changes: List[Tuple[Ingredient, StockMovement]]) -> None:
+    async def apply_movements(
+        self, changes: List[Tuple[Ingredient, StockMovement]]
+    ) -> None:
         pass
 
     @abstractmethod
@@ -515,7 +635,6 @@ class ReceiptVerificationStore(ABC):
 
 
 class DocumentRepository(ABC):
-
     @abstractmethod
     async def get(self, budget_id: str, content_hash: str) -> Optional[bytes]:
         pass
@@ -526,7 +645,6 @@ class DocumentRepository(ABC):
 
 
 class ImportRepository(ABC):
-
     @abstractmethod
     async def create_session(self, session: ImportSession) -> ImportSession:
         pass
@@ -563,6 +681,21 @@ class ImportRepository(ABC):
         pass
 
     @abstractmethod
+    async def claim_status(
+        self,
+        import_id: str,
+        tenant_id: str,
+        allowed_from: Sequence[str],
+        status: str,
+        confirmed_at: Optional[datetime] = None,
+    ) -> bool:
+        """Move the import to `status` only if it is still in `allowed_from`.
+
+        A single conditional update, without commit: of two concurrent callers
+        only one gets True, and a rollback puts the import back as it was.
+        """
+
+    @abstractmethod
     async def delete_staging_rows(self, import_id: str) -> int:
         pass
 
@@ -572,7 +705,6 @@ class ImportRepository(ABC):
 
 
 class DashboardRepository(ABC):
-
     @abstractmethod
     async def sales_totals(self, period: DashboardPeriod) -> SalesTotals:
         pass

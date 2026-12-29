@@ -2,11 +2,19 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, status, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.v1.uploads import read_upload_capped
 from api.v1.dependencies import require_admin
 from api.v1.imports.adapters.base import ImportAdapter
 from api.v1.imports.dependencies import resolve_adapter
@@ -24,6 +32,7 @@ from api.v1.imports.schemas import (
     ImportSessionOut,
     ImportUploadResponse,
 )
+from api.v1.uploads import read_upload_capped
 from data.db import get_db
 from data.repositories.sql_import_repository import SQLImportRepository
 from domain.imports import (
@@ -39,6 +48,13 @@ from domain.models import User
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
+# P16 (Gaspar): confirm goes straight to `confirmed` from the pending states.
+CONFIRMABLE_STATUSES = (ImportStatus.RECEIVED.value, ImportStatus.IN_REVIEW.value)
+DISCARDABLE_STATUSES = (
+    ImportStatus.RECEIVED.value,
+    ImportStatus.IN_REVIEW.value,
+    ImportStatus.DISCARDED.value,
+)
 MAX_ROWS = 10_000
 FIRST_ERRORS_LIMIT = 10
 
@@ -94,7 +110,7 @@ async def upload(
     except ColumnMismatchError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_mismatch_detail(exc)
-        )
+        ) from exc
 
     if len(raw_rows) > MAX_ROWS:
         raise HTTPException(
@@ -115,9 +131,7 @@ async def upload(
             )
         )
 
-    valid_rows = sum(
-        1 for row in parsed if row.status == ImportRowStatus.VALID
-    )
+    valid_rows = sum(1 for row in parsed if row.status == ImportRowStatus.VALID)
     owner = current_user.id
     session = ImportSession.create(
         tenant_id=owner,
@@ -136,9 +150,7 @@ async def upload(
     await repo.bulk_insert_rows(session.id, owner, parsed)
 
     first_errors = [
-        list(row.errors)
-        for row in parsed
-        if row.status == ImportRowStatus.INVALID
+        list(row.errors) for row in parsed if row.status == ImportRowStatus.INVALID
     ][:FIRST_ERRORS_LIMIT]
     return ImportUploadResponse(
         import_id=session.id,
@@ -213,13 +225,25 @@ async def confirm(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="La importación no existe."
         )
-    if session.status == ImportStatus.CONFIRMED:
+    # Claim the import before inserting: a concurrent confirm or discard waits
+    # on this row and then finds it already confirmed. The rollback in get_db
+    # puts it back as pending if anything below fails.
+    claimed = await repo.claim_status(
+        import_id,
+        current_user.id,
+        CONFIRMABLE_STATUSES,
+        ImportStatus.CONFIRMED.value,
+        confirmed_at=datetime.now(UTC),
+    )
+    if not claimed:
+        await db.rollback()
+        current = await repo.get_session(import_id, current_user.id)
+        if current is not None and current.status == ImportStatus.DISCARDED:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, detail="La importación fue descartada."
+            )
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="La importación ya fue confirmada."
-        )
-    if session.status == ImportStatus.DISCARDED:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, detail="La importación fue descartada."
         )
 
     adapter = resolve_adapter(session.entity)
@@ -242,9 +266,6 @@ async def confirm(
     else:
         message = adapter.confirm_message
 
-    await repo.set_status(
-        import_id, ImportStatus.CONFIRMED.value, confirmed_at=datetime.now(UTC)
-    )
     await repo.delete_staging_rows(import_id)
     await db.commit()
 
@@ -269,14 +290,20 @@ async def discard(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="La importación no existe."
         )
-    if session.status == ImportStatus.CONFIRMED:
+    claimed = await repo.claim_status(
+        import_id,
+        current_user.id,
+        DISCARDABLE_STATUSES,
+        ImportStatus.DISCARDED.value,
+    )
+    if not claimed:
+        # Only `confirmed` is outside DISCARDABLE_STATUSES (discarding twice
+        # stays allowed, as before).
+        await db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             detail="No se puede descartar una importación ya confirmada.",
         )
-    await repo.set_status(import_id, ImportStatus.DISCARDED.value)
     await repo.delete_staging_rows(import_id)
     await db.commit()
-    return DiscardResponse(
-        import_id=import_id, status=ImportStatus.DISCARDED.value
-    )
+    return DiscardResponse(import_id=import_id, status=ImportStatus.DISCARDED.value)

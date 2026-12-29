@@ -49,7 +49,7 @@ def test_new_delivery_token_is_uuid4_and_unique():
         "123",
         "no-es-uuid",
         "../orders/1",
-        str(uuid.uuid1()),
+        "2f1c9a1e-3b7d-11f0-9f42-6a0e4b1c2d3e",  # a uuid1
         "2f1c9a1e-3b7d-4a55-9f42-6a0e4b1c2d3e00",
     ],
 )
@@ -91,8 +91,12 @@ def test_state_is_active_when_link_alive_and_order_in_progress():
 
 
 def test_state_follows_order_status_even_without_materialized_revocation():
-    assert state_for_link(_link(order_status="delivered")) is DeliveryLinkState.DELIVERED
-    assert state_for_link(_link(order_status="cancelled")) is DeliveryLinkState.CANCELLED
+    assert (
+        state_for_link(_link(order_status="delivered")) is DeliveryLinkState.DELIVERED
+    )
+    assert (
+        state_for_link(_link(order_status="cancelled")) is DeliveryLinkState.CANCELLED
+    )
 
 
 def test_state_is_expired_for_revoked_link_on_active_order():

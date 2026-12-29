@@ -28,6 +28,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.invoicing import AfipCaeResult
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 CAE = "75123456789012"
 
@@ -60,7 +61,7 @@ class FakeAfipClient:
 
 
 class FakeInvoicePdfRenderer:
-    def render_invoice_arca(self, payload: dict) -> bytes:
+    async def render_invoice_arca(self, payload: dict) -> bytes:
         return b"%PDF-1.4\n%fake invoice\n%%EOF\n"
 
 
@@ -120,9 +121,8 @@ async def client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict:
@@ -220,7 +220,9 @@ def _request_args(kind: str | None, seeded: dict) -> dict:
 
 @pytest.mark.parametrize(("method", "path", "kind"), ENDPOINTS)
 async def test_anonimo_401(method, path, kind, client: AsyncClient, seeded: dict):
-    response = await client.request(method, path.format(**seeded), **_request_args(kind, seeded))
+    response = await client.request(
+        method, path.format(**seeded), **_request_args(kind, seeded)
+    )
     assert response.status_code == 401, f"{method} {path} -> {response.status_code}"
 
 

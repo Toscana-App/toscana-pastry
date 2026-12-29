@@ -4,7 +4,9 @@ import sqlite3
 from pathlib import Path
 
 SCRIPT = (
-    Path(__file__).resolve().parents[3] / "migrations" / "0032_products_image_placeholder.sql"
+    Path(__file__).resolve().parents[3]
+    / "migrations"
+    / "0032_products_image_placeholder.sql"
 )
 
 
@@ -38,12 +40,14 @@ def test_upgrade_adds_a_nullable_column_and_existing_rows_stay_null():
         "p1": None,
         "p2": None,
     }
-    conn.execute("UPDATE products SET image_placeholder = 'data:image/webp;base64,AA' WHERE id = 'p1'")
+    conn.execute(
+        "UPDATE products SET image_placeholder = 'data:image/webp;base64,AA' WHERE id = 'p1'"
+    )
 
 
 def test_script_has_sections_and_commented_downgrade():
     text = SCRIPT.read_text(encoding="utf-8")
     assert "-- === upgrade (postgres only) ===" in text
-    downgrade = text[text.index("-- === downgrade"):]
+    downgrade = text[text.index("-- === downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())
     assert "image_placeholder" in downgrade

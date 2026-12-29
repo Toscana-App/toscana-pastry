@@ -10,6 +10,7 @@ from data.models import OrderItemORM, OrderORM
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
+from session_support import login_as
 
 PERIOD = {"date_from": "2026-05-01", "date_to": "2026-05-31"}
 BASE = "/api/v1/dashboard"
@@ -25,7 +26,9 @@ async def _add_order(
     when: datetime.datetime,
     status: str,
     payment_method: str,
-    items: list[tuple[str, str, int, str | None] | tuple[str, str, int, str | None, str | None]],
+    items: list[
+        tuple[str, str, int, str | None] | tuple[str, str, int, str | None, str | None]
+    ],
     paid: bool = False,
     discount: str | None = None,
 ) -> None:
@@ -132,9 +135,8 @@ async def client(db_session):
 
 
 async def _headers(client: AsyncClient, email: str) -> dict:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.cookies['auth_token']}"}
+    tokens = await login_as(client, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 @pytest_asyncio.fixture
@@ -218,9 +220,7 @@ class TestSalesSeries:
         }
         assert by_day["2026-05-01"]["orders_count"] == 0
 
-    async def test_weekly_series_buckets_start_on_monday(
-        self, client, admin, seeded
-    ):
+    async def test_weekly_series_buckets_start_on_monday(self, client, admin, seeded):
         response = await client.get(
             f"{BASE}/sales-series",
             params={**PERIOD, "granularity": "week"},
@@ -358,9 +358,7 @@ class TestInvalidPeriod:
             headers=admin,
         )
         assert response.status_code == 422
-        assert response.headers["content-type"].startswith(
-            "application/problem+json"
-        )
+        assert response.headers["content-type"].startswith("application/problem+json")
         body = response.json()
         assert body["status"] == 422
         assert body["code"] == "date_from_after_date_to"
@@ -410,7 +408,9 @@ class TestAuthorization:
     async def test_customer_gets_403(self, client):
         headers = await _headers(client, "customer@example.com")
         for path in self.PATHS:
-            response = await client.get(f"{BASE}/{path}", params=PERIOD, headers=headers)
+            response = await client.get(
+                f"{BASE}/{path}", params=PERIOD, headers=headers
+            )
             assert response.status_code == 403, path
 
 

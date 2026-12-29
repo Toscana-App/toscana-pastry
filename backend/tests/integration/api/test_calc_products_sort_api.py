@@ -1,11 +1,5 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -38,7 +32,7 @@ from data.repositories.calc.sql_calc_supplier_repository import (
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
-
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -95,14 +89,9 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _admin(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 def _auth(token: str) -> dict:
@@ -141,9 +130,11 @@ async def _create_product_category(
 
 async def _seed_sort_products(client: AsyncClient, token: str) -> dict:
     material = await _create_material(
-        client, token,
+        client,
+        token,
         unit_of_measure="kg",
-        purchase_total_price=10000, package_quantity="1",
+        purchase_total_price=10000,
+        package_quantity="1",
     )
     lines = [{"material_id": material["id"], "quantity_used": "1"}]
     alpha = await _create_product(
@@ -170,8 +161,6 @@ async def _names(client: AsyncClient, token: str, **params) -> list:
     )
     assert response.status_code == 200, response.text
     return [item["name"] for item in response.json()["items"]]
-
-
 
 
 class TestSortParam:
@@ -324,16 +313,16 @@ class TestSortParam:
             assert bodies[0]["total"] == bodies[1]["total"] == 3
 
 
-
-
 class TestEnrichedItem:
     async def test_item_fields_and_computed_costs(self, client):
         token = await _admin(client)
         cat = await _create_product_category(client, token, name="Postres")
         material = await _create_material(
-            client, token,
+            client,
+            token,
             unit_of_measure="kg",
-            purchase_total_price=10000, package_quantity="1",
+            purchase_total_price=10000,
+            package_quantity="1",
         )
         await _create_product(
             client,
@@ -345,9 +334,7 @@ class TestEnrichedItem:
             margin_percent="50",
             materials=[{"material_id": material["id"], "quantity_used": "1"}],
         )
-        response = await client.get(
-            "/api/v1/calc/products", headers=_auth(token)
-        )
+        response = await client.get("/api/v1/calc/products", headers=_auth(token))
         assert response.status_code == 200
         item = response.json()["items"][0]
         assert set(item.keys()) == {
@@ -373,9 +360,7 @@ class TestEnrichedItem:
     async def test_item_without_category_has_null_category_name(self, client):
         token = await _admin(client)
         await _create_product(client, token, name="SinCategoria")
-        response = await client.get(
-            "/api/v1/calc/products", headers=_auth(token)
-        )
+        response = await client.get("/api/v1/calc/products", headers=_auth(token))
         assert response.status_code == 200
         item = response.json()["items"][0]
         assert item["category_name"] is None

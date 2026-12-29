@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Sequence
 
 from domain.models import UserRole
@@ -25,7 +25,6 @@ def derive_audience_price(
 
 @dataclass(frozen=True)
 class PricingBreakdown:
-
     materials: Decimal
     waste: Decimal
     materials_con_merma: Decimal
@@ -72,9 +71,7 @@ def compute_dual_pricing(
 
     audience = resolve_audience(user_role, requested_audience)
 
-    base_breakdown = calculate_price(
-        line_items, prep_minutes, settings.to_pricing()
-    )
+    base_breakdown = calculate_price(line_items, prep_minutes, settings.to_pricing())
 
     if audience == "consumidor_final":
         final_price = derive_audience_price(

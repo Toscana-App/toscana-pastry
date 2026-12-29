@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -7,7 +6,6 @@ from pydantic import BaseModel, Field
 
 
 class SendResponse(BaseModel):
-
     id: str
     provider: str
     status: str
@@ -21,7 +19,6 @@ class SendResponse(BaseModel):
 
 
 class SendListResponse(BaseModel):
-
     items: list[SendResponse]
     total: int
     page: int
@@ -29,7 +26,6 @@ class SendListResponse(BaseModel):
 
 
 class SendStatsResponse(BaseModel):
-
     total: int
     sent: int
     delivered: int
@@ -39,12 +35,10 @@ class SendStatsResponse(BaseModel):
 
 
 class ResendResponse(BaseModel):
-
     send: SendResponse
 
 
 class ResendBudgetDetail(BaseModel):
-
     code: str = "whatsapp_budget_exceeded"
     limit: int = 500
     retry_after: str = Field(description="Dia sugerido para reintentar (ISO 8601)")

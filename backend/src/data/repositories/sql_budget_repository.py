@@ -19,7 +19,6 @@ from data.models import (
     TenantSequenceORM,
 )
 from domain.budgets import (
-    BUDGET_STATUSES,
     Budget,
     BudgetItem,
     CalculationMode,
@@ -27,8 +26,8 @@ from domain.budgets import (
 )
 
 BUDGET_SEQUENCE_KEY = "budget"
-
-
+# Advisory lock key for the daily WhatsApp send limit (transaction scoped).
+WHATSAPP_DAILY_LIMIT_LOCK_KEY = 7_311_090_001
 
 
 def _budget_to_domain(orm: BudgetORM) -> Budget:
@@ -42,6 +41,8 @@ def _budget_to_domain(orm: BudgetORM) -> Budget:
             price_overridden=item.price_overridden,
             tags=tuple(item.tags or []),
             id=item.id,
+            variant_id=item.variant_id,
+            variant_name=item.variant_name,
         )
         for item in orm.items
     )
@@ -88,6 +89,8 @@ def _snapshot_to_json(budget: Budget) -> str:
                     "unit_selling": str(item.unit_selling),
                     "price_overridden": item.price_overridden,
                     "tags": list(item.tags),
+                    "variant_id": item.variant_id,
+                    "variant_name": item.variant_name,
                 }
                 for item in budget.items
             ],
@@ -105,7 +108,6 @@ def _snapshot_to_json(budget: Budget) -> str:
 class SQLBudgetRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
-
 
     async def get(self, budget_id: str) -> Optional[Budget]:
         result = await self.session.execute(
@@ -129,36 +131,47 @@ class SQLBudgetRepository:
         if status:
             filters.append(BudgetORM.status == status)
         if q and q.strip():
-            from data.accent import accent_fold
+            from data.accent import accent_fold, contains_pattern
 
-            folded = accent_fold(q) or q
+            pattern = contains_pattern(accent_fold(q) or q)
             filters.append(
                 or_(
-                    func.accent_fold(BudgetORM.customer_name).like(f"%{folded}%"),
-                    BudgetORM.seq.like(f"%{folded}%"),
+                    func.accent_fold(BudgetORM.customer_name).like(
+                        pattern, escape="\\"
+                    ),
+                    BudgetORM.seq.like(pattern, escape="\\"),
                 )
             )
         if date_from is not None:
-            filters.append(BudgetORM.created_at >= datetime.combine(date_from, datetime.min.time(), tzinfo=timezone.utc))
+            filters.append(
+                BudgetORM.created_at
+                >= datetime.combine(date_from, datetime.min.time(), tzinfo=timezone.utc)
+            )
         if date_to is not None:
-            filters.append(BudgetORM.created_at <= datetime.combine(date_to, datetime.max.time(), tzinfo=timezone.utc))
+            filters.append(
+                BudgetORM.created_at
+                <= datetime.combine(date_to, datetime.max.time(), tzinfo=timezone.utc)
+            )
         total = (
             await self.session.execute(
                 select(func.count()).select_from(BudgetORM).where(*filters)
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(BudgetORM)
-                .where(*filters)
-                .options(selectinload(BudgetORM.items))
-                .order_by(BudgetORM.created_at.desc(), BudgetORM.id.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(BudgetORM)
+                    .where(*filters)
+                    .options(selectinload(BudgetORM.items))
+                    .order_by(BudgetORM.created_at.desc(), BudgetORM.id.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_budget_to_domain(orm) for orm in rows], total
-
 
     async def _bump_sequence(self) -> Optional[int]:
         return (
@@ -182,7 +195,8 @@ class SQLBudgetRepository:
             except IntegrityError:
                 pass
             current = await self._bump_sequence()
-        assert current is not None
+        if current is None:
+            raise RuntimeError("tenant sequence could not be allocated")
         return format_sequence(current)
 
     async def create(self, budget: Budget) -> Budget:
@@ -198,7 +212,9 @@ class SQLBudgetRepository:
                 delivery_address=budget.delivery_address,
                 status=budget.status,
                 calculation_mode=budget.calculation_mode.value,
-                margin_pct=str(budget.margin_pct) if budget.margin_pct is not None else None,
+                margin_pct=str(budget.margin_pct)
+                if budget.margin_pct is not None
+                else None,
                 version=budget.version,
                 created_at=now,
                 updated_at=now,
@@ -217,12 +233,12 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()
-            return dataclasses.replace(
-                budget, seq=seq, created_at=now, updated_at=now
-            )
+            return dataclasses.replace(budget, seq=seq, created_at=now, updated_at=now)
         except Exception:
             await self.session.rollback()
             raise
@@ -264,12 +280,12 @@ class SQLBudgetRepository:
                         price_overridden=item.price_overridden,
                         tags=list(item.tags),
                         position=index,
+                        variant_id=item.variant_id,
+                        variant_name=item.variant_name,
                     )
                 )
             await self.session.commit()
-            return dataclasses.replace(
-                budget, updated_at=orm.updated_at
-            )
+            return dataclasses.replace(budget, updated_at=orm.updated_at)
         except Exception:
             await self.session.rollback()
             raise
@@ -284,30 +300,42 @@ class SQLBudgetRepository:
         try:
             await self.session.delete(orm)
             versions = (
-                await self.session.execute(
-                    select(BudgetVersionORM).where(
-                        BudgetVersionORM.budget_id == budget_id
+                (
+                    await self.session.execute(
+                        select(BudgetVersionORM).where(
+                            BudgetVersionORM.budget_id == budget_id
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             for version in versions:
                 await self.session.delete(version)
             documents = (
-                await self.session.execute(
-                    select(BudgetDocumentORM).where(
-                        BudgetDocumentORM.budget_id == budget_id
+                (
+                    await self.session.execute(
+                        select(BudgetDocumentORM).where(
+                            BudgetDocumentORM.budget_id == budget_id
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             for document in documents:
                 await self.session.delete(document)
             events = (
-                await self.session.execute(
-                    select(BudgetEventORM).where(
-                        BudgetEventORM.budget_id == budget_id
+                (
+                    await self.session.execute(
+                        select(BudgetEventORM).where(
+                            BudgetEventORM.budget_id == budget_id
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             for event in events:
                 await self.session.delete(event)
             await self.session.commit()
@@ -315,7 +343,6 @@ class SQLBudgetRepository:
         except Exception:
             await self.session.rollback()
             raise
-
 
     async def mark_converted(self, budget_id: str, order_id: str) -> bool:
         try:
@@ -330,7 +357,6 @@ class SQLBudgetRepository:
         except Exception:
             await self.session.rollback()
             raise
-
 
     async def mark_sent(self, budget: Budget) -> Budget:
         try:
@@ -366,11 +392,18 @@ class SQLBudgetRepository:
             await self.session.rollback()
             raise
 
-
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
         try:
+            # Serializes concurrent sends: without the lock, two READ COMMITTED
+            # transactions both count below the limit and both insert. SQLite
+            # (used by some API tests) already serializes writers and has no
+            # advisory locks.
+            if self.session.get_bind().dialect.name == "postgresql":
+                await self.session.execute(
+                    select(func.pg_advisory_xact_lock(WHATSAPP_DAILY_LIMIT_LOCK_KEY))
+                )
             now = datetime.now(timezone.utc)
             sent_count = (
                 select(func.count())

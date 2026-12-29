@@ -17,8 +17,6 @@ def _ingredient(qty="0", threshold="0"):
     )
 
 
-
-
 def test_status_empty_when_zero():
     assert stock_status(Decimal("0"), Decimal("5")) is _empty()
 
@@ -61,11 +59,11 @@ def _ok():
     return StockStatus.OK
 
 
-
-
 def test_apply_positive_movement():
     ingredient = _ingredient(qty="10")
-    updated, movement = apply_movement(ingredient, Decimal("5"), "compra", ref="pedido 42")
+    updated, movement = apply_movement(
+        ingredient, Decimal("5"), "compra", ref="pedido 42"
+    )
     assert updated.stock_qty == Decimal("15")
     assert movement.qty_delta == Decimal("5")
     assert movement.reason == "compra"

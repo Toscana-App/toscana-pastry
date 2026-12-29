@@ -3,14 +3,13 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Dict, Mapping, Optional, Tuple
 
-from domain.models import BusinessSettings, Ingredient, Product, PricingSettings
+from domain.models import BusinessSettings, Ingredient, PricingSettings, Product
 from domain.orders import OrderItemSnapshot, OrderItemSnapshotLine
 from domain.pricing import (
     CostBreakdown,
     UnitConversionError,
     calculate_price,
     cost_of_quantity,
-    round_to_step,
     to_base_units,
     unit_family,
 )
@@ -54,7 +53,9 @@ def price_order_item(
         ingredient = ingredients_by_id.get(item.ingredient_id)
         qty_unit = Decimal(item.qty) * scale * Decimal(qty)
         if _has_price(ingredient):
-            line_items.append((qty_unit, item.unit, ingredient.price_per_unit, ingredient.unit))
+            line_items.append(
+                (qty_unit, item.unit, ingredient.price_per_unit, ingredient.unit)
+            )
         else:
             line_items.append((qty_unit, item.unit, Decimal("0"), item.unit))
             if ingredient is not None:
@@ -64,9 +65,7 @@ def price_order_item(
 
     labor_minutes = Decimal(product.prep_time_min) * scale * Decimal(qty)
 
-    breakdown: CostBreakdown = calculate_price(
-        line_items, labor_minutes, pricing
-    )
+    breakdown: CostBreakdown = calculate_price(line_items, labor_minutes, pricing)
 
     lines: Tuple[OrderItemSnapshotLine, ...] = ()
     for item in product.recipe:
@@ -81,7 +80,8 @@ def price_order_item(
         lines = lines + (
             OrderItemSnapshotLine(
                 ingredient_id=item.ingredient_id,
-                ingredient_name=ingredient.name if ingredient is not None
+                ingredient_name=ingredient.name
+                if ingredient is not None
                 else f"insumo borrado ({item.ingredient_id})",
                 qty=qty_scaled,
                 unit=item.unit,

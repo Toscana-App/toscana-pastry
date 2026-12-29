@@ -1,32 +1,32 @@
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from main import app
-from data.models import Base
-from data.accent import accent_fold
-from data.db import get_db
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.repositories.sql_customer_repository import SQLCustomerRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
-from data.repositories.sql_budget_repository import SQLBudgetRepository
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
+from api.v1.budgets.dependencies import get_budget_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
-from api.v1.products.dependencies import get_product_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
-    get_product_repository,
 )
-from api.v1.budgets.dependencies import get_budget_repository
+from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
+from data.accent import accent_fold
+from data.db import get_db
+from data.models import Base
+from data.repositories.sql_budget_repository import SQLBudgetRepository
+from data.repositories.sql_customer_repository import SQLCustomerRepository
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -75,7 +75,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_customer_repository] = override_get_customer_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
@@ -93,19 +95,13 @@ async def client(db_session):
 
 
 async def _admin_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "admin@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="admin@example.com")
+    return tokens.access_token
 
 
 async def _customer_token(client: AsyncClient) -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": "customer@example.com"}
-    )
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email="customer@example.com")
+    return tokens.access_token
 
 
 async def _set_settings(client: AsyncClient, token: str) -> None:
@@ -131,7 +127,10 @@ async def _set_settings(client: AsyncClient, token: str) -> None:
 
 
 async def _make_customer(
-    client: AsyncClient, token: str, name: str, phone: str,
+    client: AsyncClient,
+    token: str,
+    name: str,
+    phone: str,
     delivery_address: str | None = None,
 ) -> str:
     body: dict = {"name": name, "phone": phone}
@@ -163,16 +162,16 @@ async def _make_flour(client: AsyncClient, token: str, price: int = 280000) -> s
 
 
 async def _make_torta(
-    client: AsyncClient, token: str, flour_id: str,
+    client: AsyncClient,
+    token: str,
+    flour_id: str,
     tags: list[str] | None = None,
 ) -> str:
     body: dict = {
         "name": "Torta de Limón",
         "category": "Tortas",
         "description": "Torta clásica",
-        "recipe": [
-            {"ingredient_id": flour_id, "qty": "250", "unit": "g"}
-        ],
+        "recipe": [{"ingredient_id": flour_id, "qty": "250", "unit": "g"}],
         "prep_time_min": 30,
         "servings": 6,
     }
@@ -192,9 +191,7 @@ async def _setup(client: AsyncClient):
     await _set_settings(client, token)
     flour_id = await _make_flour(client, token)
     torta_id = await _make_torta(client, token, flour_id)
-    customer_id = await _make_customer(
-        client, token, "María", "+357 555-1234"
-    )
+    customer_id = await _make_customer(client, token, "María", "+357 555-1234")
     return token, flour_id, torta_id, customer_id
 
 
@@ -241,8 +238,6 @@ async def _list(client: AsyncClient, token: str, **params) -> dict:
     )
     assert response.status_code == 200, response.text
     return response.json()
-
-
 
 
 class TestBudgetCreate:
@@ -294,8 +289,13 @@ class TestBudgetCreate:
     async def test_modos_manual_con_override(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         body = await _create_budget(
-            client, token, customer_id, torta_id,
-            qty=1, mode="manual", price_override=200000,
+            client,
+            token,
+            customer_id,
+            torta_id,
+            qty=1,
+            mode="manual",
+            price_override=200000,
         )
         item = body["items"][0]
         assert item["unit_cost"] == 77500
@@ -314,8 +314,13 @@ class TestBudgetCreate:
     async def test_ganancia_negativa_permitida(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         body = await _create_budget(
-            client, token, customer_id, torta_id,
-            qty=1, mode="manual", price_override=50000,
+            client,
+            token,
+            customer_id,
+            torta_id,
+            qty=1,
+            mode="manual",
+            price_override=50000,
         )
         assert body["summary"]["ganancia"] == -27500
         assert body["summary"]["total_venta"] == 50000
@@ -377,7 +382,6 @@ class TestBudgetCreate:
         )
         assert response.status_code == 403
 
-
     async def test_crear_con_direccion_de_entrega(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         response = await client.post(
@@ -420,9 +424,7 @@ class TestBudgetCreate:
         body = await _create_budget(client, token, customer_id, torta_id, qty=2)
         assert body["delivery_address"] is None
 
-    async def test_direccion_explicita_tiene_precedencia(
-        self, client: AsyncClient
-    ):
+    async def test_direccion_explicita_tiene_precedencia(self, client: AsyncClient):
         token, _, torta_id, _ = await _setup(client)
         customer_id = await _make_customer(
             client,
@@ -442,8 +444,6 @@ class TestBudgetCreate:
         )
         assert response.status_code == 201
         assert response.json()["delivery_address"] == "Calle Nueva 2"
-
-
 
 
 class TestBudgetRead:
@@ -508,14 +508,10 @@ class TestBudgetItemTags:
         assert detail["items"][0]["qty"] == 3
         assert detail["items"][0]["tags"] == ["vegano"]
 
-    async def test_producto_sin_tags_responde_lista_vacia(
-        self, client: AsyncClient
-    ):
+    async def test_producto_sin_tags_responde_lista_vacia(self, client: AsyncClient):
         token, _flour_id, torta_id, customer_id = await _setup(client)
         body = await _create_budget(client, token, customer_id, torta_id, qty=2)
         assert body["items"][0]["tags"] == []
-
-
 
 
 class TestBudgetUpdate:
@@ -620,8 +616,6 @@ class TestBudgetUpdate:
         assert changed.json()["delivery_address"] == "Pasaje 12, San Francisco"
 
 
-
-
 class TestBudgetRecalculate:
     async def test_refleja_nuevos_precios_de_insumos(self, client: AsyncClient):
         token, flour_id, torta_id, customer_id = await _setup(client)
@@ -650,9 +644,7 @@ class TestBudgetRecalculate:
         )
         assert detail.json()["items"][0]["unit_cost"] == 257475
 
-    async def test_recalcular_conserve_el_override_de_margen(
-        self, client: AsyncClient
-    ):
+    async def test_recalcular_conserve_el_override_de_margen(self, client: AsyncClient):
         token, flour_id, torta_id, customer_id = await _setup(client)
         body = await _create_budget(
             client, token, customer_id, torta_id, qty=1, margin_pct="50"
@@ -680,8 +672,6 @@ class TestBudgetRecalculate:
             headers={"Authorization": f"Bearer {customer_token}"},
         )
         assert response.status_code == 403
-
-
 
 
 class TestBudgetSend:
@@ -745,8 +735,6 @@ class TestBudgetSend:
             headers={"Authorization": f"Bearer {customer_token}"},
         )
         assert response.status_code == 403
-
-
 
 
 class TestConvertToOrder:
@@ -847,9 +835,7 @@ class TestMoneyContract:
             json={
                 "customer_id": customer_id,
                 "calculation_mode": "manual",
-                "items": [
-                    {"product_id": torta_id, "qty": 1, "price_override": bad}
-                ],
+                "items": [{"product_id": torta_id, "qty": 1, "price_override": bad}],
             },
             headers={"Authorization": f"Bearer {token}"},
         )
@@ -860,8 +846,13 @@ class TestConvertRules:
     async def test_conserva_el_precio_manual(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         body = await _create_budget(
-            client, token, customer_id, torta_id, qty=2,
-            mode="manual", price_override=2000,
+            client,
+            token,
+            customer_id,
+            torta_id,
+            qty=2,
+            mode="manual",
+            price_override=2000,
         )
         await _send(client, token, body["id"])
         response = await client.post(
@@ -916,8 +907,6 @@ class TestConvertRules:
         assert stored.order_id == response.json()["order_id"]
 
 
-
-
 class TestBudgetDelete:
     async def test_borra_y_secuencia_no_se_reutiliza(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
@@ -958,8 +947,6 @@ class TestBudgetDelete:
         assert response.status_code == 403
 
 
-
-
 class TestBudgetList:
     async def test_busqueda_por_cliente_y_secuencia(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
@@ -979,10 +966,18 @@ class TestBudgetList:
         assert (await _list(client, token, q="#00002"))["total"] == 1
         assert (await _list(client, token, q="zorro"))["total"] == 0
 
+    async def test_busqueda_toma_comodines_literalmente(self, client: AsyncClient):
+        token, _, torta_id, customer_id = await _setup(client)
+        await _create_budget(client, token, customer_id, torta_id)
+
+        assert (await _list(client, token, q="_"))["total"] == 0
+        assert (await _list(client, token, q="%"))["total"] == 0
+        assert (await _list(client, token, q="ma_ia"))["total"] == 0
+
     async def test_filtro_por_estado(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         b1 = await _create_budget(client, token, customer_id, torta_id)
-        b2 = await _create_budget(client, token, customer_id, torta_id)
+        await _create_budget(client, token, customer_id, torta_id)
         await client.post(
             f"/api/v1/budgets/{b1['id']}/send",
             headers={"Authorization": f"Bearer {token}"},

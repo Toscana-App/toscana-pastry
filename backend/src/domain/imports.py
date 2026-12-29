@@ -10,7 +10,6 @@ STAGING_TTL = timedelta(days=7)
 
 
 class ImportStatus(str, Enum):
-
     RECEIVED = "received"
     IN_REVIEW = "in_review"
     CONFIRMED = "confirmed"
@@ -18,13 +17,11 @@ class ImportStatus(str, Enum):
 
 
 class ImportRowStatus(str, Enum):
-
     VALID = "valid"
     INVALID = "invalid"
 
 
 class ColumnMismatchError(ValueError):
-
     def __init__(self, missing: Sequence[str], extra: Sequence[str]):
         self.missing = list(missing)
         self.extra = list(extra)
@@ -34,9 +31,7 @@ class ColumnMismatchError(ValueError):
         )
 
 
-def check_columns(
-    template_columns: Sequence[str], file_columns: Sequence[str]
-) -> None:
+def check_columns(template_columns: Sequence[str], file_columns: Sequence[str]) -> None:
     file_set = set(file_columns)
     missing = [c for c in template_columns if c not in file_set]
     extra = [c for c in file_columns if c not in set(template_columns)]
@@ -46,7 +41,6 @@ def check_columns(
 
 @dataclass
 class ImportRow:
-
     row_number: int
     status: ImportRowStatus
     data: Mapping[str, Any]
@@ -55,7 +49,6 @@ class ImportRow:
 
 @dataclass
 class ImportSession:
-
     id: str
     tenant_id: str
     user_id: str

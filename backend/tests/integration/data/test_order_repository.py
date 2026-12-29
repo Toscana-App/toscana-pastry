@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -6,12 +5,6 @@ import uuid
 from decimal import Decimal
 
 import pytest_asyncio
-from sqlalchemy import event
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from data.repositories.sql_order_repository import SQLOrderRepository
 from domain.order import Order, OrderItem, PaymentMethod, PaymentStatus
@@ -38,7 +31,6 @@ async def order_with_repo(db_session):
 
 
 class TestUpdatePaymentStatus:
-
     async def test_pending_updates_status_without_reference(self, order_with_repo):
         order, repo = order_with_repo
         result = await repo.update_payment_status(
@@ -76,7 +68,6 @@ class TestUpdatePaymentStatus:
 
 
 class TestRecordPaymentEvent:
-
     async def test_first_insert_succeeds(self, order_with_repo):
         order, repo = order_with_repo
         result = await repo.record_payment_event(
@@ -139,7 +130,6 @@ class TestRecordPaymentEvent:
 
 
 class TestGetPaymentEvent:
-
     async def test_existing_event_returns_true(self, order_with_repo):
         order, repo = order_with_repo
         await repo.record_payment_event(

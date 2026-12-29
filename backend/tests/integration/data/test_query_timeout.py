@@ -10,7 +10,9 @@ from pg_support import TEST_DATABASE_URL, make_test_engine
 
 
 async def test_slow_query_is_cut_at_the_statement_timeout():
-    engine = build_engine(TEST_DATABASE_URL, statement_timeout_ms=100, poolclass=NullPool)
+    engine = build_engine(
+        TEST_DATABASE_URL, statement_timeout_ms=100, poolclass=NullPool
+    )
     try:
         async with engine.connect() as conn:
             started = time.monotonic()
@@ -22,7 +24,9 @@ async def test_slow_query_is_cut_at_the_statement_timeout():
 
 
 async def test_query_under_the_timeout_runs():
-    engine = build_engine(TEST_DATABASE_URL, statement_timeout_ms=1000, poolclass=NullPool)
+    engine = build_engine(
+        TEST_DATABASE_URL, statement_timeout_ms=1000, poolclass=NullPool
+    )
     try:
         async with engine.connect() as conn:
             assert (await conn.execute(text("SELECT 1"))).scalar() == 1
@@ -37,7 +41,9 @@ async def test_test_engine_uses_the_configured_timeout():
         async with engine.connect() as conn:
             value = (
                 await conn.execute(
-                    text("SELECT setting FROM pg_settings WHERE name = 'statement_timeout'")
+                    text(
+                        "SELECT setting FROM pg_settings WHERE name = 'statement_timeout'"
+                    )
                 )
             ).scalar()
         assert value == str(settings.DB_STATEMENT_TIMEOUT_MS)

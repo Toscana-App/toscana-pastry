@@ -1,28 +1,28 @@
-
 import csv
 import uuid
 from decimal import Decimal
 
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from main import app
+from api.v1.auth.dependencies import get_user_repository
+from api.v1.ingredients.dependencies import get_ingredient_repository
+from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
 from data.accent import accent_fold
+from data.db import get_db
 from data.models import Base, ProductORM, RecipeItemORM
 from data.repositories.sql_ingredient_repository import SQLIngredientRepository
 from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
-from data.db import get_db
-from api.v1.auth.dependencies import get_user_repository
-from api.v1.ingredients.dependencies import get_ingredient_repository
-from api.v1.products.dependencies import get_product_repository
-from api.v1.settings.dependencies import get_settings_repository
 from domain.models import Ingredient, User, UserRole
 from domain.pricing_service import AudienceForbiddenError, resolve_audience
+from main import app
+from session_support import login_as
 
 SETTINGS = "/api/v1/tenant/settings"
 DUAL = "/api/v1/pricing/preview/dual"
@@ -31,9 +31,22 @@ PDF = "/api/v1/products/pricelist/pdf"
 PRODUCTS = "/api/v1/products"
 
 ITEMS = [
-    {"qty": "250", "unit": "g", "price_per_purchase_unit": 280000, "purchase_unit": "kg"},
+    {
+        "qty": "250",
+        "unit": "g",
+        "price_per_purchase_unit": 280000,
+        "purchase_unit": "kg",
+    },
 ]
-LEAKY = {"base", "materials", "labor", "gas", "margin_pct", "waste", "materials_con_merma"}
+LEAKY = {
+    "base",
+    "materials",
+    "labor",
+    "gas",
+    "margin_pct",
+    "waste",
+    "materials_con_merma",
+}
 
 
 @pytest_asyncio.fixture
@@ -42,7 +55,9 @@ async def client():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fn(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -86,13 +101,15 @@ async def client():
 
 
 async def _h(ac, email):
-    r = await ac.post("/api/v1/auth/login", json={"email": email})
-    return {"Authorization": f"Bearer {r.cookies['auth_token']}"}
+    tokens = await login_as(ac, email=email)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 async def _add(ac, name, price="100"):
     ingredient = await SQLIngredientRepository(ac.session).create(
-        Ingredient(name=name, unit="kg", price_per_unit=Decimal(price), stock_qty=Decimal("5"))
+        Ingredient(
+            name=name, unit="kg", price_per_unit=Decimal(price), stock_qty=Decimal("5")
+        )
     )
     product_id = str(uuid.uuid4())
     product = ProductORM(
@@ -122,11 +139,16 @@ async def _add(ac, name, price="100"):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "email,aud",
-    [("negocio@example.com", "revendedores"), ("cliente@example.com", "consumidor_final")],
+    [
+        ("negocio@example.com", "revendedores"),
+        ("cliente@example.com", "consumidor_final"),
+    ],
 )
 async def test_preview_dual_non_admin_only_audience_and_price(client, email, aud):
     r = await client.post(
-        DUAL, json={"line_items": ITEMS, "prep_minutes": 30}, headers=await _h(client, email)
+        DUAL,
+        json={"line_items": ITEMS, "prep_minutes": 30},
+        headers=await _h(client, email),
     )
     assert r.status_code == 200
     body = r.json()
@@ -168,11 +190,13 @@ async def test_csv_neutralizes_formula_injection(client):
     await _add(client, "@SUM(A1)")
     await _add(client, "Harina")
     r = await client.get(
-        CSV, params={"audience": "revendedores"}, headers=await _h(client, "admin@example.com")
+        CSV,
+        params={"audience": "revendedores"},
+        headers=await _h(client, "admin@example.com"),
     )
     rows = list(csv.reader(r.content.decode().splitlines()))[1:]
     names = {row[0] for row in rows}
-    assert "'=HYPERLINK(\"http://evil\",\"x\")" in names
+    assert '\'=HYPERLINK("http://evil","x")' in names
     assert {"'+cmd", "'-1+1", "'@SUM(A1)", "Harina"} <= names
     assert not any(n.startswith(("=", "+", "-", "@")) for n in names)
 
@@ -199,12 +223,16 @@ async def test_pdf_render_failure_is_generic_503(client, monkeypatch):
     await _add(client, "Harina")
 
     class Boom:
-        def render_pricelist(self, rows, audience_label, business_name="", footer_text=""):
+        async def render_pricelist(
+            self, rows, audience_label, business_name="", footer_text=""
+        ):
             raise PdfServiceError("pdfgenerator upstream 502: /secret/path/libpango.so")
 
     monkeypatch.setitem(app.dependency_overrides, get_pdf_client, lambda: Boom())
     r = await client.get(
-        PDF, params={"audience": "revendedores"}, headers=await _h(client, "admin@example.com")
+        PDF,
+        params={"audience": "revendedores"},
+        headers=await _h(client, "admin@example.com"),
     )
     assert r.status_code == 503
     assert r.headers["content-type"].startswith("application/problem+json")

@@ -7,7 +7,6 @@ class TenantAlreadyExistsError(Exception):
 
 
 class CreateTenant:
-
     def __init__(self, repository: TenantRepository):
         self._repository = repository
 

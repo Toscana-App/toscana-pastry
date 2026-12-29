@@ -2,12 +2,14 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 import domain.auth.google as google_domain
+from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from api.v1.auth.google import GOOGLE_SIGNIN_FAILED_DETAIL
 from core.config import settings as app_settings
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
-from domain.models import User, UserRole
+from domain.models import User
 from main import app
-from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from session_support import login_as
 
 NONCE_PATH = "/api/v1/auth/google/nonce"
 SIGNIN_PATH = "/api/v1/auth/google/signin"
@@ -27,7 +29,6 @@ def google_config(monkeypatch):
 
 
 class _FakeVerify:
-
     def __init__(self, payload=None, exc=None):
         self.payload = payload
         self.exc = exc
@@ -80,8 +81,7 @@ async def _fetch_nonce(ac) -> str:
 
 
 async def _login_local(ac, email=LOCAL_EMAIL) -> None:
-    response = await ac.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
+    await login_as(ac, email=email)
 
 
 @pytest.mark.asyncio
@@ -109,9 +109,7 @@ async def test_link_happy_path_links_and_signin_no_longer_conflicts(
         await _login_local(ac)
         nonce = await _fetch_nonce(ac)
         verify.payload = _payload(nonce)
-        link = await ac.post(
-            LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN
-        )
+        link = await ac.post(LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN)
         nonce2 = await _fetch_nonce(ac)
         verify.payload = _payload(nonce2)
         signin = await ac.post(
@@ -229,9 +227,7 @@ async def test_link_google_id_taken_by_other_user_is_409(
 
 
 @pytest.mark.asyncio
-async def test_link_cross_site_is_403_before_any_verification(
-    link_app, monkeypatch
-):
+async def test_link_cross_site_is_403_before_any_verification(link_app, monkeypatch):
     verify = _FakeVerify(payload=_payload("n"))
     monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
     async with _client() as ac:
@@ -251,13 +247,15 @@ async def test_link_invalid_token_is_401(link_app, monkeypatch):
     monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
     async with _client() as ac:
         await _login_local(ac)
-        nonce = await _fetch_nonce(ac)
+        await _fetch_nonce(ac)
         response = await ac.post(
             LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN
         )
 
     assert response.status_code == 401
-    assert "Invalid Google token" in response.json()["detail"]
+    # US-SEC-13: one generic Spanish answer; google-auth's text stays in the log.
+    assert response.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
+    assert "invalid" not in response.text.lower()
 
 
 @pytest.mark.asyncio
@@ -292,7 +290,8 @@ async def test_link_replay_with_same_cookie_is_401(link_app, monkeypatch):
 
     assert first.status_code == 200
     assert second.status_code == 401
-    assert "nonce" in second.json()["detail"].lower()
+    assert second.json()["detail"] == GOOGLE_SIGNIN_FAILED_DETAIL
+    assert "nonce" not in second.text.lower()
 
 
 @pytest.mark.asyncio

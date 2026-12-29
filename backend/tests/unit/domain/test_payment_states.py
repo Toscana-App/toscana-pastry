@@ -97,9 +97,7 @@ class TestOrigenDestinoDesconocidos:
     def test_destino_desconocido_levanta(self) -> None:
         with pytest.raises(InvalidPaymentTransitionError) as excinfo:
             transition(PaymentStatus.PENDING, "weird")
-        assert str(excinfo.value) == (
-            "Transicion invalida: pending -> weird"
-        )
+        assert str(excinfo.value) == ("Transicion invalida: pending -> weird")
 
     def test_estado_desconocido_state_for_none(self) -> None:
         assert state_for("weird") is None

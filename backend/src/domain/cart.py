@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -19,7 +18,6 @@ _HUNDRED = Decimal(100)
 
 @dataclass(frozen=True)
 class CartLine:
-
     product_id: str
     product_name: str
     unit_price: Decimal
@@ -27,28 +25,21 @@ class CartLine:
 
     @property
     def total(self) -> Decimal:
-        return (self.unit_price * self.qty).quantize(
-            _CENT, rounding=ROUND_HALF_UP
-        )
+        return (self.unit_price * self.qty).quantize(_CENT, rounding=ROUND_HALF_UP)
 
 
 @dataclass(frozen=True)
 class CartTotals:
-
     subtotal: Decimal
     discount_amount: Decimal
     final: Decimal
 
 
-def compute_discount(
-    total: Decimal, coupon: Coupon | None
-) -> Decimal:
+def compute_discount(total: Decimal, coupon: Coupon | None) -> Decimal:
     if coupon is None:
         return Decimal("0.00")
     if coupon.type == "percent":
-        return (total * coupon.value / _HUNDRED).quantize(
-            _CENT, rounding=ROUND_HALF_UP
-        )
+        return (total * coupon.value / _HUNDRED).quantize(_CENT, rounding=ROUND_HALF_UP)
     return min(coupon.value, total).quantize(_CENT, rounding=ROUND_HALF_UP)
 
 
@@ -77,15 +68,14 @@ def _naive_utc(
     return dt
 
 
-def validate_coupon_for_cart(
-    coupon: Coupon, now: datetime.datetime
-) -> str | None:
+def validate_coupon_for_cart(coupon: Coupon, now: datetime.datetime) -> str | None:
     if coupon.status != "active":
         return "coupon_inactive"
     valid_from = _naive_utc(coupon.valid_from)
     valid_until = _naive_utc(coupon.valid_until)
     now_naive = _naive_utc(now)
-    assert now_naive is not None
+    if now_naive is None:
+        raise ValueError("now is required")
     if valid_from is not None and now_naive < valid_from:
         return "coupon_inactive"
     if valid_until is not None and now_naive > valid_until:

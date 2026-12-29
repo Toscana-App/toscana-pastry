@@ -1,16 +1,18 @@
+from decimal import Decimal
 
 import pytest
 import pytest_asyncio
-from decimal import Decimal
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
+from api.v1.dependencies import FORBIDDEN_DETAIL
 from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 
@@ -20,6 +22,7 @@ async def admin_client(db_session):
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
     )
+
     async def override_get_db():
         yield db_session
 
@@ -46,6 +49,7 @@ async def customer_client(db_session):
     await SQLUserRepository(db_session).save(
         User(email="customer@example.com", role=UserRole.CUSTOMER)
     )
+
     async def override_get_db():
         yield db_session
 
@@ -72,6 +76,7 @@ async def negocio_client(db_session):
     await SQLUserRepository(db_session).save(
         User(email="negocio@example.com", role=UserRole.NEGOCIO)
     )
+
     async def override_get_db():
         yield db_session
 
@@ -94,9 +99,8 @@ async def negocio_client(db_session):
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email})
-    assert response.status_code == 200
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _admin_token(client: AsyncClient) -> str:
@@ -127,8 +131,6 @@ _BASE_PAYLOAD = {
 }
 
 
-
-
 @pytest.mark.asyncio
 async def test_put_consumer_markup_persists_and_rereads(admin_client):
     token = await _admin_token(admin_client)
@@ -136,7 +138,9 @@ async def test_put_consumer_markup_persists_and_rereads(admin_client):
 
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="25")
     response = await admin_client.put(
-        SETTINGS_PATH, json=payload, headers=headers,
+        SETTINGS_PATH,
+        json=payload,
+        headers=headers,
     )
     assert response.status_code == 200
     body = response.json()
@@ -156,18 +160,17 @@ async def test_get_consumer_markup_default_is_40(admin_client):
     assert Decimal(response.json()["consumer_markup_pct"]) == Decimal("40")
 
 
-
-
 @pytest.mark.asyncio
 async def test_put_consumer_markup_forbidden_for_customer(customer_client):
     token = await _customer_token(customer_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="50")
     response = await customer_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Admin privileges required"
+    assert response.json()["detail"] == FORBIDDEN_DETAIL
 
 
 @pytest.mark.asyncio
@@ -175,12 +178,11 @@ async def test_put_consumer_markup_forbidden_for_negocio(negocio_client):
     token = await _negocio_token(negocio_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="50")
     response = await negocio_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -188,7 +190,8 @@ async def test_put_consumer_markup_rejects_above_100(admin_client):
     token = await _admin_token(admin_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="101")
     response = await admin_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
@@ -200,7 +203,8 @@ async def test_put_consumer_markup_rejects_negative(admin_client):
     token = await _admin_token(admin_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="-1")
     response = await admin_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
@@ -212,7 +216,8 @@ async def test_put_consumer_markup_accepts_zero(admin_client):
     token = await _admin_token(admin_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="0")
     response = await admin_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
@@ -224,7 +229,8 @@ async def test_put_consumer_markup_accepts_100(admin_client):
     token = await _admin_token(admin_client)
     payload = dict(_BASE_PAYLOAD, consumer_markup_pct="100")
     response = await admin_client.put(
-        SETTINGS_PATH, json=payload,
+        SETTINGS_PATH,
+        json=payload,
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200

@@ -3,38 +3,38 @@ from urllib.parse import unquote
 
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from main import app
-from api.v1.pdf.router import public_pdf_limiter
-from data.models import Base, BudgetEventORM
-from data.accent import accent_fold
-from data.db import get_db
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.repositories.sql_customer_repository import SQLCustomerRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
-from data.repositories.sql_budget_repository import SQLBudgetRepository
-from data.repositories.sql_document_repository import SQLDocumentRepository
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
+from api.v1.budgets.dependencies import get_budget_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
-from api.v1.products.dependencies import get_product_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
-    get_product_repository,
 )
-from api.v1.budgets.dependencies import get_budget_repository
 from api.v1.pdf.dependencies import get_document_repository
+from api.v1.pdf.router import public_pdf_limiter
 from api.v1.pdf.signing import make_share_token
+from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
 from core.config import settings as app_settings
+from data.accent import accent_fold
+from data.db import get_db
+from data.models import Base, BudgetEventORM
+from data.repositories.sql_budget_repository import SQLBudgetRepository
+from data.repositories.sql_customer_repository import SQLCustomerRepository
+from data.repositories.sql_document_repository import SQLDocumentRepository
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 PDF_MAGIC = b"%PDF"
 
@@ -89,7 +89,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_customer_repository] = override_get_customer_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
@@ -111,11 +113,8 @@ async def client(db_session):
 
 
 async def _login(client: AsyncClient, email: str = "admin@example.com") -> str:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": email}
-    )
-    assert response.status_code == 200, response.text
-    return response.cookies["auth_token"]
+    tokens = await login_as(client, email=email)
+    return tokens.access_token
 
 
 async def _setup(client: AsyncClient, token: str):
@@ -172,7 +171,10 @@ async def _setup(client: AsyncClient, token: str):
 
 
 async def _make_customer(
-    client: AsyncClient, token: str, name: str, phone: str,
+    client: AsyncClient,
+    token: str,
+    name: str,
+    phone: str,
     delivery_address: str | None = None,
 ) -> str:
     body: dict = {"name": name, "phone": phone}
@@ -212,9 +214,7 @@ class TestBudgetPdfEndpoint:
     async def test_get_pdf_devuelve_pdf_valido(self, client):
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "María", "+54 9 357 123-4567"
-        )
+        customer_id = await _make_customer(client, token, "María", "+54 9 357 123-4567")
         budget_id = await _make_budget(client, token, customer_id, product_id)
 
         response = await client.get(
@@ -282,6 +282,7 @@ class TestBudgetPdfEndpoint:
             f"/api/v1/budgets/{budget_id}/pdf",
             headers={"Authorization": f"Bearer {token}"},
         )
+        assert response.status_code == 200, response.text
         payload = pdf_fake.last_budget_payload
         internal = {"costo", "ganancia", "margen", "unit_cost"}
         assert not internal & set(payload.keys())
@@ -310,7 +311,10 @@ class TestBudgetPdfEndpoint:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 200, response.text
-        assert pdf_fake.last_budget_payload["delivery_address"] == "Calle Falsa 1234, San Francisco"
+        assert (
+            pdf_fake.last_budget_payload["delivery_address"]
+            == "Calle Falsa 1234, San Francisco"
+        )
 
     async def test_pdf_sin_direccion_no_muestra_la_linea(self, client, pdf_fake):
         token = await _login(client)
@@ -321,6 +325,7 @@ class TestBudgetPdfEndpoint:
             f"/api/v1/budgets/{budget_id}/pdf",
             headers={"Authorization": f"Bearer {token}"},
         )
+        assert response.status_code == 200, response.text
         assert pdf_fake.last_budget_payload["delivery_address"] is None
 
 
@@ -337,9 +342,7 @@ class TestShareLink:
         )
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["url"].startswith(
-            f"{app_settings.PUBLIC_BASE_URL}/api/v1/pdf/"
-        )
+        assert body["url"].startswith(f"{app_settings.PUBLIC_BASE_URL}/api/v1/pdf/")
         token_part = body["url"].rsplit("/", 1)[-1]
         assert token_part.count(".") == 1
         expires = datetime.fromisoformat(body["expires_at"])
@@ -389,7 +392,10 @@ class TestShareLink:
 
         payload = b"v1|b1|9999999999"
         sig = hmac.new(b"secreto", payload, hashlib.sha256).digest()
-        b64 = lambda d: base64.urlsafe_b64encode(d).decode().rstrip("=")
+
+        def b64(d):
+            return base64.urlsafe_b64encode(d).decode().rstrip("=")
+
         assert verify_share_token(f"{b64(payload)}.{b64(sig)}", "secreto") is None
 
     def test_token_sin_version_en_el_payload_es_invalido(self):
@@ -401,7 +407,10 @@ class TestShareLink:
 
         payload = b"b1|9999999999"
         sig = hmac.new(_signing_key("secreto"), payload, hashlib.sha256).digest()
-        b64 = lambda d: base64.urlsafe_b64encode(d).decode().rstrip("=")
+
+        def b64(d):
+            return base64.urlsafe_b64encode(d).decode().rstrip("=")
+
         assert verify_share_token(f"{b64(payload)}.{b64(sig)}", "secreto") is None
 
     async def test_endpoint_publico_tiene_rate_limit_por_ip(self, client):
@@ -424,9 +433,7 @@ class TestShareLink:
         customer_id = await _make_customer(
             client, admin_token, "María", "5493571234567"
         )
-        budget_id = await _make_budget(
-            client, admin_token, customer_id, product_id
-        )
+        budget_id = await _make_budget(client, admin_token, customer_id, product_id)
         customer_token = await _login(client, "customer@example.com")
         response = await client.post(
             f"/api/v1/budgets/{budget_id}/pdf",
@@ -439,9 +446,7 @@ class TestWhatsAppLink:
     async def test_whatsapp_link_con_plantilla(self, client):
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "María", "0357 422-3456"
-        )
+        customer_id = await _make_customer(client, token, "María", "0357 422-3456")
         budget_id = await _make_budget(client, token, customer_id, product_id)
 
         response = await client.post(
@@ -483,9 +488,7 @@ class TestWhatsAppLink:
     async def test_whatsapp_link_teléfono_invalido_es_422(self, client):
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "Corto", "123456"
-        )
+        customer_id = await _make_customer(client, token, "Corto", "123456")
         budget_id = await _make_budget(client, token, customer_id, product_id)
         response = await client.post(
             f"/api/v1/budgets/{budget_id}/whatsapp-link",
@@ -499,9 +502,7 @@ class TestWhatsAppLink:
 
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "María", "5493571234567"
-        )
+        customer_id = await _make_customer(client, token, "María", "5493571234567")
         budget_id = await _make_budget(client, token, customer_id, product_id)
         response = await client.post(
             f"/api/v1/budgets/{budget_id}/whatsapp-link",
@@ -512,9 +513,7 @@ class TestWhatsAppLink:
         events = (
             (
                 await db_session.execute(
-                    select(BudgetEventORM).where(
-                        BudgetEventORM.budget_id == budget_id
-                    )
+                    select(BudgetEventORM).where(BudgetEventORM.budget_id == budget_id)
                 )
             )
             .scalars()
@@ -528,9 +527,7 @@ class TestWhatsAppLink:
     async def test_límite_diario_30_es_429(self, client, db_session):
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "María", "5493571234567"
-        )
+        customer_id = await _make_customer(client, token, "María", "5493571234567")
         budget_id = await _make_budget(client, token, customer_id, product_id)
 
         now = datetime.now(timezone.utc)
@@ -559,9 +556,7 @@ class TestWhatsAppLink:
 
         token = await _login(client)
         product_id = await _setup(client, token)
-        customer_id = await _make_customer(
-            client, token, "María", "5493571234567"
-        )
+        customer_id = await _make_customer(client, token, "María", "5493571234567")
         budget_id = await _make_budget(client, token, customer_id, product_id)
         now = datetime.now(timezone.utc)
         for i in range(29):

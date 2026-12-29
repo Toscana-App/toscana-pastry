@@ -61,11 +61,11 @@ async def create_tenant(
             currency=payload.currency,
             city=payload.city,
         )
-    except TenantAlreadyExistsError:
+    except TenantAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya configuraste tu negocio",
-        )
+        ) from exc
     return _response(tenant)
 
 
@@ -79,9 +79,9 @@ async def update_tenant(
         tenant = await UpdateTenant(tenant_repo).execute(
             current_user.id, **payload.model_dump(exclude_unset=True)
         )
-    except TenantNotFoundError:
+    except TenantNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Todavía no configuraste tu negocio",
-        )
+        ) from exc
     return _response(tenant)

@@ -13,7 +13,9 @@ from domain.repositories import DeliveryLinkRepository, OrderRepository
 
 
 class ResolveDeliveryLink:
-    def __init__(self, links: DeliveryLinkRepository, orders: OrderRepository | None = None):
+    def __init__(
+        self, links: DeliveryLinkRepository, orders: OrderRepository | None = None
+    ):
         self._links = links
         self._orders = orders
 
@@ -31,7 +33,7 @@ class ResolveDeliveryLink:
         if order is None:
             return view
         items = tuple(
-            PublicDeliveryItem(name=item.product_name, quantity=item.qty)
+            PublicDeliveryItem(name=item.display_name, quantity=item.qty)
             for item in order.items
         )
         return replace(view, items=items)

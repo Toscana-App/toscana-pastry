@@ -26,21 +26,31 @@ const REJECTION_REASONS: Record<string, string> = {
   failed: "El pago falló. Intentá de nuevo o pagá en efectivo.",
 };
 
-const ALLOWED_CHECKOUT_HOSTS = ["mercadopago.com"];
+// Exact hosts Mercado Pago uses for Argentina's checkout `init_point`
+// (production) and `sandbox_init_point` (TEST- credentials). Subdomains are
+// not trusted by suffix: every host must be listed here.
+const ALLOWED_CHECKOUT_HOSTS: ReadonlySet<string> = new Set([
+  "www.mercadopago.com.ar",
+  "sandbox.mercadopago.com.ar",
+]);
 
-function toTrustedCheckoutUrl(raw: string): string | null {
+/**
+ * Returns the checkout URL unchanged when it is an https link to an allowed
+ * Mercado Pago host with no credentials and no custom port; otherwise `null`,
+ * so the payment button is not rendered.
+ */
+export function toTrustedCheckoutUrl(raw: string): string | null {
+  let parsed: URL;
   try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:") return null;
-    const host = parsed.hostname;
-    const allowed = ALLOWED_CHECKOUT_HOSTS.some(
-      (h) => host === h || host.endsWith(`.${h}`)
-    );
-    if (!allowed) return null;
-    return new URL(parsed.pathname + parsed.search, `https://${host}`).toString();
+    parsed = new URL(raw);
   } catch {
     return null;
   }
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.username !== "" || parsed.password !== "") return null;
+  if (parsed.port !== "") return null;
+  if (!ALLOWED_CHECKOUT_HOSTS.has(parsed.hostname)) return null;
+  return parsed.href;
 }
 
 function makeIdempotencyKey(): string {

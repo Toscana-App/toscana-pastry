@@ -21,7 +21,11 @@ from domain.use_cases.reject_receipt import RejectReceipt
 
 def _ing(id_, stock) -> Ingredient:
     return Ingredient(
-        name=id_, unit="g", price_per_unit=Decimal("1"), stock_qty=Decimal(stock), id=id_
+        name=id_,
+        unit="g",
+        price_per_unit=Decimal("1"),
+        stock_qty=Decimal(stock),
+        id=id_,
     )
 
 

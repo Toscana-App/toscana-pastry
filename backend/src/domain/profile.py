@@ -1,6 +1,7 @@
 import datetime
 from dataclasses import dataclass
 
+from domain.dates import local_today
 from domain.models import User
 from domain.whatsapp_provider import normalize_e164
 
@@ -42,20 +43,19 @@ def clean_phone(value: str) -> str:
 def clean_birthdate(value: str) -> datetime.date:
     try:
         birthdate = datetime.date.fromisoformat(value)
-    except ValueError:
-        raise ProfileValidationError("La fecha de nacimiento no es válida")
+    except ValueError as exc:
+        raise ProfileValidationError("La fecha de nacimiento no es válida") from exc
     if birthdate.year < MIN_BIRTHDATE_YEAR:
         raise ProfileValidationError(
             f"La fecha de nacimiento debe ser desde el año {MIN_BIRTHDATE_YEAR}"
         )
-    if birthdate >= datetime.date.today():
+    if birthdate >= local_today():
         raise ProfileValidationError("La fecha de nacimiento no puede ser futura")
     return birthdate
 
 
 @dataclass(frozen=True)
 class UserProfile:
-
     first_name: str | None = None
     last_name: str | None = None
     birthdate: datetime.date | None = None

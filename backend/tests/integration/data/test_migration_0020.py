@@ -2,7 +2,9 @@ import sqlite3
 from pathlib import Path
 
 SCRIPT = (
-    Path(__file__).resolve().parents[3] / "migrations" / "0020_orders_status_english.sql"
+    Path(__file__).resolve().parents[3]
+    / "migrations"
+    / "0020_orders_status_english.sql"
 )
 
 EXPECTED_MAP = {
@@ -40,7 +42,9 @@ def test_upgrade_maps_legacy_spanish_statuses_to_english():
             "INSERT INTO orders (id, status) VALUES (?, ?)", (f"o{i}", spanish)
         )
     # Filas que ya estan en inglés (post-cutover) no se tocan.
-    for i, english in enumerate(("preparing", "pending_delivery", "delivered"), start=10):
+    for i, english in enumerate(
+        ("preparing", "pending_delivery", "delivered"), start=10
+    ):
         conn.execute(
             "INSERT INTO orders (id, status) VALUES (?, ?)", (f"o{i}", english)
         )
@@ -70,12 +74,12 @@ def test_upgrade_is_idempotent():
     conn.executescript(portable)
 
     rows = dict(conn.execute("SELECT id, status FROM orders").fetchall())
-    assert all(rows[f"o{i}"] == EXPECTED_MAP[sp] for i, sp in enumerate(EXPECTED_MAP, start=1))
+    assert all(
+        rows[f"o{i}"] == EXPECTED_MAP[sp] for i, sp in enumerate(EXPECTED_MAP, start=1)
+    )
 
 
 def test_downgrade_is_commented_out():
     text = SCRIPT.read_text(encoding="utf-8")
-    downgrade = text[text.index("-- === downgrade"):]
-    assert all(
-        line.startswith("--") for line in downgrade.splitlines() if line.strip()
-    )
+    downgrade = text[text.index("-- === downgrade") :]
+    assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())

@@ -3,18 +3,18 @@ import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 
 catalog = frame {
-  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Al agregar, el carrito es server-side (services/cartService.ts).",
+  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Con sabores: precio \"desde\" y botón Elegir sabor (va a /tienda/[id]). Con todos los sabores apagados: badge gris Sin stock y sin botón. Al agregar, el carrito es server-side (services/cartService.ts).",
   meta: {
     code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
     route: "/#catalogo",
-    syncedCommit: "6f9dc72eef01"
+    syncedCommit: "d181787f51bf"
   },
   width: 1280px,
-  height: 720px,
+  height: 860px,
   layout: {stack: {direction: .column, align-items: .stretch, item-gap: 24px}},
   fill: tokens.colors.bg,
   padding: 64px,
-  children: [heading, filters, tableHead, row1, row2],
+  children: [heading, filters, tableHead, row1, row2, row3, row4],
 
   heading = text {
     fill: tokens.colors.fg,
@@ -158,6 +158,85 @@ catalog = frame {
 
       label {
         contents: "Agregar"
+      }
+    }
+  }
+
+  row3 = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [row3Name, row3Price, row3Add],
+
+    row3Name = text {
+      fill: tokens.colors.fg,
+      contents: "Alfajores — Cookies",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    row3Price = frame {
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: row3PriceMain,
+
+      row3PriceMain = text {
+        fill: tokens.colors.fg,
+        contents: "desde $3.800",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+    }
+
+    row3Add = frame : buttons.buttonOutline {
+      min-height: scale.lengths.target-min,
+
+      label {
+        contents: "Elegir sabor"
+      }
+    }
+  }
+
+  row4 = frame {
+    layout: {stack: {align-items: .center, item-gap: 16px}},
+    border: tokens.colors.border,
+    corner-radius: scale.lengths.radius-md,
+    padding: 16px,
+    children: [row4Name, row4Price],
+
+    row4Name = text {
+      fill: tokens.colors.fg,
+      contents: "Budín de limón — Budines",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    row4Price = frame {
+      layout: {stack: {direction: .column, item-gap: 4px}},
+      children: [row4PriceMain, row4Stock],
+
+      row4PriceMain = text {
+        fill: tokens.colors.fg,
+        contents: "$6.500",
+        font-size: 16,
+        font-family: "DejaVu Sans",
+        font-style: "Bold"
+      }
+
+      row4Stock = frame {
+        layout: {stack: {align-items: .center}},
+        fill: tokens.colors.bg-subtle,
+        corner-radius: scale.lengths.radius-sm,
+        padding: [2px, 8px],
+        children: row4StockLabel,
+
+        row4StockLabel = text {
+          fill: tokens.colors.fg-muted,
+          contents: "Sin stock",
+          font-size: 12,
+          font-family: "DejaVu Sans"
+        }
       }
     }
   }

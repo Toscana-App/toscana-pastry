@@ -49,8 +49,13 @@ async def test_duplicate_budget_seq_raises_integrity_error():
 
     def _budget(budget_id: str) -> BudgetORM:
         return BudgetORM(
-            id=budget_id, seq="#00001", customer_id="c1", customer_name="N",
-            customer_phone="1", created_at=now, updated_at=now,
+            id=budget_id,
+            seq="#00001",
+            customer_id="c1",
+            customer_name="N",
+            customer_phone="1",
+            created_at=now,
+            updated_at=now,
         )
 
     async with factory() as session:

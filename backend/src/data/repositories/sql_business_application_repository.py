@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +28,7 @@ def _to_domain(orm_app: BusinessApplicationORM) -> BusinessApplication:
         decided_at=orm_app.decided_at,
     )
 
+
 def _to_orm(app: BusinessApplication) -> BusinessApplicationORM:
     return BusinessApplicationORM(
         id=str(app.id),
@@ -43,20 +43,25 @@ def _to_orm(app: BusinessApplication) -> BusinessApplicationORM:
         decided_at=app.decided_at,
     )
 
+
 class SQLBusinessApplicationRepository(BusinessApplicationRepository):
     def __init__(self, session: AsyncSession):
         self.session = session
 
     async def get_by_user_id(self, user_id: str) -> BusinessApplication | None:
         result = await self.session.execute(
-            select(BusinessApplicationORM).where(BusinessApplicationORM.user_id == user_id)
+            select(BusinessApplicationORM).where(
+                BusinessApplicationORM.user_id == user_id
+            )
         )
         orm_app = result.scalars().first()
         return _to_domain(orm_app) if orm_app else None
 
     async def get_by_id(self, application_id: str) -> BusinessApplication | None:
         result = await self.session.execute(
-            select(BusinessApplicationORM).where(BusinessApplicationORM.id == application_id)
+            select(BusinessApplicationORM).where(
+                BusinessApplicationORM.id == application_id
+            )
         )
         orm_app = result.scalars().first()
         return _to_domain(orm_app) if orm_app else None

@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 
 import pytest
+
 from domain.coupon import MAX_COUPON_CODE, Coupon
 
 
@@ -64,9 +65,7 @@ def test_max_uses_positive_required():
 
 def test_validity_window_consistent():
     now = datetime.datetime(2026, 10, 1, tzinfo=datetime.UTC)
-    coupon = _coupon(
-        valid_from=now, valid_until=now + datetime.timedelta(days=1)
-    )
+    coupon = _coupon(valid_from=now, valid_until=now + datetime.timedelta(days=1))
     assert coupon.valid_until > coupon.valid_from
 
 

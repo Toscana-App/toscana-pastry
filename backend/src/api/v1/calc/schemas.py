@@ -5,6 +5,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.v1.money import Money, Qty
+from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 ROUNDING_MODES = Literal["none", "integer", "multiple_10", "commercial_99"]
 DEFAULT_COST_TYPES = Literal["labor", "extra_cost"]
@@ -23,9 +24,7 @@ MAX_SUPPLIER_NOTES = 500
 MAX_DEFAULT_COST_NAME = 120
 
 
-
 class CalcSettingsRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     business_name: str = Field(min_length=1, max_length=MAX_BUSINESS_NAME)
@@ -38,7 +37,6 @@ class CalcSettingsRequest(BaseModel):
 
 
 class CalcSettingsResponse(BaseModel):
-
     business_name: str
     main_currency_name: str
     main_currency_symbol: str
@@ -48,13 +46,13 @@ class CalcSettingsResponse(BaseModel):
     rounding_mode: str
 
 
-
 class CategoryCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=MAX_CATEGORY_NAME)
-    description: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_DESCRIPTION)
+    description: Optional[str] = Field(
+        default=None, max_length=MAX_CATEGORY_DESCRIPTION
+    )
 
     @field_validator("name")
     @classmethod
@@ -65,11 +63,14 @@ class CategoryCreate(BaseModel):
 
 
 class CategoryUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=MAX_CATEGORY_NAME)
-    description: Optional[str] = Field(default=None, max_length=MAX_CATEGORY_DESCRIPTION)
+    name: Optional[str] = Field(
+        default=None, min_length=1, max_length=MAX_CATEGORY_NAME
+    )
+    description: Optional[str] = Field(
+        default=None, max_length=MAX_CATEGORY_DESCRIPTION
+    )
 
     @field_validator("name")
     @classmethod
@@ -97,13 +98,13 @@ class CategoryListResponse(BaseModel):
     page_size: int
 
 
-
 class SupplierCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=MAX_SUPPLIER_NAME)
-    contact_name: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_CONTACT_NAME)
+    contact_name: Optional[str] = Field(
+        default=None, max_length=MAX_SUPPLIER_CONTACT_NAME
+    )
     phone: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_PHONE)
     email: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_EMAIL)
     notes: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_NOTES)
@@ -120,17 +121,21 @@ class SupplierCreate(BaseModel):
     def _email_format(cls, value: Optional[str]) -> Optional[str]:
         if value is not None and value.strip():
             import re
+
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", value):
                 raise ValueError("email invalido")
         return value
 
 
 class SupplierUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=MAX_SUPPLIER_NAME)
-    contact_name: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_CONTACT_NAME)
+    name: Optional[str] = Field(
+        default=None, min_length=1, max_length=MAX_SUPPLIER_NAME
+    )
+    contact_name: Optional[str] = Field(
+        default=None, max_length=MAX_SUPPLIER_CONTACT_NAME
+    )
     phone: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_PHONE)
     email: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_EMAIL)
     notes: Optional[str] = Field(default=None, max_length=MAX_SUPPLIER_NOTES)
@@ -147,6 +152,7 @@ class SupplierUpdate(BaseModel):
     def _email_format(cls, value: Optional[str]) -> Optional[str]:
         if value is not None and value.strip():
             import re
+
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", value):
                 raise ValueError("email invalido")
         return value
@@ -170,9 +176,7 @@ class SupplierListResponse(BaseModel):
     page_size: int
 
 
-
 class DefaultCostCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=MAX_DEFAULT_COST_NAME)
@@ -190,10 +194,11 @@ class DefaultCostCreate(BaseModel):
 
 
 class DefaultCostUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=MAX_DEFAULT_COST_NAME)
+    name: Optional[str] = Field(
+        default=None, min_length=1, max_length=MAX_DEFAULT_COST_NAME
+    )
     type: Optional[DEFAULT_COST_TYPES] = None
     default_unit_cost_or_rate: Optional[Money] = Field(default=None, ge=Decimal("0"))
     default_quantity_or_minutes: Optional[Qty] = Field(default=None, ge=Decimal("0"))
@@ -225,7 +230,6 @@ class DefaultCostListResponse(BaseModel):
     page_size: int
 
 
-
 MAX_MATERIAL_NAME = 120
 MAX_MATERIAL_INTERNAL_CODE = 40
 MAX_MATERIAL_UNIT_OF_MEASURE = 20
@@ -233,14 +237,17 @@ MAX_MATERIAL_NOTES = 500
 
 
 class MaterialCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=MAX_MATERIAL_NAME)
-    internal_code: str | None = Field(default=None, max_length=MAX_MATERIAL_INTERNAL_CODE)
-    category_id: str | None = None
-    supplier_id: str | None = None
-    unit_of_measure: str | None = Field(default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE)
+    internal_code: str | None = Field(
+        default=None, max_length=MAX_MATERIAL_INTERNAL_CODE
+    )
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    supplier_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    unit_of_measure: str | None = Field(
+        default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE
+    )
     purchase_total_price: Money | None = Field(default=None, ge=Decimal("0"))
     package_quantity: Qty | None = Field(default=None, gt=Decimal("0"))
     notes: str | None = Field(default=None, max_length=MAX_MATERIAL_NOTES)
@@ -254,14 +261,17 @@ class MaterialCreate(BaseModel):
 
 
 class MaterialUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=MAX_MATERIAL_NAME)
-    internal_code: str | None = Field(default=None, max_length=MAX_MATERIAL_INTERNAL_CODE)
-    category_id: str | None = None
-    supplier_id: str | None = None
-    unit_of_measure: str | None = Field(default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE)
+    internal_code: str | None = Field(
+        default=None, max_length=MAX_MATERIAL_INTERNAL_CODE
+    )
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    supplier_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
+    unit_of_measure: str | None = Field(
+        default=None, max_length=MAX_MATERIAL_UNIT_OF_MEASURE
+    )
     purchase_total_price: Money | None = Field(default=None, ge=Decimal("0"))
     package_quantity: Qty | None = Field(default=None, gt=Decimal("0"))
     notes: str | None = Field(default=None, max_length=MAX_MATERIAL_NOTES)
@@ -305,7 +315,6 @@ class MaterialListResponse(BaseModel):
 
 
 class CostHistoryResponse(BaseModel):
-
     previous_unit_cost: Money | None = None
     new_unit_cost: Money | None = None
     changed_at: datetime
@@ -318,7 +327,6 @@ class CostHistoryListResponse(BaseModel):
     page_size: int
 
 
-
 MAX_PRODUCT_NAME = 120
 MAX_PRODUCT_SKU = 40
 MAX_PRODUCT_DESCRIPTION = 500
@@ -329,15 +337,13 @@ PRODUCT_STATUSES = Literal["draft", "active", "archived"]
 
 
 class ProductLineMaterialIn(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
-    material_id: str
+    material_id: str = Field(max_length=MAX_ID_LENGTH)
     quantity_used: Qty = Field(ge=Decimal("0"))
 
 
 class ProductLineLaborIn(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     activity_name: str = Field(min_length=1, max_length=MAX_LINE_NAME)
@@ -346,7 +352,6 @@ class ProductLineLaborIn(BaseModel):
 
 
 class ProductLineExtraCostIn(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     concept_name: str = Field(min_length=1, max_length=MAX_LINE_NAME)
@@ -355,21 +360,32 @@ class ProductLineExtraCostIn(BaseModel):
 
 
 class ProductCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=MAX_PRODUCT_NAME)
     sku: str | None = Field(default=None, max_length=MAX_PRODUCT_SKU)
-    category_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     description: str | None = Field(default=None, max_length=MAX_PRODUCT_DESCRIPTION)
     notes: str | None = Field(default=None, max_length=MAX_PRODUCT_NOTES)
-    margin_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    discount_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    tax_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
+    margin_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
+    discount_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
+    tax_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
     status: PRODUCT_STATUSES = "draft"
-    materials: list[ProductLineMaterialIn] = Field(default_factory=list)
-    labor: list[ProductLineLaborIn] = Field(default_factory=list)
-    extra_costs: list[ProductLineExtraCostIn] = Field(default_factory=list)
+    materials: list[ProductLineMaterialIn] = Field(
+        default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS
+    )
+    labor: list[ProductLineLaborIn] = Field(
+        default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS
+    )
+    extra_costs: list[ProductLineExtraCostIn] = Field(
+        default_factory=list, max_length=MAX_ADMIN_LIST_ITEMS
+    )
 
     @field_validator("name")
     @classmethod
@@ -385,21 +401,32 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=MAX_PRODUCT_NAME)
     sku: str | None = Field(default=None, max_length=MAX_PRODUCT_SKU)
-    category_id: str | None = None
+    category_id: str | None = Field(default=None, max_length=MAX_ID_LENGTH)
     description: str | None = Field(default=None, max_length=MAX_PRODUCT_DESCRIPTION)
     notes: str | None = Field(default=None, max_length=MAX_PRODUCT_NOTES)
-    margin_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    discount_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    tax_percent: Decimal | None = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
+    margin_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
+    discount_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
+    tax_percent: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("100")
+    )
     status: PRODUCT_STATUSES | None = None
-    materials: list[ProductLineMaterialIn] | None = None
-    labor: list[ProductLineLaborIn] | None = None
-    extra_costs: list[ProductLineExtraCostIn] | None = None
+    materials: list[ProductLineMaterialIn] | None = Field(
+        default=None, max_length=MAX_ADMIN_LIST_ITEMS
+    )
+    labor: list[ProductLineLaborIn] | None = Field(
+        default=None, max_length=MAX_ADMIN_LIST_ITEMS
+    )
+    extra_costs: list[ProductLineExtraCostIn] | None = Field(
+        default=None, max_length=MAX_ADMIN_LIST_ITEMS
+    )
 
     @field_validator("name")
     @classmethod
@@ -415,7 +442,6 @@ class ProductUpdate(BaseModel):
 
 
 class ProductResponse(BaseModel):
-
     id: str
     name: str
     sku: str | None = None
@@ -432,7 +458,6 @@ class ProductResponse(BaseModel):
 
 
 class ProductListItem(BaseModel):
-
     id: str
     name: str
     sku: str | None = None
@@ -452,7 +477,6 @@ class ProductListResponse(BaseModel):
 
 
 class ProductCostsResponse(BaseModel):
-
     product_total_cost: Money
     profit_amount: Money
     discount_amount: Money
@@ -494,14 +518,12 @@ class ProductLinesOut(BaseModel):
 
 
 class ProductWithLinesResponse(BaseModel):
-
     product: ProductResponse
     product_lines: ProductLinesOut
     costs: ProductCostsResponse
 
 
 class ProductVersionResponse(BaseModel):
-
     version_number: int
     product_total_cost: Money
     profit_amount: Money
@@ -513,7 +535,6 @@ class ProductVersionResponse(BaseModel):
 
 
 class PriceListItem(BaseModel):
-
     id: str
     name: str
     sku: str | None = None
@@ -525,7 +546,6 @@ class PriceListItem(BaseModel):
 
 
 class PriceListResponse(BaseModel):
-
     items: list[PriceListItem]
     total: int
     page: int
@@ -533,12 +553,10 @@ class PriceListResponse(BaseModel):
 
 
 class RecalculateAllResponse(BaseModel):
-
     recalculated: int
 
 
 class DashboardTopItem(BaseModel):
-
     id: str
     name: str
     final_sale_price: Money
@@ -546,7 +564,6 @@ class DashboardTopItem(BaseModel):
 
 
 class DashboardBottomItem(BaseModel):
-
     id: str
     name: str
     product_total_cost: Money
@@ -554,7 +571,6 @@ class DashboardBottomItem(BaseModel):
 
 
 class DashboardResponse(BaseModel):
-
     active_materials: int
     active_products: int
     draft_products: int

@@ -1,8 +1,11 @@
-from typing import Optional, List
-from sqlalchemy import select
+from typing import List, Optional
+
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from domain.models import User, UserRole
+
 from data.models import UserORM
+from domain.models import User, UserRole
+
 
 def _to_domain(orm_user: UserORM) -> User:
     raw_role = orm_user.role
@@ -17,7 +20,9 @@ def _to_domain(orm_user: UserORM) -> User:
         last_name=orm_user.last_name,
         birthdate=orm_user.birthdate,
         phone=orm_user.phone,
+        password_hash=orm_user.password_hash,
     )
+
 
 def user_to_orm(user: User) -> UserORM:
     return UserORM(
@@ -29,24 +34,32 @@ def user_to_orm(user: User) -> UserORM:
         last_name=user.last_name,
         birthdate=user.birthdate,
         phone=user.phone,
+        password_hash=user.password_hash,
     )
+
 
 class SQLUserRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
     async def get_by_email(self, email: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.email == email))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.email == email)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 
     async def get_by_google_id(self, google_id: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.google_id == google_id))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.google_id == google_id)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 
     async def get_by_id(self, user_id: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.id == user_id))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.id == user_id)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 
@@ -54,6 +67,14 @@ class SQLUserRepository:
         await self.session.merge(user_to_orm(user))
         await self.session.commit()
         return user
+
+    async def set_password_hash(self, user_id: str, password_hash: str) -> None:
+        await self.session.execute(
+            update(UserORM)
+            .where(UserORM.id == user_id)
+            .values(password_hash=password_hash)
+        )
+        await self.session.commit()
 
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         result = await self.session.execute(select(UserORM).where(UserORM.role == role))

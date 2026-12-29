@@ -1,5 +1,3 @@
-
-import asyncio
 import dataclasses
 import datetime
 import hashlib
@@ -21,12 +19,15 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi import status as http_status
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from api.v1.coupons.dependencies import get_coupon_repository
-from api.v1.dependencies import require_admin, get_current_user
+from api.v1.csv_export import csv_safe
+from api.v1.dependencies import get_current_user, require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
+from api.v1.invoicing.dependencies import get_invoice_repository
+from api.v1.money import decimal_to_cents, format_money_cents
 from api.v1.orders.dependencies import (
     get_checkout_provider,
     get_customer_repository,
@@ -34,62 +35,62 @@ from api.v1.orders.dependencies import (
     get_order_repository,
     get_product_repository,
 )
-from api.v1.settings.dependencies import get_settings_repository
-from api.v1.invoicing.dependencies import get_invoice_repository
+from api.v1.orders.receipt_service import (
+    MAX_RECEIPT_BYTES,
+    ReceiptValidationError,
+    validate_receipt,
+)
+from api.v1.orders.receipt_service import delete_receipt as delete_receipt_file
+from api.v1.orders.receipt_service import read_receipt as read_receipt_file
+from api.v1.orders.receipt_service import write_receipt as write_receipt_file
 from api.v1.orders.schemas import (
     InsufficientStockItem,
-    OrderCustomerResponse,
     OrderCreate,
+    OrderCustomerResponse,
     OrderDetailResponse,
+    OrderDetailSchema,
+    OrderInvoiceSummary,
     OrderItemBreakdown,
     OrderItemInput,
     OrderItemResponse,
-    OrderInvoiceSummary,
+    OrderItemSchema,
     OrderListItem,
     OrderListResponse,
+    OrderListSchema,
     OrderPreviewItemResponse,
     OrderPreviewRequest,
     OrderPreviewResponse,
     OrderStatusPatch,
     OrderUpdate,
+    PaidResponse,
+    PaymentInitResponse,
+    PaymentStatusResponse,
+    PortalOrderCreateRequest,
     SnapshotLineResponse,
     WeeklyItem,
+    WeeklyProductRow,
     WeeklyRange,
     WeeklySummaryResponse,
     WeeklyTotals,
     WhatsAppLinkResponse,
 )
-from api.v1.money import decimal_to_cents, format_money_cents
-from api.v1.pdf.dependencies import get_pdf_client
-from data.pdf.client import PdfClient
 from api.v1.orders.schemas import OrderStatus as P6OrderStatus
-from api.v1.orders.schemas import (
-    OrderDetailSchema,
-    OrderItemSchema,
-    OrderListSchema,
-    PaidResponse,
-    PaymentInitResponse,
-    PaymentStatusResponse,
-    PortalOrderCreateRequest,
-)
+from api.v1.pdf.dependencies import get_pdf_client
+from api.v1.settings.dependencies import get_settings_repository
 from api.v1.uploads import read_upload_capped
-from api.v1.orders.receipt_service import (
-    MAX_RECEIPT_BYTES,
-    ReceiptValidationError,
-    delete_receipt as delete_receipt_file,
-    read_receipt as read_receipt_file,
-    validate_receipt,
-    write_receipt as write_receipt_file,
-)
-from data.repositories.sql_order_repository import (
-    SQLReceiptVerificationStore,
-    SQLOrderRepository,
-)
+from data.pdf.client import PdfClient
 from data.repositories.sql_coupon_repository import SQLCouponRepository
-from domain.cart import compute_discount, validate_coupon_for_cart
+from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import (
+    SQLOrderRepository,
+    SQLReceiptVerificationStore,
+)
+from domain.cart import Coupon, compute_discount, validate_coupon_for_cart
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
+from domain.dates import local_today
 from domain.invoicing import Invoice
-from domain.models import User, UserRole
+from domain.models import BusinessSettings, Ingredient, Product, User, UserRole
 from domain.order import (
     DeliveryMode,
     Order,
@@ -98,19 +99,12 @@ from domain.order import (
     OrderValidationError,
     PaymentMethod,
     PaymentStatus,
-    is_payment_expired,
 )
-from domain.pricing_service import resolve_audience, derive_audience_price
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
-from domain.models import BusinessSettings, Ingredient, Product
-from domain.cart import Coupon
 from domain.order_pricing import (
     check_stock,
     plan_order_deductions,
     price_order_item,
 )
-from domain.product_price import derive_product_price
 from domain.order_states import InvalidStatusTransitionError
 from domain.orders import (
     InsufficientOrderStockError,
@@ -120,6 +114,9 @@ from domain.orders import (
 from domain.orders import Order as P6Order
 from domain.orders import OrderItem as P6OrderItem
 from domain.pricing import UnitConversionError, round_to_step
+from domain.pricing_service import derive_audience_price, resolve_audience
+from domain.product_price import derive_product_price
+from domain.receipt import ReceiptVerificationError
 from domain.repositories import (
     CustomerRepository,
     IngredientRepository,
@@ -127,18 +124,24 @@ from domain.repositories import (
     ProductRepository,
     SettingsRepository,
 )
-from domain.receipt import ReceiptVerificationError
+from domain.use_cases import GetSettings
 from domain.use_cases.confirm_receipt import ConfirmReceipt
 from domain.use_cases.delete_receipt import DeleteReceipt
+from domain.use_cases.expire_pending_payment import ExpirePendingPayment
 from domain.use_cases.reject_receipt import RejectReceipt
-from domain.use_cases.upload_receipt import UploadReceipt
 from domain.use_cases.transition_order_status import TransitionOrderStatus
-from domain.use_cases import GetSettings
+from domain.use_cases.upload_receipt import UploadReceipt
+from domain.variants import (
+    VariantError,
+    resolve_variant,
+    variant_error_message,
+    with_variant,
+)
+from domain.whatsapp import whatsapp_greeting
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 _PAYMENT_CURRENCY = "ARS"
-
 
 
 @router.patch("/{id}/paid", response_model=PaidResponse)
@@ -169,7 +172,7 @@ async def mark_order_paid(
         try:
             await ConfirmReceipt(store).execute(order.id)
         except ReceiptVerificationError as exc:
-            raise _receipt_http_error(exc)
+            raise _receipt_http_error(exc) from exc
         return PaidResponse(paid=True)
 
     if order.payment_method == PaymentMethod.MERCADOPAGO:
@@ -214,7 +217,7 @@ _FINAL_PAYMENT_STATUSES = (
 async def _load_recipe_ingredients(
     repo: IngredientRepository, products: List[Product]
 ) -> Dict[str, Ingredient]:
-    ids = {item.ingredient_id for product in products for item in product.recipe}
+    ids = {i for product in products for i in product.ingredient_ids()}
     if not ids:
         return {}
     return {ingredient.id: ingredient for ingredient in await repo.get_many(list(ids))}
@@ -232,10 +235,10 @@ async def _get_own_order(repo: SQLOrderRepository, order_id: str, user: User) ->
 async def _expire_if_due(
     repo: SQLOrderRepository, order: Order, now: datetime.datetime
 ) -> Order:
-    if is_payment_expired(order, now) and await repo.expire_pending_payment(order.id):
-        return await repo.get(order.id) or order
-    return order
-
+    # Shared expiry use case: the domain decides via is_payment_expired and
+    # the repo only applies the transition under its optimistic guard
+    # (odd/tasks/payment-expiry-sweep.md — same use case as the sweep).
+    return await ExpirePendingPayment(repo).execute(order, now)
 
 
 @router.post("/{id}/payment", response_model=PaymentInitResponse)
@@ -295,7 +298,9 @@ async def initiate_payment(
 
     amount = order.total - (order.discount_amount or Decimal("0"))
     try:
-        result = await provider.create_payment(order.id, float(amount), _PAYMENT_CURRENCY)
+        result = await provider.create_payment(
+            order.id, float(amount), _PAYMENT_CURRENCY
+        )
     except PaymentProviderError as err:
         await repo.release_payment_pending(order.id)
         raise HTTPException(
@@ -311,7 +316,6 @@ async def initiate_payment(
         reference=result.reference,
         checkout_url=result.checkout_url,
     )
-
 
 
 @router.get("/{id}/payment", response_model=PaymentStatusResponse)
@@ -340,6 +344,13 @@ def _retry_after_header(reopens_at: datetime.datetime | None) -> dict[str, str] 
     return {"Retry-After": format_datetime(reopens_at, usegmt=True)}
 
 
+def _variant_http_error(code: str, variant_id: str | None) -> HTTPException:
+    """Portal flavor error: the frontend shows which flavor failed."""
+    return HTTPException(
+        status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={"code": code, "variant_id": variant_id},
+    )
+
 
 def _order_detail_schema(order: Order) -> OrderDetailSchema:
     return OrderDetailSchema(
@@ -349,7 +360,9 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         status=order.status.value,
         date=order.date,
         payment_method=order.payment_method.value,
-        delivery_mode=order.delivery_mode if isinstance(order.delivery_mode, str) else order.delivery_mode.value,
+        delivery_mode=order.delivery_mode
+        if isinstance(order.delivery_mode, str)
+        else order.delivery_mode.value,
         delivery_address=order.delivery_address or None,
         coupon_code=order.coupon_code,
         discount_amount=order.discount_amount,
@@ -360,6 +373,9 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
             OrderItemSchema(
                 product_id=item.product_id,
                 product_name=item.product_name,
+                variant_id=item.variant_id,
+                variant_name=item.variant_name,
+                display_name=item.display_name,
                 quantity=item.quantity,
                 unit_price=item.unit_price,
                 portion_note=item.portion_note,
@@ -369,8 +385,7 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         ],
         created_at=order.created_at,
         receipt_uploaded=(
-            order.receipt_file is not None
-            and order.receipt_deleted_at is None
+            order.receipt_file is not None and order.receipt_deleted_at is None
         ),
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=order.receipt_uploaded_at,
@@ -434,11 +449,24 @@ async def create_order_portal(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="product_not_found",
             )
-        ingredients_by_id = await _load_recipe_ingredients(
-            ingredient_repo, [product]
-        )
+        if not product.available:
+            raise HTTPException(
+                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="product_not_available",
+            )
+        try:
+            variant = resolve_variant(product, item_data.variant_id)
+        except VariantError as error:
+            raise _variant_http_error(error.code, item_data.variant_id) from error
+        listed_name = product.name
+        # The snapshot keeps the effective recipe (base + extras), so stock
+        # deduction and give-back work unchanged.
+        product = with_variant(product, variant)
+        ingredients_by_id = await _load_recipe_ingredients(ingredient_repo, [product])
         price = derive_product_price(product, ingredients_by_id, business)
-        if not product.available or not price.complete or price.breakdown is None:
+        if not price.complete or price.breakdown is None:
+            if variant is not None:
+                raise _variant_http_error("variant_not_available", item_data.variant_id)
             raise HTTPException(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="product_not_available",
@@ -448,11 +476,13 @@ async def create_order_portal(
         )
         item = OrderItem(
             product_id=product.id,
-            product_name=product.name,
+            product_name=listed_name,
             quantity=item_data.quantity,
             unit_price=unit_price,
             portion_note=item_data.portion_note,
             portions=product.servings,
+            variant_id=variant.id if variant else None,
+            variant_name=variant.name if variant else None,
         )
         items.append(item)
         line_total = (unit_price * item_data.quantity).quantize(
@@ -471,8 +501,7 @@ async def create_order_portal(
         all_ingredients.update(ingredients_by_id)
 
     stock_by_id = {
-        ingredient.id: ingredient.stock_qty
-        for ingredient in all_ingredients.values()
+        ingredient.id: ingredient.stock_qty for ingredient in all_ingredients.values()
     }
     stock_units = {
         ingredient.id: ingredient.unit for ingredient in all_ingredients.values()
@@ -570,9 +599,7 @@ async def list_my_orders(
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
 ):
-    orders, total = await repo.list_by_customer(
-        user.id, page=page, page_size=page_size
-    )
+    orders, total = await repo.list_by_customer(user.id, page=page, page_size=page_size)
     return OrderListSchema(
         orders=[_order_detail_schema(o) for o in orders],
         total=total,
@@ -597,14 +624,13 @@ async def get_my_order(
     return _order_detail_schema(order)
 
 
-
-
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
     return dt.isoformat() if dt is not None else None
 
 
 def _iso_required(dt: Optional[datetime.datetime]) -> str:
-    assert dt is not None
+    if dt is None:
+        raise ValueError("datetime requerido")
     return dt.isoformat()
 
 
@@ -645,6 +671,9 @@ def _item_response(item: P6OrderItem, snapshot: OrderItemSnapshot) -> OrderItemR
     return OrderItemResponse(
         product_id=item.product_id,
         product_name=item.product_name,
+        variant_id=item.variant_id,
+        variant_name=item.variant_name,
+        display_name=item.display_name,
         qty=item.qty,
         portions=item.portions,
         note=item.note,
@@ -672,8 +701,7 @@ def _detail_response(
         status=cast(P6OrderStatus, order.status),
         margin_pct=order.margin_pct,
         items=[
-            _item_response(item, order.snapshots[item.id or ""])
-            for item in order.items
+            _item_response(item, order.snapshots[item.id or ""]) for item in order.items
         ],
         total=order.total,
         paid=order.paid,
@@ -736,10 +764,17 @@ def _price_items(
     items: List[P6OrderItem] = []
     snapshots: Dict[str, OrderItemSnapshot] = {}
     for entry in inputs:
-        product = products[entry.product_id]
-        portions = (
-            entry.portions if entry.portions is not None else product.servings
-        )
+        listed = products[entry.product_id]
+        try:
+            variant = resolve_variant(listed, entry.variant_id)
+        except VariantError as error:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=variant_error_message(error.code, listed, entry.variant_id),
+            ) from error
+        # The snapshot keeps the effective recipe (base + extras).
+        product = with_variant(listed, variant)
+        portions = entry.portions if entry.portions is not None else product.servings
         snapshot = price_order_item(
             product,
             ingredients_by_id,
@@ -753,7 +788,9 @@ def _price_items(
             qty=entry.qty,
             portions=portions,
             note=entry.note,
-            product_name=product.name,
+            product_name=listed.name,
+            variant_id=variant.id if variant else None,
+            variant_name=variant.name if variant else None,
         )
         items.append(item)
         snapshots[item.id or ""] = snapshot
@@ -761,12 +798,12 @@ def _price_items(
 
 
 def _whatsapp_message(order: P6Order) -> str:
-    lines = [f"Hola {order.customer_name}:", ""]
+    lines = [whatsapp_greeting(order.customer_name), ""]
     lines.append("Tu pedido:")
     for item in order.items:
         snapshot = order.snapshots[item.id or ""]
         lines.append(
-            f"- {item.qty} x {item.product_name} "
+            f"- {item.qty} x {item.display_name} "
             f"({item.portions} porciones) - {_fmt_money(snapshot.rounded)}"
         )
         if item.note:
@@ -778,12 +815,12 @@ def _whatsapp_message(order: P6Order) -> str:
     return "\n".join(lines)
 
 
-
-
 @router.get("", response_model=OrderListResponse)
 async def list_orders(
     status_: Optional[str] = Query(
-        default=None, alias="status", pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$"
+        default=None,
+        alias="status",
+        pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$",
     ),
     customer_id: Optional[str] = Query(default=None, min_length=1, max_length=36),
     q: Optional[str] = Query(default=None, min_length=1, max_length=120),
@@ -809,7 +846,7 @@ async def list_orders(
         items=[
             OrderListItem(
                 id=o.id or "",
-                customer_name=o.customer_name,
+                customer_name=o.customer_name or "",
                 customer_phone=o.customer_phone,
                 date=o.date,
                 status=cast(P6OrderStatus, o.status),
@@ -860,7 +897,7 @@ async def create_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     order = P6Order(
         customer_id=customer.id or "",
         customer_name=customer.name,
@@ -894,8 +931,10 @@ async def preview_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
-    applied = payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
+        ) from e
+    applied = (
+        payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
+    )
     total = sum((snapshots[item.id or ""].rounded for item in items), Decimal("0"))
     return OrderPreviewResponse(
         margin_pct=applied,
@@ -904,6 +943,9 @@ async def preview_order(
             OrderPreviewItemResponse(
                 product_id=item.product_id,
                 product_name=item.product_name,
+                variant_id=item.variant_id,
+                variant_name=item.variant_name,
+                display_name=item.display_name,
                 qty=item.qty,
                 portions=item.portions,
                 complete=snapshots[item.id or ""].complete,
@@ -918,32 +960,31 @@ async def preview_order(
     )
 
 
-
 _WEEK_ISO_RE = re.compile(r"^(\d{4})-W(\d{1,2})$")
 
 
 def _parse_week(week: Optional[str]) -> Tuple[datetime.date, datetime.date]:
     if week is None or not week.strip():
-        ref = datetime.date.today()
+        ref = local_today()
     else:
         w = week.strip().upper()
         m = _WEEK_ISO_RE.match(w)
         if m:
             try:
                 ref = datetime.date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
-            except ValueError:
+            except ValueError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="week invalida: usa AAAA-Wnn (ej. 2026-W44) o una fecha AAAA-MM-DD",
-                )
+                ) from exc
         else:
             try:
                 ref = datetime.date.fromisoformat(week.strip())
-            except ValueError:
+            except ValueError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="week invalida: usa AAAA-Wnn (ej. 2026-W44) o una fecha AAAA-MM-DD",
-                )
+                ) from exc
     iso = ref.isocalendar()
     monday = datetime.date.fromisocalendar(iso[0], iso[1], 1)
     sunday = datetime.date.fromisocalendar(iso[0], iso[1], 7)
@@ -977,23 +1018,60 @@ async def _fetch_all_orders(
     return orders
 
 
+_ORDERS_CSV_HEADER = [
+    "id",
+    "cliente",
+    "fecha",
+    "estado",
+    "pago",
+    "metodo",
+    "producto",
+    "sabor",
+    "cantidad",
+    "precio_unitario",
+    "subtotal",
+    "total_pedido",
+]
+
+
+def _by_date_then_name(order: P6Order) -> tuple:
+    """Sort key for the weekly summary, its PDF and the export.
+
+    customer_name is nullable in the database; an order without one sorts
+    first within its day instead of failing the comparison.
+    """
+    return (order.date, order.customer_name or "")
+
+
 def _orders_csv_rows(orders: List[P6Order]) -> List[List[str]]:
-    rows: List[List[str]] = [
-        ["id", "cliente", "fecha", "items", "total", "estado", "pago", "metodo"]
-    ]
+    """One row per order item (PS3); an order without items keeps one row."""
+    rows: List[List[str]] = [list(_ORDERS_CSV_HEADER)]
     for o in orders:
-        rows.append(
-            [
-                o.id or "",
-                o.customer_name,
-                o.date.isoformat(),
-                str(len(o.items)),
-                format_money_cents(decimal_to_cents(o.total)),
-                o.status,
-                "si" if o.paid else "no",
-                o.payment_method,
-            ]
-        )
+        order_cells = [
+            csv_safe(o.id or ""),
+            csv_safe(o.customer_name or ""),
+            o.date.isoformat(),
+            csv_safe(o.status),
+            "si" if o.paid else "no",
+            csv_safe(o.payment_method),
+        ]
+        order_total = format_money_cents(decimal_to_cents(o.total))
+        if not o.items:
+            rows.append(order_cells + ["", "", "", "", "", order_total])
+            continue
+        for item in o.items:
+            subtotal = o.snapshots[item.id or ""].rounded
+            rows.append(
+                order_cells
+                + [
+                    csv_safe(item.product_name),
+                    csv_safe(item.variant_name or ""),
+                    str(item.qty),
+                    format_money_cents(decimal_to_cents(subtotal / item.qty)),
+                    format_money_cents(decimal_to_cents(subtotal)),
+                    order_total,
+                ]
+            )
     return rows
 
 
@@ -1009,6 +1087,9 @@ def _csv_response(rows: List[List[str]], filename: str) -> StreamingResponse:
     )
 
 
+_WEEKLY_STATUSES = ("confirmed", "preparing", "pending_delivery", "delivered")
+
+
 @router.get("/weekly", response_model=WeeklySummaryResponse)
 async def weekly_summary(
     week: Optional[str] = Query(default=None, max_length=10),
@@ -1017,19 +1098,30 @@ async def weekly_summary(
 ):
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
-    for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
-        orders.extend(
-            await _fetch_all_orders(repo, st, monday, sunday, None)
-        )
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    for st in _WEEKLY_STATUSES:
+        orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
+    orders.sort(key=_by_date_then_name)
     total_amount = sum((o.total for o in orders), Decimal("0"))
     paid_amount = sum((o.total for o in orders if o.paid), Decimal("0"))
+    product_totals = await repo.weekly_product_totals(monday, sunday, _WEEKLY_STATUSES)
     return WeeklySummaryResponse(
         week=WeeklyRange.model_validate({"from": monday, "to": sunday}),
+        products=[
+            WeeklyProductRow(
+                product_id=total.product_id,
+                product_name=total.product_name,
+                variant_id=total.variant_id,
+                variant_name=total.variant_name,
+                display_name=total.display_name,
+                qty=total.qty,
+                orders=total.orders,
+            )
+            for total in product_totals
+        ],
         items=[
             WeeklyItem(
                 id=o.id or "",
-                customer=o.customer_name,
+                customer=o.customer_name or "",
                 date=o.date,
                 items_count=len(o.items),
                 total=decimal_to_cents(o.total),
@@ -1058,7 +1150,7 @@ async def weekly_summary_pdf(
     orders: List[P6Order] = []
     for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    orders.sort(key=_by_date_then_name)
 
     total_cents = sum((decimal_to_cents(o.total) for o in orders), 0)
     paid_cents = sum((decimal_to_cents(o.total) for o in orders if o.paid), 0)
@@ -1069,7 +1161,7 @@ async def weekly_summary_pdf(
         "orders": [
             {
                 "fecha": o.date.isoformat(),
-                "cliente": o.customer_name,
+                "cliente": o.customer_name or "",
                 "items": len(o.items),
                 "total_cents": decimal_to_cents(o.total),
                 "paid": o.paid,
@@ -1082,7 +1174,7 @@ async def weekly_summary_pdf(
         "business_name": settings.business_name or "",
         "footer_text": settings.footer_text or "",
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_weekly, payload)
+    pdf_bytes = await pdf.render_weekly(payload)
     iso_week = monday.isocalendar()
     filename = f"resumen_semanal_{iso_week[0]}-W{iso_week[1]:02d}.pdf"
     return Response(
@@ -1097,7 +1189,9 @@ async def export_orders(
     from_: Optional[datetime.date] = Query(default=None, alias="from"),
     to_: Optional[datetime.date] = Query(default=None, alias="to"),
     status_: Optional[str] = Query(
-        default=None, alias="status", pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$"
+        default=None,
+        alias="status",
+        pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$",
     ),
     paid: Optional[bool] = Query(default=None),
     fmt: Literal["csv", "pdf"] = Query(default="csv", alias="format"),
@@ -1107,7 +1201,7 @@ async def export_orders(
     _admin: User = Depends(require_admin),
 ):
     orders = await _fetch_all_orders(repo, status_, from_, to_, paid)
-    orders.sort(key=lambda o: (o.date, o.customer_name))
+    orders.sort(key=_by_date_then_name)
     if from_ and to_:
         period = f"{from_.isoformat()}_a_{to_.isoformat()}"
     else:
@@ -1122,7 +1216,7 @@ async def export_orders(
         "orders": [
             {
                 "id": o.id or "",
-                "cliente": o.customer_name,
+                "cliente": o.customer_name or "",
                 "fecha": o.date.isoformat(),
                 "items": len(o.items),
                 "total_cents": decimal_to_cents(o.total),
@@ -1133,7 +1227,7 @@ async def export_orders(
             for o in orders
         ],
     }
-    pdf_bytes = await asyncio.to_thread(pdf.render_orders_export, payload)
+    pdf_bytes = await pdf.render_orders_export(payload)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -1190,7 +1284,11 @@ async def update_order(
             )
         margin = provided.get("margin_pct", existing.margin_pct)
         if "items" in provided:
-            assert payload.items is not None
+            if payload.items is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="items requeridos",
+                )
             products = await _load_products(
                 product_repo, [i.product_id for i in payload.items]
             )
@@ -1204,6 +1302,7 @@ async def update_order(
             inputs = [
                 OrderItemInput(
                     product_id=item.product_id,
+                    variant_id=item.variant_id,
                     qty=item.qty,
                     portions=item.portions,
                     note=item.note,
@@ -1219,7 +1318,7 @@ async def update_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
     order = P6Order(
         customer_id=customer.id or "",
@@ -1238,7 +1337,7 @@ async def update_order(
     try:
         saved = await order_repo.update_full(order)
     except OrderNotEditableError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     if saved is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
@@ -1262,7 +1361,9 @@ async def patch_order_status(
     try:
         return await _apply_status(order, payload.status, order_repo, ingredient_repo)
     except InvalidStatusTransitionError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
 
 
 async def _apply_status(
@@ -1292,9 +1393,7 @@ async def _insufficient_stock_response(
         details.append(
             InsufficientStockItem(
                 ingredient_id=ingredient_id,
-                ingredient_name=(
-                    row.name if row is not None else "insumo borrado"
-                ),
+                ingredient_name=(row.name if row is not None else "insumo borrado"),
                 available=available,
                 required=required,
             )
@@ -1376,7 +1475,7 @@ async def upload_order_receipt(
             content={"code": exc.code, "detail": exc.detail},
         )
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     return _order_detail_schema(updated)
 
 
@@ -1394,11 +1493,11 @@ async def download_order_receipt(
         )
     try:
         data = read_receipt_file(id, order.receipt_file)
-    except (FileNotFoundError, ValueError):
+    except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
             detail="receipt_not_found",
-        )
+        ) from exc
     if user.role == UserRole.ADMIN and order.receipt_viewed_at is None:
         await repo.mark_receipt_viewed(id, datetime.datetime.now(datetime.UTC))
     return Response(
@@ -1419,7 +1518,7 @@ async def confirm_order_receipt(
     try:
         await ConfirmReceipt(store).execute(order_id)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     except InsufficientOrderStockError as e:
         return await _insufficient_stock_response(e, ingredient_repo)
     order = await order_repo.get_full(order_id)
@@ -1442,7 +1541,7 @@ async def reject_order_receipt(
             store, SQLDeliveryLinkRepository(order_repo.session)
         ).execute(order_id)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     order = await order_repo.get_full(order_id)
     if order is None:
         raise HTTPException(
@@ -1467,5 +1566,5 @@ async def delete_order_receipt(
     try:
         await DeleteReceipt(store, delete_file=delete_receipt_file).execute(order)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)

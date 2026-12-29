@@ -88,6 +88,13 @@
       "skillPath": "plugins/developer-essentials/skills/e2e-testing-patterns/SKILL.md",
       "computedHash": "42d2ee79ee4ec62c04ce413dbd5dd80e9bf5c2c02a2daf8f37a421416365ffe5"
     },
+    "facturas": {
+      "source": "LaPyme/facturas",
+      "sourceType": "github",
+      "skillPath": "docs/skill.md",
+      "computedHash": "5156f61c5467b4e817bb89498e4af2b95d3d3f4d0bb556678c1d50e05425533a",
+      "commit": "ae87869e4549cad8371a9ea8c23de3c4883d2baf"
+    },
     "find-skills": {
       "source": "./local",
       "sourceType": "local",

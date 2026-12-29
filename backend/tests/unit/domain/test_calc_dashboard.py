@@ -1,4 +1,4 @@
-
+from dataclasses import FrozenInstanceError
 from decimal import Decimal
 
 from domain.calc_dashboard import (
@@ -180,6 +180,6 @@ class TestShape:
         try:
             stats.active_materials = 99
             raised = False
-        except Exception:
+        except FrozenInstanceError:
             raised = True
         assert raised, "DashboardStats debe ser frozen"

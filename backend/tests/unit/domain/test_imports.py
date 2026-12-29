@@ -25,7 +25,9 @@ class TestEstados:
         assert ImportRowStatus.INVALID.value == "invalid"
 
     def test_fila_validas_no_tiene_errores(self):
-        row = ImportRow(row_number=1, status=ImportRowStatus.VALID, data={"a": "1"}, errors=[])
+        row = ImportRow(
+            row_number=1, status=ImportRowStatus.VALID, data={"a": "1"}, errors=[]
+        )
         assert row.errors == []
         assert row.row_number == 1
 
@@ -60,19 +62,25 @@ class TestSesionYTotales:
         assert STAGING_TTL == timedelta(days=7)
 
     def test_is_expired_dentro_del_ttl(self):
-        s = ImportSession.create("t", "u", "ingredients", "a.csv", ";", "utf-8", ["a"], 1, 1)
+        s = ImportSession.create(
+            "t", "u", "ingredients", "a.csv", ";", "utf-8", ["a"], 1, 1
+        )
         assert not s.is_expired(s.created_at + timedelta(hours=1))
         assert not s.is_expired(s.created_at + timedelta(days=6, hours=23))
 
     def test_is_expired_fuera_del_ttl(self):
-        s = ImportSession.create("t", "u", "ingredients", "a.csv", ";", "utf-8", ["a"], 1, 1)
+        s = ImportSession.create(
+            "t", "u", "ingredients", "a.csv", ";", "utf-8", ["a"], 1, 1
+        )
         assert s.is_expired(s.created_at + timedelta(days=7, hours=1))
 
 
 class TestValidacionDeColumnas:
     def test_coincide_sin_importar_orden(self):
-        check_columns(["nombre", "cantidad", "unidad", "precio"],
-                      ["precio", "unidad", "cantidad", "nombre"])
+        check_columns(
+            ["nombre", "cantidad", "unidad", "precio"],
+            ["precio", "unidad", "cantidad", "nombre"],
+        )
 
     def test_columna_faltante(self):
         with pytest.raises(ColumnMismatchError) as exc:

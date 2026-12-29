@@ -7,7 +7,6 @@ from pydantic import BaseModel
 
 
 class ImportUploadResponse(BaseModel):
-
     import_id: str
     entity: str
     total_rows: int
@@ -39,7 +38,6 @@ class ImportSessionOut(BaseModel):
 
 
 class ImportRowsResponse(BaseModel):
-
     session: ImportSessionOut
     rows: list[ImportRowOut]
     total: int
