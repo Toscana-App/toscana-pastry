@@ -1,5 +1,6 @@
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -329,6 +330,69 @@ class TestPriceList:
         ).json()
         assert body["total"] == 2
         assert [item["name"] for item in body["items"]] == ["Alpha", "Gamma"]
+
+    async def test_paginated_request_enriches_only_the_returned_page(
+        self, client, db_session, monkeypatch
+    ):
+        token = await _admin(client)
+        await _seed_price_list(client, token)
+
+        seen_line_ids: list[list[str]] = []
+        original_lines_for = SQLCalcProductRepository._lines_for
+
+        async def spy(self, product_ids):
+            seen_line_ids.append(list(product_ids))
+            return await original_lines_for(self, product_ids)
+
+        monkeypatch.setattr(SQLCalcProductRepository, "_lines_for", spy)
+
+        statements: list[str] = []
+
+        def _record(conn, cursor, statement, parameters, context, executemany):
+            if "calc_products" in statement:
+                statements.append(statement)
+
+        bind = db_session.get_bind()
+        engine = getattr(bind, "sync_engine", bind)
+        event.listen(engine, "before_cursor_execute", _record)
+        try:
+            page2 = (
+                await client.get(
+                    "/api/v1/calc/products/price-list",
+                    params={"page": 2, "page_size": 2},
+                    headers=_auth(token),
+                )
+            ).json()
+        finally:
+            event.remove(engine, "before_cursor_execute", _record)
+
+        assert page2["total"] == 3
+        assert [item["name"] for item in page2["items"]] == ["Gamma"]
+        assert [item["product_total_cost"] for item in page2["items"]] == [30000]
+        assert any("LIMIT" in stmt and "OFFSET" in stmt for stmt in statements)
+        assert seen_line_ids == [[page2["items"][0]["id"]]]
+
+    async def test_pagination_with_duplicate_names_returns_each_product_once(
+        self, client
+    ):
+        token = await _admin(client)
+        for _ in range(60):
+            await _create_product(client, token, name="Torta", status="active")
+
+        seen_ids: list[str] = []
+        for page in range(1, 13):
+            body = (
+                await client.get(
+                    "/api/v1/calc/products/price-list",
+                    params={"page": page, "page_size": 5},
+                    headers=_auth(token),
+                )
+            ).json()
+            assert body["total"] == 60
+            seen_ids.extend(item["id"] for item in body["items"])
+
+        assert len(seen_ids) == 60
+        assert len(set(seen_ids)) == 60
 
     async def test_pagination(self, client):
         token = await _admin(client)
