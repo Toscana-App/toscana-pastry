@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Box, Container, Flex, Link, Text } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
 export const PORTAL_CONTACT = {

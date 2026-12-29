@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import {
   Flex,
   SimpleGrid,

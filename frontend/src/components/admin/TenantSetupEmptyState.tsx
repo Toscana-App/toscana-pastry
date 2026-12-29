@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { Button, Card, Stack, Text } from "@chakra-ui/react";
 import { ApiError, getTenant } from "@/lib/api";
 

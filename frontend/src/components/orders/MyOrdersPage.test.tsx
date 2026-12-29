@@ -13,7 +13,11 @@ vi.mock("@/services/ordersService", () => ({
 vi.mock("goey-toast", () => ({
   gooeyToast: { success: vi.fn(), error: vi.fn() },
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: vi.fn(() => ({ push: vi.fn() })),
 }));
 
@@ -189,7 +193,7 @@ describe("MyOrdersPage", () => {
   it("shows the empty state with a catalog CTA", async () => {
     vi.mocked(fetchMyOrders).mockResolvedValue({ orders: [], total: 0, page: 1, page_size: 10 });
     render(<MyOrdersPage />);
-    expect(await screen.findByRole("button", { name: "Ver catálogo" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Ver catálogo" })).toBeInTheDocument();
   });
 
   it("surfaces a toast when loading the order detail fails", async () => {

@@ -5,9 +5,9 @@ import "../components/buttons.elyx" as buttons
 onboardingBusinessStatus = frame {
   doc: "Estado de solicitud de negocio (/onboarding/business/status), variante pending: 'Tu solicitud está en revisión' + 'Te avisaremos cuando tu cuenta esté lista.' Botón Salir (clearSession -> /login). Estados no dibujados: loading/none redirigen (null -> /onboarding/choice, error -> /login). La variante rechazada está en onboarding-business-status-rejected.elyx.",
   meta: {
-    code: "frontend/src/app/onboarding/business/status/page.tsx#BusinessStatusPage",
+    code: "frontend/src/routes/onboarding/business/status.tsx#BusinessStatusPage",
     route: "/onboarding/business/status",
-    syncedCommit: "5769aafbeb7d"
+    syncedCommit: "bf765e815939"
   },
   width: 480px,
   height: 700px,

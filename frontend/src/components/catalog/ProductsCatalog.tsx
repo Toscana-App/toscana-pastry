@@ -11,8 +11,8 @@ import {
   Text,
   FormatNumber,
 } from "@chakra-ui/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import NextLink from "next/link";
+import { useRouter, useSearchParams } from "@/router/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import { ProductImage } from "@/components/media/ProductImage";
 import { CatalogSkeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";

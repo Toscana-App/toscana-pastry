@@ -56,6 +56,12 @@ describe("ColorModeButton", () => {
     expect(screen.getByRole("button", { name: "Activar modo claro" })).toBeInTheDocument()
   })
 
+  it("honours the preference saved before the Vite migration", async () => {
+    localStorage.setItem("theme", "dark")
+    renderButton()
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+
   it("remembers the chosen mode across reloads", async () => {
     const user = userEvent.setup()
     const { unmount } = renderButton()

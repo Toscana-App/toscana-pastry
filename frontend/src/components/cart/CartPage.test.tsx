@@ -4,7 +4,11 @@ import { renderWithProviders as render } from "../../test-utils";
 import CartPage from "./CartPage";
 import type { CartResponse } from "@/types/orders";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: vi.fn(() => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -95,7 +99,7 @@ describe("CartPage", () => {
     expect(
       screen.getByText("Agregá productos desde el catálogo para empezar.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ver catálogo" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver catálogo" })).toBeInTheDocument();
   });
 
   it("should format money amounts as ARS currency", async () => {

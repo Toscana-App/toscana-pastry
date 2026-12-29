@@ -21,7 +21,7 @@ import {
 import { ShimmerDot } from "@/components/ui/skeleton";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Link as NextLink, useRouter } from "@/router/navigation";
 import {
   applyCoupon,
   fetchCart,
@@ -174,8 +174,8 @@ function CartPage() {
               <EmptyState.Description>
                 Agregá productos desde el catálogo para empezar.
               </EmptyState.Description>
-              <Button colorPalette="brand" onClick={() => router.push("/")}>
-                Ver catálogo
+              <Button colorPalette="brand" asChild>
+                <NextLink href="/">Ver catálogo</NextLink>
               </Button>
             </EmptyState.Content>
           </EmptyState.Root>

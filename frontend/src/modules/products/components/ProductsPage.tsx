@@ -13,7 +13,7 @@ import {
   Skeleton,
   Text,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { useAuth } from "@/contexts/AuthContext";
 import { EmptyState } from "@/modules/shared/EmptyState";

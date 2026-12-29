@@ -54,6 +54,7 @@ export function TagsInput({
       <Flex gap={2} align="flex-start">
         <Input
           autoComplete="off"
+          aria-label="Nuevo tag"
           value={draft}
           placeholder={full ? "Máximo alcanzado" : "Ej: sin gluten"}
           disabled={full}

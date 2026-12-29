@@ -6,7 +6,7 @@ export textInput = frame {
   meta: {
     chakra: "Input",
     props: "variant=outline size=md",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 0px,
@@ -31,7 +31,7 @@ export fieldWithLabel = frame {
   meta: {
     chakra: "Field",
     props: "Field.Root + Field.Label + Input",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 72px,
@@ -68,7 +68,7 @@ export searchInput = frame {
   meta: {
     chakra: "InputGroup",
     props: "Input type=search borderRadius=full startElement=SearchIcon",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 160px,
@@ -94,7 +94,7 @@ export selectField = frame {
     chakra: "chakra(select)",
     code: "frontend/src/components/ui/enum-select.tsx#EnumSelect",
     props: "h=2.5rem borderRadius=md borderColor=border",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 240px,
@@ -126,7 +126,7 @@ export switchRow = frame {
   meta: {
     chakra: "Switch",
     props: "colorPalette=brand variant=solid size=md",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 320px,
@@ -182,7 +182,7 @@ export alertError = frame {
   meta: {
     chakra: "Alert",
     props: "status=error variant=subtle size=md",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 400px,
@@ -206,7 +206,7 @@ export alertWarning = frame {
   meta: {
     chakra: "Alert",
     props: "status=warning variant=subtle",
-    syncedCommit: "27303c596b6d"
+    syncedCommit: "5b361d1ef3ad"
   },
   left: 0px,
   top: 480px,

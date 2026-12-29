@@ -9,7 +9,13 @@ import { Navbar } from "./Navbar";
 const authPhase = vi.hoisted(() => ({ phase: "server" as string }));
 const usePathname = vi.hoisted(() => vi.fn(() => "/admin"));
 
-vi.mock("next/navigation", () => ({ usePathname: () => usePathname() }));
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
+}));
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => {

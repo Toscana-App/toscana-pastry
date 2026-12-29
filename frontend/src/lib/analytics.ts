@@ -1,6 +1,6 @@
 
 const CONSENT_KEY = "toscana_ga4_consent";
-const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
+const MEASUREMENT_ID = import.meta.env.VITE_GA4_MEASUREMENT_ID;
 
 let gtagLoaded = false;
 

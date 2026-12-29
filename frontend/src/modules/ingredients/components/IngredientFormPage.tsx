@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
+import type { AppHref } from "@/router/href";
 import {
   Alert,
   Button,
@@ -39,7 +40,7 @@ const CREATE_DEFAULTS: IngredientCreateValues = {
 export function IngredientFormPage({ mode, ingredientId }: IngredientFormPageProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
-  const backHref =
+  const backHref: AppHref =
     isEdit && ingredientId
       ? `/admin/ingredients/${ingredientId}`
       : "/admin/ingredients";

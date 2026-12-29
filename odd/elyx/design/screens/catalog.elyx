@@ -7,7 +7,7 @@ catalog = frame {
   meta: {
     code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
     route: "/#catalogo",
-    syncedCommit: "d181787f51bf"
+    syncedCommit: "e3f007b3ed8d"
   },
   width: 1280px,
   height: 860px,

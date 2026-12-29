@@ -4,9 +4,9 @@ import "../tokens/lengths.elyx" as scale
 admin = frame {
   doc: "Admin / Usuarios: H1 Usuarios, conteo 'N usuarios registrados' y tabla Correo / Rol / Autenticación (Google o Enlace mágico). Filas de ejemplo. Protegida por ProtectedRoute requiredRole=admin. Debajo en el código van TenantSetupEmptyState, BusinessApplicationsAdmin, CouponsAdmin y LeadAdmin.",
   meta: {
-    code: "frontend/src/app/admin/page.tsx#AdminPage",
+    code: "frontend/src/routes/admin/index.tsx#AdminPage",
     route: "/admin",
-    syncedCommit: "d6dc723c50c3"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 1280px,
   height: 720px,

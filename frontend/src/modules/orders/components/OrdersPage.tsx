@@ -15,7 +15,7 @@ import {
   Skeleton,
   Text,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDateTime, centsToPesos } from "@/lib/format";
@@ -167,13 +167,14 @@ export function OrdersPage() {
         ) : null}
         {isAdmin ? (
           windowClosed ? (
-            <Button
-              colorPalette="brand"
-              disabled
-              title="La ventana de pedidos está cerrada"
-            >
-              + Nuevo pedido
-            </Button>
+            <>
+              <Button colorPalette="brand" disabled>
+                + Nuevo pedido
+              </Button>
+              <Text fontSize="sm" color="fg.muted">
+                La ventana de pedidos está cerrada
+              </Text>
+            </>
           ) : (
             <Button colorPalette="brand" asChild>
               <NextLink href="/pedidos/nuevo">+ Nuevo pedido</NextLink>

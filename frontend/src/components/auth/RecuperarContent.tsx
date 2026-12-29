@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/router/navigation";
 
 import PasswordRecoveryForm from "@/components/auth/PasswordRecoveryForm";
 import PasswordResetForm from "@/components/auth/PasswordResetForm";

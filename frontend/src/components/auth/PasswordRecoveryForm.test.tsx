@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test-utils";
@@ -7,6 +7,12 @@ import PasswordRecoveryForm from "./PasswordRecoveryForm";
 const h = vi.hoisted(() => ({
   request: vi.fn(),
   toastSuccess: vi.fn(),
+}));
+
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 vi.mock("@/services/authService", () => ({

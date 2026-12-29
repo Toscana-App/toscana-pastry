@@ -49,7 +49,7 @@ def test_new_delivery_token_is_uuid4_and_unique():
         "123",
         "no-es-uuid",
         "../orders/1",
-        str(uuid.uuid1()),
+        "2f1c9a1e-3b7d-11f0-9f42-6a0e4b1c2d3e",  # a uuid1
         "2f1c9a1e-3b7d-4a55-9f42-6a0e4b1c2d3e00",
     ],
 )

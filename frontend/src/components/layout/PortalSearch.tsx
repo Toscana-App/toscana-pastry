@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/router/navigation";
 import { Box, Button, Flex, Input, InputGroup } from "@chakra-ui/react";
 import { SearchIcon } from "@/components/ui/search-icon";
 

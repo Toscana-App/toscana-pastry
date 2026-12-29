@@ -37,7 +37,11 @@ vi.mock("@/lib/toaster", () => ({
   toaster: { create: h.toastCreate },
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: () => ({ push: h.routerPush }),
 }));
 

@@ -45,13 +45,17 @@
     {
       "id": "CAL",
       "name": "Calidad backend"
+    },
+    {
+      "id": "CI",
+      "name": "Integración continua"
     }
   ],
   "tasks": [
     {
       "id": "CP-01",
       "title": "O1: order prep states (PR #85)",
-      "state": "proposed",
+      "state": "done",
       "group": "CP",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
@@ -66,17 +70,24 @@
           "at": "2026-12-09T01:09:47Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:38:04Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:38:04Z",
+        "by": "human"
+      }
     },
     {
       "id": "CP-02",
       "title": "O2: payment states machine (PR #86)",
-      "state": "proposed",
+      "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-01"
-      ],
+      "deps": ["CP-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Maquina de estados GoF para PaymentStatus, sin migracion de datos ni cambios de frontend. Terminado = mergeado sobre O1 con suite verde.",
@@ -90,17 +101,24 @@
           "at": "2026-12-09T01:09:47Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:38:33Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:38:33Z",
+        "by": "human"
+      }
     },
     {
       "id": "CP-03",
       "title": "E2E: order lifecycle (PR #87)",
-      "state": "proposed",
+      "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-02"
-      ],
+      "deps": ["CP-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "26 tests GIVEN-WHEN-THEN del ciclo de vida de pedido + maquina de pago. Terminado = mergeado con suite verde.",
@@ -114,17 +132,24 @@
           "at": "2026-12-09T01:09:47Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:11Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:11Z",
+        "by": "human"
+      }
     },
     {
       "id": "CP-04",
       "title": "O4: payment methods (PR #88)",
-      "state": "proposed",
+      "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-03"
-      ],
+      "deps": ["CP-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Pagos cash y transferencia dentro de la maquina de estados de pago. Terminado = mergeado con suite verde.",
@@ -133,17 +158,24 @@
           "at": "2026-12-08T21:56:15Z",
           "by": "hermes",
           "text": "Review PR #88: APPROVE publicada. E2E local 30/30. Cash/transfer pagan por la maquina de estados; un webhook MP valido sobre pedido offline NO lo marca pagado (guard payment_method en el UPDATE del repository)."
+        },
+        {
+          "at": "2026-12-29T20:39:19Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:19Z",
+        "by": "human"
+      }
     },
     {
       "id": "CP-05",
       "title": "O5: transfer receipts (PR #89)",
-      "state": "proposed",
+      "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-04"
-      ],
+      "deps": ["CP-04"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Comprobante de transferencia: diseno aprobado + ODD + receipt_service. Terminado = mergeado con suite verde.",
@@ -157,17 +189,24 @@
           "at": "2026-12-09T01:09:48Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:25Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:25Z",
+        "by": "human"
+      }
     },
     {
       "id": "CP-06",
       "title": "O6: delivery QR (PR #90)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-05"
-      ],
+      "deps": ["CP-05"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Link temporal de entrega por pedido (UUID) + pagina publica con QR (segno). Terminado = mergeado con suite verde.",
@@ -199,9 +238,7 @@
       "title": "Fix: portal phone required (PR #91)",
       "state": "done",
       "group": "CP",
-      "deps": [
-        "CP-06"
-      ],
+      "deps": ["CP-06"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Phone obligatorio en pedidos del portal; listado admin tolera NULL legacy. Cierra la cadena. Terminado = mergeado con suite verde.",
@@ -226,7 +263,7 @@
     {
       "id": "ON-01",
       "title": "Tenant onboarding (PR #95)",
-      "state": "proposed",
+      "state": "done",
       "group": "ON",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
@@ -241,17 +278,24 @@
           "at": "2026-12-09T01:09:48Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:31Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:31Z",
+        "by": "human"
+      }
     },
     {
       "id": "ON-02",
       "title": "Personal onboarding backend (PR #96)",
-      "state": "proposed",
+      "state": "done",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "API de perfil de persona fisica + telefono E.164. Terminado = mergeado sobre tenant con suite verde.",
@@ -265,17 +309,24 @@
           "at": "2026-12-09T01:09:48Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:39Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:39Z",
+        "by": "human"
+      }
     },
     {
       "id": "ON-03",
       "title": "Personal onboarding frontend (PR #97)",
-      "state": "proposed",
+      "state": "done",
       "group": "ON",
-      "deps": [
-        "ON-01"
-      ],
+      "deps": ["ON-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Wizard de persona fisica en 4 pasos + post-login por rol. Terminado = mergeado sobre tenant con suite verde.",
@@ -289,17 +340,24 @@
           "at": "2026-12-09T01:09:48Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:43Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:43Z",
+        "by": "human"
+      }
     },
     {
       "id": "ON-04",
       "title": "Business onboarding backend (PR #98)",
-      "state": "proposed",
+      "state": "done",
       "group": "ON",
-      "deps": [
-        "ON-02"
-      ],
+      "deps": ["ON-02"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Solicitudes de negocio en pending con aprobacion de admin. Terminado = mergeado sobre personal BE con suite verde.",
@@ -318,17 +376,24 @@
           "at": "2026-12-09T01:09:48Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:53Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:53Z",
+        "by": "human"
+      }
     },
     {
       "id": "ON-05",
       "title": "Business onboarding frontend (PR #99)",
-      "state": "proposed",
+      "state": "done",
       "group": "ON",
-      "deps": [
-        "ON-03"
-      ],
+      "deps": ["ON-03"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
       "desc": "Selector de cuenta, solicitud de negocio y aprobacion en admin. Cierra la pila. Terminado = mergeado sobre personal FE con suite verde.",
@@ -342,13 +407,22 @@
           "at": "2026-12-09T01:09:49Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:39:56Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:39:56Z",
+        "by": "human"
+      }
     },
     {
       "id": "AF-01",
       "title": "AFRelay migration (PR #92)",
-      "state": "proposed",
+      "state": "done",
       "group": "AF",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
@@ -363,8 +437,17 @@
           "at": "2026-12-09T01:09:49Z",
           "by": "hermes",
           "text": "Comentarios de review resueltos y pusheados: #85/#86/#89/#90/#91 (fixes ya en head, threads resueltos), #87 docs e2e (95846a6), #93 ODD renumerado a 0027 (488da3a), #95 tenant atomicity+409 (99287c3), #96 migración 0024, #97 fix build prerender (ef6cf31), #98 apply_decision single-commit + 0025/0026 (7f91e33), #99 y #92 reply sin cambios. Mapa final migraciones 0020-0027 sin colisiones. PENDING: merge (requiere OK de Gaspar) y cleanup local."
+        },
+        {
+          "at": "2026-12-29T20:40:01Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:40:01Z",
+        "by": "human"
+      }
     },
     {
       "id": "WH-01",
@@ -397,13 +480,10 @@
       "title": "WhatsApp inbound implementation (T11)",
       "state": "proposed",
       "group": "WH",
-      "deps": [
-        "WH-01"
-      ],
+      "deps": ["WH-01"],
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e.",
-      "notes": []
+      "desc": "Webhook inbound + persistencia + Chat SDK + UI de WhatsApp Business (RF-P10-03..05, 08, 10). Bloqueado externamente por la verificacion del numero en WhatsApp Business API; mientras tanto se puede preparar la rama y el contrato. Terminado = feature detras de flag con tests e2e."
     },
     {
       "id": "GS-01",
@@ -412,8 +492,7 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde.",
-      "notes": []
+      "desc": "Eventos faltantes: view_item_list, select_item, view_item, add_to_cart, begin_checkout, purchase (p11 RF-P11-15). Idempotencia ya esta en main (#75). Terminado = PR abierta con tests, suite verde."
     },
     {
       "id": "GS-02",
@@ -422,8 +501,7 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde.",
-      "notes": []
+      "desc": "Snapshot de tags[] por item de presupuesto (congelado como el precio), visible en PDF y mensaje de WhatsApp; chips de tags como filtro en el paso 2 del wizard (p07 RF-P7-03). Tags de producto ya estan en main. Terminado = PR abierta con tests, suite verde."
     },
     {
       "id": "GS-03",
@@ -432,8 +510,7 @@
       "group": "GS",
       "at": "2026-12-07T15:40:55Z",
       "by": "hermes",
-      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde.",
-      "notes": []
+      "desc": "Magic link (email con token TTL + resend, login sin contrasena) y token de compra (p01 RF-P1-01/02). No esta en main ni en las ramas de onboarding. Requiere SMTP real. Terminado = PR abierta con tests, suite verde."
     },
     {
       "id": "DA-01",
@@ -456,9 +533,7 @@
       "title": "T1: importar servicio + compose standalone",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-01"
-      ],
+      "deps": ["DA-01"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Vendor de procesador-contable a arca-processor/, Dockerfile headless, compose standalone (puerto 127.0.0.1:8200), .env.example. YA IMPLEMENTADO — PR #150 (draft).",
@@ -475,9 +550,7 @@
       "title": "T2: seguridad — token API + CORS",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-02"
-      ],
+      "deps": ["DA-02"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Middleware ARCA_API_TOKEN (fail-closed en prod, timing-safe) + allowlist ARCA_CORS_ORIGIN + tests. YA IMPLEMENTADO — PR #151 (draft).",
@@ -494,9 +567,7 @@
       "title": "T2b: expone id en GET /files/",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-03"
-      ],
+      "deps": ["DA-03"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "El listado de archivos ahora incluye el id del registro (aditivo), para el detalle y la eliminación. YA IMPLEMENTADO — PR #156 (draft).",
@@ -513,9 +584,7 @@
       "title": "T3: módulo frontend arca — core",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-01"
-      ],
+      "deps": ["DA-01"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "frontend/src/modules/arca: types, errores, schemas zod, servicio (upload, proceso, QR, facturas, stats, files) + tests. YA IMPLEMENTADO — PR #152 (draft).",
@@ -532,9 +601,7 @@
       "title": "T4: extensión del servicio (todas las herramientas)",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-05"
-      ],
+      "deps": ["DA-05"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Esperadas, balances, match, breakdown, categories, reconciliación, emitted invoices, known invoices, emitters, batches. YA IMPLEMENTADO — PR #153 (draft).",
@@ -551,9 +618,7 @@
       "title": "T5: navegación + hub /admin/arca",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-06"
-      ],
+      "deps": ["DA-06"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Link 'Documentos ARCA' en el navbar admin y hub con health, stats y acceso a las 5 secciones. YA IMPLEMENTADO — PR #154 (draft).",
@@ -570,9 +635,7 @@
       "title": "T6: vista de documentos (carga + procesado)",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-07"
-      ],
+      "deps": ["DA-07"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Carga de PDF/imagen con drag&drop, procesado automático inmediato, tabla de archivos con estado. YA IMPLEMENTADO — PR #155 (draft).",
@@ -589,10 +652,7 @@
       "title": "T7: detalle de documento (OCR, QR, alta de factura)",
       "state": "proposed",
       "group": "DA",
-      "deps": [
-        "DA-08",
-        "DA-04"
-      ],
+      "deps": ["DA-08", "DA-04"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Vista /admin/arca/documentos/[id]: preview, reproceso por método, QR paste AFIP, confirmación/edición de factura y tax lines. Dividido en 3 PRs por el tope de 800 líneas. YA IMPLEMENTADO — PRs #157 (soporte), #158 (UI), #159 (tests), todos draft; suite 796/796.",
@@ -607,11 +667,9 @@
     {
       "id": "DA-10",
       "title": "T8: vista de comprobantes esperados",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
-      "deps": [
-        "DA-09"
-      ],
+      "deps": ["DA-09"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Gestión de esperadas: listado con filtros, alta/edición, plantilla e importación Excel, match con facturas. Pendiente — siguiente en la cadena (sobre T7).",
@@ -636,11 +694,9 @@
     {
       "id": "DA-11",
       "title": "T9: vista de facturas",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
-      "deps": [
-        "DA-10"
-      ],
+      "deps": ["DA-10"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Listado/edición de facturas registradas, desglose impositivo, categorías. Pendiente.",
@@ -660,11 +716,9 @@
     {
       "id": "DA-12",
       "title": "T10: gestión — reconciliación + emisores",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
-      "deps": [
-        "DA-11"
-      ],
+      "deps": ["DA-11"],
       "at": "2026-12-14T11:59:18Z",
       "by": "hermes",
       "desc": "Consistencia (divergencias, copy category, ack) ya en el detalle de facturas (T9b); tax breakdown + emisores + categorías cerrados. Cierre de la cadena ARCA.",
@@ -699,16 +753,14 @@
           "at": "2026-12-15T12:02:13Z",
           "by": "hermes",
           "text": "Gaspar lo pidio explícitamente en Telegram: arranco la implementacion ahora (ub-mode, TDD). Rama feat/downscale-product-image, solo frontend."
-
         }
       ]
     },
     {
       "id": "GS-04",
       "title": "Auth: cierre de huecos (gate prod /auth/login + enlace Google autenticado)",
-      "state": "proposed",
+      "state": "done",
       "group": "GS",
-      "deps": [],
       "at": "2026-12-16T00:35:00Z",
       "by": "hermes",
       "desc": "Dos huecos de seguridad en auth: (1) POST /auth/login auto-creaba cuenta por email sin probar propiedad (chocaba con RF-P1-11 registro gated por compra) → ahora 404 en prod, solo dev/test. (2) 409 link_pending era calle sin salida: no había forma de enlazar Google a una cuenta existente → POST /auth/google/link (sesión activa + token Google verificado + match de email en servidor, idempotente, 409 si ya enlazada). Decisión de Gaspar: enlace autenticado (no magic link); el magic link completo queda diferido con GS-03 (decisión de proveedor de email).",
@@ -717,17 +769,24 @@
           "at": "2026-12-16T00:35:00Z",
           "by": "hermes",
           "text": "Backend listo en feature/auth-login-guard-google-link (4 commits: fix gate prod, feat /auth/google/link con refactor del helper de verificación, docs p01_auth: UC-07 + RF-P1-10 + RF-P1-13, board). 38 tests auth verdes; suite completa con 2 fallos preexistentes en test_order_window_api (verificados en origin/main). Faltan: push + PR, y UI (botón Google con sesión activa → /link; estado link_pending accionable)."
+        },
+        {
+          "at": "2026-12-29T20:37:50Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T20:37:50Z",
+        "by": "human"
+      }
     },
     {
       "id": "GS-05",
       "title": "Auth email/password — backend (registro, login, recuperación, reset)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-04"
-      ],
+      "deps": ["GS-04"],
       "at": "2026-12-16T12:27:28Z",
       "by": "hermes",
       "desc": "Registro público (rol customer) + login email/password (argon2id, argon2-cffi) + recuperación/reset por email (Resend via httpx) + fuerza bruta por email+IP. Migración 0030. Supera el gate prod de GS-04 (el login sin credencial deja de existir).",
@@ -769,10 +828,7 @@
       "title": "Auth email/password — frontend (login, registro, recuperación)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-04",
-        "GS-05"
-      ],
+      "deps": ["GS-04", "GS-05"],
       "at": "2026-12-16T12:27:28Z",
       "by": "hermes",
       "desc": "Form email+password en /login (zod + Chakra, botón Google intacto), /registro, /recuperar (solicitar + reset con token). Primer commit: WIP de link_pending (frontend de GS-04).",
@@ -809,10 +865,7 @@
       "title": "Flujo de recuperación de contraseña (solicitud por email + reset con token)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-05",
-        "GS-06"
-      ],
+      "deps": ["GS-05", "GS-06"],
       "at": "2026-12-16T16:09:12Z",
       "by": "hermes",
       "desc": "Flujo completo de recuperación: POST /auth/password-recovery (202 genérico, anti-enumeración, rate-limited) → email con token single-use con expiración (Resend) → /recuperar?token= con nueva contraseña (doble ingreso idéntico + meter zxcvbn score ≥ 3, piso servidor ≥ 2, 400 invalid_token sin quemar el token) → estado de éxito con link a /login. Pedido explícito de Gaspar como tarea separada (2026-12-16).",
@@ -834,9 +887,7 @@
       "title": "Login email/password — lockout de cuenta (10 fallos → 1 h)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-05"
-      ],
+      "deps": ["GS-05"],
       "at": "2026-12-16T23:56:15Z",
       "by": "hermes",
       "desc": "Lockout de cuenta por fuerza bruta en POST /auth/login: 10 intentos fallidos por email → bloqueo de 1 h (429 + Retry-After exacto), éxito resetea, expiración implícita. Reemplaza el limiter 5/300 s por email|ip. Estado in-memory (deuda declarada: persistencia). ODD: odd/tasks/login-email-password.md.",
@@ -868,10 +919,7 @@
       "title": "Login email/password — UI (form en /login + hint + countdown)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-06",
-        "GS-08"
-      ],
+      "deps": ["GS-06", "GS-08"],
       "at": "2026-12-16T23:56:15Z",
       "by": "hermes",
       "desc": "Form email+contraseña en /login para todos los ambientes (mismo patrón Chakra que /registro), hint genérico 401 \"Email o contraseña incorrectos.\", 429 con countdown de Retry-After y botón disabled. Completa el form que el desc de GS-06 planeaba y no se implementó. ODD: odd/tasks/login-email-password.md.",
@@ -898,26 +946,20 @@
       "title": "Deuda: is_active / desactivación de cuentas (auditoría senior-backend F5)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-08"
-      ],
+      "deps": ["GS-08"],
       "at": "2026-12-17T01:00:00Z",
       "by": "hermes",
-      "desc": "El template fastapi/full-stack-fastapi-template rechaza el login de cuentas inactivas (is_active en el modelo + chequeo en login y en cada request auth). Toscana no tiene el campo: no hay forma de banear/desactivar una cuenta ni invalidar sesiones al instante; el lockout temporal (GS-08) no la sustituye. Migración + flag en User + chequeo en AuthenticateWithPassword y get_current_user. Definida por la auditoría senior-backend de 2026-12-16 (odd/tasks/login-email-password.md, F5).",
-      "notes": []
+      "desc": "El template fastapi/full-stack-fastapi-template rechaza el login de cuentas inactivas (is_active en el modelo + chequeo en login y en cada request auth). Toscana no tiene el campo: no hay forma de banear/desactivar una cuenta ni invalidar sesiones al instante; el lockout temporal (GS-08) no la sustituye. Migración + flag en User + chequeo en AuthenticateWithPassword y get_current_user. Definida por la auditoría senior-backend de 2026-12-16 (odd/tasks/login-email-password.md, F5)."
     },
     {
       "id": "GS-11",
       "title": "Deuda: aviso por email al iniciar lockout (auditoría senior-backend F4)",
       "state": "proposed",
       "group": "GS",
-      "deps": [
-        "GS-08"
-      ],
+      "deps": ["GS-08"],
       "at": "2026-12-17T01:00:00Z",
       "by": "hermes",
-      "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09.",
-      "notes": []
+      "desc": "Hoy el aviso del lockout llega solo por la UI (429 + countdown) en el intento que cae; una cuenta lockdown de una cuenta conocida queda sin notificación fuera de la UI. Riesgo aceptado en D10 de odd/tasks/login-email-password.md: un email de bloqueo confirmaría existencia de cuentas al atacante (anti-enumeración) — si se implementa, evaluar el balance y documentarlo en security.md §11. Fuera del PR de GS-08/GS-09."
     },
     {
       "id": "CFG-01",
@@ -926,15 +968,13 @@
       "group": "CFG",
       "at": "2026-12-09T23:02:41Z",
       "by": "hermes",
-      "desc": "Tarea de Gaspar (configuración, no código). Pendientes para pruebas e2e reales de main:\n\n1. GOOGLE_CLIENT_ID (OAuth Client ID Web de Google Cloud, con origins autorizados localhost:3000 + dominio real). Va en backend (.env) y frontend. Sin esto: Google Sign-In responde 'no configurado' y el botón GSI no renderiza.\n2. Mercado Pago sandbox: MP_ACCESS_TOKEN + MP_WEBHOOK_SECRET (del panel de MP). Sin esto el checkout provider devuelve 503 payment_provider_unavailable. Opcional: MP_NOTIFICATION_URL pública para webhooks reales (si no, se usa el mock local MP_API_URL).\n3. AFIP/ARCA homologación (solo si se quiere e2e de facturación): servicio arca-service con ARCA_TAX_ID, ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM (contenido PEM en .env, ver arca-service/README.md), ARCA_SERVICE_TOKEN compartido con el backend (ARCA_SERVICE_URL + ARCA_SERVICE_TOKEN en backend/.env) + CUIT y punto de venta en invoicing_settings. Sin esto degrada a 503 afip_unavailable.\n4. WhatsApp Business real: bloqueado — el provider real no existe en código (solo mock + wa.me); requiere implementar WH-02 primero. Cuando exista: app de Meta, phone_number_id, token, app secret, verify token.\n5. GA4 (opcional): NEXT_PUBLIC_GA4_MEASUREMENT_ID, solo analytics, no bloquea e2e.\n\nMínimo para e2e completo: items 1 y 2. Referencia: exploración de main b9e16e2 (09/12/2026); punto 3 actualizado al arca-service (23/12/2026).",
-      "notes": []
+      "desc": "Tarea de Gaspar (configuración, no código). Pendientes para pruebas e2e reales de main:\n\n1. GOOGLE_CLIENT_ID (OAuth Client ID Web de Google Cloud, con origins autorizados localhost:3000 + dominio real). Va en backend (.env) y frontend. Sin esto: Google Sign-In responde 'no configurado' y el botón GSI no renderiza.\n2. Mercado Pago sandbox: MP_ACCESS_TOKEN + MP_WEBHOOK_SECRET (del panel de MP). Sin esto el checkout provider devuelve 503 payment_provider_unavailable. Opcional: MP_NOTIFICATION_URL pública para webhooks reales (si no, se usa el mock local MP_API_URL).\n3. AFIP/ARCA homologación (solo si se quiere e2e de facturación): servicio arca-service con ARCA_TAX_ID, ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM (contenido PEM en .env, ver arca-service/README.md), ARCA_SERVICE_TOKEN compartido con el backend (ARCA_SERVICE_URL + ARCA_SERVICE_TOKEN en backend/.env) + CUIT y punto de venta en invoicing_settings. Sin esto degrada a 503 afip_unavailable.\n4. WhatsApp Business real: bloqueado — el provider real no existe en código (solo mock + wa.me); requiere implementar WH-02 primero. Cuando exista: app de Meta, phone_number_id, token, app secret, verify token.\n5. GA4 (opcional): NEXT_PUBLIC_GA4_MEASUREMENT_ID, solo analytics, no bloquea e2e.\n\nMínimo para e2e completo: items 1 y 2. Referencia: exploración de main b9e16e2 (09/12/2026); punto 3 actualizado al arca-service (23/12/2026)."
     },
     {
       "id": "DS-01",
       "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
-      "deps": [],
       "at": "2026-12-23T20:20:42Z",
       "by": "hermes",
       "desc": "Relevamiento del diseño en Elyx (odd/elyx/design: tokens de theme.ts, librería Chakra UI v3, 8 pantallas: login, hero, catálogo, carrito, checkout, mis pedidos, admin, admin productos) y guard de sincronización diseño↔frontend: odd/elyx/design/sync.json mapea cada .elyx a sus fuentes de código y al commit con el que está sincronizado (espejo meta.syncedCommit en los layers); odd/elyx/tools/design_sync.py check/stamp; hooks .githooks (post-commit avisa, pre-push bloquea diseños desatrasados). Terminado = mergeado a main con suite verde.",
@@ -951,13 +991,11 @@
         }
       ]
     },
-
     {
       "id": "DS-02",
       "title": "Switch coral: verificación en toda la app y estándar en DESIGN.md",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
-      "deps": [],
       "at": "2026-12-24T14:29:48Z",
       "by": "hermes",
       "desc": "El switch coral ya está en el tema (PR #188, aca5fc18: slotRecipes.switch en frontend/src/components/ui/theme.ts, colorPalette brand, track apagado brand.emphasized, thumb blanco; cubre los 8 Switch.Root). Queda: 1) verificar los 8 switches en light y dark, estados activado/desactivado/disabled y foco por teclado (oscuro no revisado); 2) documentar el estándar en DESIGN.md (hoy sin sección); 3) accesibilidad: thumb blanco sobre coral #ff7078 = 2,7:1 (bajo 3:1) — colores elegidos por Gaspar, no cambiarlos, reportar opciones y que decida; 4) defectos solo se corrigen en el tema, con test, y tocar theme.ts/DESIGN.md obliga a sincronizar Elyx (design_sync.py stamp). Brief: odd/briefs/ds-02-switch-coral.md. Terminado = mergeado a main con suite verde.",
@@ -972,11 +1010,9 @@
     {
       "id": "DS-03",
       "title": "Auth y onboarding de negocio: logo en card, registro simplificado, tabla y paddings",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
-      "deps": [],
       "at": "2026-12-24T18:25:08Z",
-      "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas.",
       "by": "hermes",
       "desc": "Pedido de Gaspar: quitar Nombre (opcional), logo horizontal SVG dentro de la card de auth, copy de repetir contraseña y footer, ocultar 'Paso 1 de 1', tabla de solicitudes en una fila con elipsis, paddings estándar, responsive y sync Elyx.",
       "notes": [
@@ -985,16 +1021,15 @@
           "by": "hermes",
           "text": "Completada: mergeada en main (PR #194, a87f7798); CI de main 3/3 verde (run 51665492009)."
         }
-      ]
+      ],
+      "summary": "Implementado y verificado: vitest 1081, tsc, eslint, build; recorrido 320/360/768/1440 sin overflow horizontal; Elyx sincronizado (design_sync check OK). Pendiente: merge. Preexistente sin corregir: mismatch de hidratación del Navbar en páginas autenticadas."
     },
     {
       "id": "DS-04",
       "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
-      "deps": [],
       "at": "2026-12-24T19:06:45Z",
-      "summary": "Implementado y verificado en navegador: verify.cjs 6/6 casos con errores=0. Causa raíz S3 (revisada): el Suspense del Navbar hidrata después de que AuthProvider puso loading=false, así que loading no era guard de hidratación; fix con useSyncExternalStore (server snapshot false). Gates: tsc 0, eslint 0, vitest 1086, build 0, design_sync check y elyx diagnostics limpios. Pendiente: merge de #194 primero, luego este PR.",
       "by": "hermes",
       "desc": "ODD: odd/tasks/auth_onboarding_followups.md. Delegado a frontend-developer.",
       "notes": [
@@ -1003,14 +1038,14 @@
           "by": "hermes",
           "text": "Completada: mergeada en main (PR #195, e0f5c6e8); CI de main 3/3 verde (run 51665492009)."
         }
-      ]
+      ],
+      "summary": "Implementado y verificado en navegador: verify.cjs 6/6 casos con errores=0. Causa raíz S3 (revisada): el Suspense del Navbar hidrata después de que AuthProvider puso loading=false, así que loading no era guard de hidratación; fix con useSyncExternalStore (server snapshot false). Gates: tsc 0, eslint 0, vitest 1086, build 0, design_sync check y elyx diagnostics limpios. Pendiente: merge de #194 primero, luego este PR."
     },
     {
       "id": "STK-01",
       "title": "Ola 1 T0: docs - spec de compras y conteo fisico",
-      "state": "doing",
+      "state": "done",
       "group": "STK",
-      "deps": [],
       "at": "2026-12-28T16:00:00Z",
       "by": "scrum-master",
       "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md. Rama docs/ola1-stock-costo-specs. Contratos S1-S4 en docs/specs/api_endpoints.md y p02_ingredients.md, entrada Ola 1 en master_plan.md. Sin codigo.",
@@ -1026,11 +1061,16 @@
           "text": "Decisiones D1-D4, D6, D7, D9 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         },
         {
-         "at": "2026-12-29T00:39:12Z",
-         "by": "scrum-master",
-         "text": "proposed -> todo por pedido explicito de Gaspar en el chat."
+          "at": "2026-12-29T00:39:12Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo por pedido explicito de Gaspar en el chat."
+        },
+        {
+          "at": "2026-12-29T12:26:00Z",
+          "by": "backend-developer",
+          "text": "PR #225 y #233 (contratos S1-S4, review de code-reviewer resuelto). Aprobado por Gaspar: BE-PO-18/19, BE-CS-06/12/13, topes, supplier_name, 422 en conteo. Casos e2e no ejecutados: se corren con T1-T8."
         }
-       ]
+      ]
     },
     {
       "id": "STK-02",
@@ -1215,8 +1255,7 @@
       "group": "CAL",
       "at": "2026-12-29T01:30:49Z",
       "by": "hermes",
-      "desc": "Rama docs/backend-python-adrs. Estandares de lint, tipos, docstrings, documentacion y gates de CI. El hook bloquea un commit que suma avisos de Ruff a un archivo del backend.",
-      "notes": []
+      "desc": "Rama docs/backend-python-adrs. Estandares de lint, tipos, docstrings, documentacion y gates de CI. El hook bloquea un commit que suma avisos de Ruff a un archivo del backend."
     },
     {
       "id": "CAL-02",
@@ -1226,8 +1265,7 @@
       "deps": ["CAL-01"],
       "at": "2026-12-29T02:13:00Z",
       "by": "hermes",
-      "desc": "PR mecanico: ruff format y fixes seguros. Sin cambios de comportamiento. Mergear con merge commit, no squash.",
-      "notes": []
+      "desc": "PR mecanico: ruff format y fixes seguros. Sin cambios de comportamiento. Mergear con merge commit, no squash."
     },
     {
       "id": "CAL-03",
@@ -1237,30 +1275,27 @@
       "deps": ["CAL-02"],
       "at": "2026-12-29T02:25:26Z",
       "by": "hermes",
-      "desc": "El hook bloquea tambien un archivo del backend sin formatear.",
-      "notes": []
+      "desc": "El hook bloquea tambien un archivo del backend sin formatear."
     },
     {
       "id": "CAL-04",
       "title": "Formato de Ruff obligatorio en CI (ADR 0008)",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-03"],
       "at": "2026-12-29T02:40:27Z",
       "by": "hermes",
-      "desc": "El job backend de ci.yml falla si un archivo no esta formateado.",
-      "notes": []
+      "desc": "El job backend de ci.yml falla si un archivo no esta formateado."
     },
     {
       "id": "CAL-05",
       "title": "Encadenar la causa en las excepciones relanzadas (Ruff B904)",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-04"],
       "at": "2026-12-29T02:50:01Z",
       "by": "hermes",
-      "desc": "57 raise ... from. Sin cambios en respuestas HTTP. Quedan 56 avisos de Ruff.",
-      "notes": []
+      "desc": "57 raise ... from. Sin cambios en respuestas HTTP. Quedan 56 avisos de Ruff."
     },
     {
       "id": "CAL-06",
@@ -1270,19 +1305,105 @@
       "deps": ["CAL-05"],
       "at": "2026-12-29T03:33:00Z",
       "by": "hermes",
-      "desc": "Quedan 23 avisos que piden criterio: S101, BLE001, C901, DTZ011 y TID251.",
-      "notes": []
+      "desc": "Quedan 23 avisos que piden criterio: S101, BLE001, C901, DTZ011 y TID251."
     },
     {
       "id": "CAL-07",
       "title": "Excepciones, asserts y fechas del servidor (Ruff BLE001, S101, DTZ011)",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-06"],
       "at": "2026-12-29T03:35:00Z",
       "by": "hermes",
-      "desc": "Quedan 5 avisos: 4 de complejidad C901 y 1 de capas TID251.",
-      "notes": []
+      "desc": "Quedan 5 avisos: 4 de complejidad C901 y 1 de capas TID251."
+    },
+    {
+      "id": "CI-01",
+      "title": "Tests del backend en paralelo con la base en memoria (PR #238)",
+      "state": "done",
+      "group": "CI",
+      "at": "2026-12-29T17:52:20Z",
+      "by": "hermes",
+      "desc": "Job de backend: mediana de 470 s a 147 s en 3 corridas de CI. Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-29T18:35:24Z",
+          "by": "hermes",
+          "text": "PR #238 mergeado a main como 98e75900 por pedido de Gaspar; CI de main en verde."
+        }
+      ]
+    },
+    {
+      "id": "CI-02",
+      "title": "Correr solo lo que toca cada PR y sumar los tests de PDF y ARCA (PR #239)",
+      "state": "done",
+      "group": "CI",
+      "at": "2026-12-29T17:52:20Z",
+      "by": "hermes",
+      "desc": "Un PR de solo documentación no corre ningún test pesado. Terminado = mergeado a main con suite verde.",
+      "notes": [
+        {
+          "at": "2026-12-29T18:35:24Z",
+          "by": "hermes",
+          "text": "PR #239 mergeado a main como c19ac0f9 por pedido de Gaspar; CI de main en verde."
+        }
+      ]
+    },
+    {
+      "id": "GS-12",
+      "title": "Calc price-list: paginar antes de enriquecer (PR #235)",
+      "state": "done",
+      "group": "GS",
+      "at": "2026-12-29T16:35:55Z",
+      "by": "scrum-master",
+      "desc": "GET /calc/products/price-list paginado enriquece costos solo de la página (count + limit/offset con order_by lower(name), id); page_size=None conserva _matched_rows para el export CSV. ODD: odd/tasks/calc-price-list-pagination.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T16:35:55Z",
+          "by": "scrum-master",
+          "text": "PR #235 MERGED a main como d49c016a: camino paginado en list_price_list + tie-break por id + tests de paginación con total > page_size. ODD y brief incluidos en el PR."
+        }
+      ]
+    },
+    {
+      "id": "GS-13",
+      "title": "Lint frontend endurecido: outtrue + reglas propias (sin recargas ni title de ayuda)",
+      "state": "done",
+      "group": "GS",
+      "at": "2026-12-29T19:25:56Z",
+      "by": "scrum-master",
+      "desc": "Endurecer lint frontend (Vite + TanStack Router + Chakra v3): outtrue ^1.1 (devDependency unica, autorizada por Gaspar) + reglas propias no-restricted-syntax contra <a href=\"/...\"> interno / window.location y title como texto de ayuda, corrigiendo los hallazgos en el mismo PR. Baseline (0 hallazgos en origin/main c77da524): 14 outtrue/link-for-navigation, 1 outtrue/no-redundant-aria-label (Navbar.tsx), 8 recargas completas (LoginForm, PasswordRecoveryForm, PasswordResetForm, RegistrationForm), 3 title (InvoiceDetail, OrderDetailPage, OrdersPage), 2 campos sin label (DocumentDetail ~360, TagsInput ~55). ODD: odd/tasks/lint-guardrails.md. Brief: odd/briefs/lint-guardrails.md. Branch: chore/lint-guardrails (worktree .worktrees/lint-guardrails). 1 PR, frontend-developer. Gate: npx eslint src, tsc, vitest, build. Prohibido: shadcn CLI, vendorizar fluid-guardrails/, skill de Fluid, tocar el diseno (DESIGN.md manda).",
+      "notes": [
+        {
+          "at": "2026-12-29T21:41:34Z",
+          "by": "scrum-master",
+          "text": "Entregado GS-13: PR https://github.com/Toscana-App/toscana-pastry/pull/242 (draft, open, no mergeado, no aprobado). Commits: bf765e81 (código) + b8f11b38 (sync Elyx). Gate verde desde frontend/: npx eslint src exit 0; npx tsc --noEmit exit 0; npm test 119 archivos / 1138 tests pasados; npm run build exit 0; design_sync check all [ok]. Pendiente aprobación de Gaspar en el navegador (proposed->todo solo por él)."
+        },
+        {
+          "at": "2026-12-29T21:48:03Z",
+          "by": "hermesito",
+          "text": "proposed -> todo: Gaspar aceptó la propuesta en el chat y delegó los cambios de estado en los agentes."
+        },
+        {
+          "at": "2026-12-29T21:48:03Z",
+          "by": "hermesito",
+          "text": "todo -> review: Entregado en https://github.com/Toscana-App/toscana-pastry/pull/242; CI verde en eb42e04b. Pendiente de revisión y merge."
+        },
+        {
+          "at": "2026-12-29T21:57:39Z",
+          "by": "hermesito",
+          "text": "review -> done: PR #242 merged into main"
+        }
+      ]
+    },
+    {
+      "id": "CI-03",
+      "title": "Versionar Kanvas v0.5.0 en el repo",
+      "state": "done",
+      "group": "CI",
+      "at": "2026-12-29T18:59:28Z",
+      "by": "hermes",
+      "desc": "Los agentes usan esta copia para actualizar el tablero. Sin versionar, un git stash la escondió del 16/12 al 29/12. Terminado = mergeado a main con suite verde."
     }
   ]
 }

@@ -24,7 +24,7 @@ vi.mock("@/modules/orders/service", () => ({
 vi.mock("@/modules/products/service", () => ({
   productsService: { list: mocks.list, getDetail: mocks.getDetail },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/router/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 const row = (key: number, product_id = "", price = "") => ({ key, product_id, qty: "1", price });
 

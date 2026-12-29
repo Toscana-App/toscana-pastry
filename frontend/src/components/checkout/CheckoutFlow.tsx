@@ -15,7 +15,7 @@ import {
 import { CheckoutSkeleton } from "@/components/ui/skeleton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { trackEvent } from "@/lib/analytics";
 import { cartItems, cartValue } from "@/lib/ga4-ecommerce";
@@ -38,7 +38,6 @@ import { StepPayment } from "./StepPayment";
 import { CheckoutSuccess, StepReview } from "./StepReview";
 
 export function CheckoutFlow() {
-  const router = useRouter();
   const { user } = useAuth();
 
   const [cart, setCart] = useState<CartResponse | null>(null);
@@ -150,12 +149,8 @@ export function CheckoutFlow() {
           <Text color="fg.muted">
             Agregá productos desde el catálogo para iniciar un pedido.
           </Text>
-          <Button
-            colorPalette="brand"
-            size="sm"
-            onClick={() => router.push("/")}
-          >
-            Ir al catálogo
+          <Button colorPalette="brand" size="sm" asChild>
+            <NextLink href="/">Ir al catálogo</NextLink>
           </Button>
         </Stack>
       </Center>
@@ -173,12 +168,8 @@ export function CheckoutFlow() {
             Los productos de tu carrito quedaron sin stock o no están
             disponibles. Quitálos del carrito para continuar.
           </Text>
-          <Button
-            colorPalette="brand"
-            size="sm"
-            onClick={() => router.push("/cart")}
-          >
-            Ir al carrito
+          <Button colorPalette="brand" size="sm" asChild>
+            <NextLink href="/carrito">Ir al carrito</NextLink>
           </Button>
         </Stack>
       </Center>

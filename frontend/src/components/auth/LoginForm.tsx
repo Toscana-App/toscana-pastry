@@ -15,13 +15,13 @@ import {
   Field,
   Heading,
   Input,
-  Link,
   Separator,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { AuthCard } from "@/components/auth/auth_card";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link as NextLink, useRouter, useSearchParams } from "@/router/navigation";
+import { runtimeHref } from "@/router/href";
 import { authService } from "@/services/authService";
 import {
   ApiError,
@@ -174,7 +174,7 @@ export default function LoginForm({
             getMyProfile,
             getMyBusinessApplication,
           });
-          router.replace(route);
+          router.replace(runtimeHref(route));
           return;
         }
         const data = await authService.loginWithGoogleCredential(
@@ -191,7 +191,7 @@ export default function LoginForm({
           getMyProfile,
           getMyBusinessApplication,
         });
-        router.replace(route);
+        router.replace(runtimeHref(route));
       } catch (error) {
         if (isAuthenticated) {
           if (error instanceof ApiError && error.status === 409) {
@@ -288,7 +288,7 @@ export default function LoginForm({
           getMyProfile,
           getMyBusinessApplication,
         });
-        router.replace(route);
+        router.replace(runtimeHref(route));
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           // RF-P1-22/D3: hint genérico idéntico para todo 401.
@@ -493,13 +493,9 @@ export default function LoginForm({
         )}
 
         <Stack direction="row" gap={2} justify="center" fontSize="sm">
-          <Link asChild color="fg.muted">
-            <a href="/recuperar">¿Olvidaste tu contraseña?</a>
-          </Link>
+          <NextLink href="/recuperar">¿Olvidaste tu contraseña?</NextLink>
           <Text color="fg.muted">·</Text>
-          <Link asChild color="fg.muted">
-            <a href="/registro">Crear una cuenta</a>
-          </Link>
+          <NextLink href="/registro">Crear una cuenta</NextLink>
         </Stack>
       </Stack>
     </AuthCard>

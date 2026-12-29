@@ -21,8 +21,8 @@ vi.mock("@/modules/settings/service", () => ({
     get: vi.fn().mockResolvedValue({ open: true }),
   },
 }));
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
 }));

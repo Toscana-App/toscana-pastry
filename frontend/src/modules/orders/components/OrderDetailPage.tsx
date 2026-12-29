@@ -16,7 +16,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatPct, centsToPesos } from "@/lib/format";
 import { ApiError } from "@/lib/api";
@@ -511,22 +511,24 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
               Pago registrado
             </Text>
           ) : receiptPending ? null : (
+            <>
             <Button
               variant="outline"
               colorPalette="green"
               loading={actionLoading}
               disabled={transferSinComprobante}
-              title={
-                transferSinComprobante
-                  ? "El cliente aún no cargó el comprobante de la transferencia"
-                  : undefined
-              }
               onClick={() => {
                 void markPaid();
               }}
             >
               Marcar pagado
             </Button>
+            {transferSinComprobante ? (
+              <Text fontSize="sm" color="fg.muted" alignSelf="center">
+                El cliente aún no cargó el comprobante de la transferencia
+              </Text>
+            ) : null}
+            </>
           )}
           {nextStatuses.map((s) => (
             <Button

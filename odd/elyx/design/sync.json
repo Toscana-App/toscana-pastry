@@ -7,14 +7,14 @@
         "DESIGN.md",
         "frontend/src/modules/shared/tag-chips.tsx"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "5b361d1ef3ad6a3e14c88d4e55c1730c478bc2e7"
     },
     "components/buttons.elyx": {
       "sources": [
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "5b361d1ef3ad6a3e14c88d4e55c1730c478bc2e7"
     },
     "components/cards.elyx": {
       "sources": [
@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "58365d8ae1e4af0b5f24780fb41808634797fbe6"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -34,7 +34,7 @@
         "frontend/src/components/ui/GoeyToasterClient.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "components/forms.elyx": {
       "sources": [
@@ -42,7 +42,7 @@
         "DESIGN.md",
         "frontend/src/components/ui/enum-select.tsx"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "5b361d1ef3ad6a3e14c88d4e55c1730c478bc2e7"
     },
     "components/navigation.elyx": {
       "sources": [
@@ -51,7 +51,7 @@
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/components/checkout/CheckoutFlow.tsx"
       ],
-      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "components/tables.elyx": {
       "sources": [
@@ -59,7 +59,7 @@
         "DESIGN.md",
         "frontend/src/lib/format.ts"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "5b361d1ef3ad6a3e14c88d4e55c1730c478bc2e7"
     },
     "screens/admin-business-applications.elyx": {
       "sources": [
@@ -72,25 +72,25 @@
       "sources": [
         "frontend/src/modules/products/components/ProductsPage.tsx"
       ],
-      "commit": "37369027ce91471cbc5419113c0364ba228b54be"
+      "commit": "e3f007b3ed8d9d5847ac7a7e868bf2bcd8d32b9a"
     },
     "screens/admin.elyx": {
       "sources": [
-        "frontend/src/app/admin/page.tsx"
+        "frontend/src/routes/admin/index.tsx"
       ],
-      "commit": "d6dc723c50c3d8b4940954670ceb24e69975c60c"
+      "commit": "bb6bf8ed0396bcf566544ee73bd25d672dfdd3e5"
     },
     "screens/cart.elyx": {
       "sources": [
         "frontend/src/components/cart/CartPage.tsx"
       ],
-      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/catalog.elyx": {
       "sources": [
         "frontend/src/components/catalog/ProductsCatalog.tsx"
       ],
-      "commit": "d181787f51bfaf522d676094d5137056b1dbbb77"
+      "commit": "e3f007b3ed8d9d5847ac7a7e868bf2bcd8d32b9a"
     },
     "screens/checkout.elyx": {
       "sources": [
@@ -98,7 +98,7 @@
         "frontend/src/components/checkout/checkoutTypes.ts",
         "frontend/src/components/checkout/StepContact.tsx"
       ],
-      "commit": "0a206304175c60b5d2a4913482be5b58e957aa41"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/hero.elyx": {
       "sources": [
@@ -106,97 +106,97 @@
         "frontend/src/components/layout/PortalSearch.tsx",
         "frontend/src/components/icons/sprite.tsx"
       ],
-      "commit": "9e818131b93f7062524fa1e858e725bf363e307e"
+      "commit": "bb6bf8ed0396bcf566544ee73bd25d672dfdd3e5"
     },
     "screens/login.elyx": {
       "sources": [
-        "frontend/src/app/login/page.tsx",
+        "frontend/src/routes/login.tsx",
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/auth/auth_card.tsx",
         "frontend/src/components/layout/BrandLogo.tsx"
       ],
-      "commit": "58365d8ae1e4af0b5f24780fb41808634797fbe6"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/my-orders.elyx": {
       "sources": [
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "adc94d50bf7e5027302fcda5e4e0ceac16d55a22"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/onboarding-business-status-rejected.elyx": {
       "sources": [
-        "frontend/src/app/onboarding/business/status/page.tsx",
+        "frontend/src/routes/onboarding/business/status.tsx",
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/modules/onboarding/components/OnboardingShell.tsx",
         "frontend/src/modules/onboarding/components/OnboardingHeader.tsx",
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/onboarding-business-status.elyx": {
       "sources": [
-        "frontend/src/app/onboarding/business/status/page.tsx",
+        "frontend/src/routes/onboarding/business/status.tsx",
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/modules/onboarding/components/OnboardingShell.tsx",
         "frontend/src/modules/onboarding/components/OnboardingHeader.tsx",
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/onboarding-business.elyx": {
       "sources": [
-        "frontend/src/app/onboarding/business/page.tsx",
+        "frontend/src/routes/onboarding/business/index.tsx",
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/modules/onboarding/components/OnboardingShell.tsx",
         "frontend/src/modules/onboarding/components/OnboardingHeader.tsx",
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/onboarding-choice.elyx": {
       "sources": [
-        "frontend/src/app/onboarding/choice/page.tsx",
+        "frontend/src/routes/onboarding/choice.tsx",
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/modules/onboarding/components/OnboardingShell.tsx",
         "frontend/src/modules/onboarding/components/OnboardingHeader.tsx",
         "frontend/src/modules/onboarding/components/StepHeader.tsx",
         "frontend/src/components/ui/theme.ts"
       ],
-      "commit": "5769aafbeb7da9711f6e64b8c72a81d50c946cce"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/recover.elyx": {
       "sources": [
-        "frontend/src/app/recuperar/page.tsx",
+        "frontend/src/routes/recuperar.tsx",
         "frontend/src/components/auth/RecuperarContent.tsx",
         "frontend/src/components/auth/PasswordRecoveryForm.tsx",
         "frontend/src/components/auth/auth_card.tsx",
         "frontend/src/components/layout/BrandLogo.tsx"
       ],
-      "commit": "58365d8ae1e4af0b5f24780fb41808634797fbe6"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/recover_reset.elyx": {
       "sources": [
-        "frontend/src/app/recuperar/page.tsx",
+        "frontend/src/routes/recuperar.tsx",
         "frontend/src/components/auth/RecuperarContent.tsx",
         "frontend/src/components/auth/PasswordResetForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx",
         "frontend/src/components/auth/auth_card.tsx",
         "frontend/src/components/layout/BrandLogo.tsx"
       ],
-      "commit": "58365d8ae1e4af0b5f24780fb41808634797fbe6"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "screens/register.elyx": {
       "sources": [
-        "frontend/src/app/registro/page.tsx",
+        "frontend/src/routes/registro.tsx",
         "frontend/src/components/auth/RegistrationForm.tsx",
         "frontend/src/components/auth/PasswordStrengthMeter.tsx",
         "frontend/src/components/auth/auth_card.tsx",
         "frontend/src/components/layout/BrandLogo.tsx"
       ],
-      "commit": "58365d8ae1e4af0b5f24780fb41808634797fbe6"
+      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
     },
     "tokens/colors-dark.elyx": {
       "sources": [
@@ -215,7 +215,7 @@
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "27303c596b6dd6ed603a98cd6d8f79d010ec8b81"
+      "commit": "5b361d1ef3ad6a3e14c88d4e55c1730c478bc2e7"
     }
   }
 }

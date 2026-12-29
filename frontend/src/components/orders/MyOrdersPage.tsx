@@ -21,7 +21,7 @@ import { OrderListSkeleton } from "@/components/ui/skeleton";
 import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import { gooeyToast } from "goey-toast";
 import {
   fetchMyOrderByCode,
@@ -291,7 +291,6 @@ function OrderCard({
 }
 
 function MyOrdersPage() {
-  const router = useRouter();
   const [orders, setOrders] = useState<OrderDetail[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -371,11 +370,8 @@ function MyOrdersPage() {
               <Text fontSize="sm" color="fg.muted">
                 Cuando hagas tu primer pedido podrás seguirlo acá.
               </Text>
-              <Button
-                colorPalette="brand"
-                onClick={() => router.push("/")}
-              >
-                Ver catálogo
+              <Button colorPalette="brand" asChild>
+                <NextLink href="/">Ver catálogo</NextLink>
               </Button>
             </Stack>
           </Container>

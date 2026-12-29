@@ -1,11 +1,12 @@
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
+import type { AppHref } from "@/router/href";
 import { Button, Flex, Heading, Text } from "@chakra-ui/react";
 
 interface EmptyStateProps {
   title: string;
   description?: string;
   actionLabel?: string;
-  actionHref?: string;
+  actionHref?: AppHref;
 }
 
 export function EmptyState({

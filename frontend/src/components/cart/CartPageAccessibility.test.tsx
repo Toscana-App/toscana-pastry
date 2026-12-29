@@ -8,7 +8,7 @@ import { renderWithProviders as render } from '../../test-utils';
 import CartPage from './CartPage';
 import type { CartResponse } from '@/types/orders';
 
-vi.mock('next/navigation', () => ({
+vi.mock('@/router/navigation', () => ({
   useRouter: vi.fn(() => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -17,6 +17,10 @@ vi.mock('next/navigation', () => ({
     refresh: vi.fn(),
     prefetch: vi.fn(),
   })),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 vi.mock('@/services/cartService', () => ({

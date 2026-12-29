@@ -2,8 +2,8 @@
 
 import { Avatar, Box, Button, Circle, Container, Flex, Float, Menu, Portal } from "@chakra-ui/react";
 import { useSyncExternalStore } from "react";
-import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { Link as NextLink } from "@/router/navigation";
+import { usePathname } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { isPortalRole } from "@/lib/portalRoutes";
 import { useCartCount } from "@/hooks/useCartCount";
@@ -57,7 +57,7 @@ function AdminMenu() {
   return (
     <Menu.Root>
       <Menu.Trigger asChild>
-        <Button variant="ghost" size="sm" h="44px" aria-label="Menú">
+        <Button variant="ghost" size="sm" h="44px">
           Menú
         </Button>
       </Menu.Trigger>

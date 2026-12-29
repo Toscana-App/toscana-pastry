@@ -7,14 +7,14 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link as NextLink, useRouter, useSearchParams } from "@/router/navigation";
+import { runtimeHref } from "@/router/href";
 import {
   Alert,
   Button,
   Field,
   Heading,
   Input,
-  Link,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -119,7 +119,7 @@ export default function RegistrationForm() {
         .then(() => {
           gooeyToast.success("Cuenta creada. ¡Bienvenido!");
           const target = safeRedirectTarget(searchParams.get("from"), "/");
-          router.replace(target);
+          router.replace(runtimeHref(target));
         })
         .catch((err: unknown) => {
           const described = describeRegisterError(err);
@@ -225,19 +225,17 @@ export default function RegistrationForm() {
 
           <Text fontSize="sm" color="fg.muted" textAlign="center">
             ¿Ya tenés una cuenta?{" "}
-            <Link asChild fontSize="sm">
-              <a
-                href={
-                  searchParams.get("from")
-                    ? `/login?from=${encodeURIComponent(
-                        searchParams.get("from") ?? "",
-                      )}`
-                    : "/login"
-                }
-              >
-                Ingresá aquí
-              </a>
-            </Link>
+            <NextLink
+              href={
+                searchParams.get("from")
+                  ? `/login?from=${encodeURIComponent(
+                      searchParams.get("from") ?? "",
+                    )}`
+                  : "/login"
+              }
+            >
+              Ingresá aquí
+            </NextLink>
           </Text>
         </Stack>
       </form>

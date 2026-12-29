@@ -23,8 +23,8 @@ vi.mock("../service", () => ({
 vi.mock("@/modules/invoicing/service", () => ({
   invoicesService: { create: vi.fn(), downloadPdf: vi.fn() },
 }));
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
 }));
@@ -206,14 +206,17 @@ describe("OrderDetailPage — comprobante de transferencia (S7)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("transfer sin comprobante: 'Marcar pagado' deshabilitado con tooltip", async () => {
+  it("transfer sin comprobante: 'Marcar pagado' deshabilitado con ayuda visible", async () => {
     renderDetail(makeOrder("new", { payment_method: "transfer" }));
     await waitFor(() =>
       expect(screen.getByText(/Nuevo|Confirmado/)).toBeTruthy(),
     );
     const btn = screen.getByRole("button", { name: "Marcar pagado" });
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute("title", expect.stringMatching(/comprobante/i));
+    expect(btn).not.toHaveAttribute("title");
+    expect(
+      screen.getByText(/aún no cargó el comprobante de la transferencia/i),
+    ).toBeInTheDocument();
   });
 
   it("cash sin comprobante: 'Marcar pagado' habilitado", async () => {

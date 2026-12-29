@@ -1,6 +1,6 @@
 import type { UpdateProfileInput, UserProfile } from "@/types/auth";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
 
 export const AUTH_SESSION_CLEARED_EVENT = "auth:session-cleared";
 
