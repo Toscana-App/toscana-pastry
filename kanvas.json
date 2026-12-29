@@ -1004,7 +1004,7 @@
     {
       "id": "STK-01",
       "title": "Ola 1 T0: docs - spec de compras y conteo fisico",
-      "state": "proposed",
+      "state": "todo",
       "group": "STK",
       "deps": [],
       "at": "2026-12-28T16:00:00Z",
@@ -1020,8 +1020,13 @@
           "at": "2026-12-29T00:34:02Z",
           "by": "scrum-master",
           "text": "Decisiones D1-D4, D6, D7, D9 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
+        },
+        {
+         "at": "2026-12-29T00:39:12Z",
+         "by": "scrum-master",
+         "text": "proposed -> todo por pedido explicito de Gaspar en el chat."
         }
-      ]
+       ]
     },
     {
       "id": "STK-02",
