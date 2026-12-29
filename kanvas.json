@@ -1232,12 +1232,23 @@
     {
       "id": "CAL-03",
       "title": "Validar formato de Ruff en el pre-commit (ADR 0008)",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-02"],
       "at": "2026-12-29T02:25:26Z",
       "by": "hermes",
       "desc": "El hook bloquea tambien un archivo del backend sin formatear.",
+      "notes": []
+    },
+    {
+      "id": "CAL-04",
+      "title": "Formato de Ruff obligatorio en CI (ADR 0008)",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-03"],
+      "at": "2026-12-29T02:40:27Z",
+      "by": "hermes",
+      "desc": "El job backend de ci.yml falla si un archivo no esta formateado.",
       "notes": []
     }
   ]

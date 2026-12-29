@@ -44,7 +44,7 @@ uv run pytest -q tests/unit --cov=domain --cov-fail-under=90
   ANALYZE` para consultas) y el número va en el PR.
 
 Cada gate se activa cuando su deuda llega a cero, de a uno: Ruff, mypy,
-cobertura. En CI no se activa nada como aviso no bloqueante: los avisos
+cobertura. Activo en CI: `ruff format --check`. En CI no se activa nada como aviso no bloqueante: los avisos
 se ignoran.
 
 ## Consecuencias
