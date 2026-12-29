@@ -511,22 +511,24 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
               Pago registrado
             </Text>
           ) : receiptPending ? null : (
+            <>
             <Button
               variant="outline"
               colorPalette="green"
               loading={actionLoading}
               disabled={transferSinComprobante}
-              title={
-                transferSinComprobante
-                  ? "El cliente aún no cargó el comprobante de la transferencia"
-                  : undefined
-              }
               onClick={() => {
                 void markPaid();
               }}
             >
               Marcar pagado
             </Button>
+            {transferSinComprobante ? (
+              <Text fontSize="sm" color="fg.muted" alignSelf="center">
+                El cliente aún no cargó el comprobante de la transferencia
+              </Text>
+            ) : null}
+            </>
           )}
           {nextStatuses.map((s) => (
             <Button

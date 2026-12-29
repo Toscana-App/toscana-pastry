@@ -1,12 +1,10 @@
 
-import { useParams } from "@/router/navigation";
+import { Link as NextLink, useParams } from "@/router/navigation";
 import { Button, Card, Stack, Text } from "@chakra-ui/react";
-import { useRouter } from "@/router/navigation";
 import { ExpectedDetail } from "@/components/arca/ExpectedDetail";
 
 function ArcaExpectedDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const id = Number(params?.id);
 
   if (!Number.isInteger(id) || id <= 0) {
@@ -15,8 +13,8 @@ function ArcaExpectedDetailPage() {
         <Card.Body>
           <Stack gap={3}>
             <Text color="status.error">ID de esperada inválido.</Text>
-            <Button size="sm" variant="outline" onClick={() => router.push("/admin/arca/esperadas")}>
-              ← Esperadas
+            <Button size="sm" variant="outline" asChild>
+              <NextLink href="/admin/arca/esperadas">← Esperadas</NextLink>
             </Button>
           </Stack>
         </Card.Body>

@@ -10,7 +10,7 @@ login = frame {
     code: "frontend/src/routes/login.tsx#LoginPage",
     component: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     route: "/login",
-    syncedCommit: "bb6bf8ed0396"
+    syncedCommit: "bf765e815939"
   },
   width: 1440px,
   height: 1100px,

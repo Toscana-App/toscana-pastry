@@ -10,7 +10,7 @@ recoverReset = frame {
     code: "frontend/src/routes/recuperar.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordResetForm.tsx#PasswordResetForm",
     route: "/recuperar?token=",
-    syncedCommit: "bb6bf8ed0396"
+    syncedCommit: "bf765e815939"
   },
   width: 1440px,
   height: 1000px,

@@ -530,11 +530,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                             variant="outline"
                             loading={acting === key}
                             disabled={d.kind === "missing"}
-                            title={
-                              d.kind === "missing"
-                                ? "Un dato faltante no se puede reconocer; completalo."
-                                : undefined
-                            }
                             onClick={() =>
                               void runConsistencyAction(
                                 key,
@@ -551,6 +546,11 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                             Reconocer
                           </Button>
                         )}
+                        {d.kind === "missing" ? (
+                          <Text fontSize="xs" color="fg.muted">
+                            Un dato faltante no se puede reconocer; completalo.
+                          </Text>
+                        ) : null}
                       </Flex>
                       <HStack gap={3} mt={2} wrap="wrap" fontSize="sm">
                         <Text>

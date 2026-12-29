@@ -1,10 +1,8 @@
 
-import { useRouter } from "@/router/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import { Button, Container, Flex, Heading, Text } from "@chakra-ui/react";
 
 function UnauthorizedPage() {
-  const router = useRouter();
-
   return (
     <Container maxW="2xl" minH="100dvh">
       <Flex direction="column" align="center" justify="center" gap={4} minH="100dvh">
@@ -13,11 +11,11 @@ function UnauthorizedPage() {
           Tu cuenta no tiene permisos para ver esta página.
         </Text>
         <Flex gap={3}>
-          <Button colorPalette="brand" onClick={() => router.push("/")}>
-            Ir a inicio
+          <Button colorPalette="brand" asChild>
+            <NextLink href="/">Ir a inicio</NextLink>
           </Button>
-          <Button variant="outline" onClick={() => router.push("/login")}>
-            Ingresar con otra cuenta
+          <Button variant="outline" asChild>
+            <NextLink href="/login">Ingresar con otra cuenta</NextLink>
           </Button>
         </Flex>
       </Flex>

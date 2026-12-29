@@ -27,6 +27,10 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { role: "customer", email: "cliente@test.com" } }),
 }));
 vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 

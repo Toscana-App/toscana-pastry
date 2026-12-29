@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { useRouter } from "@/router/navigation";
+import { Link as NextLink, useRouter } from "@/router/navigation";
 import { Button, Stack, Text } from "@chakra-ui/react";
 import {
   OnboardingHeader,
@@ -91,13 +91,8 @@ function BusinessStatusPage() {
             </Text>
           </Stack>
           <Stack gap="8px">
-            <Button
-              colorPalette="brand"
-              minH="44px"
-              borderRadius="lg"
-              onClick={() => router.push("/onboarding/business")}
-            >
-              Volver a intentar
+            <Button colorPalette="brand" minH="44px" borderRadius="lg" asChild>
+              <NextLink href="/onboarding/business">Volver a intentar</NextLink>
             </Button>
             <LogoutButton />
           </Stack>

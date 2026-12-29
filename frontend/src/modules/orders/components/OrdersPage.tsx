@@ -167,13 +167,14 @@ export function OrdersPage() {
         ) : null}
         {isAdmin ? (
           windowClosed ? (
-            <Button
-              colorPalette="brand"
-              disabled
-              title="La ventana de pedidos está cerrada"
-            >
-              + Nuevo pedido
-            </Button>
+            <>
+              <Button colorPalette="brand" disabled>
+                + Nuevo pedido
+              </Button>
+              <Text fontSize="sm" color="fg.muted">
+                La ventana de pedidos está cerrada
+              </Text>
+            </>
           ) : (
             <Button colorPalette="brand" asChild>
               <NextLink href="/pedidos/nuevo">+ Nuevo pedido</NextLink>

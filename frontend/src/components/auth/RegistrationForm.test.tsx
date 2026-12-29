@@ -24,6 +24,10 @@ vi.mock("goey-toast", () => ({
 }));
 
 vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: () => ({ replace: h.routerReplace }),
   useSearchParams: () => new URLSearchParams(),
 }));

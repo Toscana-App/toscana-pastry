@@ -19,7 +19,7 @@ import {
   Text,
   Textarea,
 } from "@chakra-ui/react";
-import { useRouter } from "@/router/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import { toaster } from "@/lib/toaster";
 import { arcaService } from "@/modules/arca/service";
 import { ArcaApiError } from "@/modules/arca/errors";
@@ -75,7 +75,6 @@ function FixedRow({ label, value }: { label: string; value: string }) {
 }
 
 export function ExpectedDetail({ expectedId }: { expectedId: number }) {
-  const router = useRouter();
 
   const [invoice, setInvoice] = useState<ArcaExpectedInvoice | null>(null);
   const [loading, setLoading] = useState(true);
@@ -353,13 +352,8 @@ export function ExpectedDetail({ expectedId }: { expectedId: number }) {
   if (notFound || !invoice) {
     return (
       <Flex direction="column" gap={6}>
-        <Button
-          variant="ghost"
-          size="sm"
-          alignSelf="flex-start"
-          onClick={() => router.push("/admin/arca/esperadas")}
-        >
-          ← Volver a esperadas
+        <Button variant="ghost" size="sm" alignSelf="flex-start" asChild>
+          <NextLink href="/admin/arca/esperadas">← Volver a esperadas</NextLink>
         </Button>
         <Card.Root>
           <Card.Body>
@@ -380,12 +374,8 @@ export function ExpectedDetail({ expectedId }: { expectedId: number }) {
   return (
     <Flex direction="column" gap={6}>
       <HStack gap={3} align="center" wrap="wrap">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/admin/arca/esperadas")}
-        >
-          ← Volver
+        <Button variant="ghost" size="sm" asChild>
+          <NextLink href="/admin/arca/esperadas">← Volver</NextLink>
         </Button>
         <Heading as="h1" fontSize="2xl" textWrap="balance">
           {arcaInvoiceTypeLabel(invoice.invoiceType)} — {fullNumber(invoice)}

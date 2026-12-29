@@ -10,7 +10,7 @@ recover = frame {
     code: "frontend/src/routes/recuperar.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordRecoveryForm.tsx#PasswordRecoveryForm",
     route: "/recuperar",
-    syncedCommit: "bb6bf8ed0396"
+    syncedCommit: "bf765e815939"
   },
   width: 1440px,
   height: 900px,

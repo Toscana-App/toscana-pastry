@@ -7,11 +7,11 @@ import {
   Field,
   Heading,
   Input,
-  Link,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { AuthCard } from "@/components/auth/auth_card";
+import { Link as NextLink } from "@/router/navigation";
 import { gooeyToast } from "goey-toast";
 import { authService } from "@/services/authService";
 
@@ -65,9 +65,7 @@ export default function PasswordRecoveryForm() {
           </Text>
           <Text fontSize="sm" textAlign="center">
             ¿No llegó? Revisá la carpeta de spam.{" "}
-            <Link asChild fontSize="sm">
-              <a href="/login">Volver a entrar</a>
-            </Link>
+            <NextLink href="/login">Volver a entrar</NextLink>
           </Text>
         </Stack>
       </AuthCard>
@@ -123,9 +121,7 @@ export default function PasswordRecoveryForm() {
 
           <Text fontSize="sm" color="fg.muted" textAlign="center">
             ¿No tenés una cuenta?{" "}
-            <Link asChild fontSize="sm">
-              <a href="/registro">Registrate</a>
-            </Link>
+            <NextLink href="/registro">Registrate</NextLink>
           </Text>
         </Stack>
       </form>

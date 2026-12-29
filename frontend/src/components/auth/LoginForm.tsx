@@ -15,13 +15,12 @@ import {
   Field,
   Heading,
   Input,
-  Link,
   Separator,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { AuthCard } from "@/components/auth/auth_card";
-import { useRouter, useSearchParams } from "@/router/navigation";
+import { Link as NextLink, useRouter, useSearchParams } from "@/router/navigation";
 import { runtimeHref } from "@/router/href";
 import { authService } from "@/services/authService";
 import {
@@ -494,13 +493,9 @@ export default function LoginForm({
         )}
 
         <Stack direction="row" gap={2} justify="center" fontSize="sm">
-          <Link asChild color="fg.muted">
-            <a href="/recuperar">¿Olvidaste tu contraseña?</a>
-          </Link>
+          <NextLink href="/recuperar">¿Olvidaste tu contraseña?</NextLink>
           <Text color="fg.muted">·</Text>
-          <Link asChild color="fg.muted">
-            <a href="/registro">Crear una cuenta</a>
-          </Link>
+          <NextLink href="/registro">Crear una cuenta</NextLink>
         </Stack>
       </Stack>
     </AuthCard>
