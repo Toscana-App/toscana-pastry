@@ -4,11 +4,11 @@ paths:
   - "frontend/src/**/*.tsx"
 ---
 
-# React and Next.js rules
+# React and TanStack Router rules
 
 Sources: [Introducing React Best Practices](https://vercel.com/blog/introducing-react-best-practices) and [vercel-labs/agent-skills `react-best-practices`](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices). The full guide (70 rules with code) is installed as the `vercel-react-best-practices` skill in `.claude/skills/`; load it for performance work and reviews. This file lists the rules that apply to this codebase and how they map to it. `AGENTS.md` wins where they differ.
 
-Before using a Next.js API, read the matching guide in `frontend/node_modules/next/dist/docs/` (Next 16.4 differs from older versions; see `frontend/AGENTS.md`).
+The app is a client-rendered Vite SPA. Routes live in `frontend/src/routes/` (`createFileRoute`); shared navigation helpers in `src/router/navigation.tsx` accept only paths of the generated route tree (`AppHref`).
 
 ## How data reaches a component
 
@@ -31,7 +31,7 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 |---|---|---|
 | Navigate to a path read from the query string, storage or an API response (`?from=`) | `safeRedirectTarget` from `lib/portalRoutes.ts`: same origin only, with a fixed fallback (PR #114) | `?from=/\evil.com` and `/..//evil.com` sent users to another site |
 | Render an external link from an API response (a payment `checkout_url`) after a suffix check (`host.endsWith(".mercadopago.com")`) or rebuild it from its parts | Parse it with `new URL`, require `https`, an exact host from a named allow-list, no user, password or port, and render `parsed.href` (`toTrustedCheckoutUrl` in `components/checkout/PaymentCard.tsx`, PR #114) | Suffix checks trust any subdomain, and the old list missed the real Argentine host, so the pay button never showed |
-| Set security headers per page or in middleware | `headers()` in `frontend/next.config.ts`, with `src/next-config.test.ts` and `docs/specs/security.md` §18 updated in the same change. No CSP until its own story (P17, PR #113) | One list, tested, matching the spec |
+| Set security headers in the frontend code | The edge server that publishes `dist/` sets them (`docs/specs/security.md` §18). No CSP until its own story (P17, PR #113) | A static SPA cannot send response headers |
 
 ## Waterfalls (critical)
 
@@ -46,7 +46,7 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 | Don't | Do instead | Why |
 |---|---|---|
 | Add new barrel files (`index.ts` that re-exports a folder) | Import from the file that defines it (`@/modules/budgets/service`) | Barrels pull whole folders into the bundle. `modules/onboarding/index.ts` predates this rule |
-| Import heavy, rarely shown components statically (charts in `components/calc/DashboardCharts.tsx`, CSV import in `modules/imports/ImportDialogV2.tsx`, PDF preview) into a page's first render | `next/dynamic` (or `import()` on demand) for new heavy components | The customer portal is opened on phones from a WhatsApp link; the first load must stay small (Lighthouse performance 0.8 in CI) |
+| Import heavy, rarely shown components statically (charts in `components/calc/DashboardCharts.tsx`, CSV import in `modules/imports/ImportDialogV2.tsx`, PDF preview) into a page's first render | `React.lazy` (or `import()` on demand) for new heavy components | The customer portal is opened on phones from a WhatsApp link; the first load must stay small (Lighthouse performance 0.8 in CI) |
 | Load analytics or other third-party scripts during hydration | Load them after hydration | They compete with the page's own code |
 
 ## Client boundaries

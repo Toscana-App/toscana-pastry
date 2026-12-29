@@ -1,7 +1,7 @@
 # Seguridad — 20 ítems obligatorios (trazabilidad completa)
 
 > Documento de referencia de seguridad del proyecto. Cada ítem: **control → implementación (stack concreto) → dónde se aplica → verificación (test/auditoría)**.
-> Stack: Next.js 15 (App Router) + FastAPI + Postgres + Caddy + Docker.
+> Stack: SPA de Vite (TanStack Router) + FastAPI + Postgres + Caddy + Docker.
 > Aplicación por fase: **F0** = base (antes de cualquier endpoint de negocio) · **F1–F3** = por módulo · **F4** = auditoría final.
 > Redacción: ítems y numeración según checklist de Gaspar. Este archivo + los ajustes en `master_plan.md` (§1.4) y `api_endpoints.md` (§0) forman el conjunto conforme. **Ningún ítem queda sin control.**
 
@@ -11,12 +11,12 @@
 - **Control**: ningún secreto (email transaccional, WhatsApp Cloud API, SMTP, DB, hCaptcha `secretkey`, token de arca-processor) vive en el frontend ni en el repo. Si el navegador necesita un servicio que pide una credencial, lo llama a través de un endpoint del backend que agrega la credencial (ej.: `/api/v1/admin/arca/*` con `ARCA_API_TOKEN`).
 - **Implementación**:
   - Secrets solo en variables de entorno del runtime del backend (inyectadas en deploy; `env_file` fuera del repo).
-  - **Solo las `NEXT_PUBLIC_*` de la allow-list** (P27): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `NEXT_PUBLIC_SITE_URL` y `NEXT_PUBLIC_MEDIA_BASE_URL` (origen público de las fotos de producto), públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
-  - Login Google: `GOOGLE_CLIENT_ID` es **pública por diseño** (inyectada server-side, única fuente de verdad); el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
-  - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre `.next/static` y el HTML prerenderizado, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
-  - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `NEXT_PUBLIC_*`.
+  - **Solo las `VITE_*` de la allow-list** (P27): `VITE_API_URL`, `VITE_GA4_MEASUREMENT_ID`, `VITE_SITE_URL` y `VITE_GOOGLE_CLIENT_ID`, públicas por diseño. La lista vive en `frontend/src/public-env.test.ts`; una variable nueva entra con revisión en ese test. hCaptcha: `sitekey` es pública por diseño (se suma a la allow-list con el captcha); `secretkey` solo server-side.
+  - Login Google: el client id es **público por diseño**: el front lo recibe en el build como `VITE_GOOGLE_CLIENT_ID`, con el mismo valor que `GOOGLE_CLIENT_ID` del backend; el `client_secret` **no se usa en el flujo GIS y no existe en la app**.
+  - CI: después de `npm run build`, el step `secret-scan-build` corre `gitleaks` con `--redact` sobre todo `dist/`, con las reglas por defecto más `frontend/gitleaks-build.toml` (`sk-`, `Bearer` y connection strings con password; `AIza` y `xoxb` ya son reglas por defecto). Un step anterior planta una clave falsa generada en el momento y falla si el escaneo no la detecta.
+  - Alcance: escanea el build de CI, que no tiene variables de producción. Detecta claves escritas en el código; una clave que solo se inyecte en el build de producción la frena la allow-list de `VITE_*`.
 - **Dónde**: `infra/` (compose), `.github/workflows/ci.yml` (job `frontend`, step `secret-scan-build`), `frontend/gitleaks-build.toml`, `frontend/src/public-env.test.ts` · F0.
-- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle, y `public-env.test.ts` falla si el front lee una `NEXT_PUBLIC_*` fuera de la allow-list; PR bloqueado.
+- **Verificación**: el step de CI **falla** si aparece algún patrón de secreto en el bundle, y `public-env.test.ts` falla si el front lee una `VITE_*` fuera de la allow-list; PR bloqueado.
 
 ## 2. Eliminar secretos de Git
 - **Control**: cero secretos en el working tree y en el historial.
@@ -65,10 +65,10 @@
 - **Control**: autenticado por defecto; lo público es la excepción explícita.
 - **Implementación**:
   - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
-  - Web: `middleware.ts` de Next.js redirige a `/auth` sin sesión; guard de rutas por pantalla.
+  - Web: `ProtectedRoute` redirige a `/login?from=…` sin sesión; es solo experiencia de uso, la autorización real la hace la API.
   - Respuesta 401 genérica (sin revelar por qué falló): `get_current_user` responde siempre `"Sesión inválida o vencida"` (`INVALID_SESSION_DETAIL`) y deja el motivo en el log, sin el token. Los guards de rol responden 403 `FORBIDDEN_DETAIL` sin nombrar roles. El login con Google responde un único 401 (`GOOGLE_SIGNIN_FAILED_DETAIL`) para token inválido, nonce o identidad, y el texto de google-auth solo va al log (US-SEC-13).
   - Errores no controlados: `UnhandledErrorMiddleware` (`api/v1/unhandled_errors.py`, dentro de CORS) responde 500 `{"detail": "<texto genérico en español>", "error_id": "<uuid>"}`, sin tipo, mensaje ni traza; la traza va al log con el mismo `error_id`, el método y el path. El front muestra "Ocurrió un error. Código: <error_id>" (US-SEC-13).
-- **Dónde**: `api/presentation/auth.py`, `web/middleware.ts` · F0.
+- **Dónde**: `api/presentation/auth.py`, `frontend/src/components/auth/ProtectedRoute.tsx` · F0.
 - **Verificación**: pytest iterativo: cada ruta del OpenAPI no incluida en el allow-list, sin cookie → **401**. `tests/integration/api/test_auth_error_details.py` (mismo 401 en los cuatro casos, 403 sin roles) y `test_unhandled_errors.py` (500 sin fugas, `error_id` en el log, headers CORS).
 
 ## 7. Restringir el acceso a registros (IDOR)
@@ -184,7 +184,7 @@
   - **v1: sin uploads de usuario**, con la excepción del **upload de imagen de producto** (P12): admin-only (403 a roles de portal), multipart con validación por **magic bytes** (JPEG/PNG/WebP — el `Content-Type` del cliente no basta), ≤15 MB (tope de body de 16 MiB solo en esa ruta; el resto de la API sigue en 6 MiB, DI7), dimensiones mínimas, tope de 40 MP leído del header antes de decodificar (contra bombas de descompresión) y **re-encode** a WebP 85 fuera del event loop: se descartan EXIF (GPS incluido), XMP y perfil ICC, los WebP animados se rechazan y nunca se guarda el archivo subido tal cual (US-IMG-02); nombre de archivo = clave versionada `products/<product_id>/<sha256[:16]>.webp` (nunca el nombre enviado por el cliente; el storage rechaza claves que salgan de la raíz), storage en disco fuera del webroot, sin ejecución, sin listing de directorio, `/media` con `nosniff` (spec `p12_product_media.md`).
   - **Excepción de comprobante de transferencia (O5, 2026-11-25)**: `POST /orders/{id}/receipt` — multipart con validación por **magic bytes** (PDF/JPEG/PNG — el `Content-Type` del cliente no basta; un GIF con header `image/jpeg` → 422), ≤5 MiB, nombre de archivo derivado del pedido + extensión (nunca el nombre enviado), storage en disco fuera del webroot, sin ejecución, sin listing. Solo el **owner del pedido** sube (pedido ajeno → 404 anti-sondeo, igual para POST y GET); solo el pedido puede llevar 1 comprobante, inmutable (re-carga → 409, el original no se toca). Descarga binaria `Content-Disposition: inline` para owner/admin (404 anti-sondeo); `receipt_viewed_at` solo lo setea el admin. Borrado físico+lógico **admin only** y solo en `delivered` (409 antes) (ODD `odd/tasks/transfer_receipt_verification.md`, S3).
   - PDF: solo vía `GET /budgets/{id}/pdf` **autenticado** o mediante URL firmada (expiración ≤ 1 h, single-use). Sin directorio estático de PDFs alcanzable por path.
-  - Edge: `X-Content-Type-Options: nosniff` (ítem 18); sin listing de directorios; `next.config` sin `filesystem` expuesto.
+  - Edge: `X-Content-Type-Options: nosniff` (ítem 18); sin listing de directorios.
 - **Dónde**: F3 (PDF) · F4 (edge).
 - **Verificación**: pytest: path directo de PDF sin sesión ni URL válida → 403/404; URL firmada expirada → 410; upload con tipo no permitido (magic bytes, content-type falsificado) → 422; upload de imagen con token de cliente → 403; JPEG con GPS → guardado sin EXIF; header de más de 40 MP → 422 sin decodificar. E2e R1–R16 (`backend/e2e/cases.py`): comprobante con tipo falsificado (GIF + header `image/jpeg`) → 422, >5 MiB → 422, pedido ajeno → 404 (POST y GET), re-carga → 409 con original intacto, reenvío tras rechazo → 409 (R16), borrado solo en `delivered`.
 
@@ -200,9 +200,9 @@
 
 ## 18. Security headers
 - **Control**: hardening de headers en todas las respuestas.
-- **Implementación** (Caddy en el edge — autoridad única; `next.config` como defensa en profundidad):
+- **Implementación** (servidor de borde — autoridad única: el front es estático y no puede enviar headers, así que **sin esta configuración no hay ninguno**):
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
-  - `Content-Security-Policy` adaptada a Next.js (`'self'` + nonces para inline; más `https://accounts.google.com` en `script-src`, `connect-src` y `frame-src` para el botón GSI)
+  - `Content-Security-Policy` adaptada a la SPA (`'self'`; más `https://accounts.google.com` en `script-src`, `connect-src` y `frame-src` para el botón GSI)
   - `X-Content-Type-Options: nosniff`
   - `X-Frame-Options: DENY` (+ `frame-ancestors 'none'` en CSP)
   - `Referrer-Policy: strict-origin-when-cross-origin`
@@ -314,7 +314,7 @@
 
 ## Checklist de conformidad (20/20)
 
-- [x] 1. Ocultar API keys — §1 (build scan en CI, allow-list de `NEXT_PUBLIC_*`)
+- [x] 1. Ocultar API keys — §1 (build scan en CI, allow-list de `VITE_*`)
 - [x] 2. Eliminar secretos de Git — §2 (gitleaks pre-commit + CI + runbook)
 - [x] 3. Key pública para DB — §3 (red interna, usuario dedicado, sin puerto expuesto)
 - [x] 4. Row-Level Security — §4 (RLS por rol + `set_config`, tests cross-customer)

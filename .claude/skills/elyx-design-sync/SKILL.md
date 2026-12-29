@@ -25,7 +25,7 @@ description: Use when changing frontend/, theme.ts or DESIGN.md, or when the des
 
 ## New screen or component
 
-Create the `.elyx` with `meta: {syncedCommit: "000000000000", ...}` on each top-level layer (`stamp` replaces it), add its entry to `sync.json` with every source (including each `"frontend/..."` path its `meta` cites), and stamp it. A new `frontend/src/app/**/page.tsx` without a design is reported in the PR as pending design.
+Create the `.elyx` with `meta: {syncedCommit: "000000000000", ...}` on each top-level layer (`stamp` replaces it), add its entry to `sync.json` with every source (including each `"frontend/..."` path its `meta` cites), and stamp it. A new route file in `frontend/src/routes/` without a design is reported in the PR as pending design.
 
 ## Setup and checks
 

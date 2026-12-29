@@ -4,7 +4,7 @@ SaaS para reposteras. Proyecto estructurado con arquitectura de paquetes indepen
 
 ## Tech Stack
 - **Backend:** FastAPI (Python)
-- **Frontend:** Next.js 15 (TypeScript)
+- **Frontend:** Vite + TanStack Router (React 19, TypeScript)
 - **Database:** PostgreSQL
 - **Architecture:** Domain-Driven Design
 ## Base de datos local

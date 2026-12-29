@@ -7,7 +7,7 @@ Toscana Pastry agent context and rules. Single source of truth for every agent: 
 Project: Toscana Pastry, the operating tool of one pastry shop (Toscana): admin back office plus a portal for resellers (`negocio`) and end customers (`cliente`).
 Scope: single shop in v1. It is not a SaaS and multi-tenant is out of scope (`docs/PRD-toscana-pastry.md`, `PRODUCT.md`).
 Architecture: Domain-Driven Design (DDD) with Hexagonal influence.
-Tech Stack: Next.js 16 (App Router) + React 19, Chakra UI v3, FastAPI, SQLAlchemy (Async), PostgreSQL 16. Rate limiting is an in-process sliding window (`backend/src/api/v1/rate_limit.py`); there is no Redis.
+Tech Stack: Vite SPA with TanStack Router + React 19, Chakra UI v3, FastAPI, SQLAlchemy (Async), PostgreSQL 16. Rate limiting is an in-process sliding window (`backend/src/api/v1/rate_limit.py`); there is no Redis.
 Philosophy: TDD, Clean Code, Security-first, Async-first.
 
 ### Repository layout
@@ -20,7 +20,7 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 | `backend/src/core/` | Configuration (`config.py`) |
 | `backend/migrations/` | Numbered SQL migrations (`NNNN_name.sql`) |
 | `backend/tests/{unit,integration}/` | pytest suites; `backend/e2e/` is the API-level e2e runner |
-| `frontend/src/app/` | Next.js routes (user-facing segments are Spanish: `pedidos`, `presupuestos`, `entrega`) |
+| `frontend/src/routes/` | TanStack Router file-based routes; `src/routeTree.gen.ts` is generated (user-facing segments are Spanish: `pedidos`, `presupuestos`, `entrega`) |
 | `frontend/src/modules/<feature>/` | Feature code: `service.ts`, `schema.ts`, `types.ts`, `components/`, `hooks/` |
 | `frontend/src/lib/api.ts` | HTTP client (`API_BASE_URL`, `ApiError`, session refresh) |
 | `pdfgenerator/` | PDF rendering package |
@@ -78,7 +78,7 @@ Known traps:
 - Integration tests need a running Postgres. `TEST_DATABASE_URL` defaults to `postgresql+asyncpg://postgres:password@localhost:5432/toscana_test`, and `backend/tests/pg_support.py` refuses any database whose name does not end in `_test`. Integration tests truncate every table before each test.
 - Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q`. Both run the same suite; prefer `uv run`.
 - There is no migration runner and no table that records applied migrations. On startup the API runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
-- `next dev` rewrites `frontend/AGENTS.md` (the Next.js agent rules block). Leave that block as generated.
+- A route file with children (`pedidos/$id.tsx` next to `pedidos/$id/editar.tsx`) is a layout: without `<Outlet />` it hides them. Put the page in `$id/index.tsx`; `src/router/routes.integration.test.tsx` checks it.
 - CI also runs a Lighthouse job on `/` and `/contact` (performance 0.8; accessibility, best practices and SEO 0.9).
 
 ## Core rules
@@ -86,7 +86,7 @@ Known traps:
 - **TDD Mandatory:** No implementation without a passing test.
 - **Code Style:** Python (PEP8, type hints), TypeScript (strict mode, functional).
 - **Security:** Strict adherence to `docs/specs/security.md`.
-- **No secrets in the frontend:** API keys, tokens, passwords and any other credential live only in backend env vars. Next.js inlines every `NEXT_PUBLIC_*` variable into the JavaScript the browser downloads, so `NEXT_PUBLIC_*` is only for non-secret values in the allow-list of `frontend/src/public-env.test.ts` (enforced in CI, together with the `secret-scan-build` gitleaks step). When the browser needs a service that requires a credential, call a backend endpoint that adds it (example: `/api/v1/admin/arca/*` adds `ARCA_API_TOKEN`). Never hard-code a key in frontend source, not even a made-up one; test files may use obviously fake values.
+- **No secrets in the frontend:** API keys, tokens, passwords and any other credential live only in backend env vars. Vite inlines every `VITE_*` variable into the JavaScript the browser downloads, so `VITE_*` is only for non-secret values in the allow-list of `frontend/src/public-env.test.ts` (enforced in CI, together with the `secret-scan-build` gitleaks step). When the browser needs a service that requires a credential, call a backend endpoint that adds it (example: `/api/v1/admin/arca/*` adds `ARCA_API_TOKEN`). Never hard-code a key in frontend source, not even a made-up one; test files may use obviously fake values.
 - **Naming:** English identifiers. Python files and dirs in snake_case; React component files in PascalCase (`ProductsCatalog.tsx`); other frontend files follow the existing names in their folder.
 - **Exploration:** Explore the project with CodeGraph (`codegraph_explore`, or the `codegraph` CLI). Only when CodeGraph is not installed (no MCP tool and no `codegraph` CLI, as in cloud containers), search with `rg`.
 - **Gaps:** When something is unclear, check the code and the conversation first. If still unclear, ask the user. Never invent requirements or make changes outside the requested specifications.
@@ -101,7 +101,7 @@ Known traps:
 | Accept computed fields from the client (costs, totals, line totals, `*_snapshot`) | Compute them on the server; Pydantic schemas with `extra="forbid"` | `security.md` §8 |
 | Return end-consumer prices to `negocio` or reseller prices to `cliente` | Resolve the price list by role in the backend and test both roles | A cross-list leak is a critical failure, not cosmetic |
 | Import the database layer from `domain` | Put SQL/ORM in `data` repositories behind domain interfaces | Layer rule below |
-| Put an API key, token or secret in a `NEXT_PUBLIC_*` variable or in frontend code | Keep it in a backend env var and expose a backend endpoint that uses it; add a `NEXT_PUBLIC_*` name to the allow-list in `frontend/src/public-env.test.ts` only for public values | Every `NEXT_PUBLIC_*` value ships in the browser bundle (`security.md` §1) |
+| Put an API key, token or secret in a `VITE_*` variable or in frontend code | Keep it in a backend env var and expose a backend endpoint that uses it; add a `VITE_*` name to the allow-list in `frontend/src/public-env.test.ts` only for public values | Every `VITE_*` value ships in the browser bundle (`security.md` §1) |
 | Search with `grep`, `rg` or the Grep tool while CodeGraph is available | CodeGraph (`codegraph_explore` or the CLI); `rg` only when CodeGraph is not installed | Repository rule |
 | Write absolute machine paths (`C:\...`, `E:\...`) in docs, briefs or agent files | Repository-relative paths | Other machines and cloud agents cannot resolve them |
 | Change the frontend and leave its Elyx design behind, or edit `syncedCommit`/`sync.json` hashes by hand | Update the `.elyx` and run `design_sync.py stamp` | The design must always match the code it mirrors |
@@ -197,6 +197,6 @@ Coding rules per stack, adapted from external guides to this repository, with a 
 | REST API design | `.claude/rules/api-design.md` | `backend/src/api/`, `docs/specs/api_endpoints.md` |
 | Python backend | `.claude/rules/python-backend.md` | `backend/`, `pdfgenerator/` |
 | Database (transactions, races, SQL, migrations) | `.claude/rules/database.md` | `backend/src/data/`, `backend/src/api/`, `backend/migrations/` |
-| React and Next.js | `.claude/rules/react.md` (full guide: `vercel-react-best-practices` skill) | `frontend/src/` |
+| React and TanStack Router | `.claude/rules/react.md` (full guide: `vercel-react-best-practices` skill) | `frontend/src/` |
 | Chakra UI v3 | `.claude/rules/chakra-ui.md` | `frontend/src/**/*.tsx` |
 | Pull requests | `.claude/rules/pull-requests.md` | Every PR |

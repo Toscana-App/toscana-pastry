@@ -63,4 +63,4 @@ Use the JS hooks only when behavior, not layout, depends on the viewport.
 |---|---|---|
 | `extendTheme` with custom `breakpoints`, `fonts`, `fontSizes` | `defineConfig` tokens in `theme.ts`, default breakpoints | Chakra v3; the fonts are already set as tokens |
 | `useMediaQuery` to swap `MobileMenu` / `DesktopNavbar` | CSS responsive props | Avoids a layout jump on first render |
-| Gatsby plugin theme path (issue #7768) | Not applicable | The app uses Next.js; only the single-entry-point lesson applies |
+| Gatsby plugin theme path (issue #7768) | Not applicable | The app uses Vite; only the single-entry-point lesson applies |
