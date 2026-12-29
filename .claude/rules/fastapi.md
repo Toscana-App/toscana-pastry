@@ -124,5 +124,4 @@ Transactions, races, raw SQL and migrations are in `.claude/rules/database.md`. 
 | One `BaseSettings` class per module | Single `Settings` class in `core/config.py` | `pydantic-settings` is not a dependency |
 | Singular table names | Plural | Every existing table is plural |
 | Alembic migrations | Numbered SQL scripts applied by hand | No migration runner in the repo |
-| `ruff check --fix` / `ruff format` | Not enforced | Ruff is not a dependency and CI does not run it; adding it is a separate decision |
 | SQLAlchemy `naming_convention` on metadata | Not set | Changing it renames constraints and needs a migration |
