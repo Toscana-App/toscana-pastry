@@ -819,3 +819,52 @@ class TestUpdatedAtRefreshOnPatch:
         assert update.status_code == 200
         second_updated = update.json()["updated_at"]
         assert second_updated > first_updated
+
+
+def _support_payload(path: str, name: str) -> dict:
+    if path.endswith("/default-costs"):
+        return {
+            "name": name,
+            "type": "extra_cost",
+            "default_unit_cost_or_rate": 1000,
+            "default_quantity_or_minutes": "0",
+        }
+    return {"name": name}
+
+
+class TestSearchLikeWildcards:
+    """% and _ in q are literal characters, not LIKE wildcards."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/api/v1/calc/material-categories",
+            "/api/v1/calc/product-categories",
+            "/api/v1/calc/suppliers",
+            "/api/v1/calc/default-costs",
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("q", "match", "other"),
+        [
+            ("100%", "Cacao 100%", "Cacao 1000"),
+            ("sin_tacc", "Sin_TACC", "SinXTACC"),
+        ],
+    )
+    async def test_search_takes_wildcards_literally(
+        self, client, path, q, match, other
+    ):
+        token = await _admin_token(client)
+        headers = {"Authorization": f"Bearer {token}"}
+        for name in (match, other):
+            created = await client.post(
+                path, json=_support_payload(path, name), headers=headers
+            )
+            assert created.status_code == 201, created.text
+
+        search = await client.get(path, params={"q": q}, headers=headers)
+
+        assert search.status_code == 200
+        assert [item["name"] for item in search.json()["items"]] == [match]
+        assert search.json()["total"] == 1

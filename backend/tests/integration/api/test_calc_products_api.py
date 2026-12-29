@@ -562,6 +562,30 @@ class TestGetProduct:
             "Pan",
         }
 
+    async def test_list_search_takes_percent_literally(self, client):
+        token = await _admin(client)
+        await _create_product(client, token, name="Torta 50%")
+        await _create_product(client, token, name="Torta 500 g")
+        response = await client.get(
+            "/api/v1/calc/products", params={"q": "50%"}, headers=_auth(token)
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert [item["name"] for item in body["items"]] == ["Torta 50%"]
+        assert body["total"] == 1
+
+    async def test_list_search_takes_underscore_literally_in_sku(self, client):
+        token = await _admin(client)
+        await _create_product(client, token, name="Uno", sku="TOR_1")
+        await _create_product(client, token, name="Dos", sku="TORX1")
+        response = await client.get(
+            "/api/v1/calc/products", params={"q": "tor_1"}, headers=_auth(token)
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert [item["name"] for item in body["items"]] == ["Uno"]
+        assert body["total"] == 1
+
     async def test_list_filter_by_status(self, client):
         token = await _admin(client)
         await _create_product(client, token, name="Activo", status="active")

@@ -325,6 +325,30 @@ class TestGetMaterial:
         assert body["total"] == 1
         assert body["items"][0]["name"] == "Miel"
 
+    async def test_list_search_takes_percent_literally(self, client):
+        token = await _admin(client)
+        await _create_material(client, token, name="Cacao 100%")
+        await _create_material(client, token, name="Leche 1000 ml")
+        response = await client.get(
+            "/api/v1/calc/materials", params={"q": "100%"}, headers=_auth(token)
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert [item["name"] for item in body["items"]] == ["Cacao 100%"]
+        assert body["total"] == 1
+
+    async def test_list_search_takes_underscore_literally_in_code(self, client):
+        token = await _admin(client)
+        await _create_material(client, token, name="Miel", internal_code="REF_9")
+        await _create_material(client, token, name="Manteca", internal_code="REFX9")
+        response = await client.get(
+            "/api/v1/calc/materials", params={"q": "ref_9"}, headers=_auth(token)
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert [item["name"] for item in body["items"]] == ["Miel"]
+        assert body["total"] == 1
+
     async def test_list_filter_by_status(self, client):
         token = await _admin(client)
         await _create_material(
