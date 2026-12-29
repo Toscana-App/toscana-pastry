@@ -1008,7 +1008,7 @@
     {
       "id": "STK-01",
       "title": "Ola 1 T0: docs - spec de compras y conteo fisico",
-      "state": "doing",
+      "state": "done",
       "group": "STK",
       "deps": [],
       "at": "2026-12-28T16:00:00Z",
@@ -1029,8 +1029,13 @@
          "at": "2026-12-29T00:39:12Z",
          "by": "scrum-master",
          "text": "proposed -> todo por pedido explicito de Gaspar en el chat."
+        },
+        {
+          "at": "2026-12-29T12:26:00Z",
+          "by": "backend-developer",
+          "text": "PR #225 y #233 (contratos S1-S4, review de code-reviewer resuelto). Aprobado por Gaspar: BE-PO-18/19, BE-CS-06/12/13, topes, supplier_name, 422 en conteo. Casos e2e no ejecutados: se corren con T1-T8."
         }
-       ]
+      ]
     },
     {
       "id": "STK-02",

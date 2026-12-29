@@ -2,7 +2,7 @@
 
 Plan: `odd/tasks/ola1_nucleo_stock_costo.md`. Baseline: `origin/main@5697a826` (28/12/2026).
 
-Estado: **definidos, no ejecutados**. Compras, conteo y sugerencia no existen todavia. Rutas, tablas, columnas, codigos HTTP y pantallas nuevas son propuestas que T0 debe fijar; si T0 las cambia, se actualizan aca.
+Estado: **definidos, no ejecutados**. Compras, conteo y sugerencia no existen todavia. Rutas, tablas, columnas, codigos HTTP y pantallas nuevas partieron como propuestas y T0 las fijo en `docs/specs/api_endpoints.md` (seccion OLA 1); ante diferencias, manda la spec.
 
 ## Reglas de verificacion
 
@@ -140,16 +140,16 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then 422.
 - DB: sin cambios.
 
-### BE-PO-18 Recibir sin precio (happy, a confirmar en T0)
+### BE-PO-18 Recibir sin precio (happy)
 - Given orden `sent`: `H` 20 a 1200.
 - When `A` recibe `H` 20 sin `unit_price`.
-- Then 200. Recomendado: vale el precio ordenado.
+- Then 200; vale el precio ordenado.
 - DB: `price_per_unit = 12.00`; `Q_MOV(po)` = `(H, +20, compra)`.
 
-### BE-PO-19 Cerrar una orden enviada sin recibir nada (happy y error, a confirmar en T0)
+### BE-PO-19 Cerrar una orden enviada sin recibir nada (happy y error)
 - Given orden `sent`.
 - When `POST /{po}/close` sin `void_remaining` y despues con `true`.
-- Then recomendado: 409 y despues 200.
+- Then 409 y despues 200.
 - DB: tras el 409, sin cambios; al final `closed`, `qty_received = 0`, 0 movimientos, stock y costo intactos.
 
 ### BE-PO-20 Borrar proveedor o insumo con orden abierta (error, depende de D10)
@@ -241,7 +241,7 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then 422.
 - DB: sin cambios; `status = open`.
 
-### BE-CS-06 Cierre con lineas sin contar (error, a confirmar en T0)
+### BE-CS-06 Cierre con lineas sin contar (error)
 - When cierra con `Z` sin `counted_qty`.
 - Then 422.
 - DB: sin cambios. Sin contar no es lo mismo que contar 0.
@@ -274,16 +274,16 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Then 401 / 403.
 - DB: sin cambios.
 
-### BE-CS-12 Carga parcial de lineas (happy, a confirmar en T0)
+### BE-CS-12 Carga parcial de lineas (happy)
 - Given sesion con `H` y `Z`.
 - When `PATCH /lines` solo con `H` y despues solo con `Z`.
-- Then 200. Recomendado: parcial, no reemplaza lo anterior.
+- Then 200; parcial, no reemplaza lo anterior.
 - DB: las dos lineas con su `counted_qty`; stock sin cambios.
 
-### BE-CS-13 Causa en linea sin diferencia (error, a confirmar en T0)
+### BE-CS-13 Causa en linea sin diferencia (error)
 - Given sesion con `H` 10.
 - When carga `H` 10 con causa `merma`.
-- Then recomendado: 422.
+- Then 422.
 - DB: sin cambios.
 
 ## Conteo fisico — frontend
