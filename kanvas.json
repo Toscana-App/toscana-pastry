@@ -611,7 +611,7 @@
     {
       "id": "DA-10",
       "title": "T8: vista de comprobantes esperados",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-09"
@@ -640,7 +640,7 @@
     {
       "id": "DA-11",
       "title": "T9: vista de facturas",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-10"
@@ -664,7 +664,7 @@
     {
       "id": "DA-12",
       "title": "T10: gestión — reconciliación + emisores",
-      "state": "completed",
+      "state": "done",
       "group": "DA",
       "deps": [
         "DA-11"
@@ -936,7 +936,7 @@
     {
       "id": "DS-01",
       "title": "Diseño en Elyx sincronizado con el frontend (relevamiento + guard por commit)",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-23T20:20:42Z",
@@ -959,7 +959,7 @@
     {
       "id": "DS-02",
       "title": "Switch coral: verificación en toda la app y estándar en DESIGN.md",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T14:29:48Z",
@@ -976,7 +976,7 @@
     {
       "id": "DS-03",
       "title": "Auth y onboarding de negocio: logo en card, registro simplificado, tabla y paddings",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T18:25:08Z",
@@ -994,7 +994,7 @@
     {
       "id": "DS-04",
       "title": "Onboarding: eyebrow 'Local comercial', contraste de opciones e hidratación del Navbar",
-      "state": "completed",
+      "state": "done",
       "group": "DS",
       "deps": [],
       "at": "2026-12-24T19:06:45Z",
@@ -1296,24 +1296,53 @@
     {
       "id": "CI-01",
       "title": "Tests del backend en paralelo con la base en memoria (PR #238)",
-      "state": "review",
+      "state": "done",
       "group": "CI",
       "deps": [],
       "at": "2026-12-29T17:52:20Z",
       "by": "hermes",
       "desc": "Job de backend: mediana de 470 s a 147 s en 3 corridas de CI. Terminado = mergeado a main con suite verde.",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-12-29T18:35:24Z",
+          "by": "hermes",
+          "text": "PR #238 mergeado a main como 98e75900 por pedido de Gaspar; CI de main en verde."
+        }
+      ]
     },
     {
       "id": "CI-02",
       "title": "Correr solo lo que toca cada PR y sumar los tests de PDF y ARCA (PR #239)",
-      "state": "review",
+      "state": "done",
       "group": "CI",
       "deps": [],
       "at": "2026-12-29T17:52:20Z",
       "by": "hermes",
       "desc": "Un PR de solo documentación no corre ningún test pesado. Terminado = mergeado a main con suite verde.",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-12-29T18:35:24Z",
+          "by": "hermes",
+          "text": "PR #239 mergeado a main como c19ac0f9 por pedido de Gaspar; CI de main en verde."
+        }
+      ]
+    },
+    {
+      "id": "GS-12",
+      "title": "Calc price-list: paginar antes de enriquecer (PR #235)",
+      "state": "done",
+      "group": "GS",
+      "deps": [],
+      "at": "2026-12-29T16:35:55Z",
+      "by": "scrum-master",
+      "desc": "GET /calc/products/price-list paginado enriquece costos solo de la página (count + limit/offset con order_by lower(name), id); page_size=None conserva _matched_rows para el export CSV. ODD: odd/tasks/calc-price-list-pagination.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T16:35:55Z",
+          "by": "scrum-master",
+          "text": "PR #235 MERGED a main como d49c016a: camino paginado en list_price_list + tie-break por id + tests de paginación con total > page_size. ODD y brief incluidos en el PR."
+        }
+      ]
     }
   ]
 }
