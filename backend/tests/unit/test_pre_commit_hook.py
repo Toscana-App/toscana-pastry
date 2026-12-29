@@ -115,3 +115,29 @@ def test_missing_ruff_blocks_with_the_fix(repo: HookRepo) -> None:
     result = repo.commit()
     assert result.returncode != 0
     assert "uv sync --frozen" in result.stderr
+
+
+UNFORMATTED = "VALUE=1\n"
+
+
+@pytest.mark.parametrize("path", ["backend/src/a.py", "backend/tests/test_a.py"])
+def test_unformatted_file_is_blocked(repo: HookRepo, path: str) -> None:
+    repo.write(path, UNFORMATTED)
+    repo.git("add", path)
+    result = repo.commit()
+    assert result.returncode != 0
+    assert "ruff format" in result.stderr
+
+
+def test_format_is_checked_on_the_staged_content(repo: HookRepo) -> None:
+    repo.write("backend/src/a.py", UNFORMATTED)
+    repo.git("add", "backend/src")
+    repo.write("backend/src/a.py", CLEAN)
+    assert repo.commit().returncode != 0
+
+
+def test_unformatted_files_outside_the_scope_are_ignored(repo: HookRepo) -> None:
+    repo.write("backend/scripts/a.py", UNFORMATTED)
+    repo.git("add", "backend/scripts")
+    result = repo.commit()
+    assert result.returncode == 0, result.stderr

@@ -73,7 +73,7 @@ docker compose exec -T db psql -U postgres -d toscana_db -v ON_ERROR_STOP=1 < ba
 
 Known traps:
 
-- `.githooks/pre-commit` blocks a commit that adds Ruff violations to a backend file. It needs `git config core.hooksPath .githooks` (once per clone) and `uv sync --frozen` in `backend/`.
+- `.githooks/pre-commit` blocks a commit that leaves a backend file unformatted or adds Ruff violations to it. It needs `git config core.hooksPath .githooks` (once per clone) and `uv sync --frozen` in `backend/`.
 - Integration tests need a running Postgres. `TEST_DATABASE_URL` defaults to `postgresql+asyncpg://postgres:password@localhost:5432/toscana_test`, and `backend/tests/pg_support.py` refuses any database whose name does not end in `_test`. Integration tests truncate every table before each test.
 - Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q`. Both run the same suite; prefer `uv run`.
 - There is no migration runner and no table that records applied migrations. On startup the API runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
