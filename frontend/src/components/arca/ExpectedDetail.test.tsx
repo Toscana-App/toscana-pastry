@@ -44,6 +44,10 @@ vi.mock("@/lib/toaster", () => ({
 }));
 
 vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+
   useRouter: () => ({ push: h.routerPush }),
 }));
 

@@ -13,11 +13,11 @@ import {
   Field,
   Heading,
   Input,
-  Link,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { AuthCard } from "@/components/auth/auth_card";
+import { Link as NextLink } from "@/router/navigation";
 import { gooeyToast } from "goey-toast";
 import { ApiError } from "@/lib/api";
 import { MIN_CLIENT_SCORE, checkPasswordStrength } from "@/lib/zxcvbn";
@@ -114,9 +114,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
           <Text color="fg.muted" textAlign="center" fontSize="sm">
             Entrá con tu nueva contraseña para continuar.
           </Text>
-          <Link asChild>
-            <a href="/login">Ir a iniciar sesión</a>
-          </Link>
+          <NextLink href="/login">Ir a iniciar sesión</NextLink>
         </Stack>
       </AuthCard>
     );
@@ -191,9 +189,7 @@ export default function PasswordResetForm({ token }: { token: string }) {
           </Button>
 
           <Text fontSize="sm" color="fg.muted" textAlign="center">
-            <Link asChild fontSize="sm">
-              <a href="/recuperar">Solicitar otro enlace</a>
-            </Link>
+            <NextLink href="/recuperar">Solicitar otro enlace</NextLink>
           </Text>
         </Stack>
       </form>

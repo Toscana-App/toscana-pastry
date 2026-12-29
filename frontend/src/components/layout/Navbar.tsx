@@ -57,7 +57,7 @@ function AdminMenu() {
   return (
     <Menu.Root>
       <Menu.Trigger asChild>
-        <Button variant="ghost" size="sm" h="44px" aria-label="Menú">
+        <Button variant="ghost" size="sm" h="44px">
           Menú
         </Button>
       </Menu.Trigger>

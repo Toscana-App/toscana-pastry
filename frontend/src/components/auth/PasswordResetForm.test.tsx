@@ -10,6 +10,12 @@ const h = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+
 vi.mock("@/services/authService", () => ({
   authService: {
     resetPassword: (...a: unknown[]) => h.reset(...a),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "@/router/navigation";
+import { Link as NextLink, useRouter } from "@/router/navigation";
 import {
   Badge,
   Box,
@@ -305,8 +305,8 @@ export function DocumentDetail({ fileId }: { fileId: number }) {
     <Container maxW="6xl" py={6}>
       <Flex justify="space-between" align="center" mb={4} gap={3} wrap="wrap">
         <HStack gap={3}>
-          <Button size="sm" variant="ghost" onClick={() => router.push("/admin/arca/documentos")}>
-            ← Documentos
+          <Button size="sm" variant="ghost" asChild>
+            <NextLink href="/admin/arca/documentos">← Documentos</NextLink>
           </Button>
           <Heading as="h1" fontSize="xl" textWrap="balance">
             {file.originalFilename}
@@ -359,6 +359,7 @@ export function DocumentDetail({ fileId }: { fileId: number }) {
                 <Flex gap={2} align="center">
                   <Input
                     size="sm"
+                    aria-label="URL del QR de AFIP (pegar y extraer)"
                     placeholder="URL del QR de AFIP (pegar y extraer)"
                     value={qrUrl}
                     onChange={(e) => setQrUrl(e.target.value)}

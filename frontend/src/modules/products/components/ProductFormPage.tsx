@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "@/router/navigation";
+import { Link as NextLink, useRouter } from "@/router/navigation";
 import type { AppHref } from "@/router/href";
 import {
   Alert,
@@ -526,8 +526,8 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
               <Button variant="ghost" onClick={() => setConfirmDiscard(false)}>
                 Seguir editando
               </Button>
-              <Button colorPalette="red" onClick={() => router.push(backHref)}>
-                Descartar
+              <Button colorPalette="red" asChild>
+                <NextLink href={backHref}>Descartar</NextLink>
               </Button>
             </Dialog.Footer>
           </Dialog.Content>
