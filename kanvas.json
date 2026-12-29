@@ -41,6 +41,10 @@
     {
       "id": "STK",
       "name": "Stock / costo"
+    },
+    {
+      "id": "CAL",
+      "name": "Calidad backend"
     }
   ],
   "tasks": [
@@ -1203,6 +1207,16 @@
           "text": "Decisiones D8 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
         }
       ]
+    },
+    {
+      "id": "CAL-01",
+      "title": "ADRs 0004-0008 de calidad Python y Ruff en pre-commit",
+      "state": "review",
+      "group": "CAL",
+      "at": "2026-12-29T01:30:49Z",
+      "by": "hermes",
+      "desc": "Rama docs/backend-python-adrs. Estandares de lint, tipos, docstrings, documentacion y gates de CI. El hook bloquea un commit que suma avisos de Ruff a un archivo del backend.",
+      "notes": []
     }
   ]
 }

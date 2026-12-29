@@ -69,6 +69,18 @@ Source: [Clean coding guideline for Python backend development](https://medium.c
 - Public domain functions get a docstring with purpose, arguments and return value when the name and types do not say it all.
 - Comments and docstrings are in English (`AGENTS.md`). User-facing strings stay in Spanish.
 
+## Tooling and documentation decisions
+
+Read the ADR before touching the matching area. Active today: Ruff's config in `backend/pyproject.toml` and the `pre-commit` hook, which blocks a commit that adds Ruff violations to a file. mypy, coverage, `pip-audit` and `ruff format` are decided but not active: do not add them in passing and do not report them as run. The merge gate is whatever `.github/workflows/ci.yml` runs.
+
+| Area | ADR |
+|---|---|
+| Lint, format, import order, layer imports | `docs/adr/0004-ruff-as-only-linter-and-formatter.md` |
+| Type checking | `docs/adr/0005-mypy-strict-in-domain-first.md` |
+| Docstrings and comments | `docs/adr/0006-selective-google-style-docstrings.md` |
+| Where documentation lives | `docs/adr/0007-markdown-docs-without-mkdocs-site.md` |
+| CI gates, coverage, dependency audit | `docs/adr/0008-backend-quality-gates-in-ci.md` |
+
 ## Refactoring and tests
 
 - Refactor the code you touch for the task; leave unrelated files alone (stay in scope, `AGENTS.md`). Propose larger refactors to the user instead.
