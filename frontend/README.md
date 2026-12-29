@@ -28,4 +28,9 @@ Never put secrets in a `VITE_*` variable: they end up in the browser bundle.
 
 ## Hosting
 
-`dist/` is static. The server must return `index.html` for unknown paths and send the security headers of `docs/specs/security.md` §18.
+OpenShip builds and serves `dist/`. `openship.json` declares the build, the `index.html` fallback for deep links and the security headers (`docs/specs/security.md` §18).
+
+1. Create the project with `frontend` as its root directory; otherwise OpenShip picks the root `docker-compose.yml`.
+2. Set `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` and `VITE_SITE_URL` in the project **before** the first build. Changing one needs a new build.
+3. In the backend, add the site origin to `CORS_ORIGINS` and set `PUBLIC_APP_URL`; authorize the same origin for the client id in Google Cloud.
+4. Check a deep link: `curl -sI https://<site>/contact` must return 200 and the headers.

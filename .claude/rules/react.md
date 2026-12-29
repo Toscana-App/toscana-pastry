@@ -31,7 +31,7 @@ Data is fetched on the client: a component or a `modules/<feature>/hooks/use*.ts
 |---|---|---|
 | Navigate to a path read from the query string, storage or an API response (`?from=`) | `safeRedirectTarget` from `lib/portalRoutes.ts`: same origin only, with a fixed fallback (PR #114) | `?from=/\evil.com` and `/..//evil.com` sent users to another site |
 | Render an external link from an API response (a payment `checkout_url`) after a suffix check (`host.endsWith(".mercadopago.com")`) or rebuild it from its parts | Parse it with `new URL`, require `https`, an exact host from a named allow-list, no user, password or port, and render `parsed.href` (`toTrustedCheckoutUrl` in `components/checkout/PaymentCard.tsx`, PR #114) | Suffix checks trust any subdomain, and the old list missed the real Argentine host, so the pay button never showed |
-| Set security headers in the frontend code | The edge server that publishes `dist/` sets them (`docs/specs/security.md` §18). No CSP until its own story (P17, PR #113) | A static SPA cannot send response headers |
+| Set security headers in the frontend code | OpenShip's edge sets them from `frontend/openship.json` (`docs/specs/security.md` §18). No CSP until its own story (P17, PR #113) | A static SPA cannot send response headers |
 
 ## Waterfalls (critical)
 

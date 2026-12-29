@@ -1,7 +1,7 @@
 # Seguridad — 20 ítems obligatorios (trazabilidad completa)
 
 > Documento de referencia de seguridad del proyecto. Cada ítem: **control → implementación (stack concreto) → dónde se aplica → verificación (test/auditoría)**.
-> Stack: SPA de Vite (TanStack Router) + FastAPI + Postgres + Caddy + Docker.
+> Stack: SPA de Vite (TanStack Router) + FastAPI + Postgres + OpenShip (borde OpenResty) + Docker.
 > Aplicación por fase: **F0** = base (antes de cualquier endpoint de negocio) · **F1–F3** = por módulo · **F4** = auditoría final.
 > Redacción: ítems y numeración según checklist de Gaspar. Este archivo + los ajustes en `master_plan.md` (§1.4) y `api_endpoints.md` (§0) forman el conjunto conforme. **Ningún ítem queda sin control.**
 
@@ -202,13 +202,13 @@
 - **Control**: hardening de headers en todas las respuestas.
 - **Implementación** (servidor de borde — autoridad única: el front es estático y no puede enviar headers, así que **sin esta configuración no hay ninguno**):
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
-  - `Content-Security-Policy` adaptada a la SPA (`'self'`; más `https://accounts.google.com` en `script-src`, `connect-src` y `frame-src` para el botón GSI)
+  - **Pendiente (US-SEC-18)**: `Content-Security-Policy` adaptada a la SPA (`'self'`; más `https://accounts.google.com` en `script-src`, `connect-src` y `frame-src` para el botón GSI)
   - `X-Content-Type-Options: nosniff`
   - `X-Frame-Options: DENY` (+ `frame-ancestors 'none'` en CSP)
   - `Referrer-Policy: strict-origin-when-cross-origin`
   - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
-- **Dónde**: `infra/Caddyfile` · F0.
-- **Verificación**: script en CI: `curl -sI` sobre `/` y `/api/v1/health` asertando cada header; falta de uno = CI roja.
+- **Dónde**: `frontend/openship.json` (`routes.headers`) para la web. Los de la API siguen pendientes (US-SEC-18).
+- **Verificación**: `frontend/src/openship-config.test.ts` fija la lista en CI; tras cada deploy, `curl -sI` sobre `/` y una ruta profunda como `/contact`.
 
 ## 19. Forzar HTTPS
 - **Control**: solo TLS en producción.
@@ -331,6 +331,6 @@
 - [x] 15. Sanitizar contenido — §15 (texto inerte: React/ReportLab/WhatsApp, test XSS)
 - [x] 16. Restringir archivos — §16 (sin uploads v1 salvo imagen de producto P12: admin-only, magic bytes, ≤5 MB; PDF solo URL firmada)
 - [x] 17. Devolver datos necesarios — §17 (schemas Response explícitos; costos solo al tenant)
-- [x] 18. Security headers — §18 (Caddy: HSTS/CSP + origins GSI/nosniff/DENY/Referrer/Permissions)
+- [ ] 18. Security headers — §18 (web en OpenShip: HSTS/nosniff/DENY/Referrer/Permissions; faltan CSP y headers de la API, US-SEC-18)
 - [x] 19. Forzar HTTPS — §19 (TLS automático, 301, HSTS preload)
 - [x] 20. Escanear dependencias — §20 (pip-audit + pnpm audit + Dependabot, fail on high)
