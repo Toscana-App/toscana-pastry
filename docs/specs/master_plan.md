@@ -168,6 +168,11 @@ Cada módulo web es autónomo: propios componentes, hooks y tests; comparte solo
 
 ---
 
+### Ola 1 — Núcleo stock/costo (compras + inventario) · **Entrega: el stock entra con documento y el conteo ajusta solo por diferencias**
+- Especificación: `odd/tasks/ola1_nucleo_stock_costo.md` (S1–S4, D1–D10) + `api_endpoints.md` §OLA 1 + `p02_ingredients.md` §Compras y conteo físico. T0/STK-01 fijó los contratos; T1–T8 implementan dominio, API, migraciones `0036`/`0037` y UI.
+- S1/S2 (Ola 1.1): orden de compra por proveedor (`CalcSupplier`, D1) con recepción parcial que acredita `compra` y actualiza el costo al último precio recibido (D2); `Idempotency-Key` en `receive` (D9); borrado bloqueado con orden abierta (D10).
+- S3/S4 (Ola 1.2): sesiones de conteo con esperado congelado, diferencias agrupadas por causa (catálogo D3) y ajustes solo por diferencias; sugerencia de reposición desde consumo real de pedidos, ventana default 30 días (D4), neta de anulaciones (D6).
+
 ## 4. Checklist técnico (trazabilidad → fase)
 
 | # | Requisito | Dónde se cubre | Fase |
