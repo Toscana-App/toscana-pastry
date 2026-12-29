@@ -1211,11 +1211,22 @@
     {
       "id": "CAL-01",
       "title": "ADRs 0004-0008 de calidad Python y Ruff en pre-commit",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "at": "2026-12-29T01:30:49Z",
       "by": "hermes",
       "desc": "Rama docs/backend-python-adrs. Estandares de lint, tipos, docstrings, documentacion y gates de CI. El hook bloquea un commit que suma avisos de Ruff a un archivo del backend.",
+      "notes": []
+    },
+    {
+      "id": "CAL-02",
+      "title": "Reformateo general del backend con Ruff (ADR 0004, paso 1)",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-01"],
+      "at": "2026-12-29T02:13:00Z",
+      "by": "hermes",
+      "desc": "PR mecanico: ruff format y fixes seguros. Sin cambios de comportamiento. Mergear con merge commit, no squash.",
       "notes": []
     }
   ]
