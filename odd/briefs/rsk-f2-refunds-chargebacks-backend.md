@@ -22,14 +22,14 @@ Kanvas: `CP-09` (`doing`). ODD: `odd/tasks/rsk-f2-refunds-chargebacks.md`. Branc
 - No revertir `paid`/`paid_at`.
 - No absorber la diferencia de monto/moneda (`backend/src/api/v1/webhooks/router.py:89-102`): es `CP-12` (`proposed`).
 - No tocar el flujo de inicio de pago (`initiate_payment`): eso es F1/CP-08; este PR va después de F1.
-- No cambiar la spec `p06_orders.md` (ya lo pedía).
+- En `p06_orders.md` tocar solo RF-P6-12 y las transiciones: el enum actual es `{pending, approved, rejected, failed}` y faltan `refunded` y `charged_back`.
 
 ## Gates
 
 ```bash
-cd backend && uv run pytest -q tests/unit/domain/ tests/integration/api/test_webhooks.py
+cd backend && uv run pytest -q tests/unit/domain/ tests/integration/api/test_webhooks_mercadopago.py
 cd backend && uv run pytest -q
-git diff --stat   # solo backend + docs/adr/
+git diff --stat   # solo backend + docs/adr/ + p06_orders.md
 ```
 
 Expected: suite verde; el frontend no se toca en este PR.

@@ -21,12 +21,12 @@ Brief: `odd/briefs/rsk-f3-preference-expiration.md`.
 - **S2. Fuente única del plazo.** El plazo de 24 h sigue siendo `PAYMENT_EXPIRY` del dominio: el adaptador MP recibe la fecha calculada por la capa de aplicación/dominio, no calcula "24 h" por su cuenta (cero lógica de negocio en el adaptador).
 - **S3. Pagos en efectivo.** Decidir con evidencia de la documentación si `date_of_expiration` debe enviarse además: si MP lo aplica solo a efectivo/Pix y con crédito hasta 2 h laborables, una expiración de 24 h con efectivo queda cubierta por el barrido y US-CAN-01 S8 como red. Registrar la decisión en el Log; no extender el plazo de 24 h de la spec para acomodar al efectivo sin OK de Gaspar.
 - **S4. Sin cambio de contrato de la API.** `POST /orders/{id}/payment` sigue devolviendo `{reference, checkout_url}`; no se expone la fecha de vencimiento al cliente salvo que el implementador la documente en el brief de F1 (no lo hace: F1 ya está definido).
-- **S5. Tests rojos primero.** Test unitario del adaptador con cliente HTTP falso: el payload incluye `expires: true` y `expiration_date_to` = creación + 24 h. Test de integración: pedido expirado no crea preferencia nueva (ya cubierto por el barrido; no duplicar).
+- **S5. Tests rojos primero.** Test unitario del adaptador con cliente HTTP falso: el payload incluye `expires: true` y `expiration_date_to` = creación **del pedido** + 24 h (no de la preferencia). Test de integración: pedido expirado no crea preferencia nueva (ya cubierto por el barrido; no duplicar).
 
 ## Decisiones
 
 - **D1. Vencimiento en la preferencia, no solo en el barrido** (propuesta del informe). El barrido cancela el pedido, pero sin vencimiento en MP el link sigue pagable; ambos mecanismos se necesitan.
-- **D2. Plazo: 24 h alineado al pedido** (recomendado). Alternativa: 3 días según la recomendación de MP para efectivo — contradice la spec de 24 h (`p06_orders.md`, `order.py:29`) y deja pedidos cancelados con link vivo 2 días más. Pendiente de OK de Gaspar si quiere el plazo distinto para efectivo.
+- **D2. Plazo: 24 h alineado al pedido** (aprobado por Gaspar, 2026-12-29). Límite conocido: un pago en efectivo puede acreditarse con el pedido ya cancelado; lo cubre US-CAN-01 S8.
 - **D3. US-CAN-01 S8 queda como red** (aprobada por el handoff). No se absorbe ni se duplica su ODD.
 
 ## Tasks
@@ -34,7 +34,7 @@ Brief: `odd/briefs/rsk-f3-preference-expiration.md`.
 | ID | Qué | Archivos | Depende de | Criterio de aceptación | Status |
 |----|-----|----------|------------|------------------------|--------|
 | T0 | Docs: ODD + brief | `odd/tasks/rsk-f3-preference-expiration.md`, `odd/briefs/rsk-f3-preference-expiration.md` | — | Archivos contra baseline `1580bf7a`; Kanvas `CP-11` en `doing` | Status: DONE [creado 2026-12-29] |
-| T1 | Tests rojos (primero) | `backend/tests/unit/data/test_mercadopago_adapter.py` (o el archivo de tests del adaptador vigente) | — | Sin tocar producción: el payload de la preferencia incluye `expires: true` y `expiration_date_to` = creación + 24 h | Status: OPEN |
+| T1 | Tests rojos (primero) | `backend/tests/unit/data/test_mercadopago_provider.py` (o el archivo de tests del adaptador vigente) | — | Sin tocar producción: el payload de la preferencia incluye `expires: true` y `expiration_date_to` = creación **del pedido** + 24 h (no de la preferencia) | Status: OPEN |
 | T2 | Backend: termino en la preferencia | `backend/src/data/payments/mercadopago.py`, y solo si hace falta la firma de `CheckoutProvider` / el llamador en `backend/src/api/v1/orders/router.py` (orquestación, sin negocio) | T1 | T1 verde; suite backend verde; sin lógica de negocio en el adaptador ni en el router | Status: OPEN |
 | T3 | Log de la decisión de efectivo | `odd/tasks/rsk-f3-preference-expiration.md` (Log) | T2 | Decisión de S3 registrada con la fuente de la documentación consultada | Status: OPEN |
 
@@ -47,3 +47,4 @@ Brief: `odd/briefs/rsk-f3-preference-expiration.md`.
 ## Log
 
 - L1 (2026-12-29): hallazgo auditado: sin campo de vencimiento en `mercadopago.py:94-118`; plazo de 24 h en `order.py:29`. Documentación oficial de MP consultada: termino (`expires`/`expiration_date_from`/`expiration_date_to`) y `date_of_expiration` solo para efectivo/Pix con crédito hasta 2 h laborables. ODD y brief creados; Kanvas `CP-11` en `doing`.
+- L2 (2026-12-29, revisión de Hermesito): El vencimiento se cuenta desde la creación del pedido: contado desde la preferencia, un pago iniciado a la hora 23 dejaría el link vivo casi un día después de cancelar.

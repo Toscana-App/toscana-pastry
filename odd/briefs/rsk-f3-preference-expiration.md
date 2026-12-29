@@ -11,7 +11,7 @@ Kanvas: `CP-11` (`doing`). ODD: `odd/tasks/rsk-f3-preference-expiration.md`. Bra
 
 ## Scope
 
-1. Tests primero (rojos): con cliente HTTP falso, el payload de la preferencia incluye `expires: true` y `expiration_date_to` = creación + 24 h; `expiration_date_from` = creación.
+1. Tests primero (rojos): con cliente HTTP falso, el payload de la preferencia incluye `expires: true` y `expiration_date_to` = creación **del pedido** + 24 h (no de la preferencia); `expiration_date_from` = creación.
 2. `mercadopago.py`: enviar el termino. La fecha la calcula la capa de aplicación/dominio (usa `PAYMENT_EXPIRY`); el adaptador no calcula "24 h" por su cuenta. Si la firma de `CheckoutProvider` necesita la fecha, cambiarla en el puerto y en el llamador (solo orquestación).
 3. No cambiar el plazo de 24 h ni la respuesta de `POST /orders/{id}/payment`.
 

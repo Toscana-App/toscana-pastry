@@ -6,15 +6,15 @@ Kanvas: `GS-15` (`doing`). ODD: `odd/tasks/rsk-f6-stale-chunk-deploy.md`. Branch
 ## Sources
 
 - ODD: `odd/tasks/rsk-f6-stale-chunk-deploy.md` (S1–S5, D1–D3).
-- `frontend/src/router/routeFallbacks.tsx:4-18` (mensaje crudo + `reset()`), `frontend/openship.json:12-39` (`no-cache` para `/(.*)`), `frontend/public/sw.js` (cache de `/_next/static/` y navegaciones).
+- `frontend/src/router/routeFallbacks.tsx:4-18` (mensaje crudo + `reset()`), `frontend/openship.json:12-39` (`no-cache` para `/(.*)`), `frontend/public/sw.js:37` (condición muerta `/_next/static/`: el build es Vite y emite `/assets/*`).
 - Documentación de OpenShip (`openship.io/docs/reference/openship-json.md`): `routes.headers` estilo `vercel.json`, sin especificar el comportamiento cuando varias reglas coinciden. Reglas disjuntas salvo que se verifique y se documente lo contrario.
 
 ## Scope
 
-1. Tests primero (rojos): error de chunk (`Failed to fetch dynamically imported module`, `Loading chunk ... failed`, `ChunkLoadError`) → se ofrece "Recargar página" y no se muestra el mensaje crudo; error genérico → comportamiento actual.
+1. Tests primero (rojos): error de chunk (`vite:preloadError` y los mensajes de Chrome, Firefox y Safari, incluido el de MIME type) → se ofrece "Recargar página" y no se muestra el mensaje crudo; error genérico → comportamiento actual.
 2. `routeFallbacks.tsx`: detección del error de import y recarga completa como recuperación principal (`reset()` queda como opción secundaria).
-3. `openship.json`: `/_next/static/*` → `public, max-age=31536000, immutable`; HTML y `sw.js` → revalidación (`no-cache`). Fuentes disjuntas; sin depender del orden de evaluación.
-4. Revisar `frontend/public/sw.js` y solo cambiarlo si la revisión muestra que puede servir chunks de una versión anterior (documentar en el Log).
+3. `openship.json`: seguir S2 del ODD. `/assets/*` → `immutable`; HTML, `sw.js` y archivos sin hash → `no-cache`; los headers de seguridad se conservan en todas las reglas. Resolver primero el riesgo de `spaFallback`; si no se puede, entregar sin el cambio de cache y dejarlo en el Log.
+4. `sw.js`: quitar la condición muerta `/_next/static/`; no agregar `/assets/`.
 5. Elyx solo si el cambio altera una pantalla en `odd/elyx/design/sync.json` (verificar al implementar).
 
 ## Do NOT

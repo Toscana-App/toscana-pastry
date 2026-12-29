@@ -19,9 +19,9 @@ Brief: `odd/briefs/rsk-f5-logging-config.md`.
 
 - **S1. Configuración única al arrancar.** Una llamada de configuración de logging (nivel + handler a stderr + formato con timestamp, nivel y nombre de logger) en el arranque de la app, antes de registrar las rutas. Un solo punto: `main.py` o un módulo `backend/src/core/logging_config.py` que se invoque desde `main.py`.
 - **S2. Nivel por entorno.** Nivel INFO en `dev`/`prod`; WARNING en tests por defecto (que no se inunden), configurable por setting (`LOG_LEVEL`) sin código nuevo. No se usa `DEBUG` por defecto en ningún entorno.
-- **S3. Sin datos personales.** Ningún mensaje que salga a nivel INFO/WARNING incluye email, token, contraseña ni payload de request/response. El caso `to=%s` de Resend se reemplaza por un identificador no personal (ej. hash o dominio, o simplemente el código de error). Inventario completo en el Log del implementador; un test de regresión puede verificar que el logger de Resend no emite el email.
+- **S3. Sin datos personales.** Ningún mensaje que salga a nivel INFO/WARNING incluye email, token, contraseña ni payload de request/response. El caso `to=%s` de Resend lo resuelve F4 (GS-14). Inventario completo en el Log del implementador.
 - **S4. Sin tocar el resto.** No se agregan request ID, access log ni `/ready` (tarea `CAL-12`, `proposed`); no se cambia ningún mensaje de negocio salvo los que violan S3; no se agrega dependencia (solo stdlib `logging`).
-- **S5. Tests.** Test unitario: tras la configuración, un `logger.info` del logger raíz queda emitido (handler presente, nivel ≤ INFO en dev). Test: el fallo de Resend no emite el email en el mensaje (si el implementador lo captura en un handler de captura).
+- **S5. Tests.** Test unitario: tras la configuración, un `logger.info` del logger raíz queda emitido (handler presente, nivel ≤ INFO en dev). Test: la configuración no duplica las líneas de uvicorn.
 
 ## Decisiones
 
@@ -34,8 +34,8 @@ Brief: `odd/briefs/rsk-f5-logging-config.md`.
 | ID | Qué | Archivos | Depende de | Criterio de aceptación | Status |
 |----|-----|----------|------------|------------------------|--------|
 | T0 | Docs: ODD + brief | `odd/tasks/rsk-f5-logging-config.md`, `odd/briefs/rsk-f5-logging-config.md` | — | Archivos contra baseline `1580bf7a`; Kanvas `CAL-08` en `doing` | Status: DONE [creado 2026-12-29] |
-| T1 | Tests rojos (primero) | `backend/tests/unit/core/` | — | Sin tocar producción: tras configurar, un `logger.info` queda emitido a nivel INFO; el mensaje de error de Resend no incluye el email | Status: OPEN |
-| T2 | Configuración + sanitización | `backend/src/main.py`, `backend/src/core/logging_config.py` (nuevo, si aplica), `backend/src/core/config.py`, mensajes que violan S3 (`resend.py`, `google.py`) | T1 | T1 verde; suite backend verde; `grep -rn 'logger\.'` revisado y clasificado en el Log | Status: OPEN |
+| T1 | Tests rojos (primero) | `backend/tests/unit/test_logging_config.py` (nuevo) | — | Sin tocar producción: tras configurar, un `logger.info` queda emitido a nivel INFO | Status: OPEN |
+| T2 | Configuración + sanitización | `backend/src/main.py`, `backend/src/core/logging_config.py` (nuevo, si aplica), `backend/src/core/config.py`, mensajes que violan S3 (`google.py` y los que surjan del inventario; `resend.py` es de F4) | T1 | T1 verde; suite backend verde; `grep -rn 'logger\.'` revisado y clasificado en el Log | Status: OPEN |
 
 ## Status
 
@@ -46,3 +46,4 @@ Brief: `odd/briefs/rsk-f5-logging-config.md`.
 ## Log
 
 - L1 (2026-12-29): hallazgo auditado en runtime por el informe y confirmado en código: sin configuración de logging en `main.py`; INFO existentes en `payment_expiry_sweep.py:59` y `google.py:191, 203`; email en `resend.py:64-68`. ODD y brief creados; Kanvas `CAL-08` en `doing`.
+- L2 (2026-12-29, revisión de Hermesito): F4 y F5 editaban las mismas líneas de `resend.py`: ese archivo queda solo en F4 y los dos PR pueden ir en paralelo.

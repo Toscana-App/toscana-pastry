@@ -12,8 +12,8 @@ Kanvas: `CP-08` (`doing`). ODD: `odd/tasks/rsk-f1-single-payment-link.md`. Branc
 
 ## Scope (por archivo)
 
-1. Tests primero (rojos, vistos): en `backend/tests/integration/api/test_orders_payment.py` — (a) segundo intento con key distinta sobre `PENDING` → 200 con el mismo `checkout_url`; (b) `rejected`/`failed` → crea un intento nuevo, no 422; (c) `PENDING` sin intento guardado (claim huérfano) → crea link; (d) dos inicios simultáneos → un solo link; (e) `paid` → 422 sigue.
-2. Backend: `initiate_payment` devuelve el intento vigente por pedido (no por key) mientras sea `new` y sin pagar; el que pierde el `claim` relee el intento guardado. Solo orquestación: cero lógica de negocio en SQL y en el router (la decisión de estado ya vive en `payment_states.py`).
+1. Tests primero (rojos, vistos): en `backend/tests/integration/api/test_orders_payment_api.py` — (a) segundo intento con key distinta sobre `PENDING` → 200 con el mismo `checkout_url`; (b) `rejected`/`failed` → 200 con el mismo link, no 422 y sin crear otra preferencia; (c) `PENDING` sin intento guardado: claim reciente → 409, claim vencido → un solo link nuevo; (d) dos inicios simultáneos → una sola llamada al proveedor; (f) link guardado + pedido cancelado → 409 `order_not_payable`; (e) `paid` → 422 sigue.
+2. Backend: `initiate_payment` devuelve el intento vigente por pedido (no por key) mientras sea `new` y sin pagar; el que pierde el `claim` relee el intento guardado y nunca crea otro. La hora del claim se persiste (migración) y el dominio decide si venció (S2 del ODD). Solo orquestación: cero lógica de negocio en SQL y en el router (la decisión de estado ya vive en `payment_states.py`).
 3. Frontend: usar el `checkout_url` que responda el backend; no depender de una key estable ni cachearla.
 4. Docs: RF-P6-13 + ADR 0009.
 
@@ -31,7 +31,7 @@ T1 tests → T2 backend → T3 frontend → T4 docs. No tocar `mercadopago.py` s
 ## Gates (exactos)
 
 ```bash
-cd backend && uv run pytest -q tests/integration/api/test_orders_payment.py
+cd backend && uv run pytest -q tests/integration/api/test_orders_payment_api.py
 cd backend && uv run pytest -q
 cd frontend && npx eslint src && npx tsc --noEmit && npm test
 git diff --stat   # solo los archivos de Scope

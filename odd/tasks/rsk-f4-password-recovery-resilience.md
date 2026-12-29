@@ -8,23 +8,23 @@ Brief: `odd/briefs/rsk-f4-password-recovery-resilience.md`.
 ## Estado actual (evidencia en origin/main)
 
 - `backend/src/data/mail/resend.py:54-61` (`ResendEmailSender.send`): hace el POST con `httpx.AsyncClient` y solo traduce el `response.status_code` (l. 62-...); un `httpx.ConnectTimeout`/`HTTPError` de red escapa sin convertir a `MailDeliveryError`.
-- `backend/src/domain/use_cases/request_password_recovery.py:44-52`: revoca el token anterior (`revoke_active_tokens`, l. 44-46) y solo entonces envía; captura solo `MailDeliveryError` (l. 49-52). Si el envío falla por red, el use case propaga la excepción → 500, y el link anterior ya fue invalidado: el usuario queda sin link.
-- Enumeración: el lookup `find_by_email` (l. 37-39) precede al envío; una cuenta inexistente responde 202 sin esperar a Resend y una existente sí espera (y puede dar 500). La diferencia de respuesta y de timing revela existencia.
+- `backend/src/domain/use_cases/request_password_recovery.py:44-52`: revoca el token anterior (`revoke_for_user`, l. 44-46) y solo entonces envía; captura solo `MailDeliveryError` (l. 49-52). Si el envío falla por red, el use case propaga la excepción → 500, y el link anterior ya fue invalidado: el usuario queda sin link.
+- Enumeración: el lookup `get_by_email` (l. 37-39) precede al envío; una cuenta inexistente responde 202 sin esperar a Resend y una existente sí espera (y puede dar 500). La diferencia de respuesta y de timing revela existencia.
 - Import de capa: `request_password_recovery.py:10` importa `from data.mail.templates import build_password_reset_email` desde el dominio — la única violación de la regla de capas que Ruff marca (TID251). Las plantillas deben migrar a `domain` (o a un puerto de dominio) sin cambiar su salida.
 - US-MAIL-01 (`odd/tasks/us-mail-01-avisos-de-estado.md`) no está mergeada: el outbox no existe en `main`. Este PR no puede depender de él.
 
 ## Specs
 
 - **S1. Traducción de errores de red.** Todo error de red de `httpx` (`ConnectTimeout`, `ReadTimeout`, `NetworkError`, `HTTPError` base) en `ResendEmailSender.send` se traduce a `MailDeliveryError` (dominio). Los errores HTTP ya traducidos (status no 2xx) no cambian.
-- **S2. Respuesta indistinguible.** El endpoint de recuperación responde 202 con el mismo cuerpo para cuenta conocida y desconocida, y sin 500 por fallo de red. El mínimo seguro (recomendado): no esperar al envío en el request para el caso conocido — el envío se despacha fuera del request sin cambiar el contrato de respuesta; si el envío falla, el error se registra y el token anterior no se revoca hasta confirmar el envío (o el token anterior queda válido hasta que el nuevo se entregue). Trade-off explícito: enviar fuera del request introduce trabajo en background en el mismo proceso (sin dependencia nueva); si Gaspar prefiere el envío síncrono, la alternativa mínima es mantener el orden revoke→send pero con la traducción de S1 y un 202 genérico que enmascare el fallo, aceptando que el link anterior se perdió. Decidir en el Log; la recomendación es la primera opción.
+- **S2. Respuesta indistinguible.** 202 con el mismo cuerpo para cuenta conocida y desconocida, sin esperar a Resend: el envío corre después de responder, en el mismo proceso y sin dependencia nueva. La tarea abre su propia sesión de base: no usa la del request. Orden: crear token nuevo → enviar → revocar los anteriores solo si el envío salió bien, sin revocar el nuevo (`revoke_for_user` hoy revoca todos: hace falta excluirlo). `is_configured` se controla **antes** de buscar al usuario: hoy, sin proveedor, una cuenta conocida da 503 y una desconocida 202. Límite aceptado: si el proceso se reinicia en el medio, ese mail se pierde y el usuario lo pide de nuevo; el outbox de US-MAIL-01 lo resolverá.
 - **S3. Sin dependencia de US-MAIL-01.** Ningún import ni llamada al outbox. Si US-MAIL-01 está en `main` al implementar, no se refactoriza el envío a su favor: se deja el seam (un puerto de envío en el dominio) para que esa US lo adopte después.
 - **S4. Import de capa.** `build_password_reset_email` se mueve a `domain` (o se expone vía puerto de dominio); `request_password_recovery.py` deja de importar `data`. Las plantillas no cambian de contenido ni de salida.
-- **S5. Tests rojos primero.** Test del adaptador con transporte falso que lanza `httpx.ConnectTimeout` → espera `MailDeliveryError`. Test de integración: Resend caído + email conocido → 202 (no 500) y el link anterior sigue válido o el nuevo queda registrado según S2; email desconocido → 202 idéntico.
+- **S5. Tests rojos primero.** `ConnectTimeout` → `MailDeliveryError`; Resend caído + email conocido → 202 y el link anterior sigue sirviendo; envío correcto → el anterior deja de servir y el nuevo sirve; el request no espera al envío (sender que bloquea); sin proveedor → 503 para ambos emails; el log de `resend.py` no contiene el email del destinatario.
 
 ## Decisiones
 
 - **D1. Traducción de red + respuesta indistinguible como mínimo** (propuesta del informe, aprobada por el pedido de F4). No se absorbe US-MAIL-01.
-- **D2. Envío fuera del request vs. 202 que enmascara el fallo.** Pendiente de OK de Gaspar; recomendación: envío fuera del request sin dependencia nueva (trade-off en S2). Si Gaspar prefiere el mínimo síncrono, se documenta la pérdida del link anterior en el Log y se acepta como límite conocido.
+- **D2. Envío fuera del request** (aprobado por Gaspar, 2026-12-29). Alternativa descartada: envío síncrono con 202 que enmascara el fallo; mantiene la diferencia de tiempo y pierde el link anterior.
 - **D3. Plantillas a `domain`** (recomendado). Alternativa: puerto de dominio que devuelve el HTML — más trabajo, mismo resultado; el implementador elige y deja la elección en el Log.
 
 ## Tasks
@@ -45,3 +45,4 @@ Brief: `odd/briefs/rsk-f4-password-recovery-resilience.md`.
 ## Log
 
 - L1 (2026-12-29): hallazgo auditado: sin traducción de `httpx` en `resend.py:54-61`, revocación previa al envío y captura solo de `MailDeliveryError` en `request_password_recovery.py:44-52`, import `data` en l. 10. US-MAIL-01 no mergeada. ODD y brief creados; Kanvas `GS-14` en `doing`.
+- L2 (2026-12-29, revisión de Hermesito): D2 cerrada. Agregado: 503 solo para cuentas conocidas cuando no hay proveedor (otra vía de enumeración) y la limpieza del email en el log de Resend, que pasa de F5 a F4 para que no choquen.

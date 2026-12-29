@@ -38,7 +38,7 @@ Briefs: `odd/briefs/rsk-f2-refunds-chargebacks-backend.md`, `odd/briefs/rsk-f2-r
 | T1 | Tests rojos (primero) | `backend/tests/unit/domain/` + integración de webhook | — | Sin tocar producción: evento `refunded` desde `approved` → estado `refunded`, `paid_at` intacto, evento registrado; `charged_back` distinto; reintento idempotente | Status: OPEN |
 | T2 | Backend: estados + mapeo + eventos | `backend/src/domain/payment_states.py`, `backend/src/data/payments/mercadopago.py`, `backend/src/domain/use_cases/apply_payment_event.py`, migración si hace falta (verificar CHECK) | T1 | T1 verde; suite backend verde; sin lógica de negocio en SQL | Status: OPEN |
 | T3 | Frontend: badges | `frontend/src/types/orders.ts`, componentes de admin y detalle de pedido | T2 | `refunded`/`charged_back` visibles con textos en español; tests de frontend verdes; Elyx si aplica | Status: OPEN |
-| T4 | Docs: ADR 0010 | `docs/adr/0010-provider-status-is-authoritative.md` | T2 | ADR con Alternativas; spec `p06_orders.md` sin cambios (ya lo pedía) | Status: OPEN |
+| T4 | Docs: ADR 0010 | `docs/adr/0010-provider-status-is-authoritative.md` | T2 | ADR con Alternativas; RF-P6-12 incluye `refunded` y `charged_back` | Status: OPEN |
 
 ## Status
 
@@ -49,3 +49,4 @@ Briefs: `odd/briefs/rsk-f2-refunds-chargebacks-backend.md`, `odd/briefs/rsk-f2-r
 ## Log
 
 - L1 (2026-12-29): hallazgo auditado: mapeo a `failed` en `mercadopago.py:58-59`, `ApprovedState` terminal en `payment_states.py:63-74` y la spec ya pide `refunded` + alerta (`p06_orders.md:65`). ODD y briefs creados; Kanvas `CP-09`/`CP-10` en `doing`.
+- L2 (2026-12-29, revisión de Hermesito): `_PaymentStatusColumn` es `String(20)` y ninguna migración del repo menciona `payment_status`: no hay CHECK versionado, así que no se espera migración (confirmar contra la base real antes del deploy). RF-P6-12 no contempla los estados nuevos: se actualiza en el PR backend.

@@ -11,9 +11,9 @@ Kanvas: `GS-14` (`doing`). ODD: `odd/tasks/rsk-f4-password-recovery-resilience.m
 
 ## Scope
 
-1. Tests primero (rojos): transporte falso que lanza `httpx.ConnectTimeout` → `MailDeliveryError`; email conocido con Resend caído → 202 (no 500) y sin pérdida del link anterior según S2; email desconocido → 202 idéntico al conocido.
+1. Tests primero (rojos): transporte falso que lanza `httpx.ConnectTimeout` → `MailDeliveryError`; email conocido con Resend caído → 202 (no 500) y sin pérdida del link anterior; email desconocido → 202 idéntico al conocido; resto de los casos en S5 del ODD.
 2. `resend.py`: traducir todo error de red de `httpx` (`ConnectTimeout`, `ReadTimeout`, `NetworkError`, `HTTPError`) a `MailDeliveryError`.
-3. Use case/endpoint: respuesta indistinguible (202 genérico, sin diferencia de timing evidente en el mínimo seguro). Decisión envío fuera del request vs. 202 que enmascara el fallo: recomendación del ODD es fuera del request sin dependencia nueva; si se elige el mínimo síncrono, registrar la pérdida del link anterior en el Log.
+3. Use case/endpoint: implementar S2 del ODD tal cual (envío después de responder, sesión propia, revocar los anteriores solo tras enviar, `is_configured` antes de buscar al usuario). La decisión ya está tomada (D2). En `resend.py`, sacar también el email del destinatario del log (l. 64-68): ese archivo es de este PR, F5 no lo toca.
 4. Plantillas: mover `build_password_reset_email` a `domain` (o puerto de dominio) sin cambiar su salida; `request_password_recovery.py` sin import `data`.
 
 ## Do NOT
@@ -25,7 +25,7 @@ Kanvas: `GS-14` (`doing`). ODD: `odd/tasks/rsk-f4-password-recovery-resilience.m
 ## Gates
 
 ```bash
-cd backend && uv run pytest -q tests/unit/data/ tests/integration/api/test_auth.py
+cd backend && uv run pytest -q tests/unit/data/ tests/integration/api/test_auth_password_flows_api.py
 cd backend && uv run pytest -q
 cd backend && uv run ruff check src/domain/use_cases/request_password_recovery.py
 git diff --stat   # solo backend + Log del ODD

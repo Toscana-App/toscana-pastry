@@ -10,7 +10,7 @@ Kanvas: `CAL-08` (`doing`). ODD: `odd/tasks/rsk-f5-logging-config.md`. Branch: `
 
 ## Scope
 
-1. Tests primero (rojos): tras configurar, un `logger.info` queda emitido (handler presente, nivel ≤ INFO en dev); el fallo de Resend no emite el email en el mensaje.
+1. Tests primero (rojos): tras configurar, un `logger.info` queda emitido (handler presente, nivel ≤ INFO en dev); las líneas de uvicorn no salen duplicadas.
 2. Configuración única al arrancar: nivel + handler a stderr + formato con timestamp, nivel y logger. Nivel INFO en dev/prod, WARNING en tests por defecto, configurable por setting `LOG_LEVEL` en `backend/src/core/config.py`. Módulo `backend/src/core/logging_config.py` o en `main.py` (una sola llamada).
 3. Inventario: `grep -rn 'logger\.' backend/src/` y clasificar cada mensaje; reemplazar los que incluyen email/token/`sub`/payload por un identificador no personal. Registrar el inventario en el Log del ODD.
 
@@ -19,11 +19,12 @@ Kanvas: `CAL-08` (`doing`). ODD: `odd/tasks/rsk-f5-logging-config.md`. Branch: `
 - No agregar request ID, access log ni `/ready` (eso es `CAL-12`, `proposed`).
 - No bajar el nivel global para ocultar datos personales: se sanitizan los mensajes.
 - No agregar dependencias (solo stdlib `logging`).
+- No tocar `backend/src/data/mail/resend.py`: su log lo limpia F4 (GS-14).
 
 ## Gates
 
 ```bash
-cd backend && uv run pytest -q tests/unit/core/
+cd backend && uv run pytest -q tests/unit/test_logging_config.py
 cd backend && uv run pytest -q
 git diff --stat   # solo backend + Log del ODD
 ```
