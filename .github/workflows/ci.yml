@@ -210,6 +210,9 @@ jobs:
       - name: Install dependencies (locked)
         run: uv sync --frozen
 
+      - name: Check format
+        run: uv run ruff format --check .
+
       - name: Run tests
         run: uv run pytest -q
 

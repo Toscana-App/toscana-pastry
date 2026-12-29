@@ -53,6 +53,7 @@ uv sync --frozen
 uv run pytest -q                      # full suite, what CI runs
 uv run pytest -q tests/unit/domain    # domain unit tests only
 uv run ruff check src/<file>.py       # lint the files you touch (not in CI yet, ADR 0008)
+uv run ruff format --check .         # CI gate
 ./dev.sh                              # API on :8000 with ENVIRONMENT=dev (the API defaults to prod)
 
 # Frontend (Node 22)
