@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import { FullPageSkeleton } from "@/components/ui/skeleton";
 
 import { useAuth } from "@/contexts/AuthContext";

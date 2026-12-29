@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/router/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { role: "staff" } }) }));
 vi.mock("@/modules/shared/useDebounce", () => ({ useDebounce: <T,>(v: T) => v }));
 vi.mock("@/modules/products/service", () => ({

@@ -12,9 +12,12 @@ vi.mock("@/contexts/AuthContext", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 describe("HeroSection", () => {

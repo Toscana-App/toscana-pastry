@@ -37,7 +37,7 @@ vi.mock("@/lib/toaster", () => ({
   toaster: { create: h.toastCreate },
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: () => ({ push: h.routerPush }),
 }));
 

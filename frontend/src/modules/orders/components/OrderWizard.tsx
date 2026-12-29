@@ -14,7 +14,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { formatPct, centsToPesos } from "@/lib/format";
 import { useOrderWizard } from "../hooks/useOrderWizard";
 import { OptionSelect } from "./OptionSelect";

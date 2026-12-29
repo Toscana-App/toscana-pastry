@@ -18,8 +18,8 @@ import {
 } from "@chakra-ui/react";
 import { BudgetRowsSkeleton } from "@/components/ui/skeleton";
 
-import NextLink from "next/link";
-import { useRouter } from "next/navigation";
+import { Link as NextLink } from "@/router/navigation";
+import { useRouter } from "@/router/navigation";
 import { formatCents, pesosToCents, centsToPesos } from "@/lib/format";
 import { budgetItemsSchemaFor } from "../schema";
 import { VariantSelect } from "@/modules/orders/components/VariantSelect";

@@ -4,6 +4,15 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "@/providers/ChakraProvider";
 import { ProductsPage } from "./ProductsPage";
 
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
+}))
+
+
 const mocks = vi.hoisted(() => ({
   setQuery: vi.fn(),
   setCategory: vi.fn(),

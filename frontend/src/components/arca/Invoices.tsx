@@ -15,7 +15,7 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { toaster } from "@/lib/toaster";
 import { arcaService } from "@/modules/arca/service";
 import { ArcaApiError } from "@/modules/arca/errors";

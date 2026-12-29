@@ -21,7 +21,7 @@ import {
 import { ShimmerDot } from "@/components/ui/skeleton";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import {
   applyCoupon,
   fetchCart,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge, Flex, FormatNumber, Text } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { centsToPesos } from "@/lib/format";
 import type { ProductListItem } from "../types";
 

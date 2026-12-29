@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import NextLink from "next/link";
+import { useRouter } from "@/router/navigation";
+import { Link as NextLink } from "@/router/navigation";
 import {
   Alert,
   Button,

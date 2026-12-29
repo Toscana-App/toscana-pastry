@@ -1,9 +1,7 @@
 "use client"
 
 import { Badge, Box, Button, Container, Flex, Grid, Heading, Icon, Stack, Text } from "@chakra-ui/react"
-import Image from "next/image"
-import NextLink from "next/link"
-import { HeroSearchNav } from "@/components/layout/HeroSearchNav"
+import { Link as NextLink } from "@/router/navigation";import { HeroSearchNav } from "@/components/layout/HeroSearchNav"
 
 type HeroIcon = "leaf" | "cake-slice"
 
@@ -66,7 +64,7 @@ function HeroImage() {
       >
         {/* The dark-mode inversion only applies while the slot holds the placeholder (remove it with the real photo). */}
         <Box asChild objectFit="cover" _dark={{ filter: "invert(1)" }}>
-          <Image src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} fill sizes={HERO_IMAGE_SIZES} priority />
+          <img src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} width={800} height={1000} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </Box>
       </Box>
     </Box>

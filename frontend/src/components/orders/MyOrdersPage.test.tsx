@@ -13,7 +13,7 @@ vi.mock("@/services/ordersService", () => ({
 vi.mock("goey-toast", () => ({
   gooeyToast: { success: vi.fn(), error: vi.fn() },
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: vi.fn(() => ({ push: vi.fn() })),
 }));
 

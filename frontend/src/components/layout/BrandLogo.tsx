@@ -1,5 +1,4 @@
 import { Box } from "@chakra-ui/react"
-import Image from "next/image"
 
 const LOGOS = {
   horizontal: { file: "logo_horizontal", ext: "svg", ratio: 4766.81 / 1470.78, alt: "Toscana" },
@@ -12,17 +11,17 @@ interface BrandLogoProps {
   priority?: boolean
 }
 
-export function BrandLogo({ variant, height, priority }: BrandLogoProps) {
+export function BrandLogo({ variant, height }: BrandLogoProps) {
   const { file, ext, ratio, alt } = LOGOS[variant]
   const size = { width: Math.round(height * ratio), height }
 
   return (
     <>
       <Box asChild display="block" _dark={{ display: "none" }}>
-        <Image src={`/brand/${file}_ink.${ext}`} alt={alt} priority={priority} {...size} />
+        <img src={`/brand/${file}_ink.${ext}`} alt={alt} {...size} />
       </Box>
       <Box asChild display="none" _dark={{ display: "block" }}>
-        <Image src={`/brand/${file}_cream.${ext}`} alt={alt} priority={priority} {...size} />
+        <img src={`/brand/${file}_cream.${ext}`} alt={alt} {...size} />
       </Box>
     </>
   )

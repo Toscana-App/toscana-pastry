@@ -15,7 +15,7 @@ import {
 import { CheckoutSkeleton } from "@/components/ui/skeleton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { trackEvent } from "@/lib/analytics";
 import { cartItems, cartValue } from "@/lib/ga4-ecommerce";

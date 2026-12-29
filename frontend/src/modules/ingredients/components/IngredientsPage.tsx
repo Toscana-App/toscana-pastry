@@ -16,7 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { IngredientsSkeleton } from "@/components/ui/skeleton";
 
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { formatQty, centsToPesos } from "@/lib/format";
 import { SearchIcon } from "@/components/ui/search-icon";
 import { EmptyState } from "@/modules/shared/EmptyState";

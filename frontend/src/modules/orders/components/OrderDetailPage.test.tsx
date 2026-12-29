@@ -23,8 +23,8 @@ vi.mock("../service", () => ({
 vi.mock("@/modules/invoicing/service", () => ({
   invoicesService: { create: vi.fn(), downloadPdf: vi.fn() },
 }));
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+vi.mock("@/router/navigation", () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
 }));

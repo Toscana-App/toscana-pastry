@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { Button, Flex, Heading, Text } from "@chakra-ui/react";
 
 interface EmptyStateProps {

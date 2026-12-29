@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import { useDebounce } from "@/modules/shared/useDebounce";
 import { useAuth } from "@/contexts/AuthContext";
 import { productsService } from "@/modules/products/service";

@@ -21,7 +21,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { AuthCard } from "@/components/auth/auth_card";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/router/navigation";
 import { authService } from "@/services/authService";
 import {
   ApiError,
