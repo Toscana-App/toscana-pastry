@@ -654,6 +654,24 @@
           "text": "Hecho en feature/auth-link-ui: 18 diseños stampeados con el último commit real de sus fuentes; check 18/18 ok (login y cards avisan por el WIP sin commitear de auth); elyx diagnostics 0/0; 29 tests de design_sync verdes, 10/10 mutantes muertos (sin crapper/mutator instalados: mutación manual); hooks probados e2e en repo descartable (push en sync pasa, desatrasado se bloquea, re-stamp desbloquea). Activación por checkout: git config core.hooksPath .githooks."
         }
       ]
+    },
+
+    {
+      "id": "GS-05",
+      "title": "Calc price-list: paginar antes de enriquecer (PR #235)",
+      "state": "done",
+      "group": "GS",
+      "deps": [],
+      "at": "2026-12-29T16:35:55Z",
+      "by": "scrum-master",
+      "desc": "GET /calc/products/price-list paginado enriquece costos solo de la página (count + limit/offset con order_by lower(name), id); page_size=None conserva _matched_rows para el export CSV. ODD: odd/tasks/calc-price-list-pagination.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T16:35:55Z",
+          "by": "scrum-master",
+          "text": "PR #235 MERGED a main como d49c016a: camino paginado en list_price_list + tie-break por id + tests de paginación con total > page_size. ODD y brief incluidos en el PR."
+        }
+      ]
     }
   ]
 }
