@@ -233,7 +233,8 @@ async def google_link(
     except GoogleLinkAlreadyLinkedError as exc:
         raise _conflict("already_linked", str(exc)) from exc
     logger.info("google link success user_id=%s", user.id)
-    assert user.google_id is not None
+    if user.google_id is None:
+        raise _conflict("google_id_missing", "Google account not linked")
     return GoogleLinkResponse(
         user_id=str(user.id),
         email=user.email,

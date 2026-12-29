@@ -8,8 +8,8 @@ from domain.dashboard import (
     DashboardPeriod,
     InvalidTopProductsLimitError,
     TopProduct,
-    local_today,
 )
+from domain.dates import local_today
 from domain.repositories import DashboardRepository
 
 

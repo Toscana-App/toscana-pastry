@@ -1,9 +1,9 @@
 import dataclasses
-import datetime
 from dataclasses import dataclass
 from typing import Dict, List
 
 from domain.budgets import BudgetAlreadyConvertedError, BudgetNotConvertibleError
+from domain.dates import local_today
 from domain.order_pricing import price_order_item
 from domain.orders import Order, OrderItem, OrderItemSnapshot
 from domain.repositories import (
@@ -96,7 +96,7 @@ class ConvertBudgetToOrder:
             customer_id=budget.customer_id,
             customer_name=budget.customer_name,
             customer_phone=budget.customer_phone,
-            date=datetime.date.today(),
+            date=local_today(),
             margin_pct=budget.margin_pct,
             items=tuple(order_items),
             snapshots=snapshots,

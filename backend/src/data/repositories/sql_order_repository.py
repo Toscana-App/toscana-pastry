@@ -524,7 +524,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         try:
             await self.session.commit()
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - False marks the event as not recorded, not a 500
             await self.session.rollback()
             return False
 

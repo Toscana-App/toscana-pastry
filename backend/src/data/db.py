@@ -153,5 +153,5 @@ async def get_db():
                 try:
                     await session.execute(text(_RLS_RESET))
                     await session.commit()
-                except Exception:
+                except Exception:  # noqa: BLE001 - cleanup must never mask the original error
                     await session.invalidate()

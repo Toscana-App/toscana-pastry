@@ -3,13 +3,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
+from domain.dates import BUSINESS_TZ
+
 DEFAULT_PERIOD_DAYS = 30
 MAX_PERIOD_DAYS = 366
 DEFAULT_TOP_PRODUCTS_LIMIT = 5
 MIN_TOP_PRODUCTS_LIMIT = 1
 MAX_TOP_PRODUCTS_LIMIT = 20
-BUSINESS_TZ_NAME = "America/Argentina/Buenos_Aires"
-BUSINESS_TZ = datetime.timezone(datetime.timedelta(hours=-3), "ART")
 _DAYS_IN_WEEK = 7
 _MONTHS_IN_YEAR = 12
 
@@ -107,11 +107,6 @@ class PaymentSplit:
     payment_method: str
     orders_count: int
     revenue: Decimal
-
-
-def local_today(now: datetime.datetime | None = None) -> datetime.date:
-    current = now or datetime.datetime.now(datetime.UTC)
-    return current.astimezone(BUSINESS_TZ).date()
 
 
 def period_bounds(

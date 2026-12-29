@@ -105,7 +105,10 @@ async def patch_lead_read(
         )
 
     updated = await repo.set_read(id, body.read)
-    assert updated is not None
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="lead no encontrado"
+        )
     return _response(updated)
 
 

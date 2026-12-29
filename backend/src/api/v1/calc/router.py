@@ -173,7 +173,10 @@ async def get_calc_settings(
     current_user: User = Depends(require_admin),
 ):
     settings = await repo.get()
-    assert settings is not None
+    if settings is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="settings no configuradas"
+        )
     return CalcSettingsResponse(
         business_name=settings.business_name,
         main_currency_name=settings.main_currency_name,

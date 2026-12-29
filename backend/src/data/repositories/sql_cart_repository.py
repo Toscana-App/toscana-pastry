@@ -170,7 +170,8 @@ class SQLCartRepository:
     async def set_coupon_code(self, user_id: str, code: str) -> None:
         await self._touch_cart(user_id)
         cart = await self.session.get(CartORM, user_id)
-        assert cart is not None
+        if cart is None:
+            raise RuntimeError("cart row missing after touch")
         cart.coupon_code = code
 
     async def clear_coupon(self, user_id: str) -> None:

@@ -163,7 +163,8 @@ class AccountLockout:
 
     @staticmethod
     def _remaining(state: LockoutState, now: datetime) -> float:
-        assert state.locked_until is not None
+        if state.locked_until is None:
+            raise RuntimeError("lockout state without locked_until")
         return (state.locked_until - now).total_seconds()
 
     def _refresh(self, state: LockoutState, now: datetime) -> None:

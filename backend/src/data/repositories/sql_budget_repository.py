@@ -195,7 +195,8 @@ class SQLBudgetRepository:
             except IntegrityError:
                 pass
             current = await self._bump_sequence()
-        assert current is not None
+        if current is None:
+            raise RuntimeError("tenant sequence could not be allocated")
         return format_sequence(current)
 
     async def create(self, budget: Budget) -> Budget:

@@ -7,8 +7,8 @@ from domain.dashboard import (
     Granularity,
     SalesPoint,
     bucket_starts,
-    local_today,
 )
+from domain.dates import local_today
 from domain.repositories import DashboardRepository
 
 

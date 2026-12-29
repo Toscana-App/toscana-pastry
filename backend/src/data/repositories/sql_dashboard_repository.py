@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import OrderItemORM, OrderORM
 from domain.dashboard import (
-    BUSINESS_TZ_NAME,
     MAX_PERIOD_DAYS,
     DashboardPeriod,
     Granularity,
@@ -17,6 +16,7 @@ from domain.dashboard import (
     TopProduct,
     period_bounds,
 )
+from domain.dates import BUSINESS_TZ_NAME
 from domain.order import OrderStatus
 from domain.repositories import DashboardRepository
 

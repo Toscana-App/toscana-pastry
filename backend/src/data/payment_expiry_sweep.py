@@ -95,5 +95,5 @@ async def _reset_rls(session: AsyncSession) -> None:
     try:
         await session.execute(_RLS_RESET)
         await session.commit()
-    except Exception:
+    except Exception:  # noqa: BLE001 - cleanup must never mask the original error
         await session.invalidate()

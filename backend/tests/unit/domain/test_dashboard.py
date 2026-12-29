@@ -10,9 +10,9 @@ from domain.dashboard import (
     InvalidDashboardPeriodError,
     bucket_start,
     bucket_starts,
-    local_today,
     period_bounds,
 )
+from domain.dates import local_today
 
 
 class TestDashboardPeriod:
