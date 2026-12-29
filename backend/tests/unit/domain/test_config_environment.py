@@ -31,4 +31,6 @@ def test_prod_with_default_secret_refuses_to_start():
 
 
 def test_prod_with_custom_secret_starts():
-    _settings("prod", "a-real-secret-of-at-least-32-bytes", mp="whsec").validate_for_startup()
+    _settings(
+        "prod", "a-real-secret-of-at-least-32-bytes", mp="whsec"
+    ).validate_for_startup()

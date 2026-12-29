@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.v1.dependencies import require_admin
 from data.db import get_db
 from data.repositories.sql_order_repository import SQLOrderRepository
-from domain.order_window import OrderWindow
 from domain.models import User
+from domain.order_window import OrderWindow
 
 from .schemas import OrderWindowResponse, OrderWindowUpdate
 

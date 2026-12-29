@@ -12,7 +12,6 @@ from domain.variants import VariantDraft
 
 
 class CreateProduct:
-
     def __init__(
         self,
         products: ProductRepository,

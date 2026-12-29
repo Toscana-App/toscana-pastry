@@ -10,7 +10,6 @@ class UserNotFoundError(Exception):
 
 
 class GetUserProfile:
-
     def __init__(self, repository: UserRepository):
         self._repository = repository
 
@@ -22,7 +21,6 @@ class GetUserProfile:
 
 
 class UpdateUserProfile:
-
     def __init__(self, repository: UserRepository):
         self._repository = repository
 

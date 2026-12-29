@@ -46,7 +46,6 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
 
 
 class PdfRenderer(ABC):
-
     @abstractmethod
     async def render(
         self, budget: Budget, business_name: str, footer_text: str

@@ -20,7 +20,6 @@ from domain.repositories import OrderRepository, TenantRepository, UserRepositor
 
 
 class ApplyForBusiness:
-
     def __init__(
         self,
         application_repo: BusinessApplicationRepository,
@@ -82,7 +81,6 @@ class ApplyForBusiness:
 
 
 class GetMyBusinessApplication:
-
     def __init__(self, application_repo: BusinessApplicationRepository):
         self._application_repo = application_repo
 
@@ -110,7 +108,6 @@ class BusinessApplicationItem:
 
 
 class ListBusinessApplications:
-
     def __init__(
         self,
         application_repo: BusinessApplicationRepository,
@@ -144,7 +141,6 @@ class ListBusinessApplications:
 
 
 class DecideBusinessApplication:
-
     def __init__(
         self,
         application_repo: BusinessApplicationRepository,
@@ -170,9 +166,7 @@ class DecideBusinessApplication:
             if user is not None:
                 user = replace(user, role=UserRole.NEGOCIO)
             # Rol + aplicacion en una sola transaccion (ADR 0001).
-            return await self._application_repo.apply_decision(
-                application, user
-            )
+            return await self._application_repo.apply_decision(application, user)
         elif decision == "reject":
             application = replace(
                 application,

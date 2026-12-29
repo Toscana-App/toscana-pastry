@@ -14,7 +14,6 @@ MAX_PHONE = 30
 
 @dataclass(frozen=True)
 class CustomerAddress:
-
     street_line_1: str
     street_line_2: str | None = None
     city: str | None = None
@@ -33,14 +32,15 @@ class CustomerAddress:
     def __post_init__(self):
         street_line_1 = self.street_line_1.strip()
         if not street_line_1:
-            raise ValueError(
-                "street_line_1 requerido y no puede ser solo espacios"
-            )
+            raise ValueError("street_line_1 requerido y no puede ser solo espacios")
         if len(street_line_1) > MAX_STREET_LINE_1:
             raise ValueError(
                 f"street_line_1 maximo {MAX_STREET_LINE_1}: {len(street_line_1)}"
             )
-        if self.street_line_2 is not None and len(self.street_line_2) > MAX_STREET_LINE_2:
+        if (
+            self.street_line_2 is not None
+            and len(self.street_line_2) > MAX_STREET_LINE_2
+        ):
             raise ValueError(
                 f"street_line_2 maximo {MAX_STREET_LINE_2}: {len(self.street_line_2)}"
             )
@@ -51,9 +51,7 @@ class CustomerAddress:
                 f"postal_code maximo {MAX_POSTAL_CODE}: {len(self.postal_code)}"
             )
         if self.province is not None and len(self.province) > MAX_PROVINCE:
-            raise ValueError(
-                f"province maximo {MAX_PROVINCE}: {len(self.province)}"
-            )
+            raise ValueError(f"province maximo {MAX_PROVINCE}: {len(self.province)}")
         if self.phone is not None and len(self.phone) > MAX_PHONE:
             raise ValueError(f"phone maximo {MAX_PHONE}: {len(self.phone)}")
 
@@ -103,15 +101,11 @@ def apply_changes(
     )
 
 
-def default_to_demote(
-    addresses: list[CustomerAddress], promoted_id: str
-) -> list[str]:
+def default_to_demote(addresses: list[CustomerAddress], promoted_id: str) -> list[str]:
     return [a.id for a in addresses if a.is_default and a.id != promoted_id]
 
 
-def remove_address(
-    addresses: list[CustomerAddress], address_id: str
-) -> str | None:
+def remove_address(addresses: list[CustomerAddress], address_id: str) -> str | None:
     if len(addresses) <= 1:
         raise CannotRemoveOnlyAddress(
             "No se puede borrar la unica direccion del cliente"

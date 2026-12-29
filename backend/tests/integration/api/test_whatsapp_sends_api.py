@@ -1,15 +1,9 @@
-
 import datetime
 import uuid
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.dependencies import require_admin
@@ -31,8 +25,6 @@ from session_support import login_as
 # Ancla relativa, no fija: las stats ventanean contra el reloj real (ver
 # tests/integration/data/test_whatsapp_send_repository.py).
 NOW = datetime.datetime.now(datetime.UTC)
-
-
 
 
 async def _admin_user():
@@ -124,8 +116,6 @@ async def _seed(db_session, send: WhatsAppSend) -> str:
     return send.id
 
 
-
-
 @pytest.mark.asyncio
 async def test_list_sends_requires_auth(no_admin_client):
     response = await no_admin_client.get("/api/v1/whatsapp/sends")
@@ -141,8 +131,6 @@ async def test_list_sends_forbidden_for_customer(no_admin_client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-
-
 
 
 @pytest.mark.asyncio
@@ -225,8 +213,6 @@ async def test_list_sends_pagination(client, db_session):
     assert len(body["items"]) == 2
 
 
-
-
 @pytest.mark.asyncio
 async def test_stats_empty(client):
     response = await client.get("/api/v1/whatsapp/sends/stats")
@@ -266,8 +252,6 @@ async def test_stats_counts_and_read_rate(client, db_session):
     assert body["read"] == 1
     assert body["failed"] == 1
     assert body["read_rate"] == pytest.approx(0.25)
-
-
 
 
 @pytest.mark.asyncio

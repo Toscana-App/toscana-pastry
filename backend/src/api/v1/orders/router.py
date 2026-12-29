@@ -1,4 +1,3 @@
-
 import dataclasses
 import datetime
 import hashlib
@@ -20,13 +19,15 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi import status as http_status
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from api.v1.coupons.dependencies import get_coupon_repository
 from api.v1.csv_export import csv_safe
-from api.v1.dependencies import require_admin, get_current_user
+from api.v1.dependencies import get_current_user, require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
+from api.v1.invoicing.dependencies import get_invoice_repository
+from api.v1.money import decimal_to_cents, format_money_cents
 from api.v1.orders.dependencies import (
     get_checkout_provider,
     get_customer_repository,
@@ -34,24 +35,37 @@ from api.v1.orders.dependencies import (
     get_order_repository,
     get_product_repository,
 )
-from api.v1.settings.dependencies import get_settings_repository
-from api.v1.invoicing.dependencies import get_invoice_repository
+from api.v1.orders.receipt_service import (
+    MAX_RECEIPT_BYTES,
+    ReceiptValidationError,
+    validate_receipt,
+)
+from api.v1.orders.receipt_service import delete_receipt as delete_receipt_file
+from api.v1.orders.receipt_service import read_receipt as read_receipt_file
+from api.v1.orders.receipt_service import write_receipt as write_receipt_file
 from api.v1.orders.schemas import (
     InsufficientStockItem,
-    OrderCustomerResponse,
     OrderCreate,
+    OrderCustomerResponse,
     OrderDetailResponse,
+    OrderDetailSchema,
+    OrderInvoiceSummary,
     OrderItemBreakdown,
     OrderItemInput,
     OrderItemResponse,
-    OrderInvoiceSummary,
+    OrderItemSchema,
     OrderListItem,
     OrderListResponse,
+    OrderListSchema,
     OrderPreviewItemResponse,
     OrderPreviewRequest,
     OrderPreviewResponse,
     OrderStatusPatch,
     OrderUpdate,
+    PaidResponse,
+    PaymentInitResponse,
+    PaymentStatusResponse,
+    PortalOrderCreateRequest,
     SnapshotLineResponse,
     WeeklyItem,
     WeeklyProductRow,
@@ -60,37 +74,22 @@ from api.v1.orders.schemas import (
     WeeklyTotals,
     WhatsAppLinkResponse,
 )
-from api.v1.money import decimal_to_cents, format_money_cents
-from api.v1.pdf.dependencies import get_pdf_client
-from data.pdf.client import PdfClient
 from api.v1.orders.schemas import OrderStatus as P6OrderStatus
-from api.v1.orders.schemas import (
-    OrderDetailSchema,
-    OrderItemSchema,
-    OrderListSchema,
-    PaidResponse,
-    PaymentInitResponse,
-    PaymentStatusResponse,
-    PortalOrderCreateRequest,
-)
+from api.v1.pdf.dependencies import get_pdf_client
+from api.v1.settings.dependencies import get_settings_repository
 from api.v1.uploads import read_upload_capped
-from api.v1.orders.receipt_service import (
-    MAX_RECEIPT_BYTES,
-    ReceiptValidationError,
-    delete_receipt as delete_receipt_file,
-    read_receipt as read_receipt_file,
-    validate_receipt,
-    write_receipt as write_receipt_file,
-)
-from data.repositories.sql_order_repository import (
-    SQLReceiptVerificationStore,
-    SQLOrderRepository,
-)
+from data.pdf.client import PdfClient
 from data.repositories.sql_coupon_repository import SQLCouponRepository
-from domain.cart import compute_discount, validate_coupon_for_cart
+from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import (
+    SQLOrderRepository,
+    SQLReceiptVerificationStore,
+)
+from domain.cart import Coupon, compute_discount, validate_coupon_for_cart
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
 from domain.invoicing import Invoice
-from domain.models import User, UserRole
+from domain.models import BusinessSettings, Ingredient, Product, User, UserRole
 from domain.order import (
     DeliveryMode,
     Order,
@@ -100,17 +99,11 @@ from domain.order import (
     PaymentMethod,
     PaymentStatus,
 )
-from domain.pricing_service import resolve_audience, derive_audience_price
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
-from domain.models import BusinessSettings, Ingredient, Product
-from domain.cart import Coupon
 from domain.order_pricing import (
     check_stock,
     plan_order_deductions,
     price_order_item,
 )
-from domain.product_price import derive_product_price
 from domain.order_states import InvalidStatusTransitionError
 from domain.orders import (
     InsufficientOrderStockError,
@@ -119,8 +112,10 @@ from domain.orders import (
 )
 from domain.orders import Order as P6Order
 from domain.orders import OrderItem as P6OrderItem
-from domain.whatsapp import whatsapp_greeting
 from domain.pricing import UnitConversionError, round_to_step
+from domain.pricing_service import derive_audience_price, resolve_audience
+from domain.product_price import derive_product_price
+from domain.receipt import ReceiptVerificationError
 from domain.repositories import (
     CustomerRepository,
     IngredientRepository,
@@ -128,25 +123,24 @@ from domain.repositories import (
     ProductRepository,
     SettingsRepository,
 )
-from domain.receipt import ReceiptVerificationError
+from domain.use_cases import GetSettings
 from domain.use_cases.confirm_receipt import ConfirmReceipt
 from domain.use_cases.delete_receipt import DeleteReceipt
 from domain.use_cases.expire_pending_payment import ExpirePendingPayment
 from domain.use_cases.reject_receipt import RejectReceipt
-from domain.use_cases.upload_receipt import UploadReceipt
 from domain.use_cases.transition_order_status import TransitionOrderStatus
-from domain.use_cases import GetSettings
+from domain.use_cases.upload_receipt import UploadReceipt
 from domain.variants import (
     VariantError,
     resolve_variant,
     variant_error_message,
     with_variant,
 )
+from domain.whatsapp import whatsapp_greeting
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 _PAYMENT_CURRENCY = "ARS"
-
 
 
 @router.patch("/{id}/paid", response_model=PaidResponse)
@@ -246,7 +240,6 @@ async def _expire_if_due(
     return await ExpirePendingPayment(repo).execute(order, now)
 
 
-
 @router.post("/{id}/payment", response_model=PaymentInitResponse)
 async def initiate_payment(
     id: str,
@@ -304,7 +297,9 @@ async def initiate_payment(
 
     amount = order.total - (order.discount_amount or Decimal("0"))
     try:
-        result = await provider.create_payment(order.id, float(amount), _PAYMENT_CURRENCY)
+        result = await provider.create_payment(
+            order.id, float(amount), _PAYMENT_CURRENCY
+        )
     except PaymentProviderError as err:
         await repo.release_payment_pending(order.id)
         raise HTTPException(
@@ -320,7 +315,6 @@ async def initiate_payment(
         reference=result.reference,
         checkout_url=result.checkout_url,
     )
-
 
 
 @router.get("/{id}/payment", response_model=PaymentStatusResponse)
@@ -349,7 +343,6 @@ def _retry_after_header(reopens_at: datetime.datetime | None) -> dict[str, str] 
     return {"Retry-After": format_datetime(reopens_at, usegmt=True)}
 
 
-
 def _variant_http_error(code: str, variant_id: str | None) -> HTTPException:
     """Portal flavor error: the frontend shows which flavor failed."""
     return HTTPException(
@@ -366,7 +359,9 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         status=order.status.value,
         date=order.date,
         payment_method=order.payment_method.value,
-        delivery_mode=order.delivery_mode if isinstance(order.delivery_mode, str) else order.delivery_mode.value,
+        delivery_mode=order.delivery_mode
+        if isinstance(order.delivery_mode, str)
+        else order.delivery_mode.value,
         delivery_address=order.delivery_address or None,
         coupon_code=order.coupon_code,
         discount_amount=order.discount_amount,
@@ -389,8 +384,7 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         ],
         created_at=order.created_at,
         receipt_uploaded=(
-            order.receipt_file is not None
-            and order.receipt_deleted_at is None
+            order.receipt_file is not None and order.receipt_deleted_at is None
         ),
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=order.receipt_uploaded_at,
@@ -467,15 +461,11 @@ async def create_order_portal(
         # The snapshot keeps the effective recipe (base + extras), so stock
         # deduction and give-back work unchanged.
         product = with_variant(product, variant)
-        ingredients_by_id = await _load_recipe_ingredients(
-            ingredient_repo, [product]
-        )
+        ingredients_by_id = await _load_recipe_ingredients(ingredient_repo, [product])
         price = derive_product_price(product, ingredients_by_id, business)
         if not price.complete or price.breakdown is None:
             if variant is not None:
-                raise _variant_http_error(
-                    "variant_not_available", item_data.variant_id
-                )
+                raise _variant_http_error("variant_not_available", item_data.variant_id)
             raise HTTPException(
                 status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="product_not_available",
@@ -510,8 +500,7 @@ async def create_order_portal(
         all_ingredients.update(ingredients_by_id)
 
     stock_by_id = {
-        ingredient.id: ingredient.stock_qty
-        for ingredient in all_ingredients.values()
+        ingredient.id: ingredient.stock_qty for ingredient in all_ingredients.values()
     }
     stock_units = {
         ingredient.id: ingredient.unit for ingredient in all_ingredients.values()
@@ -609,9 +598,7 @@ async def list_my_orders(
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
 ):
-    orders, total = await repo.list_by_customer(
-        user.id, page=page, page_size=page_size
-    )
+    orders, total = await repo.list_by_customer(user.id, page=page, page_size=page_size)
     return OrderListSchema(
         orders=[_order_detail_schema(o) for o in orders],
         total=total,
@@ -634,8 +621,6 @@ async def get_my_order(
         )
 
     return _order_detail_schema(order)
-
-
 
 
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
@@ -714,8 +699,7 @@ def _detail_response(
         status=cast(P6OrderStatus, order.status),
         margin_pct=order.margin_pct,
         items=[
-            _item_response(item, order.snapshots[item.id or ""])
-            for item in order.items
+            _item_response(item, order.snapshots[item.id or ""]) for item in order.items
         ],
         total=order.total,
         paid=order.paid,
@@ -788,9 +772,7 @@ def _price_items(
             ) from error
         # The snapshot keeps the effective recipe (base + extras).
         product = with_variant(listed, variant)
-        portions = (
-            entry.portions if entry.portions is not None else product.servings
-        )
+        portions = entry.portions if entry.portions is not None else product.servings
         snapshot = price_order_item(
             product,
             ingredients_by_id,
@@ -831,12 +813,12 @@ def _whatsapp_message(order: P6Order) -> str:
     return "\n".join(lines)
 
 
-
-
 @router.get("", response_model=OrderListResponse)
 async def list_orders(
     status_: Optional[str] = Query(
-        default=None, alias="status", pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$"
+        default=None,
+        alias="status",
+        pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$",
     ),
     customer_id: Optional[str] = Query(default=None, min_length=1, max_length=36),
     q: Optional[str] = Query(default=None, min_length=1, max_length=120),
@@ -948,7 +930,9 @@ async def preview_order(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
         )
-    applied = payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
+    applied = (
+        payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
+    )
     total = sum((snapshots[item.id or ""].rounded for item in items), Decimal("0"))
     return OrderPreviewResponse(
         margin_pct=applied,
@@ -972,7 +956,6 @@ async def preview_order(
         ],
         total=total,
     )
-
 
 
 _WEEK_ISO_RE = re.compile(r"^(\d{4})-W(\d{1,2})$")
@@ -1114,15 +1097,11 @@ async def weekly_summary(
     monday, sunday = _parse_week(week)
     orders: List[P6Order] = []
     for st in _WEEKLY_STATUSES:
-        orders.extend(
-            await _fetch_all_orders(repo, st, monday, sunday, None)
-        )
+        orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
     orders.sort(key=_by_date_then_name)
     total_amount = sum((o.total for o in orders), Decimal("0"))
     paid_amount = sum((o.total for o in orders if o.paid), Decimal("0"))
-    product_totals = await repo.weekly_product_totals(
-        monday, sunday, _WEEKLY_STATUSES
-    )
+    product_totals = await repo.weekly_product_totals(monday, sunday, _WEEKLY_STATUSES)
     return WeeklySummaryResponse(
         week=WeeklyRange.model_validate({"from": monday, "to": sunday}),
         products=[
@@ -1208,7 +1187,9 @@ async def export_orders(
     from_: Optional[datetime.date] = Query(default=None, alias="from"),
     to_: Optional[datetime.date] = Query(default=None, alias="to"),
     status_: Optional[str] = Query(
-        default=None, alias="status", pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$"
+        default=None,
+        alias="status",
+        pattern="^(new|confirmed|preparing|pending_delivery|delivered|cancelled)$",
     ),
     paid: Optional[bool] = Query(default=None),
     fmt: Literal["csv", "pdf"] = Query(default="csv", alias="format"),
@@ -1374,7 +1355,9 @@ async def patch_order_status(
     try:
         return await _apply_status(order, payload.status, order_repo, ingredient_repo)
     except InvalidStatusTransitionError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
 
 
 async def _apply_status(
@@ -1404,9 +1387,7 @@ async def _insufficient_stock_response(
         details.append(
             InsufficientStockItem(
                 ingredient_id=ingredient_id,
-                ingredient_name=(
-                    row.name if row is not None else "insumo borrado"
-                ),
+                ingredient_name=(row.name if row is not None else "insumo borrado"),
                 available=available,
                 required=required,
             )

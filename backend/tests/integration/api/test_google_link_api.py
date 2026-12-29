@@ -2,13 +2,13 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 import domain.auth.google as google_domain
+from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
+from api.v1.auth.google import GOOGLE_SIGNIN_FAILED_DETAIL
 from core.config import settings as app_settings
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
-from domain.models import User, UserRole
+from domain.models import User
 from main import app
-from api.v1.auth.cookies import GOOGLE_PREAUTH_COOKIE
-from api.v1.auth.google import GOOGLE_SIGNIN_FAILED_DETAIL
 from session_support import login_as
 
 NONCE_PATH = "/api/v1/auth/google/nonce"
@@ -29,7 +29,6 @@ def google_config(monkeypatch):
 
 
 class _FakeVerify:
-
     def __init__(self, payload=None, exc=None):
         self.payload = payload
         self.exc = exc
@@ -110,9 +109,7 @@ async def test_link_happy_path_links_and_signin_no_longer_conflicts(
         await _login_local(ac)
         nonce = await _fetch_nonce(ac)
         verify.payload = _payload(nonce)
-        link = await ac.post(
-            LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN
-        )
+        link = await ac.post(LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN)
         nonce2 = await _fetch_nonce(ac)
         verify.payload = _payload(nonce2)
         signin = await ac.post(
@@ -230,9 +227,7 @@ async def test_link_google_id_taken_by_other_user_is_409(
 
 
 @pytest.mark.asyncio
-async def test_link_cross_site_is_403_before_any_verification(
-    link_app, monkeypatch
-):
+async def test_link_cross_site_is_403_before_any_verification(link_app, monkeypatch):
     verify = _FakeVerify(payload=_payload("n"))
     monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
     async with _client() as ac:

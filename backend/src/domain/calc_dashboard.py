@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -21,7 +20,6 @@ def _average(values: list[Decimal]) -> Decimal:
 
 @dataclass(frozen=True)
 class TopByPriceItem:
-
     id: str
     name: str
     final_sale_price: Decimal
@@ -30,7 +28,6 @@ class TopByPriceItem:
 
 @dataclass(frozen=True)
 class BottomByMarginItem:
-
     id: str
     name: str
     product_total_cost: Decimal
@@ -39,7 +36,6 @@ class BottomByMarginItem:
 
 @dataclass(frozen=True)
 class DashboardStats:
-
     active_materials: int
     active_products: int
     draft_products: int

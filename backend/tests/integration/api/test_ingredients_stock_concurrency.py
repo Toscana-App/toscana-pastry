@@ -12,7 +12,6 @@ from decimal import Decimal
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from pg_support import make_test_engine
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -22,6 +21,7 @@ from data.models import Base, IngredientORM
 from data.repositories.sql_ingredient_repository import SQLIngredientRepository
 from domain.models import Ingredient, User, UserRole
 from main import app
+from pg_support import make_test_engine
 
 ADMIN = User(email="admin@example.com", role=UserRole.ADMIN)
 WAIT_FOR_LOCK_SECONDS = 10

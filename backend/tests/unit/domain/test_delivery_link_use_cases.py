@@ -186,11 +186,7 @@ async def test_resolve_uppercase_token_is_normalized():
 async def test_resolve_exposes_order_item_descriptions():
     links = FakeLinks(order_status="pending_delivery")
     orders = FakeOrders(
-        [
-            _Order(
-                items=[_Item("Cheesecake", 2), _Item("Brownie de nuez", 1)]
-            )
-        ]
+        [_Order(items=[_Item("Cheesecake", 2), _Item("Brownie de nuez", 1)])]
     )
     token = str(uuid.uuid4())
     await links.create("o1", token)

@@ -1,9 +1,10 @@
 import uuid
 
+from domain.delivery import DeliveryLinkState
 from domain.order import Order
 from domain.order_states import OrderStatus, transition
-from domain.delivery import DeliveryLinkState
-from domain.payment_states import PaymentStatus, transition as payment_transition
+from domain.payment_states import PaymentStatus
+from domain.payment_states import transition as payment_transition
 from domain.receipt import (
     ReceiptNotFoundError,
     ReceiptOrderNotCancellableError,

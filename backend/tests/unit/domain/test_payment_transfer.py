@@ -60,9 +60,10 @@ class TestTransferPaymentGuards:
     def test_transfer_never_expires(self):
         late = T0 + PAYMENT_EXPIRY + datetime.timedelta(days=1)
         assert is_payment_expired(_order(), late) is False
-        assert is_payment_expired(
-            _order(payment_status=PaymentStatus.PENDING), late
-        ) is False
+        assert (
+            is_payment_expired(_order(payment_status=PaymentStatus.PENDING), late)
+            is False
+        )
 
     def test_mark_manual_payment_on_transfer(self):
         order = _order(payment_status=PaymentStatus.PENDING)
@@ -74,6 +75,4 @@ class TestTransferPaymentGuards:
 
     def test_confirm_payment_rejects_transfer(self):
         with pytest.raises(ValueError, match="MercadoPago"):
-            _order().confirm_payment(
-                reference="manual", status=PaymentStatus.APPROVED
-            )
+            _order().confirm_payment(reference="manual", status=PaymentStatus.APPROVED)

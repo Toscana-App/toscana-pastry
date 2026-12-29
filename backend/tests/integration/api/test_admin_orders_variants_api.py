@@ -37,7 +37,9 @@ async def db_session():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _register_functions(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -73,12 +75,20 @@ def _product(product_id: str, name: str) -> ProductORM:
 
 def _variant(variant_id: str, name: str, position: int, *, available=True, extra=None):
     variant = ProductVariantORM(
-        id=variant_id, product_id="budin", name=name, available=available, position=position
+        id=variant_id,
+        product_id="budin",
+        name=name,
+        available=available,
+        position=position,
     )
     if extra:
         variant.extras = [
             VariantRecipeItemORM(
-                id=str(uuid.uuid4()), ingredient_id=extra, qty="1", unit="unidad", position=0
+                id=str(uuid.uuid4()),
+                ingredient_id=extra,
+                qty="1",
+                unit="unidad",
+                position=0,
             )
         ]
     return variant
@@ -89,10 +99,18 @@ async def client(db_session):
     db_session.add_all(
         [
             IngredientORM(
-                id="flour", name="Harina", unit="kg", price_per_unit="10.00", stock_qty="100"
+                id="flour",
+                name="Harina",
+                unit="kg",
+                price_per_unit="10.00",
+                stock_qty="100",
             ),
             IngredientORM(
-                id="cocoa", name="Cacao", unit="unidad", price_per_unit="3.00", stock_qty="100"
+                id="cocoa",
+                name="Cacao",
+                unit="unidad",
+                price_per_unit="3.00",
+                stock_qty="100",
             ),
             CustomerORM(
                 id="c1",
@@ -138,7 +156,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[require_admin] = lambda: ADMIN
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -153,7 +173,8 @@ def _item(product_id: str, variant_id: str | None, qty: int) -> dict:
 
 async def _create(client, *items: dict, date: datetime.date = MONDAY) -> dict:
     response = await client.post(
-        ORDERS, json={"customer_id": "c1", "date": date.isoformat(), "items": list(items)}
+        ORDERS,
+        json={"customer_id": "c1", "date": date.isoformat(), "items": list(items)},
     )
     assert response.status_code == 201, response.text
     return response.json()
@@ -194,7 +215,8 @@ class TestCreateAndEdit:
         ]
         for item, detail in cases:
             response = await client.post(
-                ORDERS, json={"customer_id": "c1", "date": MONDAY.isoformat(), "items": [item]}
+                ORDERS,
+                json={"customer_id": "c1", "date": MONDAY.isoformat(), "items": [item]},
             )
             assert response.status_code == 422, (item, response.text)
             assert response.json()["detail"] == detail
@@ -202,7 +224,9 @@ class TestCreateAndEdit:
     async def test_preview_prices_each_flavor(self, client):
         response = await client.post(
             f"{ORDERS}/preview",
-            json={"items": [_item("budin", "v-choco", 1), _item("budin", "v-vainilla", 1)]},
+            json={
+                "items": [_item("budin", "v-choco", 1), _item("budin", "v-vainilla", 1)]
+            },
         )
         assert response.status_code == 200, response.text
         items = _items_by_variant(response.json())
@@ -220,7 +244,9 @@ class TestCreateAndEdit:
 
     async def test_margin_only_edit_keeps_the_flavor(self, client):
         order = await _create(client, _item("budin", "v-choco", 1))
-        response = await client.patch(f"{ORDERS}/{order['id']}", json={"margin_pct": "50"})
+        response = await client.patch(
+            f"{ORDERS}/{order['id']}", json={"margin_pct": "50"}
+        )
         assert response.status_code == 200, response.text
         item = response.json()["items"][0]
         assert item["variant_id"] == "v-choco"
@@ -228,7 +254,9 @@ class TestCreateAndEdit:
 
 
 async def _confirm(client, order_id: str) -> None:
-    response = await client.patch(f"{ORDERS}/{order_id}/status", json={"status": "confirmed"})
+    response = await client.patch(
+        f"{ORDERS}/{order_id}/status", json={"status": "confirmed"}
+    )
     assert response.status_code == 200, response.text
 
 
@@ -237,11 +265,15 @@ class TestWeeklyByFlavor:
         first = await _create(
             client, _item("budin", "v-choco", 2), _item("budin", "v-vainilla", 1)
         )
-        second = await _create(client, _item("budin", "v-choco", 3), _item("torta", None, 1))
+        second = await _create(
+            client, _item("budin", "v-choco", 3), _item("torta", None, 1)
+        )
         cancelled = await _create(client, _item("budin", "v-choco", 10))
         not_confirmed = await _create(client, _item("budin", "v-vainilla", 5))
         next_week = await _create(
-            client, _item("budin", "v-choco", 7), date=MONDAY + datetime.timedelta(days=7)
+            client,
+            _item("budin", "v-choco", 7),
+            date=MONDAY + datetime.timedelta(days=7),
         )
         for order in (first, second, cancelled, next_week):
             await _confirm(client, order["id"])
@@ -251,7 +283,9 @@ class TestWeeklyByFlavor:
         assert response.status_code == 200, response.text
         assert not_confirmed["status"] == "new"
 
-        response = await client.get(f"{ORDERS}/weekly", params={"week": MONDAY.isoformat()})
+        response = await client.get(
+            f"{ORDERS}/weekly", params={"week": MONDAY.isoformat()}
+        )
         assert response.status_code == 200, response.text
         rows = [
             (row["display_name"], row["qty"], row["orders"])
@@ -265,7 +299,9 @@ class TestWeeklyByFlavor:
         assert len(response.json()["items"]) == 2
 
     async def test_empty_week(self, client):
-        response = await client.get(f"{ORDERS}/weekly", params={"week": MONDAY.isoformat()})
+        response = await client.get(
+            f"{ORDERS}/weekly", params={"week": MONDAY.isoformat()}
+        )
         assert response.status_code == 200, response.text
         assert response.json()["products"] == []
 
@@ -296,7 +332,11 @@ class TestCsvPerItem:
         by_product = {row[6]: dict(zip(header, row)) for row in body}
         assert set(by_product) == {"Budín", "Torta"}
         choco = by_product["Budín"]
-        assert (choco["id"], choco["sabor"], choco["cantidad"]) == (order["id"], "Chocolate", "2")
+        assert (choco["id"], choco["sabor"], choco["cantidad"]) == (
+            order["id"],
+            "Chocolate",
+            "2",
+        )
         assert choco["precio_unitario"] == "$13,00"
         assert choco["subtotal"] == "$26,00"
         assert choco["total_pedido"] == "$36,00"

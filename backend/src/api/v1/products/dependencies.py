@@ -50,5 +50,7 @@ def get_image_storage() -> ImageStorage:
             settings.S3_SECRET_ACCESS_KEY,
             settings.S3_ADDRESSING_STYLE,
         )
-        return S3ImageStorage(client, settings.S3_BUCKET, settings.MEDIA_PUBLIC_BASE_URL)
+        return S3ImageStorage(
+            client, settings.S3_BUCKET, settings.MEDIA_PUBLIC_BASE_URL
+        )
     raise RuntimeError(f"IMAGE_STORAGE inválido: {settings.IMAGE_STORAGE!r}")

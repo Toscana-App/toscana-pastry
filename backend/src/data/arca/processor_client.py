@@ -50,7 +50,9 @@ class ArcaProcessorClient:
 
     def _headers(self, incoming: Mapping[str, str]) -> dict[str, str]:
         headers = {
-            name: incoming[name] for name in FORWARDED_REQUEST_HEADERS if name in incoming
+            name: incoming[name]
+            for name in FORWARDED_REQUEST_HEADERS
+            if name in incoming
         }
         if self._token:
             headers["authorization"] = f"Bearer {self._token}"

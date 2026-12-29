@@ -1,13 +1,7 @@
-
 import datetime
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from data.repositories.sql_whatsapp_send_repository import (
     SQLWhatsAppSendRepository,
@@ -37,8 +31,6 @@ def make_send(status="sent", provider="business_api", sent_at=NOW, **kw):
     }
     base.update(kw)
     return WhatsAppSend(**base)
-
-
 
 
 @pytest.mark.asyncio
@@ -73,8 +65,6 @@ async def test_update_persists_state_change(send_repo):
     assert fetched is not None
     assert fetched.status == "read"
     assert fetched.read_at == NOW
-
-
 
 
 @pytest.mark.asyncio
@@ -123,8 +113,6 @@ async def test_list_pagination_and_desc_order(send_repo):
     assert [item.reference_id for item in page2] == ["o3", "o4"]
 
 
-
-
 @pytest.mark.asyncio
 async def test_stats_counts_by_status_in_window(send_repo):
     # stats() calcula la ventana contra el now real del reloj; la data debe
@@ -160,8 +148,6 @@ async def test_stats_empty(send_repo):
         "read": 0,
         "failed": 0,
     }
-
-
 
 
 @pytest.mark.asyncio

@@ -29,9 +29,7 @@ DEVICE_TOKEN_TYPE = "login_device"
 
 def _credential_digest(email: str, password_hash: str) -> str:
     message = f"{normalize_email(email)}\0{password_hash}".encode()
-    return hmac.new(
-        settings.SECRET_KEY.encode(), message, hashlib.sha256
-    ).hexdigest()
+    return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
 
 
 def device_trust_seconds() -> int:

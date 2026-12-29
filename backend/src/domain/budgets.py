@@ -1,7 +1,7 @@
 import datetime
 import uuid
 from dataclasses import dataclass, field
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Optional, Tuple
 
@@ -37,7 +37,6 @@ class NoBudgetChangesError(ValueError):
 
 @dataclass(frozen=True)
 class BudgetItem:
-
     product_id: str
     product_name: str
     qty: int
@@ -83,9 +82,7 @@ def compute_totals(items: Tuple[BudgetItem, ...]) -> BudgetTotals:
     subtotal = sum((item.line_selling for item in items), Decimal("0"))
     total_costos = sum((item.line_cost for item in items), Decimal("0"))
     ganancia = subtotal - total_costos
-    iva = (subtotal * IVA_PCT / Decimal("100")).quantize(
-        _CENT, rounding=ROUND_HALF_UP
-    )
+    iva = (subtotal * IVA_PCT / Decimal("100")).quantize(_CENT, rounding=ROUND_HALF_UP)
     return BudgetTotals(
         subtotal=subtotal,
         total_costos=total_costos,
@@ -180,9 +177,9 @@ class Budget:
             raise ValueError(f"estado invalido: {self.status!r}")
         if len(self.items) == 0:
             raise ValueError("el presupuesto requiere al menos un item")
-        if self.margin_pct is not None and not Decimal("0") <= self.margin_pct <= Decimal(
-            "200"
-        ):
+        if self.margin_pct is not None and not Decimal(
+            "0"
+        ) <= self.margin_pct <= Decimal("200"):
             raise ValueError("margin_pct fuera de rango 0-200")
         if self.version < 0:
             raise ValueError("version no puede ser negativa")

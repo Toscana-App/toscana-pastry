@@ -29,7 +29,9 @@ async def factory():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fns(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -65,7 +67,12 @@ async def _seed_coupon(factory, uses: int) -> None:
     async with factory() as session:
         session.add(
             CouponORM(
-                id="c1", code="PROMO", code_key="promo", type="percent", value="10", uses=uses
+                id="c1",
+                code="PROMO",
+                code_key="promo",
+                type="percent",
+                value="10",
+                uses=uses,
             )
         )
         await session.commit()
@@ -100,7 +107,9 @@ async def test_sweep_expires_order_past_24h_and_releases_coupon(factory):
 async def test_sweep_leaves_order_younger_than_24h_untouched(factory):
     await _seed_coupon(factory, uses=1)
     now = T0 + datetime.timedelta(hours=23, minutes=59)
-    order = await _seed_order(factory, created_at=now - datetime.timedelta(hours=1), coupon_code="PROMO")
+    order = await _seed_order(
+        factory, created_at=now - datetime.timedelta(hours=1), coupon_code="PROMO"
+    )
 
     expired = await run_payment_expiry_sweep(now=now, session_factory=factory)
 
@@ -163,7 +172,9 @@ async def test_customer_return_and_sweep_expire_once(factory):
 async def test_candidate_read_filters_by_state_only(factory):
     stale = T0 - datetime.timedelta(hours=25)
     old_pending = await _seed_order(factory, created_at=stale)
-    fresh_pending = await _seed_order(factory, created_at=T0 - datetime.timedelta(hours=1))
+    fresh_pending = await _seed_order(
+        factory, created_at=T0 - datetime.timedelta(hours=1)
+    )
     await _seed_order(factory, created_at=stale, status=OrderStatus.CONFIRMED)
     await _seed_order(
         factory, created_at=stale, payment_status=PaymentStatus.APPROVED, paid_at=stale

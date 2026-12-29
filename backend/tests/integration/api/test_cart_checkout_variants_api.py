@@ -52,7 +52,9 @@ async def db_session():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _register_functions(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -97,7 +99,11 @@ def _variant(variant_id: str, name: str, position: int, *, available=True, extra
     if extra:
         variant.extras = [
             VariantRecipeItemORM(
-                id=str(uuid.uuid4()), ingredient_id=extra, qty="1", unit="unidad", position=0
+                id=str(uuid.uuid4()),
+                ingredient_id=extra,
+                qty="1",
+                unit="unidad",
+                position=0,
             )
         ]
     return variant
@@ -107,10 +113,18 @@ async def _seed(db_session, flour_stock: str = "100") -> None:
     db_session.add_all(
         [
             IngredientORM(
-                id="flour", name="Harina", unit="kg", price_per_unit="10.00", stock_qty=flour_stock
+                id="flour",
+                name="Harina",
+                unit="kg",
+                price_per_unit="10.00",
+                stock_qty=flour_stock,
             ),
             IngredientORM(
-                id="cocoa", name="Cacao", unit="unidad", price_per_unit="3.00", stock_qty="100"
+                id="cocoa",
+                name="Cacao",
+                unit="unidad",
+                price_per_unit="3.00",
+                stock_qty="100",
             ),
         ]
     )
@@ -177,7 +191,9 @@ async def client(db_session):
 
     as_user(CUSTOMER)
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             ac.as_user = as_user
             yield ac
     finally:
@@ -189,7 +205,9 @@ async def _add(client, product_id: str, *lines: tuple[str | None, int]) -> dict:
         f"{CART}/items/batch",
         json={
             "product_id": product_id,
-            "lines": [{"variant_id": variant_id, "qty": qty} for variant_id, qty in lines],
+            "lines": [
+                {"variant_id": variant_id, "qty": qty} for variant_id, qty in lines
+            ],
         },
     )
     assert response.status_code == 200, response.text
@@ -222,14 +240,18 @@ def _order_body(*items: tuple[str, str | None, int]) -> dict:
 
 async def _stock_of(db_session, ingredient_id: str) -> Decimal:
     orm = (
-        await db_session.execute(select(IngredientORM).where(IngredientORM.id == ingredient_id))
+        await db_session.execute(
+            select(IngredientORM).where(IngredientORM.id == ingredient_id)
+        )
     ).scalar_one()
     await db_session.refresh(orm)
     return Decimal(orm.stock_qty)
 
 
 class TestCartLines:
-    async def test_two_flavors_are_two_lines_with_their_own_price(self, client, db_session):
+    async def test_two_flavors_are_two_lines_with_their_own_price(
+        self, client, db_session
+    ):
         await _seed(db_session)
         cart = await _add(client, "budin", ("v-choco", 2), ("v-vainilla", 1))
         items = _by_variant(cart)
@@ -242,14 +264,20 @@ class TestCartLines:
         assert Decimal(vainilla["unit_price"]) == Decimal("14.00")
         assert Decimal(cart["subtotal"]) == Decimal("50.40")
 
-    async def test_business_customer_gets_the_base_price_per_flavor(self, client, db_session):
+    async def test_business_customer_gets_the_base_price_per_flavor(
+        self, client, db_session
+    ):
         await _seed(db_session)
         client.as_user(NEGOCIO)
-        items = _by_variant(await _add(client, "budin", ("v-choco", 1), ("v-vainilla", 1)))
+        items = _by_variant(
+            await _add(client, "budin", ("v-choco", 1), ("v-vainilla", 1))
+        )
         assert Decimal(items[("budin", "v-choco")]["unit_price"]) == Decimal("13.00")
         assert Decimal(items[("budin", "v-vainilla")]["unit_price"]) == Decimal("10.00")
 
-    async def test_line_without_flavor_has_null_variant_fields(self, client, db_session):
+    async def test_line_without_flavor_has_null_variant_fields(
+        self, client, db_session
+    ):
         await _seed(db_session)
         item = _by_variant(await _add(client, "torta", (None, 1)))[("torta", None)]
         assert (item["variant_id"], item["variant_name"]) == (None, None)
@@ -277,7 +305,9 @@ class TestCartLines:
         response = await client.delete(f"{CART}/items/{uuid.uuid4()}")
         assert response.status_code == 404
 
-    async def test_stock_is_summed_across_lines_of_the_same_product(self, client, db_session):
+    async def test_stock_is_summed_across_lines_of_the_same_product(
+        self, client, db_session
+    ):
         await _seed(db_session, flour_stock="3")
         await _add(client, "budin", ("v-choco", 2))
         cart = await _add(client, "budin", ("v-vainilla", 2))
@@ -325,13 +355,21 @@ class TestPortalOrder:
         assert Decimal(items["v-vainilla"]["unit_price"]) == Decimal("14.00")
 
         rows = (
-            await db_session.execute(
-                select(OrderItemORM).where(OrderItemORM.order_id == response.json()["id"])
+            (
+                await db_session.execute(
+                    select(OrderItemORM).where(
+                        OrderItemORM.order_id == response.json()["id"]
+                    )
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         choco = next(row for row in rows if row.variant_id == "v-choco")
         assert choco.variant_name == "Chocolate"
-        ingredients = {line["ingredient_id"] for line in json.loads(choco.snapshot)["lines"]}
+        ingredients = {
+            line["ingredient_id"] for line in json.loads(choco.snapshot)["lines"]
+        }
         assert ingredients == {"flour", "cocoa"}
 
     async def test_order_without_flavors_looks_like_today(self, client, db_session):
@@ -355,7 +393,10 @@ class TestPortalOrder:
         await db_session.commit()
         cart = await client.post(
             f"{CART}/items/batch",
-            json={"product_id": "budin", "lines": [{"variant_id": "v-vainilla", "qty": 1}]},
+            json={
+                "product_id": "budin",
+                "lines": [{"variant_id": "v-vainilla", "qty": 1}],
+            },
         )
         assert cart.status_code == 422, cart.text
         assert cart.json()["detail"] == {
@@ -380,7 +421,9 @@ class TestPortalOrder:
             (("budin", "v-off", 1), "variant_not_available", "v-off"),
         ]
         for item, code, variant_id in cases:
-            response = await client.post(ORDERS, json=_order_body(item), headers=_headers())
+            response = await client.post(
+                ORDERS, json=_order_body(item), headers=_headers()
+            )
             assert response.status_code == 422, (item, response.text)
             assert response.json()["detail"] == {"code": code, "variant_id": variant_id}
 
@@ -412,9 +455,13 @@ class TestPortalOrder:
             ORDERS, json=_order_body(("budin", "v-choco", 2)), headers=_headers()
         )
         order_id = response.json()["id"]
-        confirmed = await client.patch(f"{ORDERS}{order_id}/status", json={"status": "confirmed"})
+        confirmed = await client.patch(
+            f"{ORDERS}{order_id}/status", json={"status": "confirmed"}
+        )
         assert confirmed.status_code == 200, confirmed.text
         assert await _stock_of(db_session, "cocoa") == Decimal("98")
-        cancelled = await client.patch(f"{ORDERS}{order_id}/status", json={"status": "cancelled"})
+        cancelled = await client.patch(
+            f"{ORDERS}{order_id}/status", json={"status": "cancelled"}
+        )
         assert cancelled.status_code == 200, cancelled.text
         assert await _stock_of(db_session, "cocoa") == Decimal("100")

@@ -26,7 +26,9 @@ async def _add_order(
     when: datetime.datetime,
     status: str,
     payment_method: str,
-    items: list[tuple[str, str, int, str | None] | tuple[str, str, int, str | None, str | None]],
+    items: list[
+        tuple[str, str, int, str | None] | tuple[str, str, int, str | None, str | None]
+    ],
     paid: bool = False,
     discount: str | None = None,
 ) -> None:
@@ -218,9 +220,7 @@ class TestSalesSeries:
         }
         assert by_day["2026-05-01"]["orders_count"] == 0
 
-    async def test_weekly_series_buckets_start_on_monday(
-        self, client, admin, seeded
-    ):
+    async def test_weekly_series_buckets_start_on_monday(self, client, admin, seeded):
         response = await client.get(
             f"{BASE}/sales-series",
             params={**PERIOD, "granularity": "week"},
@@ -358,9 +358,7 @@ class TestInvalidPeriod:
             headers=admin,
         )
         assert response.status_code == 422
-        assert response.headers["content-type"].startswith(
-            "application/problem+json"
-        )
+        assert response.headers["content-type"].startswith("application/problem+json")
         body = response.json()
         assert body["status"] == 422
         assert body["code"] == "date_from_after_date_to"
@@ -410,7 +408,9 @@ class TestAuthorization:
     async def test_customer_gets_403(self, client):
         headers = await _headers(client, "customer@example.com")
         for path in self.PATHS:
-            response = await client.get(f"{BASE}/{path}", params=PERIOD, headers=headers)
+            response = await client.get(
+                f"{BASE}/{path}", params=PERIOD, headers=headers
+            )
             assert response.status_code == 403, path
 
 

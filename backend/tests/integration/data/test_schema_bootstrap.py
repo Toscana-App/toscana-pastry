@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from pg_support import TEST_DATABASE_URL
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from data.db import SchemaNotReadyError, assert_schema_ready, init_db
 from data.models import Base
+from pg_support import TEST_DATABASE_URL
 
 BACKEND = Path(__file__).resolve().parents[3]
 SCRIPT = BACKEND / "scripts" / "init_schema.py"

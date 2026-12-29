@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime as dt
@@ -8,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrderWindowResponse(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     open: bool
@@ -17,7 +15,6 @@ class OrderWindowResponse(BaseModel):
 
 
 class OrderWindowUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     open: bool

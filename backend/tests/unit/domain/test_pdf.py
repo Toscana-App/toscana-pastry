@@ -1,9 +1,10 @@
 from decimal import Decimal
+
 import pytest
 
+from data.pdf.client import budget_pdf_payload
 from domain.budgets import Budget, derive_budget_items
 from domain.pdf import budget_content_hash, format_money_peso
-from data.pdf.client import budget_pdf_payload
 
 
 def _budget(unit_cost: Decimal = Decimal("775"), qty: int = 2) -> Budget:
@@ -46,7 +47,11 @@ class TestBudgetPdfPayload:
         items, _totals = derive_budget_items(
             (
                 (
-                    "p1", "Torta de Limón", 2, Decimal("775"), None,
+                    "p1",
+                    "Torta de Limón",
+                    2,
+                    Decimal("775"),
+                    None,
                     ("sin gluten", "vegano"),
                 ),
             ),

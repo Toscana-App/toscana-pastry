@@ -1,11 +1,5 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
@@ -16,7 +10,6 @@ from api.v1.calc.dependencies import (
     get_calc_settings_repository,
     get_calc_supplier_repository,
 )
-from data.accent import accent_fold
 from data.db import get_db
 from data.repositories.calc.sql_calc_material_category_repository import (
     SQLCalcMaterialCategoryRepository,
@@ -40,7 +33,6 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
 from session_support import login_as
-
 
 
 @pytest_asyncio.fixture
@@ -98,8 +90,6 @@ async def client(db_session):
             yield ac
     finally:
         app.dependency_overrides = {}
-
-
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
@@ -165,9 +155,11 @@ async def _create_product_category(
 
 async def _seed_price_list(client: AsyncClient, token: str) -> dict:
     material = await _create_material(
-        client, token,
+        client,
+        token,
         unit_of_measure="kg",
-        purchase_total_price=10000, package_quantity="1",
+        purchase_total_price=10000,
+        package_quantity="1",
     )
     cat = await _create_product_category(client, token, name="Postres")
     await _create_product(
@@ -225,8 +217,6 @@ async def _seed_price_list(client: AsyncClient, token: str) -> dict:
     return {"cat": cat, "material": material}
 
 
-
-
 class TestPriceListAuth:
     async def test_price_list_without_session_returns_401(self, client):
         response = await client.get("/api/v1/calc/products/price-list")
@@ -242,8 +232,6 @@ class TestPriceListAuth:
             "/api/v1/calc/products/price-list", headers=_auth(token)
         )
         assert response.status_code == 403
-
-
 
 
 class TestPriceList:
@@ -268,9 +256,7 @@ class TestPriceList:
         token = await _admin(client)
         seed = await _seed_price_list(client, token)
         body = (
-            await client.get(
-                "/api/v1/calc/products/price-list", headers=_auth(token)
-            )
+            await client.get("/api/v1/calc/products/price-list", headers=_auth(token))
         ).json()
         by_name = {item["name"]: item for item in body["items"]}
         alpha = by_name["Alpha"]
@@ -304,9 +290,7 @@ class TestPriceList:
         await _seed_price_list(client, token)
         await _set_settings(client, token, rounding_mode="integer")
         body = (
-            await client.get(
-                "/api/v1/calc/products/price-list", headers=_auth(token)
-            )
+            await client.get("/api/v1/calc/products/price-list", headers=_auth(token))
         ).json()
         finals = {item["name"]: item["final_sale_price"] for item in body["items"]}
         assert finals == {"Alpha": 23800, "Beta": 34000, "Gamma": 39700}
@@ -366,8 +350,6 @@ class TestPriceList:
         assert page1["total"] == 3
         assert [item["name"] for item in page1["items"]] == ["Alpha", "Beta"]
         assert [item["name"] for item in page2["items"]] == ["Gamma"]
-
-
 
 
 class TestPriceListExport:

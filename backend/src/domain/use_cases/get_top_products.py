@@ -14,7 +14,6 @@ from domain.repositories import DashboardRepository
 
 
 class GetTopProducts:
-
     def __init__(
         self,
         repository: DashboardRepository,

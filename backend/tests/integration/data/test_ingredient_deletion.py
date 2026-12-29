@@ -9,7 +9,6 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
-from pg_support import make_test_engine
 from sqlalchemy import event, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.util import await_only
@@ -19,6 +18,7 @@ from data.repositories.sql_ingredient_repository import SQLIngredientRepository
 from data.repositories.sql_product_repository import SQLProductRepository
 from domain.models import Ingredient, IngredientInUseError, Product, RecipeItem
 from domain.use_cases.product_assembly import ProductValidationError
+from pg_support import make_test_engine
 
 FLOUR_ID = "flour"
 SUGAR_ID = "sugar"
@@ -48,7 +48,9 @@ async def ingredients(factory):
         for ingredient_id, name in ((FLOUR_ID, "Harina"), (SUGAR_ID, "Azucar")):
             await repo.create(
                 Ingredient(
-                    name=name, unit="kg", price_per_unit=Decimal(1000),
+                    name=name,
+                    unit="kg",
+                    price_per_unit=Decimal(1000),
                     id=ingredient_id,
                 )
             )
@@ -139,8 +141,12 @@ async def test_recipe_committed_before_the_delete_writes_blocks_the_delete(
                 await session.flush()
                 session.add(
                     RecipeItemORM(
-                        id="line-1", product_id="cake", ingredient_id=FLOUR_ID,
-                        qty="250", unit="g", position=0,
+                        id="line-1",
+                        product_id="cake",
+                        ingredient_id=FLOUR_ID,
+                        qty="250",
+                        unit="g",
+                        position=0,
                     )
                 )
                 await session.commit()
@@ -162,11 +168,15 @@ async def test_recipe_committed_before_the_delete_writes_blocks_the_delete(
 @pytest.mark.usefixtures("ingredients")
 async def test_delete_waits_for_a_recipe_write_still_in_progress(engine, factory):
     other = make_test_engine()
-    other_factory = async_sessionmaker(other, expire_on_commit=False, class_=AsyncSession)
+    other_factory = async_sessionmaker(
+        other, expire_on_commit=False, class_=AsyncSession
+    )
     pending: list[asyncio.Task] = []
 
     def start_delete_mid_write(conn, cursor, statement, *args):
-        if pending or not statement.lstrip().upper().startswith("INSERT INTO RECIPE_ITEMS"):
+        if pending or not statement.lstrip().upper().startswith(
+            "INSERT INTO RECIPE_ITEMS"
+        ):
             return
         pending.append(asyncio.ensure_future(_delete(factory)))
         await_only(asyncio.sleep(LOCK_WAIT_S))

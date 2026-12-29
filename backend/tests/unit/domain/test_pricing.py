@@ -40,16 +40,24 @@ class TestToBaseUnits:
 
 class TestCostOfQuantity:
     def test_gramos_con_precio_por_kilo(self):
-        assert cost_of_quantity(Decimal("250"), "g", Decimal("2800"), "kg") == Decimal("700.00")
+        assert cost_of_quantity(Decimal("250"), "g", Decimal("2800"), "kg") == Decimal(
+            "700.00"
+        )
 
     def test_unidades_iguales(self):
-        assert cost_of_quantity(Decimal("4"), "unidad", Decimal("90"), "unidad") == Decimal("360.00")
+        assert cost_of_quantity(
+            Decimal("4"), "unidad", Decimal("90"), "unidad"
+        ) == Decimal("360.00")
 
     def test_litros_directo(self):
-        assert cost_of_quantity(Decimal("1.5"), "l", Decimal("1200"), "l") == Decimal("1800.00")
+        assert cost_of_quantity(Decimal("1.5"), "l", Decimal("1200"), "l") == Decimal(
+            "1800.00"
+        )
 
     def test_mililitros_con_precio_por_litro(self):
-        assert cost_of_quantity(Decimal("200"), "ml", Decimal("1200"), "l") == Decimal("240.00")
+        assert cost_of_quantity(Decimal("200"), "ml", Decimal("1200"), "l") == Decimal(
+            "240.00"
+        )
 
     def test_cantidad_negativa_lanza(self):
         with pytest.raises(ValueError):
@@ -64,7 +72,9 @@ class TestCostOfQuantity:
             cost_of_quantity(Decimal("100"), "g", Decimal("90"), "unidad")
 
     def test_precio_cero_da_cero(self):
-        assert cost_of_quantity(Decimal("100"), "g", Decimal("0"), "kg") == Decimal("0.00")
+        assert cost_of_quantity(Decimal("100"), "g", Decimal("0"), "kg") == Decimal(
+            "0.00"
+        )
 
 
 class TestRoundToStep:
@@ -128,7 +138,9 @@ class TestCalculatePrice:
 
     def test_gas_se_aplica_sobre_materiales(self):
         items = [(Decimal("1"), "kg", Decimal("1000"), "kg")]
-        b = calculate_price(items, 0, make_settings(include_gas=True, gas_pct=Decimal("10")))
+        b = calculate_price(
+            items, 0, make_settings(include_gas=True, gas_pct=Decimal("10"))
+        )
         assert b.materials == Decimal("1000.00")
         assert b.gas == Decimal("100.00")
         assert b.base == Decimal("1100.00")
@@ -140,7 +152,9 @@ class TestCalculatePrice:
 
     def test_merma_aumenta_materiales(self):
         items = [(Decimal("1"), "kg", Decimal("1000"), "kg")]
-        b = calculate_price(items, 0, make_settings(include_waste=True, waste_pct=Decimal("5")))
+        b = calculate_price(
+            items, 0, make_settings(include_waste=True, waste_pct=Decimal("5"))
+        )
         assert b.materials == Decimal("1000.00")
         assert b.waste == Decimal("50.00")
         assert b.materials_con_merma == Decimal("1050.00")
@@ -159,13 +173,21 @@ class TestCalculatePrice:
 
     def test_redondeo_half_up_baja_por_debajo_de_la_mitad(self):
         items = [(Decimal("1"), "kg", Decimal("1000"), "kg")]
-        b = calculate_price(items, 0, make_settings(margin_pct=Decimal("28.74"), round_step=Decimal("1")))
+        b = calculate_price(
+            items,
+            0,
+            make_settings(margin_pct=Decimal("28.74"), round_step=Decimal("1")),
+        )
         assert b.final == Decimal("1287.40")
         assert b.rounded == Decimal("1287")
 
     def test_redondeo_half_up_sube_en_la_mitad(self):
         items = [(Decimal("1"), "kg", Decimal("1000"), "kg")]
-        b = calculate_price(items, 0, make_settings(margin_pct=Decimal("30.05"), round_step=Decimal("1")))
+        b = calculate_price(
+            items,
+            0,
+            make_settings(margin_pct=Decimal("30.05"), round_step=Decimal("1")),
+        )
         assert b.final == Decimal("1300.50")
         assert b.rounded == Decimal("1301")
 

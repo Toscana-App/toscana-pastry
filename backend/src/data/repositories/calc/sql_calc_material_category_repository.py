@@ -1,4 +1,5 @@
 from typing import List, Optional, Tuple
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,23 +41,33 @@ class SQLCalcMaterialCategoryRepository:
         filters = []
         if q and q.strip():
             folded = accent_fold(q) or q
-            filters.append(func.accent_fold(CalcMaterialCategoryORM.name).like(f"%{folded}%"))
-        count_stmt = select(func.count()).select_from(CalcMaterialCategoryORM).where(*filters)
+            filters.append(
+                func.accent_fold(CalcMaterialCategoryORM.name).like(f"%{folded}%")
+            )
+        count_stmt = (
+            select(func.count()).select_from(CalcMaterialCategoryORM).where(*filters)
+        )
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CalcMaterialCategoryORM)
-                .where(*filters)
-                .order_by(func.lower(CalcMaterialCategoryORM.name))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CalcMaterialCategoryORM)
+                    .where(*filters)
+                    .order_by(func.lower(CalcMaterialCategoryORM.name))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows], total
 
     async def get(self, category_id: str) -> Optional[CalcMaterialCategory]:
         result = await self.session.execute(
-            select(CalcMaterialCategoryORM).where(CalcMaterialCategoryORM.id == category_id)
+            select(CalcMaterialCategoryORM).where(
+                CalcMaterialCategoryORM.id == category_id
+            )
         )
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
@@ -76,9 +87,13 @@ class SQLCalcMaterialCategoryRepository:
         await self.session.commit()
         return category
 
-    async def update(self, category: CalcMaterialCategory) -> Optional[CalcMaterialCategory]:
+    async def update(
+        self, category: CalcMaterialCategory
+    ) -> Optional[CalcMaterialCategory]:
         result = await self.session.execute(
-            select(CalcMaterialCategoryORM).where(CalcMaterialCategoryORM.id == category.id)
+            select(CalcMaterialCategoryORM).where(
+                CalcMaterialCategoryORM.id == category.id
+            )
         )
         orm = result.scalars().first()
         if orm is None:
@@ -91,7 +106,9 @@ class SQLCalcMaterialCategoryRepository:
 
     async def delete(self, category_id: str) -> Optional[CalcMaterialCategory]:
         result = await self.session.execute(
-            select(CalcMaterialCategoryORM).where(CalcMaterialCategoryORM.id == category_id)
+            select(CalcMaterialCategoryORM).where(
+                CalcMaterialCategoryORM.id == category_id
+            )
         )
         orm = result.scalars().first()
         if orm is None:
@@ -101,7 +118,9 @@ class SQLCalcMaterialCategoryRepository:
         return _to_domain(orm)
 
     async def count_in_use(self, category_id: str) -> int:
-        stmt = select(func.count()).select_from(CalcMaterialORM).where(
-            CalcMaterialORM.material_category_id == category_id
+        stmt = (
+            select(func.count())
+            .select_from(CalcMaterialORM)
+            .where(CalcMaterialORM.material_category_id == category_id)
         )
         return (await self.session.execute(stmt)).scalar_one()

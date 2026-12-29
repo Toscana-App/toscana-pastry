@@ -1,4 +1,3 @@
-
 import uuid
 from dataclasses import dataclass, field
 from typing import Literal
@@ -14,7 +13,6 @@ def _strip(value: str | None) -> str | None:
 
 @dataclass(frozen=True)
 class Lead:
-
     name: str
     email: str
     customer_type: Literal["consumer", "business"]

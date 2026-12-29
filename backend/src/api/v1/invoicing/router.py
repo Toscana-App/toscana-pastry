@@ -157,7 +157,9 @@ def _settings_payload(settings: InvoicingSettings) -> InvoicingSettingsPayload:
 def _settings_response(settings: InvoicingSettings | None) -> InvoicingSettingsResponse:
     if settings is None:
         return InvoicingSettingsResponse(configured=False, settings=None)
-    return InvoicingSettingsResponse(configured=True, settings=_settings_payload(settings))
+    return InvoicingSettingsResponse(
+        configured=True, settings=_settings_payload(settings)
+    )
 
 
 def _existing_invoice_body(existing: Invoice) -> dict:

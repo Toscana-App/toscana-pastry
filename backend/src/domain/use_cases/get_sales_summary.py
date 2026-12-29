@@ -9,7 +9,6 @@ _CENT = Decimal("0.01")
 
 
 class GetSalesSummary:
-
     def __init__(
         self,
         repository: DashboardRepository,

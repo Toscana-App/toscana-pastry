@@ -30,9 +30,7 @@ async def client(db_session):
         yield SQLBusinessApplicationRepository(db_session)
 
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_user_repository] = (
-        override_get_user_repository
-    )
+    app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_business_application_repository] = (
         override_get_business_application_repository
     )
@@ -79,9 +77,7 @@ async def test_d1_post_valid_creates_pending_application(client):
 @pytest.mark.asyncio
 async def test_d2_post_invalid_dni_returns_422(client):
     headers = await _auth(client, "ba-d2@example.com")
-    response = await client.post(
-        BA_PATH, json=_payload(dni="12"), headers=headers
-    )
+    response = await client.post(BA_PATH, json=_payload(dni="12"), headers=headers)
     assert response.status_code == 422
     assert "El DNI no es válido" in response.json()["detail"]
 

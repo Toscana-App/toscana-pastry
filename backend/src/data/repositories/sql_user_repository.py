@@ -1,8 +1,11 @@
-from typing import Optional, List
+from typing import List, Optional
+
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from domain.models import User, UserRole
+
 from data.models import UserORM
+from domain.models import User, UserRole
+
 
 def _to_domain(orm_user: UserORM) -> User:
     raw_role = orm_user.role
@@ -20,6 +23,7 @@ def _to_domain(orm_user: UserORM) -> User:
         password_hash=orm_user.password_hash,
     )
 
+
 def user_to_orm(user: User) -> UserORM:
     return UserORM(
         id=str(user.id),
@@ -33,22 +37,29 @@ def user_to_orm(user: User) -> UserORM:
         password_hash=user.password_hash,
     )
 
+
 class SQLUserRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
     async def get_by_email(self, email: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.email == email))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.email == email)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 
     async def get_by_google_id(self, google_id: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.google_id == google_id))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.google_id == google_id)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 
     async def get_by_id(self, user_id: str) -> Optional[User]:
-        result = await self.session.execute(select(UserORM).where(UserORM.id == user_id))
+        result = await self.session.execute(
+            select(UserORM).where(UserORM.id == user_id)
+        )
         orm_user = result.scalars().first()
         return _to_domain(orm_user) if orm_user else None
 

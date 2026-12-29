@@ -7,7 +7,6 @@ from io import StringIO
 from typing import Dict, Iterable, List, Optional
 
 from anyio import CapacityLimiter, to_thread
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -22,7 +21,6 @@ from fastapi.responses import JSONResponse
 
 from api.v1.csv_export import csv_safe
 from api.v1.dependencies import (
-    get_current_user,
     require_admin,
     require_admin_or_audience,
     require_role,
@@ -31,16 +29,9 @@ from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.money import decimal_to_cents, format_money_cents, money_str
 from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.pricing.schemas import Audience
-from data.accent import accent_fold, validate_search_term
-from data.pdf.client import PdfClient
 from api.v1.products.dependencies import (
     get_image_storage,
     get_product_repository,
-)
-from api.v1.uploads import read_upload_capped
-from domain.image_validation import (
-    MAX_IMAGE_BYTES,
-    ImageValidationError,
 )
 from api.v1.products.schemas import (
     AudiencePricesResponse,
@@ -61,11 +52,18 @@ from api.v1.products.schemas import (
     VariantResponse,
 )
 from api.v1.settings.dependencies import get_settings_repository
+from api.v1.uploads import read_upload_capped
+from data.accent import accent_fold, validate_search_term
+from data.pdf.client import PdfClient
 from domain.image_normalize import make_blur_placeholder, normalize_image
 from domain.image_storage import (
     ImageStorage,
     ImageStorageUnavailable,
     product_image_key,
+)
+from domain.image_validation import (
+    MAX_IMAGE_BYTES,
+    ImageValidationError,
 )
 from domain.models import (
     BusinessSettings,
@@ -83,13 +81,12 @@ from domain.pricing_service import (
     resolve_audience,
 )
 from domain.product_price import ProductPrice, derive_product_price, line_cost_of_item
-from domain.store_variants import StoreVariant, cheapest, price_store_variants
-from domain.variants import variant_display_name
 from domain.repositories import (
     IngredientRepository,
     ProductRepository,
     SettingsRepository,
 )
+from domain.store_variants import StoreVariant, cheapest, price_store_variants
 from domain.use_cases import (
     CreateProduct,
     GetSettings,
@@ -97,7 +94,7 @@ from domain.use_cases import (
     ProductValidationError,
     UpdateProduct,
 )
-from domain.variants import VariantDraft, with_variant
+from domain.variants import VariantDraft, variant_display_name, with_variant
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -242,9 +239,7 @@ async def _build_store_rows(
     if tags:
         wanted = {tag.lower() for tag in tags}
         rows = [
-            row
-            for row in rows
-            if wanted <= {tag.lower() for tag in row.product.tags}
+            row for row in rows if wanted <= {tag.lower() for tag in row.product.tags}
         ]
     total = len(rows)
     # Category filters only for what can be bought: a "Sin stock" product
@@ -283,7 +278,11 @@ def _pricelist_rows(rows: list[_StoreRow]) -> list[tuple[_StoreRow, str, Decimal
 async def _load_ingredients(
     repo: IngredientRepository, products: Iterable[Product]
 ) -> Dict[str, Ingredient]:
-    ids = {ingredient_id for product in products for ingredient_id in product.ingredient_ids()}
+    ids = {
+        ingredient_id
+        for product in products
+        for ingredient_id in product.ingredient_ids()
+    }
     return {ingredient.id: ingredient for ingredient in await repo.get_many(list(ids))}
 
 
@@ -440,8 +439,7 @@ def _detail_response(
         price=_breakdown_response(price.breakdown if price.complete else None),
         price_per_serving=price.per_serving,
         recipe=[
-            _recipe_item_response(item, ingredients_by_id)
-            for item in product.recipe
+            _recipe_item_response(item, ingredients_by_id) for item in product.recipe
         ],
         variants=[
             _variant_response(product, variant, ingredients_by_id, settings)
@@ -483,9 +481,14 @@ async def list_products(
     if audience is not None:
         resolved = _resolve_or_403(current_user, audience)
         rows, total, categories = await _build_store_rows(
-            repo, ingredient_repo, settings_repo, resolved, q=q,
+            repo,
+            ingredient_repo,
+            settings_repo,
+            resolved,
+            q=q,
             tags=_normalize_tags(tags),
-            page=page, page_size=page_size,
+            page=page,
+            page_size=page_size,
         )
         return {
             "audience": resolved,
@@ -556,9 +559,7 @@ async def list_product_tags(
     repo: ProductRepository = Depends(get_product_repository),
     current_user: User = Depends(require_admin_or_audience),
 ):
-    rows = await repo.tag_counts(
-        published_only=current_user.role != UserRole.ADMIN
-    )
+    rows = await repo.tag_counts(published_only=current_user.role != UserRole.ADMIN)
     ordered = sorted(rows, key=lambda row: (row[0].lower(), row[0]))
     return ProductTagsResponse(
         tags=[ProductTagCount(name=name, count=count) for name, count in ordered]
@@ -653,11 +654,14 @@ async def create_product(
             variants=_to_variant_drafts(payload.variants),
         )
     except ProductValidationError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
     settings = await GetSettings(settings_repo).execute()
     ingredients_by_id = await _load_ingredients(ingredient_repo, [product])
     return _detail_response(
-        product, derive_product_price(product, ingredients_by_id, settings),
+        product,
+        derive_product_price(product, ingredients_by_id, settings),
         ingredients_by_id,
         settings,
         storage,
@@ -684,9 +688,7 @@ async def update_product(
             prep_time_min=provided.get("prep_time_min"),
             servings=provided.get("servings"),
             difficulty=provided.get("difficulty"),
-            recipe=(
-                _to_recipe_items(payload.recipe) if "recipe" in provided else None
-            ),
+            recipe=(_to_recipe_items(payload.recipe) if "recipe" in provided else None),
             available=provided.get("available"),
             tags=provided.get("tags"),
             variants=(
@@ -696,7 +698,9 @@ async def update_product(
             ),
         )
     except ProductValidationError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
     except ProductPublishBlockedError as e:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
@@ -709,7 +713,8 @@ async def update_product(
     settings = await GetSettings(settings_repo).execute()
     ingredients_by_id = await _load_ingredients(ingredient_repo, [saved])
     return _detail_response(
-        saved, derive_product_price(saved, ingredients_by_id, settings),
+        saved,
+        derive_product_price(saved, ingredients_by_id, settings),
         ingredients_by_id,
         settings,
         storage,
@@ -737,7 +742,9 @@ async def delete_product(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-IMAGE_STORAGE_UNAVAILABLE_DETAIL = "No se pudo guardar la foto. Reintentá en unos minutos."
+IMAGE_STORAGE_UNAVAILABLE_DETAIL = (
+    "No se pudo guardar la foto. Reintentá en unos minutos."
+)
 
 
 async def _delete_stored_image(storage: ImageStorage, key: str) -> None:
@@ -748,9 +755,7 @@ async def _delete_stored_image(storage: ImageStorage, key: str) -> None:
         logger.warning("Could not delete stored product image %r", key, exc_info=True)
 
 
-@router.post(
-    "/{product_id}/image", status_code=status.HTTP_201_CREATED
-)
+@router.post("/{product_id}/image", status_code=status.HTTP_201_CREATED)
 async def upload_product_image(
     product_id: str,
     file: UploadFile = File(...),
@@ -877,7 +882,9 @@ async def pricelist_pdf(
         repo, ingredient_repo, settings_repo, resolved
     )
 
-    audience_label = "Revendedores" if resolved == "revendedores" else "Consumidor final"
+    audience_label = (
+        "Revendedores" if resolved == "revendedores" else "Consumidor final"
+    )
     settings = await GetSettings(settings_repo).execute()
     rows = [
         {

@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from api.v1.budgets.dependencies import get_budget_repository
-from api.v1.dependencies import get_current_user, require_admin
+from api.v1.dependencies import require_admin
 from api.v1.pdf.dependencies import get_document_repository, get_pdf_client
 from api.v1.pdf.schemas import PdfShareResponse
-from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.pdf.signing import make_share_token, verify_share_token
+from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.settings.dependencies import get_settings_repository
 from core.config import settings as app_settings
 from domain.budgets import Budget
@@ -48,7 +48,9 @@ async def _pdf_for_budget(
     return pdf, content_hash, budget
 
 
-def _pdf_response(pdf: bytes, content_hash: str, seq: str, disposition: str) -> Response:
+def _pdf_response(
+    pdf: bytes, content_hash: str, seq: str, disposition: str
+) -> Response:
     etag = f'"{content_hash}"'
     filename = f"presupuesto_{seq.lstrip('#')}.pdf"
     return Response(
@@ -57,7 +59,7 @@ def _pdf_response(pdf: bytes, content_hash: str, seq: str, disposition: str) -> 
         headers={
             "ETag": etag,
             "Cache-Control": "private, max-age=0, must-revalidate",
-            "Content-Disposition": f"{disposition}; filename=\"{filename}\"",
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
         },
     )
 

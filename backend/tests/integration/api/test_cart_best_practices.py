@@ -24,8 +24,8 @@ from data.models import (
 )
 from data.repositories.sql_cart_repository import SQLCartRepository
 from data.repositories.sql_coupon_repository import SQLCouponRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
@@ -108,7 +108,9 @@ async def client(db_session, products):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_coupon_repository] = override_get_coupon_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
@@ -210,8 +212,6 @@ async def _set_product_available(db_session, available: bool) -> None:
     await db_session.commit()
 
 
-
-
 class TestCouponAtCheckout:
     async def test_order_applies_coupon_discount(self, client, db_session):
         await SQLCouponRepository(db_session).create(
@@ -229,9 +229,7 @@ class TestCouponAtCheckout:
         )
         assert res.status_code == 200, res.text
         cart_total = Decimal(res.json()["total"])
-        assert cart_total < Decimal("1400"), (
-            "sanity: el carrito ya aplica el descuento"
-        )
+        assert cart_total < Decimal("1400"), "sanity: el carrito ya aplica el descuento"
 
         res = await client.post(
             ORDERS,
@@ -245,9 +243,7 @@ class TestCouponAtCheckout:
         assert Decimal(order["discount_amount"]) == gross - cart_total
         assert gross - Decimal(order["discount_amount"]) == cart_total
 
-    async def test_coupon_uses_incremented_once_per_order(
-        self, client, db_session
-    ):
+    async def test_coupon_uses_incremented_once_per_order(self, client, db_session):
         await SQLCouponRepository(db_session).create(
             Coupon(code="VERANO10", type="percent", value=Decimal(10))
         )
@@ -297,12 +293,9 @@ class TestCouponAtCheckout:
         assert res.status_code == 422
         assert res.json()["detail"] == "coupon_expired"
 
-    async def test_coupon_limit_reached_rejected_at_checkout(
-        self, client, db_session
-    ):
+    async def test_coupon_limit_reached_rejected_at_checkout(self, client, db_session):
         await SQLCouponRepository(db_session).create(
-            Coupon(code="AGOTADO", type="fixed", value=Decimal(100),
-                   max_uses=1, uses=1)
+            Coupon(code="AGOTADO", type="fixed", value=Decimal(100), max_uses=1, uses=1)
         )
         token = await _token_for(client, "cliente@example.com")
         res = await client.post(
@@ -313,9 +306,7 @@ class TestCouponAtCheckout:
         assert res.status_code == 422
         assert res.json()["detail"] == "coupon_limit_reached"
 
-    async def test_rejected_order_does_not_consume_the_coupon(
-        self, client, db_session
-    ):
+    async def test_rejected_order_does_not_consume_the_coupon(self, client, db_session):
         await SQLCouponRepository(db_session).create(
             Coupon(code="UNICO", type="fixed", value=Decimal(100), max_uses=1)
         )
@@ -347,12 +338,8 @@ class TestCouponAtCheckout:
         assert res.json()["detail"] == "coupon_not_found"
 
 
-
-
 class TestCartCouponValidation:
-    async def test_apply_coupon_rejects_limit_reached(
-        self, client, db_session
-    ):
+    async def test_apply_coupon_rejects_limit_reached(self, client, db_session):
         await SQLCouponRepository(db_session).create(
             Coupon(code="VERANO10", type="percent", value=Decimal(10))
         )
@@ -380,8 +367,6 @@ class TestCartCouponValidation:
         assert cart["coupon"] is None
         assert cart["discount_amount"] == "0.00"
         assert cart["total"] == "1400"
-
-
 
 
 class TestCartLineAvailability:
@@ -512,8 +497,6 @@ class TestStockCheckInStockUnit:
         assert res.json()["detail"] == "out_of_stock"
 
 
-
-
 class TestCartTtl:
     async def test_stale_line_pruned_on_read(self, client, db_session):
         token = await _token_for(client, "cliente@example.com")
@@ -523,12 +506,9 @@ class TestCartTtl:
             json={"product_id": "prod-torta", "qty": 1},
             headers=headers,
         )
-        item = (
-            await db_session.execute(select(CartItemORM))
-        ).scalar_one()
-        item.updated_at = (
-            datetime.datetime.now(datetime.UTC)
-            - datetime.timedelta(days=CART_TTL_DAYS + 1)
+        item = (await db_session.execute(select(CartItemORM))).scalar_one()
+        item.updated_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(
+            days=CART_TTL_DAYS + 1
         )
         await db_session.commit()
 
@@ -543,12 +523,9 @@ class TestCartTtl:
             json={"product_id": "prod-torta", "qty": 1},
             headers=headers,
         )
-        item = (
-            await db_session.execute(select(CartItemORM))
-        ).scalar_one()
-        item.updated_at = (
-            datetime.datetime.now(datetime.UTC)
-            - datetime.timedelta(days=10)
+        item = (await db_session.execute(select(CartItemORM))).scalar_one()
+        item.updated_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(
+            days=10
         )
         await db_session.commit()
 

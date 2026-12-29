@@ -1,6 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
 
+from api.v1.admin.schemas import (
+    AdminUserItem,
+    BusinessApplicationDecisionResponse,
+    BusinessApplicationListResponse,
+    UserListResponse,
+)
+from api.v1.admin.schemas import (
+    BusinessApplicationItem as BusinessApplicationItemSchema,
+)
+from api.v1.auth.dependencies import (
+    get_business_application_repository,
+    get_user_repository,
+)
+from api.v1.dependencies import require_admin
 from domain.business_application import (
     ApplicationAlreadyDecided,
     ApplicationNotFoundError,
@@ -12,20 +26,8 @@ from domain.repositories import UserRepository
 from domain.use_cases import (
     BusinessApplicationItem,
     DecideBusinessApplication,
-    ListUsers,
     ListBusinessApplications,
-)
-from api.v1.dependencies import require_admin
-from api.v1.auth.dependencies import (
-    get_business_application_repository,
-    get_user_repository,
-)
-from api.v1.admin.schemas import (
-    AdminUserItem,
-    BusinessApplicationDecisionResponse,
-    BusinessApplicationItem as BusinessApplicationItemSchema,
-    BusinessApplicationListResponse,
-    UserListResponse,
+    ListUsers,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -64,9 +66,7 @@ def _item_schema(item: BusinessApplicationItem) -> BusinessApplicationItemSchema
     )
 
 
-@router.get(
-    "/business-applications", response_model=BusinessApplicationListResponse
-)
+@router.get("/business-applications", response_model=BusinessApplicationListResponse)
 async def list_business_applications(
     status: str = "pending",
     _admin: User = Depends(require_admin),
@@ -128,9 +128,7 @@ async def approve_business_application(
     ),
     user_repo: UserRepository = Depends(get_user_repository),
 ):
-    return await _decide(
-        application_id, "approve", application_repo, user_repo
-    )
+    return await _decide(application_id, "approve", application_repo, user_repo)
 
 
 @router.post(
@@ -145,6 +143,4 @@ async def reject_business_application(
     ),
     user_repo: UserRepository = Depends(get_user_repository),
 ):
-    return await _decide(
-        application_id, "reject", application_repo, user_repo
-    )
+    return await _decide(application_id, "reject", application_repo, user_repo)

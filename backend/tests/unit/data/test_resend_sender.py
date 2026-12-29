@@ -62,7 +62,9 @@ def test_payload_incluye_adjuntos_con_content_id():
         filename="logo.png", content_b64=b64, content_id="logo@toscana.pa"
     )
     msg = EmailMessage(
-        to="a@example.com", subject="s", html="<img src='cid:logo@toscana.pa'>",
+        to="a@example.com",
+        subject="s",
+        html="<img src='cid:logo@toscana.pa'>",
         attachments=(att,),
     )
     _run(cap, msg)

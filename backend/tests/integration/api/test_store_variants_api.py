@@ -217,7 +217,9 @@ class TestStoreDetail:
             "price",
             "available",
         }
-        other = CHOCOLATE["consumidor_final" if audience == "revendedores" else "revendedores"]
+        other = CHOCOLATE[
+            "consumidor_final" if audience == "revendedores" else "revendedores"
+        ]
         assert f"{other}.00" not in json.dumps(body)
 
     async def test_product_without_flavors_has_an_empty_list(
@@ -280,7 +282,9 @@ class TestHiddenProducts:
         )
         headers, audience = await _as(client, "negocio@example.com")
         detail = await client.get(
-            f"{PRODUCTS}/{created['id']}", params={"audience": audience}, headers=headers
+            f"{PRODUCTS}/{created['id']}",
+            params={"audience": audience},
+            headers=headers,
         )
         assert detail.status_code == 404
         listing = (
@@ -335,7 +339,11 @@ async def sold_out(client, admin, ids):
             ids,
             name="Budín agotado",
             variants=[
-                {"name": "Chocolate", "available": False, "extras": [_line(ids["cocoa"])]},
+                {
+                    "name": "Chocolate",
+                    "available": False,
+                    "extras": [_line(ids["cocoa"])],
+                },
                 {"name": "Vainilla", "available": False},
                 {
                     "name": "Esencia",
@@ -444,7 +452,9 @@ class TestEveryFlavorTurnedOffWithoutPrice:
         )
         headers, audience = await _as(client, "negocio@example.com")
         detail = await client.get(
-            f"{PRODUCTS}/{product['id']}", params={"audience": audience}, headers=headers
+            f"{PRODUCTS}/{product['id']}",
+            params={"audience": audience},
+            headers=headers,
         )
         assert detail.status_code == 404
         listing = (
@@ -481,7 +491,9 @@ class TestTurnedOnFlavorWithoutPrice:
 
         headers, audience = await _as(client, "negocio@example.com")
         detail = await client.get(
-            f"{PRODUCTS}/{product['id']}", params={"audience": audience}, headers=headers
+            f"{PRODUCTS}/{product['id']}",
+            params={"audience": audience},
+            headers=headers,
         )
         assert detail.status_code == 404
         listing = (

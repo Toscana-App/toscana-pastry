@@ -4,7 +4,6 @@ from decimal import Decimal
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from pg_support import make_test_engine
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -21,8 +20,8 @@ from data.models import (
 )
 from data.repositories.sql_invoice_repository import SQLInvoiceRepository
 from data.repositories.sql_order_repository import (
-    SQLReceiptVerificationStore,
     SQLOrderRepository,
+    SQLReceiptVerificationStore,
 )
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
@@ -31,6 +30,7 @@ from domain.orders import OrderItemSnapshot, OrderItemSnapshotLine
 from domain.receipt import ReceiptAlreadyUploadedError
 from domain.use_cases.upload_receipt import UploadReceipt
 from main import app
+from pg_support import make_test_engine
 
 CUSTOMER = User(email="cliente@example.com", role=UserRole.CUSTOMER)
 ADMIN = User(email="admin@example.com", role=UserRole.ADMIN)
@@ -192,15 +192,12 @@ async def _seed_receipt(
 
 async def _payment_events(db_session, order_id: str) -> list[str]:
     rows = await db_session.execute(
-        select(PaymentEventORM.status).where(
-            PaymentEventORM.order_id == order_id
-        )
+        select(PaymentEventORM.status).where(PaymentEventORM.order_id == order_id)
     )
     return [row[0] for row in rows]
 
 
 class TestUploadReceipt:
-
     async def test_upload_valid_pdf_returns_201_and_persists(
         self, client, db_session, tmp_path
     ):
@@ -219,9 +216,7 @@ class TestUploadReceipt:
         assert data["paid"] is False
         assert (tmp_path / f"{order.id}.pdf").read_bytes() == PDF_BYTES
 
-    async def test_upload_existing_receipt_returns_409(
-        self, client, db_session
-    ):
+    async def test_upload_existing_receipt_returns_409(self, client, db_session):
         order = await _make_order(db_session)
         await _seed_receipt(db_session, order.id)
         response = await client.post(
@@ -232,21 +227,15 @@ class TestUploadReceipt:
         assert response.json()["detail"] == "receipt_already_uploaded"
 
     async def test_upload_cash_order_returns_409(self, client, db_session):
-        order = await _make_order(
-            db_session, payment_method=PaymentMethod.CASH
-        )
+        order = await _make_order(db_session, payment_method=PaymentMethod.CASH)
         response = await client.post(
             f"/api/v1/orders/{order.id}/receipt",
             files={"file": ("comprobante.pdf", PDF_BYTES, "application/pdf")},
         )
         assert response.status_code == 409
-        assert (
-            response.json()["detail"] == "receipt_method_not_transfer"
-        )
+        assert response.json()["detail"] == "receipt_method_not_transfer"
 
-    async def test_upload_gif_disguised_as_jpeg_returns_422(
-        self, client, db_session
-    ):
+    async def test_upload_gif_disguised_as_jpeg_returns_422(self, client, db_session):
         order = await _make_order(db_session)
         response = await client.post(
             f"/api/v1/orders/{order.id}/receipt",
@@ -275,9 +264,7 @@ class TestUploadReceipt:
         assert response.status_code == 409
         assert response.json()["detail"] == "receipt_order_terminal"
 
-    async def test_upload_other_customers_order_returns_404(
-        self, client, db_session
-    ):
+    async def test_upload_other_customers_order_returns_404(self, client, db_session):
         order = await _make_order(db_session)
         _with_user(OTHER)
         response = await client.post(
@@ -307,8 +294,12 @@ class TestUploadReceipt:
 
         engine_a = make_test_engine()
         engine_b = make_test_engine()
-        factory_a = async_sessionmaker(engine_a, expire_on_commit=False, class_=AsyncSession)
-        factory_b = async_sessionmaker(engine_b, expire_on_commit=False, class_=AsyncSession)
+        factory_a = async_sessionmaker(
+            engine_a, expire_on_commit=False, class_=AsyncSession
+        )
+        factory_b = async_sessionmaker(
+            engine_b, expire_on_commit=False, class_=AsyncSession
+        )
 
         async def upload(factory, data: bytes):
             async with factory() as session:
@@ -351,7 +342,6 @@ class TestUploadReceipt:
 
 
 class TestConfirmReceipt:
-
     async def test_confirm_from_new_pays_prepares_and_deducts_once(
         self, client, db_session
     ):
@@ -360,9 +350,7 @@ class TestConfirmReceipt:
         await _seed_receipt(db_session, order.id)
 
         _with_user(ADMIN)
-        response = await client.post(
-            f"/api/v1/orders/{order.id}/receipt/confirm"
-        )
+        response = await client.post(f"/api/v1/orders/{order.id}/receipt/confirm")
         await _restore_customer()
         assert response.status_code == 200
         data = response.json()
@@ -383,37 +371,26 @@ class TestConfirmReceipt:
         movements = rows.scalars().all()
         assert len(movements) == 1
 
-    async def test_confirm_cancelled_order_returns_409(
-        self, client, db_session
-    ):
+    async def test_confirm_cancelled_order_returns_409(self, client, db_session):
         order = await _make_order(db_session)
         await _seed_receipt(db_session, order.id)
         await _set_status(db_session, order.id, "cancelled")
         _with_user(ADMIN)
-        response = await client.post(
-            f"/api/v1/orders/{order.id}/receipt/confirm"
-        )
+        response = await client.post(f"/api/v1/orders/{order.id}/receipt/confirm")
         await _restore_customer()
         assert response.status_code == 409
-        assert (
-            response.json()["detail"] == "receipt_order_not_receivable"
-        )
+        assert response.json()["detail"] == "receipt_order_not_receivable"
 
-    async def test_confirm_without_receipt_returns_404(
-        self, client, db_session
-    ):
+    async def test_confirm_without_receipt_returns_404(self, client, db_session):
         order = await _make_order(db_session)
         _with_user(ADMIN)
-        response = await client.post(
-            f"/api/v1/orders/{order.id}/receipt/confirm"
-        )
+        response = await client.post(f"/api/v1/orders/{order.id}/receipt/confirm")
         await _restore_customer()
         assert response.status_code == 404
         assert response.json()["detail"] == "receipt_not_found"
 
 
 class TestRejectReceipt:
-
     async def test_reject_from_new_cancels_and_rejects_payment(
         self, client, db_session
     ):
@@ -422,9 +399,7 @@ class TestRejectReceipt:
         await _seed_receipt(db_session, order.id)
 
         _with_user(ADMIN)
-        response = await client.post(
-            f"/api/v1/orders/{order.id}/receipt/reject"
-        )
+        response = await client.post(f"/api/v1/orders/{order.id}/receipt/reject")
         await _restore_customer()
         assert response.status_code == 200
         data = response.json()
@@ -434,21 +409,16 @@ class TestRejectReceipt:
         assert stored.payment_status == "rejected"
         assert await _stock_qty(db_session) == STOCK_INITIAL
 
-    async def test_reject_without_receipt_returns_404(
-        self, client, db_session
-    ):
+    async def test_reject_without_receipt_returns_404(self, client, db_session):
         order = await _make_order(db_session)
         _with_user(ADMIN)
-        response = await client.post(
-            f"/api/v1/orders/{order.id}/receipt/reject"
-        )
+        response = await client.post(f"/api/v1/orders/{order.id}/receipt/reject")
         await _restore_customer()
         assert response.status_code == 404
         assert response.json()["detail"] == "receipt_not_found"
 
 
 class TestDeleteReceipt:
-
     async def test_delete_delivered_order_returns_204_and_clears(
         self, client, db_session, tmp_path
     ):
@@ -471,9 +441,7 @@ class TestDeleteReceipt:
         assert stored.payment_method == "transfer"
         assert "deleted" in await _payment_events(db_session, order.id)
 
-    async def test_delete_non_delivered_order_returns_409(
-        self, client, db_session
-    ):
+    async def test_delete_non_delivered_order_returns_409(self, client, db_session):
         order = await _make_order(db_session)
         await _seed_receipt(db_session, order.id)
         await _set_status(db_session, order.id, "preparing")
@@ -481,13 +449,9 @@ class TestDeleteReceipt:
         response = await client.delete(f"/api/v1/orders/{order.id}/receipt")
         await _restore_customer()
         assert response.status_code == 409
-        assert (
-            response.json()["detail"] == "receipt_not_deletable"
-        )
+        assert response.json()["detail"] == "receipt_not_deletable"
 
-    async def test_delete_without_receipt_returns_404(
-        self, client, db_session
-    ):
+    async def test_delete_without_receipt_returns_404(self, client, db_session):
         order = await _make_order(db_session)
         _with_user(ADMIN)
         response = await client.delete(f"/api/v1/orders/{order.id}/receipt")
@@ -497,10 +461,7 @@ class TestDeleteReceipt:
 
 
 class TestDownloadReceipt:
-
-    async def test_download_without_receipt_returns_404(
-        self, client, db_session
-    ):
+    async def test_download_without_receipt_returns_404(self, client, db_session):
         order = await _make_order(db_session)
         _with_user(ADMIN)
         response = await client.get(f"/api/v1/orders/{order.id}/receipt")
@@ -535,7 +496,6 @@ class TestDownloadReceipt:
 
 
 class TestMarkPaidGate:
-
     async def test_transfer_without_receipt_returns_409_receipt_required(
         self, client, db_session
     ):
@@ -546,9 +506,7 @@ class TestMarkPaidGate:
         assert response.status_code == 409
         assert response.json()["detail"] == "receipt_required"
 
-    async def test_transfer_with_receipt_delegates_to_confirm(
-        self, client, db_session
-    ):
+    async def test_transfer_with_receipt_delegates_to_confirm(self, client, db_session):
         await _seed_ingredient(db_session)
         order = await _make_order(db_session)
         await _seed_receipt(db_session, order.id)
@@ -563,9 +521,7 @@ class TestMarkPaidGate:
         assert stored.status == "preparing"
         assert await _stock_qty(db_session) == STOCK_INITIAL - Decimal("2")
 
-    async def test_cash_order_mark_paid_still_works(
-        self, client, db_session
-    ):
+    async def test_cash_order_mark_paid_still_works(self, client, db_session):
         order = await _make_order(
             db_session, payment_method=PaymentMethod.CASH, with_snapshot=False
         )

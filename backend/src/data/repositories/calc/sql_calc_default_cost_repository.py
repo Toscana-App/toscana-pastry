@@ -1,5 +1,6 @@
 from decimal import Decimal
 from typing import List, Optional, Tuple
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,20 +49,28 @@ class SQLCalcDefaultCostRepository:
         filters = []
         if q and q.strip():
             folded = accent_fold(q) or q
-            filters.append(func.accent_fold(CalcDefaultCostORM.name).like(f"%{folded}%"))
+            filters.append(
+                func.accent_fold(CalcDefaultCostORM.name).like(f"%{folded}%")
+            )
         if type_filter and type_filter.strip():
             filters.append(CalcDefaultCostORM.type == type_filter.strip())
-        count_stmt = select(func.count()).select_from(CalcDefaultCostORM).where(*filters)
+        count_stmt = (
+            select(func.count()).select_from(CalcDefaultCostORM).where(*filters)
+        )
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CalcDefaultCostORM)
-                .where(*filters)
-                .order_by(func.lower(CalcDefaultCostORM.name))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CalcDefaultCostORM)
+                    .where(*filters)
+                    .order_by(func.lower(CalcDefaultCostORM.name))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows], total
 
     async def get(self, cost_id: str) -> Optional[CalcDefaultCost]:

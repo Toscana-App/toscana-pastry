@@ -129,9 +129,15 @@ def test_exemptions_point_at_existing_bodies_and_give_a_reason():
 @pytest.mark.parametrize(
     ("schema", "expected"),
     [
-        ({"type": "object", "properties": {"a": {"type": "integer"}}}, ["body: no rechaza"]),
+        (
+            {"type": "object", "properties": {"a": {"type": "integer"}}},
+            ["body: no rechaza"],
+        ),
         ({"type": "string"}, ["body: texto sin max_length"]),
-        ({"type": "array", "items": {"type": "integer"}}, ["body: lista sin max_length"]),
+        (
+            {"type": "array", "items": {"type": "integer"}},
+            ["body: lista sin max_length"],
+        ),
         ({"anyOf": [{"type": "number"}, {"type": "string"}]}, []),
         ({"type": "string", "enum": ["a"]}, []),
         ({"type": "string", "format": "date"}, []),

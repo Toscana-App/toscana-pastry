@@ -1,12 +1,12 @@
 from typing import Optional, Sequence
 
 from domain.models import Product, RecipeItem
+from domain.product_price import derive_product_price
 from domain.repositories import (
     IngredientRepository,
     ProductRepository,
     SettingsRepository,
 )
-from domain.product_price import derive_product_price
 from domain.use_cases.get_settings import GetSettings
 from domain.use_cases.product_assembly import (
     ProductPublishBlockedError,
@@ -16,7 +16,6 @@ from domain.variants import VariantDraft, with_variant
 
 
 class UpdateProduct:
-
     def __init__(
         self,
         products: ProductRepository,

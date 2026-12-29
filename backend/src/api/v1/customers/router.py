@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 from starlette.responses import JSONResponse
 
-from api.v1.dependencies import get_current_user, require_admin, require_role
 from api.v1.customers.dependencies import (
     get_customer_address_repository,
     get_customer_repository,
@@ -21,6 +20,7 @@ from api.v1.customers.schemas import (
     CustomerResponse,
     CustomerUpdate,
 )
+from api.v1.dependencies import require_admin, require_role
 from domain.customer_address import (
     CannotRemoveOnlyAddress,
     CustomerAddress,
@@ -81,7 +81,9 @@ async def create_customer(
             delivery_address=payload.delivery_address,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
     existing, created = await repo.get_or_create(customer)
     if not created:
         return JSONResponse(
@@ -122,11 +124,11 @@ async def update_customer(
             detail="al menos un campo para actualizar",
         )
     try:
-        updated = await repo.update_address(
-            customer_id, payload.delivery_address
-        )
+        updated = await repo.update_address(customer_id, payload.delivery_address)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
     if updated is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cliente no encontrado"
@@ -284,8 +286,6 @@ async def delete_my_address(
     with _default_conflict_as_409():
         await repo.remove(address_id, current_user.id)
         if heir_id is not None:
-            await repo.set_default_flag(
-                heir_id, current_user.id, is_default=True
-            )
+            await repo.set_default_flag(heir_id, current_user.id, is_default=True)
         await repo.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

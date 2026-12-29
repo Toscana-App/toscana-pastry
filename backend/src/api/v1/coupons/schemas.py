@@ -12,7 +12,6 @@ COUPON_STATUSES = Literal["active", "paused"]
 
 
 class CouponCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     code: str = Field(min_length=1, max_length=MAX_COUPON_CODE)
@@ -32,12 +31,9 @@ class CouponCreate(BaseModel):
 
 
 class CouponUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
-    code: str | None = Field(
-        default=None, min_length=1, max_length=MAX_COUPON_CODE
-    )
+    code: str | None = Field(default=None, min_length=1, max_length=MAX_COUPON_CODE)
     type: COUPON_TYPES | None = None
     value: Qty | None = Field(default=None, ge=Decimal("0"))
     valid_from: datetime | None = None
@@ -54,7 +50,6 @@ class CouponUpdate(BaseModel):
 
 
 class CouponResponse(BaseModel):
-
     id: str
     code: str
     type: str
@@ -69,12 +64,10 @@ class CouponResponse(BaseModel):
 
 
 class CouponEnvelope(BaseModel):
-
     coupon: CouponResponse
 
 
 class CouponListResponse(BaseModel):
-
     items: list[CouponResponse]
     total: int
     page: int

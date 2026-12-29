@@ -106,7 +106,9 @@ class TestPortalOrders:
 
 
 class TestAdminOrders:
-    async def test_create_full_and_get_full_keep_the_variant(self, db_session, customer):
+    async def test_create_full_and_get_full_keep_the_variant(
+        self, db_session, customer
+    ):
         repo = SQLOrderRepository(db_session)
         order = await repo.create_full(
             _admin_order(
@@ -118,7 +120,9 @@ class TestAdminOrders:
                     variant_id="v-choco",
                     variant_name="Chocolate",
                 ),
-                P6OrderItem(product_id="budin", qty=1, portions=6, product_name="Budín"),
+                P6OrderItem(
+                    product_id="budin", qty=1, portions=6, product_name="Budín"
+                ),
             )
         )
         stored = await repo.get_full(order.id)
@@ -131,7 +135,9 @@ class TestAdminOrders:
     async def test_update_full_keeps_the_variant(self, db_session, customer):
         repo = SQLOrderRepository(db_session)
         order = await repo.create_full(
-            _admin_order(P6OrderItem(product_id="budin", qty=1, portions=6, product_name="Budín"))
+            _admin_order(
+                P6OrderItem(product_id="budin", qty=1, portions=6, product_name="Budín")
+            )
         )
         flavored = P6OrderItem(
             product_id="budin",
@@ -145,10 +151,14 @@ class TestAdminOrders:
         updated = P6Order(**{**updated.__dict__, "id": order.id})
         await repo.update_full(updated)
         rows = (
-            await db_session.execute(
-                select(OrderItemORM).where(OrderItemORM.order_id == order.id)
+            (
+                await db_session.execute(
+                    select(OrderItemORM).where(OrderItemORM.order_id == order.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         assert [(r.quantity, r.variant_id, r.variant_name) for r in rows] == [
             (2, "v-limon", "Limón")
         ]
@@ -156,7 +166,9 @@ class TestAdminOrders:
     async def test_existing_rows_have_null_variant(self, db_session, customer):
         repo = SQLOrderRepository(db_session)
         order = await repo.create_full(
-            _admin_order(P6OrderItem(product_id="budin", qty=1, portions=6, product_name="Budín"))
+            _admin_order(
+                P6OrderItem(product_id="budin", qty=1, portions=6, product_name="Budín")
+            )
         )
         row = (
             await db_session.execute(
@@ -196,7 +208,9 @@ class TestBudgets:
             (None, None),
         ]
 
-    async def test_sent_version_snapshot_carries_the_variant(self, db_session, customer):
+    async def test_sent_version_snapshot_carries_the_variant(
+        self, db_session, customer
+    ):
         repo = SQLBudgetRepository(db_session)
         budget = await repo.create(
             _budget(_budget_item(variant_id="v-choco", variant_name="Chocolate"))

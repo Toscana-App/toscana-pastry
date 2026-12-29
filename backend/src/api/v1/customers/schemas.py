@@ -19,7 +19,6 @@ def _strip_optional(value: str | None) -> str | None:
 
 
 class AddressCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     street_line_1: str = Field(min_length=1, max_length=MAX_STREET_LINE_1)
@@ -43,7 +42,6 @@ class AddressCreate(BaseModel):
 
 
 class AddressUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     street_line_1: str | None = Field(
@@ -70,7 +68,6 @@ class AddressUpdate(BaseModel):
 
 
 class AddressResponse(BaseModel):
-
     id: str
     street_line_1: str
     street_line_2: str | None = None
@@ -84,12 +81,10 @@ class AddressResponse(BaseModel):
 
 
 class AddressEnvelope(BaseModel):
-
     address: AddressResponse
 
 
 class AddressListResponse(BaseModel):
-
     items: list[AddressResponse]
 
 
@@ -107,7 +102,6 @@ class CustomerCreate(BaseModel):
 
 
 class CustomerUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     delivery_address: str | None = Field(default=None, max_length=500)

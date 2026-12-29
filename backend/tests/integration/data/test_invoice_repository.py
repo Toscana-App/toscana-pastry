@@ -44,10 +44,18 @@ def _invoice(order_id: str = "ord-1", **overrides) -> Invoice:
     return Invoice(**base)
 
 
-def _item(descripcion: str = "Bizmerengue 20", cantidad: str = "20",
-          precio: str = "1000.00", position: int = 1) -> InvoiceItem:
-    return InvoiceItem(descripcion=descripcion, cantidad=Decimal(cantidad),
-                       precio_unit=precio, position=position)
+def _item(
+    descripcion: str = "Bizmerengue 20",
+    cantidad: str = "20",
+    precio: str = "1000.00",
+    position: int = 1,
+) -> InvoiceItem:
+    return InvoiceItem(
+        descripcion=descripcion,
+        cantidad=Decimal(cantidad),
+        precio_unit=precio,
+        position=position,
+    )
 
 
 async def _seed_order(db_session, code: str = "TPTEST01") -> str:
@@ -106,10 +114,13 @@ class TestSaveInvoice:
         repo = SQLInvoiceRepository(db_session)
         order_id = await _seed_order(db_session)
         inv = _invoice(order_id=order_id, obs=("10015: Fecha inválida", "otra obs"))
-        saved = await repo.save_invoice(inv, items=[
-            _item("Bizmerengue 20", "20", "1000.00", 1),
-            _item("Ensaymada", "4", "1500.00", 2),
-        ])
+        saved = await repo.save_invoice(
+            inv,
+            items=[
+                _item("Bizmerengue 20", "20", "1000.00", 1),
+                _item("Ensaymada", "4", "1500.00", 2),
+            ],
+        )
         got = await repo.get(saved.id)
         assert got is not None
         assert got.obs == ("10015: Fecha inválida", "otra obs")
@@ -227,15 +238,20 @@ class TestSettings:
     async def test_save_actualiza_singleton(self, db_session):
         repo = SQLInvoiceRepository(db_session)
         await repo.save_settings(InvoicingSettings(cuit="30123456789", punto_venta=1))
-        updated = await repo.save_settings(InvoicingSettings(cuit="30123456789", punto_venta=2,
-                                                            razon_social="Cambio SA"))
+        updated = await repo.save_settings(
+            InvoicingSettings(
+                cuit="30123456789", punto_venta=2, razon_social="Cambio SA"
+            )
+        )
         got = await repo.get_settings()
         assert got is not None
         assert got.punto_venta == 2
         assert got.razon_social == "Cambio SA"
         # sigue habiendo UNA sola fila (singleton)
-        count = (await db_session.execute(
-            select(func.count()).select_from(InvoicingSettingsORM)
-        )).scalar_one()
+        count = (
+            await db_session.execute(
+                select(func.count()).select_from(InvoicingSettingsORM)
+            )
+        ).scalar_one()
         assert count == 1
         assert updated.punto_venta == 2

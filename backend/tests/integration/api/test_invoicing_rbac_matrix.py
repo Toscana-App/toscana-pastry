@@ -220,7 +220,9 @@ def _request_args(kind: str | None, seeded: dict) -> dict:
 
 @pytest.mark.parametrize(("method", "path", "kind"), ENDPOINTS)
 async def test_anonimo_401(method, path, kind, client: AsyncClient, seeded: dict):
-    response = await client.request(method, path.format(**seeded), **_request_args(kind, seeded))
+    response = await client.request(
+        method, path.format(**seeded), **_request_args(kind, seeded)
+    )
     assert response.status_code == 401, f"{method} {path} -> {response.status_code}"
 
 

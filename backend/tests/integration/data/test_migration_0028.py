@@ -3,6 +3,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 import pytest_asyncio
+
 from pg_support import URL
 
 MIGRATION = (
@@ -52,7 +53,9 @@ async def conn():
     await connection.execute(
         "CREATE TABLE products (id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL)"
     )
-    await connection.execute("INSERT INTO products VALUES ('p1', 'Budín'), ('p2', 'Torta')")
+    await connection.execute(
+        "INSERT INTO products VALUES ('p1', 'Budín'), ('p2', 'Torta')"
+    )
     await connection.execute(_upgrade_sql())
     try:
         yield connection
@@ -69,7 +72,9 @@ async def conn():
             await admin.close()
 
 
-async def _add_variant(conn, variant_id, product_id="p1", name="Chocolate", deleted=False):
+async def _add_variant(
+    conn, variant_id, product_id="p1", name="Chocolate", deleted=False
+):
     await conn.execute(
         "INSERT INTO product_variants (id, product_id, name, deleted_at) "
         "VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END)",
@@ -110,7 +115,9 @@ async def test_deleted_variant_frees_its_name(conn):
 
 @pytest.mark.parametrize("name", ["A", " A ", "x" * 41])
 async def test_name_length_is_checked(conn, name):
-    with pytest.raises((asyncpg.CheckViolationError, asyncpg.StringDataRightTruncationError)):
+    with pytest.raises(
+        (asyncpg.CheckViolationError, asyncpg.StringDataRightTruncationError)
+    ):
         await _add_variant(conn, "v1", name=name)
 
 
@@ -156,5 +163,5 @@ async def test_upgrade_is_idempotent(conn):
 
 def test_downgrade_is_commented():
     text = MIGRATION.read_text(encoding="utf-8")
-    downgrade = text[text.index("-- === downgrade (commented) ==="):]
+    downgrade = text[text.index("-- === downgrade (commented) ===") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())

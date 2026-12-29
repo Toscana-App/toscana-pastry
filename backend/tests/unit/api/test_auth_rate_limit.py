@@ -1,6 +1,6 @@
-import pytest
 from types import SimpleNamespace
 
+import pytest
 from fastapi import HTTPException
 
 from api.v1.auth import router as auth_router_module
@@ -12,8 +12,8 @@ from api.v1.auth.google import (
     google_link_limiter,
     google_nonce_limiter,
     google_signin_limiter,
-    router as google_router,
 )
+from api.v1.auth.google import router as google_router
 from api.v1.auth.router import (
     LOGIN_MAX_PER_HOUR,
     PASSWORD_RECOVERY_MAX_PER_HOUR,
@@ -50,7 +50,9 @@ def _route_limiter_checks(router, path: str, method: str) -> list:
 
 
 def test_every_endpoint_has_its_own_limiter():
-    assert len({id(limiter) for limiter in _ENDPOINT_LIMITERS}) == len(_ENDPOINT_LIMITERS)
+    assert len({id(limiter) for limiter in _ENDPOINT_LIMITERS}) == len(
+        _ENDPOINT_LIMITERS
+    )
     assert all(limiter is not public_pdf_limiter for limiter in _ENDPOINT_LIMITERS)
 
 

@@ -15,7 +15,6 @@ from domain.variants import (
 
 
 class UnknownProductError(LookupError):
-
     def __init__(self, product_id: str):
         super().__init__(f"Producto desconocido o eliminado: {product_id}")
         self.product_id = product_id
@@ -38,7 +37,6 @@ def resolve_budget_variant(
 
 @dataclass(frozen=True)
 class BudgetItemDraft:
-
     product_id: str
     qty: int
     price_override: Optional[Decimal] = None
@@ -71,7 +69,6 @@ async def load_ingredients(repo: IngredientRepository) -> Dict[str, Ingredient]:
 
 
 class DeriveBudgetItems:
-
     def __init__(
         self, product_repo: ProductRepository, ingredient_repo: IngredientRepository
     ):

@@ -1,15 +1,14 @@
-
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from domain.models import User, UserRole
-from session_support import login_as
 from api.v1.dependencies import FORBIDDEN_DETAIL
+from data.db import get_db
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 
 @pytest_asyncio.fixture
@@ -34,8 +33,6 @@ async def client(db_session):
 async def _token_for(client: AsyncClient, email: str) -> str:
     tokens = await login_as(client, email=email)
     return tokens.access_token
-
-
 
 
 @pytest.mark.asyncio

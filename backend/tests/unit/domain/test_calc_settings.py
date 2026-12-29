@@ -1,13 +1,9 @@
-import pytest
 from decimal import Decimal
 from typing import Literal, cast
 
+import pytest
+
 from domain.calc_settings import (
-    CalcDefaultCost,
-    CalcMaterialCategory,
-    CalcProductCategory,
-    CalcSettings,
-    CalcSupplier,
     DEFAULT_BUSINESS_NAME,
     DEFAULT_CALC_SETTINGS,
     DEFAULT_DISCOUNT_PERCENT,
@@ -19,8 +15,12 @@ from domain.calc_settings import (
     MAX_BUSINESS_NAME,
     MAX_CURRENCY_NAME,
     MAX_CURRENCY_SYMBOL,
+    CalcDefaultCost,
+    CalcMaterialCategory,
+    CalcProductCategory,
+    CalcSettings,
+    CalcSupplier,
 )
-
 
 
 class TestCalcSettingsDefaults:
@@ -54,7 +54,6 @@ class TestCalcSettingsDefaults:
         assert s.default_discount_percent == Decimal("0")
         assert s.default_tax_percent == Decimal("19")
         assert s.rounding_mode == "none"
-
 
 
 class TestCalcSettingsRanges:
@@ -149,7 +148,6 @@ class TestCalcSettingsRanges:
         CalcSettings(business_name="a" * length)
 
 
-
 class TestCalcMaterialCategory:
     def test_minimal_valid(self):
         CalcMaterialCategory(name="Harinas")
@@ -173,7 +171,6 @@ class TestCalcMaterialCategory:
             CalcMaterialCategory(name="Cat", description="x" * 201)
 
 
-
 class TestCalcProductCategory:
     def test_minimal_valid(self):
         CalcProductCategory(name="Pasteles")
@@ -188,7 +185,6 @@ class TestCalcProductCategory:
     def test_description_too_long_rejected(self):
         with pytest.raises(ValueError, match="description max"):
             CalcProductCategory(name="Cat", description="x" * 201)
-
 
 
 class TestCalcSupplier:
@@ -242,7 +238,6 @@ class TestCalcSupplier:
     def test_notes_too_long_rejected(self):
         with pytest.raises(ValueError, match="notes max"):
             CalcSupplier(name="A", notes="x" * 501)
-
 
 
 class TestCalcDefaultCost:

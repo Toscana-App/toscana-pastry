@@ -240,7 +240,8 @@ class TestCreateWithVariants:
         response = await client.post(
             PRODUCTS,
             json=_payload(
-                ids, variants=[{"name": "Extra harina", "extras": [_line(ids["flour"])]}]
+                ids,
+                variants=[{"name": "Extra harina", "extras": [_line(ids["flour"])]}],
             ),
             headers=admin,
         )
@@ -272,7 +273,9 @@ class TestCreateWithVariants:
     async def test_variant_id_on_create_is_rejected(self, client, admin, ids):
         response = await client.post(
             PRODUCTS,
-            json=_payload(ids, variants=[{"id": "chosen-by-client", "name": "Chocolate"}]),
+            json=_payload(
+                ids, variants=[{"id": "chosen-by-client", "name": "Chocolate"}]
+            ),
             headers=admin,
         )
 
@@ -283,7 +286,9 @@ class TestCreateWithVariants:
         negocio = await _headers(client, "negocio@example.com")
 
         response = await client.post(
-            PRODUCTS, json=_payload(ids, variants=[{"name": "Chocolate"}]), headers=negocio
+            PRODUCTS,
+            json=_payload(ids, variants=[{"name": "Chocolate"}]),
+            headers=negocio,
         )
 
         assert response.status_code == 403
@@ -341,7 +346,9 @@ class TestUpdateVariants:
 
         response = await client.patch(
             f"{PRODUCTS}/{product['id']}",
-            json={"variants": [{"id": other["variants"][0]["id"], "name": "Chocolate"}]},
+            json={
+                "variants": [{"id": other["variants"][0]["id"], "name": "Chocolate"}]
+            },
             headers=admin,
         )
 
@@ -397,7 +404,9 @@ class TestUpdateVariants:
         await _create(
             client,
             admin,
-            _payload(ids, variants=[{"name": "Chocolate", "extras": [_line(ids["cocoa"])]}]),
+            _payload(
+                ids, variants=[{"name": "Chocolate", "extras": [_line(ids["cocoa"])]}]
+            ),
         )
 
         response = await client.delete(
@@ -443,14 +452,20 @@ class TestListAndNames:
         negocio = await _headers(client, "negocio@example.com")
         customer = await _headers(client, "customer@example.com")
 
-        assert (await client.get(f"{PRODUCTS}/variants", headers=negocio)).status_code == 403
-        assert (await client.get(f"{PRODUCTS}/variants", headers=customer)).status_code == 403
+        assert (
+            await client.get(f"{PRODUCTS}/variants", headers=negocio)
+        ).status_code == 403
+        assert (
+            await client.get(f"{PRODUCTS}/variants", headers=customer)
+        ).status_code == 403
 
     async def test_store_detail_does_not_expose_variant_costs(self, client, admin, ids):
         product = await _create(
             client,
             admin,
-            _payload(ids, variants=[{"name": "Chocolate", "extras": [_line(ids["cocoa"])]}]),
+            _payload(
+                ids, variants=[{"name": "Chocolate", "extras": [_line(ids["cocoa"])]}]
+            ),
         )
         await client.patch(
             f"{PRODUCTS}/{product['id']}", json={"available": True}, headers=admin

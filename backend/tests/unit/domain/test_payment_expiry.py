@@ -1,4 +1,3 @@
-
 import datetime
 from decimal import Decimal
 
@@ -29,7 +28,9 @@ def _order(**kw) -> Order:
 
 
 def test_not_expired_just_before_24h():
-    assert not is_payment_expired(_order(), T0 + PAYMENT_EXPIRY - datetime.timedelta(seconds=1))
+    assert not is_payment_expired(
+        _order(), T0 + PAYMENT_EXPIRY - datetime.timedelta(seconds=1)
+    )
 
 
 def test_expired_at_24h():

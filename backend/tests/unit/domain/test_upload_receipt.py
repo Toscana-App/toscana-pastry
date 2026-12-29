@@ -103,7 +103,11 @@ async def test_upload_writes_file_and_persists_fields():
     store = FakeStorageStore()
     fixed_now = datetime.datetime(2026, 1, 2, 9, tzinfo=datetime.UTC)
     uc = UploadReceipt(
-        store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files), now=lambda: fixed_now
+        store,
+        validate=_validate,
+        write_file=_writer(files),
+        delete_file=_deleter(files),
+        now=lambda: fixed_now,
     )
     result = await uc.execute(_order(), _PDF)
 
@@ -126,7 +130,9 @@ async def test_upload_writes_file_and_persists_fields():
 
 async def test_upload_cash_order_rejected():
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer({}), delete_file=_deleter({}))
+    uc = UploadReceipt(
+        store, validate=_validate, write_file=_writer({}), delete_file=_deleter({})
+    )
     with pytest.raises(ReceiptMethodNotTransferError):
         await uc.execute(_order(payment_method=PaymentMethod.CASH), _PDF)
     assert store.saved is None and store.committed is False
@@ -134,7 +140,9 @@ async def test_upload_cash_order_rejected():
 
 async def test_upload_existing_receipt_rejected():
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer({}), delete_file=_deleter({}))
+    uc = UploadReceipt(
+        store, validate=_validate, write_file=_writer({}), delete_file=_deleter({})
+    )
     with pytest.raises(ReceiptAlreadyUploadedError):
         await uc.execute(_order(receipt_file="pdf"), _PDF)
     assert store.saved is None
@@ -142,18 +150,20 @@ async def test_upload_existing_receipt_rejected():
 
 async def test_upload_payment_not_pending_rejected():
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer({}), delete_file=_deleter({}))
+    uc = UploadReceipt(
+        store, validate=_validate, write_file=_writer({}), delete_file=_deleter({})
+    )
     with pytest.raises(ReceiptPaymentNotPendingError):
-        await uc.execute(
-            _order(payment_status=PaymentStatus.APPROVED), _PDF
-        )
+        await uc.execute(_order(payment_status=PaymentStatus.APPROVED), _PDF)
     assert store.saved is None
 
 
 @pytest.mark.parametrize("status", [OrderStatus.DELIVERED, OrderStatus.CANCELLED])
 async def test_upload_terminal_order_rejected(status):
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer({}), delete_file=_deleter({}))
+    uc = UploadReceipt(
+        store, validate=_validate, write_file=_writer({}), delete_file=_deleter({})
+    )
     with pytest.raises(ReceiptOrderTerminalError):
         await uc.execute(_order(status=status), _PDF)
     assert store.saved is None
@@ -162,7 +172,12 @@ async def test_upload_terminal_order_rejected(status):
 async def test_upload_invalid_type_no_file_written():
     files = {}
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=_writer(files),
+        delete_file=_deleter(files),
+    )
     with pytest.raises(ValueError) as exc:
         await uc.execute(_order(), b"GIF89a fake")
     assert str(exc.value) == "receipt_invalid_type"
@@ -174,7 +189,12 @@ async def test_upload_invalid_type_no_file_written():
 async def test_upload_too_large_no_file_written():
     files = {}
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=_writer(files),
+        delete_file=_deleter(files),
+    )
     with pytest.raises(ValueError) as exc:
         await uc.execute(_order(), b"%PDF-" + b"x" * (5 * 1024 * 1024 + 1))
     assert str(exc.value) == "receipt_too_large"
@@ -190,7 +210,13 @@ async def test_upload_write_failure_rolls_back_and_cleans_file():
         raise RuntimeError("disk full")
 
     store = FakeStorageStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=bad_write, delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=bad_write,
+        delete_file=_deleter(files),
+        now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+    )
     with pytest.raises(RuntimeError):
         await uc.execute(_order(), _PDF)
     assert files == {}
@@ -205,7 +231,13 @@ async def test_upload_persist_failure_cleans_file_and_rolls_back():
             raise RuntimeError("db down")
 
     store = ExplodingStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=_writer(files),
+        delete_file=_deleter(files),
+        now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+    )
     with pytest.raises(RuntimeError):
         await uc.execute(_order(), _PDF)
     assert files == {}
@@ -221,7 +253,13 @@ async def test_upload_guard_conflict_rejects_without_side_effects():
             return False
 
     store = ConflictingStore()
-    uc = UploadReceipt(store, validate=_validate, write_file=_writer(files), delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=_writer(files),
+        delete_file=_deleter(files),
+        now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+    )
     with pytest.raises(ReceiptAlreadyUploadedError):
         await uc.execute(_order(), _PDF)
     assert files == {}
@@ -245,6 +283,12 @@ async def test_upload_guard_runs_before_file_write():
         calls.append("write")
         files[f"{order_id}.{ext}"] = data
 
-    uc = UploadReceipt(store, validate=_validate, write_file=write, delete_file=_deleter(files), now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC))
+    uc = UploadReceipt(
+        store,
+        validate=_validate,
+        write_file=write,
+        delete_file=_deleter(files),
+        now=lambda: datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+    )
     await uc.execute(_order(), _PDF)
     assert calls == ["save", "write"]

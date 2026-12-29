@@ -1,15 +1,9 @@
-
 import datetime
 import uuid
 from decimal import Decimal
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.dependencies import require_admin
@@ -20,7 +14,6 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order import Order, OrderItem, PaymentMethod, PaymentStatus
 from main import app
-
 
 
 async def _admin_user():
@@ -115,10 +108,7 @@ async def transfer_order(db_session):
     return order
 
 
-
-
 class TestPatchOrderPaid:
-
     async def test_cash_order_marks_paid(self, client, cash_order):
         response = await client.patch(f"/api/v1/orders/{cash_order.id}/paid")
         assert response.status_code == 200
@@ -143,9 +133,7 @@ class TestPatchOrderPaid:
         data = response.json()
         assert data["paid"] is True
 
-    async def test_transfer_without_receipt_returns_409(
-        self, client, transfer_order
-    ):
+    async def test_transfer_without_receipt_returns_409(self, client, transfer_order):
         response = await client.patch(f"/api/v1/orders/{transfer_order.id}/paid")
         assert response.status_code == 409
         assert response.json()["detail"] == "receipt_required"
@@ -171,7 +159,5 @@ class TestPatchOrderPaid:
         assert response.json()["detail"] == "order_already_paid"
 
     async def test_nonexistent_order_returns_404(self, client):
-        response = await client.patch(
-            "/api/v1/orders/nonexistent-paid/paid"
-        )
+        response = await client.patch("/api/v1/orders/nonexistent-paid/paid")
         assert response.status_code == 404

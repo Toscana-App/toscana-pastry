@@ -289,7 +289,9 @@ class TestEmision:
         assert detalle["DocTipo"] == 99
         assert detalle["DocNro"] == 0
 
-    async def test_concepto_servicios_envia_periodo(self, client, db_session, fake_afip):
+    async def test_concepto_servicios_envia_periodo(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         hoy = datetime.date.today()
@@ -317,7 +319,11 @@ class TestEmision:
             json=_payload(
                 order_id,
                 items=[
-                    {"descripcion": "Bizmerengue", "cantidad": 20, "precio_unit": 260000},
+                    {
+                        "descripcion": "Bizmerengue",
+                        "cantidad": 20,
+                        "precio_unit": 260000,
+                    },
                     {"descripcion": "Ensalada", "cantidad": 2, "precio_unit": 10050},
                 ],
             ),
@@ -326,7 +332,9 @@ class TestEmision:
         assert response.status_code == 201, response.text
         invoice_id = response.json()["id"]
 
-        detail = await client.get(f"/api/v1/invoices/{invoice_id}", headers=_auth(token))
+        detail = await client.get(
+            f"/api/v1/invoices/{invoice_id}", headers=_auth(token)
+        )
         assert detail.status_code == 200, detail.text
         items = detail.json()["items"]
         assert [item["descripcion"] for item in items] == ["Bizmerengue", "Ensalada"]
@@ -390,7 +398,9 @@ class TestEmision:
         assert body["existing_invoice"]["id"] == first_id
         assert len(fake_afip.cae_requests) == 2
 
-    async def test_concepto_servicios_sin_fechas_422(self, client, db_session, fake_afip):
+    async def test_concepto_servicios_sin_fechas_422(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         response = await _emit(client, order_id, concepto=2)
@@ -403,7 +413,9 @@ class TestEmision:
         response = await _emit(client, order_id, doc_tipo=97)
         assert response.status_code == 422
 
-    async def test_condicion_iva_receptor_default_5_en_payload(self, client, db_session, fake_afip):
+    async def test_condicion_iva_receptor_default_5_en_payload(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         response = await _emit(client, order_id)
@@ -411,7 +423,9 @@ class TestEmision:
         det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
         assert det["CondicionIVAReceptorId"] == 5
 
-    async def test_condicion_iva_receptor_explicita_en_payload(self, client, db_session, fake_afip):
+    async def test_condicion_iva_receptor_explicita_en_payload(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         response = await _emit(
@@ -421,14 +435,18 @@ class TestEmision:
         det = fake_afip.cae_requests[0]["request"]["FeDetReq"]["FECAEDetRequest"][0]
         assert det["CondicionIVAReceptorId"] == 7
 
-    async def test_condicion_iva_fuera_de_catalogo_422(self, client, db_session, fake_afip):
+    async def test_condicion_iva_fuera_de_catalogo_422(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         response = await _emit(client, order_id, receptor_condicion_iva=0)
         assert response.status_code == 422
         assert fake_afip.cae_requests == []
 
-    async def test_presupuesto_con_condicion_iva_distinta_422(self, client, db_session, fake_afip):
+    async def test_presupuesto_con_condicion_iva_distinta_422(
+        self, client, db_session, fake_afip
+    ):
         order_id = await _seed_order(db_session)
         await _put_settings(client)
         response = await _emit(client, order_id, receptor_condicion_iva=7)
@@ -588,9 +606,7 @@ class TestRegistro:
         assert todo.json()["page"] == 1
         assert todo.json()["page_size"] == 20
 
-        solo = await client.get(
-            f"/api/v1/invoices?order_id={o2}", headers=_auth(token)
-        )
+        solo = await client.get(f"/api/v1/invoices?order_id={o2}", headers=_auth(token))
         assert solo.json()["total"] == 1
         assert solo.json()["items"][0]["order_id"] == o2
         assert solo.json()["items"][0]["imp_total"] == 520000

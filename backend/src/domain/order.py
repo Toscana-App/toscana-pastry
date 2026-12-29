@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -8,12 +7,12 @@ from decimal import Decimal
 from enum import StrEnum
 
 from domain.order_states import OrderStatus, is_known_status
-from domain.variants import variant_display_name
 from domain.payment_states import (
     PaymentStatus,
     is_known_payment_status,
     transition,
 )
+from domain.variants import variant_display_name
 
 
 class PaymentMethod(StrEnum):
@@ -31,7 +30,6 @@ PAYMENT_EXPIRY = datetime.timedelta(hours=24)
 
 
 class OrderValidationError(ValueError):
-
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
@@ -39,7 +37,6 @@ class OrderValidationError(ValueError):
 
 @dataclass(frozen=True)
 class OrderItem:
-
     product_id: str
     product_name: str
     quantity: int
@@ -69,7 +66,6 @@ def _generate_code() -> str:
 
 @dataclass
 class Order:
-
     customer_id: str
     date: datetime.datetime
     items: list[OrderItem]
@@ -186,9 +182,7 @@ class Order:
         if self.paid:
             raise ValueError("Order is already paid; paid is monotonic")
         if self.payment_method is not PaymentMethod.MERCADOPAGO:
-            raise ValueError(
-                "confirm_payment only applies to MercadoPago orders"
-            )
+            raise ValueError("confirm_payment only applies to MercadoPago orders")
         if status is not PaymentStatus.APPROVED:
             raise ValueError("confirm_payment only applies to approved payments")
         transition(self.payment_status, status)
@@ -204,9 +198,7 @@ class Order:
             PaymentMethod.CASH,
             PaymentMethod.TRANSFER,
         ):
-            raise ValueError(
-                "Cash and transfer orders have no provider payment status"
-            )
+            raise ValueError("Cash and transfer orders have no provider payment status")
         if status is PaymentStatus.APPROVED:
             raise ValueError("Use confirm_payment to register approved payments")
         transition(self.payment_status, status)
@@ -219,9 +211,7 @@ class Order:
             PaymentMethod.CASH,
             PaymentMethod.TRANSFER,
         ):
-            raise ValueError(
-                "mark_manual_payment is only for cash and transfer orders"
-            )
+            raise ValueError("mark_manual_payment is only for cash and transfer orders")
         transition(self.payment_status, PaymentStatus.APPROVED)
         self.paid_at = datetime.datetime.now(datetime.UTC)
         self.payment_reference = reference

@@ -5,7 +5,7 @@ from api.v1.csv_export import FORMULA_PREFIXES, csv_safe
 
 @pytest.mark.parametrize("prefix", ["=", "+", "-", "@", "\t", "\r"])
 def test_every_formula_prefix_is_neutralized(prefix):
-    value = f"{prefix}HYPERLINK(\"http://evil\",\"x\")"
+    value = f'{prefix}HYPERLINK("http://evil","x")'
     assert csv_safe(value) == "'" + value
 
 

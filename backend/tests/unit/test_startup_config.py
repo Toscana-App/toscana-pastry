@@ -54,18 +54,14 @@ def test_environment_defaults_to_prod(reload_config):
 
 
 def test_implicit_prod_failure_explains_how_to_run_locally(reload_config):
-    settings_cls = reload_config(
-        ENVIRONMENT=None, SECRET_KEY=None, DATABASE_URL=None
-    )
+    settings_cls = reload_config(ENVIRONMENT=None, SECRET_KEY=None, DATABASE_URL=None)
 
     with pytest.raises(RuntimeError, match="ENVIRONMENT=dev"):
         settings_cls().validate_for_startup()
 
 
 def test_explicit_prod_failure_has_no_local_hint(reload_config):
-    settings_cls = reload_config(
-        ENVIRONMENT="prod", SECRET_KEY=None, DATABASE_URL=None
-    )
+    settings_cls = reload_config(ENVIRONMENT="prod", SECRET_KEY=None, DATABASE_URL=None)
 
     with pytest.raises(RuntimeError) as raised:
         settings_cls().validate_for_startup()
@@ -238,7 +234,12 @@ def test_dev_allows_default_media_base_url():
 
 @pytest.mark.parametrize(
     "base_url",
-    ["", "http://localhost:8000/media", "http://img.example.com/media", "img.example.com/media"],
+    [
+        "",
+        "http://localhost:8000/media",
+        "http://img.example.com/media",
+        "img.example.com/media",
+    ],
 )
 def test_prod_requires_https_media_base_url(base_url):
     # DI9 (to confirm with Gaspar): required and https in prod, even with local storage.
@@ -248,7 +249,9 @@ def test_prod_requires_https_media_base_url(base_url):
 
 def test_prod_with_https_media_base_url_starts():
     validate_startup(
-        _settings(ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="https://img.example.com/media")
+        _settings(
+            ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="https://img.example.com/media"
+        )
     )
 
 
@@ -319,7 +322,9 @@ def test_s3_unknown_addressing_style_fails_naming_it():
         validate_startup(_s3_settings(S3_ADDRESSING_STYLE="auto"))
 
 
-@pytest.mark.parametrize("endpoint", ["garage.internal:3900", "ftp://garage", "https://"])
+@pytest.mark.parametrize(
+    "endpoint", ["garage.internal:3900", "ftp://garage", "https://"]
+)
 def test_s3_endpoint_must_be_an_http_url(endpoint):
     with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL"):
         validate_startup(_s3_settings(S3_ENDPOINT_URL=endpoint))
@@ -328,7 +333,9 @@ def test_s3_endpoint_must_be_an_http_url(endpoint):
 def test_prod_s3_still_requires_https_media_base_url():
     with pytest.raises(RuntimeError, match="MEDIA_PUBLIC_BASE_URL"):
         validate_startup(
-            _s3_settings(ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="http://fotos.example.com")
+            _s3_settings(
+                ENVIRONMENT="prod", MEDIA_PUBLIC_BASE_URL="http://fotos.example.com"
+            )
         )
 
 

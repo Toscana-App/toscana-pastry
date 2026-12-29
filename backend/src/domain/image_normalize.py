@@ -74,7 +74,9 @@ def normalize_image(data: bytes) -> NormalizedImage:
     buffer = io.BytesIO()
     # Only the pixels are written: no EXIF, XMP or ICC from the upload.
     image.save(buffer, format="WEBP", quality=WEBP_QUALITY, exif=b"", xmp=b"")
-    return NormalizedImage(data=buffer.getvalue(), width=image.width, height=image.height)
+    return NormalizedImage(
+        data=buffer.getvalue(), width=image.width, height=image.height
+    )
 
 
 def _reject_too_many_pixels(data: bytes, image_type: str) -> None:
@@ -149,4 +151,6 @@ def make_blur_placeholder(data: bytes) -> str:
     tiny = image.resize(size, Image.Resampling.BOX)
     buffer = io.BytesIO()
     tiny.save(buffer, format="WEBP", quality=PLACEHOLDER_QUALITY)
-    return PLACEHOLDER_DATA_URL_PREFIX + base64.b64encode(buffer.getvalue()).decode("ascii")
+    return PLACEHOLDER_DATA_URL_PREFIX + base64.b64encode(buffer.getvalue()).decode(
+        "ascii"
+    )

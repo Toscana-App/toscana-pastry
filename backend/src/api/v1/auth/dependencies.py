@@ -1,25 +1,27 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.config import settings as app_settings
+from data.db import get_db
+from data.mail import ResendEmailSender
+from data.repositories.sql_business_application_repository import (
+    SQLBusinessApplicationRepository,
+)
+from data.repositories.sql_google_nonce_repository import SQLGoogleNonceRepository
+from data.repositories.sql_password_reset_token_repository import (
+    SQLPasswordResetTokenRepository,
+)
+from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.business_application import BusinessApplicationRepository
+from domain.email import EmailSender
 from domain.repositories import (
     GoogleNonceRepository,
     PasswordResetTokenRepository,
     RefreshTokenRepository,
     UserRepository,
 )
-from domain.email import EmailSender
-from domain.business_application import BusinessApplicationRepository
-from data.mail import ResendEmailSender
-from data.repositories.sql_google_nonce_repository import SQLGoogleNonceRepository
-from data.repositories.sql_refresh_token_repository import SQLRefreshTokenRepository
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_password_reset_token_repository import (
-    SQLPasswordResetTokenRepository,
-)
-from data.repositories.sql_business_application_repository import (
-    SQLBusinessApplicationRepository,
-)
-from core.config import settings as app_settings
-from data.db import get_db
+
 
 async def get_user_repository(db: AsyncSession = Depends(get_db)) -> UserRepository:
     yield SQLUserRepository(db)
@@ -38,7 +40,7 @@ async def get_refresh_token_repository(
 
 
 async def get_google_nonce_repository(
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> GoogleNonceRepository:
     yield SQLGoogleNonceRepository(db)
 

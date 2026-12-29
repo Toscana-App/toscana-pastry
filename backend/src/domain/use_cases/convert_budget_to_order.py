@@ -18,8 +18,8 @@ from domain.use_cases.derive_budget_items import (
     load_products,
     resolve_budget_variant,
 )
-from domain.variants import with_variant
 from domain.use_cases.get_settings import GetSettings
+from domain.variants import with_variant
 
 
 class BudgetNotFoundError(LookupError):
@@ -33,7 +33,6 @@ class ConversionResult:
 
 
 class ConvertBudgetToOrder:
-
     def __init__(
         self,
         budget_repo: BudgetRepository,

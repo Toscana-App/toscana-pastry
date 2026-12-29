@@ -59,9 +59,7 @@ async def test_post_tenant_creates_with_defaults(client):
 async def test_post_tenant_duplicate_returns_409(client):
     headers = await _auth(client, "owner@example.com")
     await client.post(TENANT_PATH, json={"name": "Uno"}, headers=headers)
-    response = await client.post(
-        TENANT_PATH, json={"name": "Otro"}, headers=headers
-    )
+    response = await client.post(TENANT_PATH, json={"name": "Otro"}, headers=headers)
     assert response.status_code == 409
 
 
@@ -84,9 +82,7 @@ async def test_post_tenant_city_too_long_returns_422(client):
 @pytest.mark.asyncio
 async def test_put_tenant_partial_update(client):
     headers = await _auth(client, "owner@example.com")
-    await client.post(
-        TENANT_PATH, json={"name": "Repostería La Flor"}, headers=headers
-    )
+    await client.post(TENANT_PATH, json={"name": "Repostería La Flor"}, headers=headers)
     response = await client.put(
         TENANT_PATH, json={"city": "Río Tercero"}, headers=headers
     )
@@ -107,9 +103,7 @@ async def test_put_tenant_explicit_null_city_clears(client):
         json={"name": "Repostería La Flor", "city": "Río Tercero"},
         headers=headers,
     )
-    response = await client.put(
-        TENANT_PATH, json={"city": None}, headers=headers
-    )
+    response = await client.put(TENANT_PATH, json={"city": None}, headers=headers)
     assert response.status_code == 200
     assert response.json()["tenant"]["city"] is None
     fetched = await client.get(TENANT_PATH, headers=headers)

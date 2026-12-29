@@ -33,13 +33,17 @@ def test_next_address_is_not_default():
 
 
 def test_sixth_address_rejected():
-    existing = [_addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER)]
+    existing = [
+        _addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER)
+    ]
     with pytest.raises(AddressLimitExceeded):
         add_address(existing, _addr("Sexta"))
 
 
 def test_fifth_address_allowed():
-    existing = [_addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER - 1)]
+    existing = [
+        _addr(f"C{i}", default=i == 0) for i in range(MAX_ADDRESSES_PER_CUSTOMER - 1)
+    ]
     assert add_address(existing, _addr("Quinta")).street_line_1 == "Quinta"
 
 

@@ -34,9 +34,7 @@ def make_tenant_settings(**overrides) -> BusinessSettings:
     return BusinessSettings(**base)
 
 
-def make_flour(
-    price="2800", stock="10", deleted_at=None
-) -> Ingredient:
+def make_flour(price="2800", stock="10", deleted_at=None) -> Ingredient:
     return Ingredient(
         name="Harina",
         unit="kg",
@@ -56,8 +54,6 @@ def make_torta(flour_id: str = "flour") -> Product:
         servings=6,
         id="torta",
     )
-
-
 
 
 class TestTransitions:
@@ -97,8 +93,6 @@ class TestTransitions:
             transition("perdido", "new")
 
 
-
-
 class TestCustomer:
     def test_normaliza_nombre_y_telefono(self):
         customer = Customer(name="  María  ", phone="+54 357 555-1234")
@@ -129,8 +123,6 @@ class TestCustomer:
     def test_nombre_corto_lanza(self):
         with pytest.raises(ValueError):
             Customer(name="M", phone="3575551234")
-
-
 
 
 class TestPortionScaling:
@@ -184,8 +176,6 @@ class TestPortionScaling:
         assert snap.materials == Decimal("1050.00")
 
 
-
-
 class TestMarginOverride:
     def test_override_reemplaza_el_del_tenant(self):
         snap = price_order_item(
@@ -229,8 +219,6 @@ class TestMarginOverride:
                 portions=6,
                 margin_override=Decimal("-1"),
             )
-
-
 
 
 class TestIncompleteProduct:
@@ -335,7 +323,9 @@ class TestIncompleteProduct:
         product = Product(
             name="Torta Rara",
             category="Tortas",
-            recipe=(RecipeItem(ingredient_id="flour", qty=Decimal("2"), unit="unidad"),),
+            recipe=(
+                RecipeItem(ingredient_id="flour", qty=Decimal("2"), unit="unidad"),
+            ),
             prep_time_min=10,
             servings=4,
         )
@@ -349,13 +339,9 @@ class TestIncompleteProduct:
             )
 
 
-
-
 class TestCheckStock:
     def test_sin_corto_da_vacio(self):
-        assert (
-            check_stock({"flour": Decimal("1")}, {"flour": Decimal("5")}) == {}
-        )
+        assert check_stock({"flour": Decimal("1")}, {"flour": Decimal("5")}) == {}
 
     def test_corto_devuelve_cuanto_falta(self):
         shortage = check_stock(
@@ -369,18 +355,12 @@ class TestCheckStock:
         assert shortage == {"flour": Decimal("2")}
 
 
-
-
 class TestOrderTotal:
     def test_total_suma_los_redondeados(self):
         from domain.orders import OrderItemSnapshot
 
-        item_a = OrderItem(
-            product_id="a", qty=1, portions=6, product_name="A", id="ia"
-        )
-        item_b = OrderItem(
-            product_id="b", qty=2, portions=6, product_name="B", id="ib"
-        )
+        item_a = OrderItem(product_id="a", qty=1, portions=6, product_name="A", id="ia")
+        item_b = OrderItem(product_id="b", qty=2, portions=6, product_name="B", id="ib")
         order = Order(
             customer_id="c",
             customer_name="María",

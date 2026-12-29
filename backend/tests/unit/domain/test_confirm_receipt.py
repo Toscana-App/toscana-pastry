@@ -6,20 +6,27 @@ import pytest
 from domain.models import Ingredient
 from domain.order import Order, OrderItem, PaymentMethod
 from domain.order_states import OrderStatus
-from domain.orders import OrderItemSnapshot, OrderItemSnapshotLine
+from domain.orders import (
+    InsufficientOrderStockError,
+    OrderItemSnapshot,
+    OrderItemSnapshotLine,
+)
 from domain.payment_states import PaymentStatus
 from domain.receipt import (
     ReceiptNotFoundError,
     ReceiptOrderNotReceivableError,
     ReceiptPaymentNotPendingError,
 )
-from domain.orders import InsufficientOrderStockError
 from domain.use_cases.confirm_receipt import ConfirmReceipt
 
 
 def _ing(id_, stock) -> Ingredient:
     return Ingredient(
-        name=id_, unit="g", price_per_unit=Decimal("1"), stock_qty=Decimal(stock), id=id_
+        name=id_,
+        unit="g",
+        price_per_unit=Decimal("1"),
+        stock_qty=Decimal(stock),
+        id=id_,
     )
 
 
@@ -166,7 +173,9 @@ async def test_confirm_payment_not_pending_rejected(payment_status):
     assert store.payment_set is None
 
 
-@pytest.mark.parametrize("status", ["preparing", "pending_delivery", "delivered", "cancelled"])
+@pytest.mark.parametrize(
+    "status", ["preparing", "pending_delivery", "delivered", "cancelled"]
+)
 async def test_confirm_order_not_receivable(status):
     store = FakeReceiptStore(_order(status), [_ing("flour", "1000")])
     with pytest.raises(ReceiptOrderNotReceivableError):

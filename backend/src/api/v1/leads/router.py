@@ -1,11 +1,9 @@
-
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from api.v1.dependencies import require_admin
 from api.v1.leads.dependencies import get_lead_repository
-from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from api.v1.leads.schemas import (
     LeadCreateRequest,
     LeadListResponse,
@@ -13,6 +11,7 @@ from api.v1.leads.schemas import (
     LeadReadPatch,
     LeadResponse,
 )
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from data.repositories.sql_lead_repository import SQLLeadRepository
 from domain.lead import Lead
 from domain.models import User
@@ -45,7 +44,6 @@ def _response(lead: Lead) -> LeadResponse:
     )
 
 
-
 @router.post(
     "",
     status_code=status.HTTP_202_ACCEPTED,
@@ -71,7 +69,6 @@ async def create_lead(
 
     created = await repo.create(lead)
     return {"id": created.id}
-
 
 
 @router.get("", response_model=LeadListResponse)

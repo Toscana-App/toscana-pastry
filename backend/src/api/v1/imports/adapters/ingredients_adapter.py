@@ -21,7 +21,6 @@ _UNIT_CANONICAL = {unit.lower(): unit for unit in STOCK_UNITS}
 
 
 class IngredientRow(BaseModel):
-
     nombre: str = ""
     cantidad: str = ""
     unidad: str = ""

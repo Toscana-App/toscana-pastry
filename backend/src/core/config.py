@@ -103,7 +103,6 @@ def _cors_origin_problems(origins: "list[str]", environment: str) -> "list[str]"
     return []
 
 
-
 class Settings:
     PROJECT_NAME: str = "Toscana Pastry"
     # Fail-closed: without an explicit ENVIRONMENT=dev the API runs as prod.
@@ -119,7 +118,9 @@ class Settings:
         "REFRESH_SECRET_KEY", DEFAULT_DEV_REFRESH_SECRET_KEY
     )
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
+        os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+    )
     REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
     REFRESH_REUSE_GRACE_SECONDS: int = int(
         os.getenv("REFRESH_REUSE_GRACE_SECONDS", "30")
@@ -130,7 +131,9 @@ class Settings:
     LOGIN_MAX_FAILURES: int = int(os.getenv("LOGIN_MAX_FAILURES", "10"))
     LOGIN_LOCKOUT_SECONDS: int = int(os.getenv("LOGIN_LOCKOUT_SECONDS", "3600"))
     # Upper bound on lockout entries kept in memory (PR #172 review, point 2).
-    LOGIN_LOCKOUT_MAX_ENTRIES: int = int(os.getenv("LOGIN_LOCKOUT_MAX_ENTRIES", "10000"))
+    LOGIN_LOCKOUT_MAX_ENTRIES: int = int(
+        os.getenv("LOGIN_LOCKOUT_MAX_ENTRIES", "10000")
+    )
     # Lifetime of the trusted-device cookie that exempts a browser where the
     # user already logged in from the per-email lockout (review, point 3).
     LOGIN_DEVICE_TRUST_DAYS: int = int(os.getenv("LOGIN_DEVICE_TRUST_DAYS", "90"))
@@ -153,9 +156,7 @@ class Settings:
     PDFGEN_URL: str = os.getenv("PDFGEN_URL", "http://localhost:8100")
     MEDIA_ROOT: str = os.getenv(
         "MEDIA_ROOT",
-        os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "..", "media")
-        ),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "media")),
     )
     IMAGE_STORAGE: str = os.getenv("IMAGE_STORAGE", IMAGE_STORAGE_LOCAL).strip().lower()
     MEDIA_PUBLIC_BASE_URL: str = os.getenv(
@@ -178,7 +179,8 @@ class Settings:
     ARCA_API_TOKEN: str = os.getenv("ARCA_API_TOKEN", "").strip()
     ARCA_PROCESSOR_TIMEOUT_SECONDS: float = float(
         os.getenv(
-            "ARCA_PROCESSOR_TIMEOUT_SECONDS", str(DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS)
+            "ARCA_PROCESSOR_TIMEOUT_SECONDS",
+            str(DEFAULT_ARCA_PROCESSOR_TIMEOUT_SECONDS),
         )
     )
     ARCA_SERVICE_URL: "str | None" = os.getenv("ARCA_SERVICE_URL") or None
@@ -214,7 +216,9 @@ class Settings:
     def _validate_s3(self) -> None:
         """Fail closed in any environment: a half-set S3 config loses uploads."""
         problems = [
-            f"{name} is missing" for name in S3_REQUIRED_SETTINGS if not getattr(self, name)
+            f"{name} is missing"
+            for name in S3_REQUIRED_SETTINGS
+            if not getattr(self, name)
         ]
         endpoint = urlparse(self.S3_ENDPOINT_URL)
         if self.S3_ENDPOINT_URL and (
@@ -226,7 +230,9 @@ class Settings:
                 f"S3_ADDRESSING_STYLE must be one of {', '.join(S3_ADDRESSING_STYLES)}"
             )
         if problems:
-            raise RuntimeError("Invalid S3 image storage configuration: " + "; ".join(problems))
+            raise RuntimeError(
+                "Invalid S3 image storage configuration: " + "; ".join(problems)
+            )
 
     def validate_for_startup(self) -> None:
         if self.ENVIRONMENT not in ("dev", "prod"):
@@ -291,7 +297,6 @@ class Settings:
                     " development set ENVIRONMENT=dev (backend/dev.sh does it)"
                 )
             raise RuntimeError(message)
-
 
 
 settings = Settings()

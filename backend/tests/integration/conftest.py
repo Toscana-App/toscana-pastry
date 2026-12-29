@@ -2,12 +2,6 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import text
 
-from pg_support import make_test_engine
-from data.models import Base
-from main import app
-from api.v1.pdf.dependencies import get_pdf_client
-from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
-from data.pdf.client import budget_pdf_payload
 from api.v1.auth.google import (
     google_link_limiter,
     google_nonce_limiter,
@@ -19,7 +13,13 @@ from api.v1.auth.router import (
     password_reset_limiter,
     register_limiter,
 )
+from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from api.v1.leads.router import public_lead_limiter
+from api.v1.pdf.dependencies import get_pdf_client
+from data.models import Base
+from data.pdf.client import budget_pdf_payload
+from main import app
+from pg_support import make_test_engine
 
 _PER_IP_LIMITERS = (
     google_nonce_limiter,
@@ -52,13 +52,14 @@ async def _clean_db():
 
 
 class _FakePdfClient:
-
     def __init__(self) -> None:
         self.last_budget_payload: dict | None = None
         self.calls: list[tuple[str, object]] = []
 
     async def render(self, budget, business_name: str, footer_text: str) -> bytes:
-        self.last_budget_payload = budget_pdf_payload(budget, business_name, footer_text)
+        self.last_budget_payload = budget_pdf_payload(
+            budget, business_name, footer_text
+        )
         self.calls.append(("render", self.last_budget_payload))
         return b"%PDF-1.4\n%fake pdfgenerator\n%%EOF\n"
 

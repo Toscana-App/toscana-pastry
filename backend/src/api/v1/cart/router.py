@@ -28,13 +28,13 @@ from domain.cart import (
 )
 from domain.coupon import Coupon
 from domain.models import Product, User, UserRole
-from domain.orders import OrderItemSnapshot
 from domain.order_pricing import (
     check_stock,
     plan_order_deductions,
     price_order_item,
 )
-from domain.pricing_service import resolve_audience, derive_audience_price
+from domain.orders import OrderItemSnapshot
+from domain.pricing_service import derive_audience_price, resolve_audience
 from domain.product_price import derive_product_price
 from domain.repositories import IngredientRepository, ProductRepository
 from domain.use_cases import GetSettings
@@ -115,8 +115,7 @@ async def _build_cart(
         ingredient_repo, [product for product, _ in products]
     )
     stock_by_id = {
-        ingredient.id: ingredient.stock_qty
-        for ingredient in ingredients_by_id.values()
+        ingredient.id: ingredient.stock_qty for ingredient in ingredients_by_id.values()
     }
     stock_units = {
         ingredient.id: ingredient.unit for ingredient in ingredients_by_id.values()
@@ -153,9 +152,7 @@ async def _build_cart(
         )
         with_line = {**reserved, line.line_id: snapshot}
         if check_stock(plan_order_deductions(with_line, stock_units), stock_by_id):
-            items.append(
-                _flagged_item(line, listed.name, variant_name, "out_of_stock")
-            )
+            items.append(_flagged_item(line, listed.name, variant_name, "out_of_stock"))
             continue
         reserved = with_line
         unit_price = derive_audience_price(
@@ -211,15 +208,18 @@ async def _build_cart(
 async def get_cart(
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )
 
 
@@ -282,10 +282,8 @@ async def add_cart_item(
     payload: CartItemCreate,
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
@@ -305,7 +303,12 @@ async def add_cart_item(
     )
     await cart_repo.commit()
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )
 
 
@@ -314,10 +317,8 @@ async def add_cart_items_batch(
     payload: CartBatchCreate,
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
@@ -344,12 +345,15 @@ async def add_cart_items_batch(
     await _check_line_limit(cart_repo, current_user.id, new_lines)
 
     for line in payload.lines:
-        await cart_repo.add_qty(
-            current_user.id, product.id, line.variant_id, line.qty
-        )
+        await cart_repo.add_qty(current_user.id, product.id, line.variant_id, line.qty)
     await cart_repo.commit()
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )
 
 
@@ -358,10 +362,8 @@ async def remove_cart_item(
     line_id: str,
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
@@ -373,7 +375,12 @@ async def remove_cart_item(
         )
     await cart_repo.commit()
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )
 
 
@@ -382,10 +389,8 @@ async def apply_coupon(
     payload: CouponApply,
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
@@ -395,9 +400,7 @@ async def apply_coupon(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="coupon_not_found",
         )
-    error_code = validate_coupon_for_cart(
-        coupon, datetime.datetime.now(datetime.UTC)
-    )
+    error_code = validate_coupon_for_cart(coupon, datetime.datetime.now(datetime.UTC))
     if error_code is not None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -406,7 +409,12 @@ async def apply_coupon(
     await cart_repo.set_coupon_code(current_user.id, coupon.code)
     await cart_repo.commit()
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )
 
 
@@ -414,15 +422,18 @@ async def apply_coupon(
 async def remove_coupon(
     cart_repo: SQLCartRepository = Depends(get_cart_repository),
     product_repo: ProductRepository = Depends(get_product_repository),
-    ingredient_repo: IngredientRepository = Depends(
-        get_ingredient_repository
-    ),
-    settings_repo = Depends(get_settings_repository),
+    ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
+    settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
     current_user: User = Depends(_CART_GUARD),
 ):
     await cart_repo.clear_coupon(current_user.id)
     await cart_repo.commit()
     return await _build_cart(
-        cart_repo, product_repo, ingredient_repo, settings_repo, coupon_repo, current_user
+        cart_repo,
+        product_repo,
+        ingredient_repo,
+        settings_repo,
+        coupon_repo,
+        current_user,
     )

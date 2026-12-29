@@ -10,19 +10,19 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from main import app
-from data.accent import accent_fold
-from data.models import Base
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
+from data.accent import accent_fold
+from data.db import get_db
+from data.models import Base
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 
@@ -65,7 +65,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
@@ -140,8 +142,7 @@ async def _create_product(
     payload = {
         "name": name,
         "category": category,
-        "recipe": recipe
-        or [{"ingredient_id": "flour", "qty": 250, "unit": "g"}],
+        "recipe": recipe or [{"ingredient_id": "flour", "qty": 250, "unit": "g"}],
     }
     payload.update(extra)
     response = await client.post("/api/v1/products", json=payload, headers=headers)
@@ -161,27 +162,19 @@ async def _seed_published(client: AsyncClient):
     return headers, product
 
 
-
-
 @pytest.mark.asyncio
 async def test_create_product_hidden_by_default(client):
     headers, product = await _seed_published(client)
     assert product["available"] is False
     assert product["image_url"] is None
-    detail = await client.get(
-        f"/api/v1/products/{product['id']}", headers=headers
-    )
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.status_code == 200
     assert detail.json()["available"] is False
     assert detail.json()["image_url"] is None
-    listing = (
-        await client.get("/api/v1/products", headers=headers)
-    ).json()
+    listing = (await client.get("/api/v1/products", headers=headers)).json()
     item = next(i for i in listing["items"] if i["id"] == product["id"])
     assert item["available"] is False
     assert item["image_url"] is None
-
-
 
 
 @pytest.mark.asyncio
@@ -194,9 +187,7 @@ async def test_patch_publish_complete_product(client):
     )
     assert response.status_code == 200, response.text
     assert response.json()["available"] is True
-    detail = await client.get(
-        f"/api/v1/products/{product['id']}", headers=headers
-    )
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.json()["available"] is True
 
 
@@ -235,15 +226,11 @@ async def test_partial_update_preserves_availability(client):
     assert response.json()["description"] == "Sin gluten"
 
 
-
-
 @pytest.mark.asyncio
 async def test_publish_incomplete_product_is_409(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
-    sin_precio = await _create_ingredient(
-        client, headers, "Azucar Sin Precio", price=0
-    )
+    sin_precio = await _create_ingredient(client, headers, "Azucar Sin Precio", price=0)
     product = await _create_product(
         client,
         headers,
@@ -258,9 +245,7 @@ async def test_publish_incomplete_product_is_409(client):
     assert response.status_code == 409
     body = response.json()
     assert body["missing_ingredients"] == ["Azucar Sin Precio"]
-    detail = await client.get(
-        f"/api/v1/products/{product['id']}", headers=headers
-    )
+    detail = await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     assert detail.json()["available"] is False
 
 
@@ -275,14 +260,10 @@ async def test_publish_nonexistent_is_404(client):
     assert response.status_code == 404
 
 
-
-
 @pytest.mark.asyncio
 async def test_publish_forbidden_for_customer(client):
     headers, product = await _seed_published(client)
-    customer_headers = {
-        "Authorization": f"Bearer {await _customer_token(client)}"
-    }
+    customer_headers = {"Authorization": f"Bearer {await _customer_token(client)}"}
     response = await client.patch(
         f"/api/v1/products/{product['id']}",
         json={"available": True},
@@ -291,12 +272,14 @@ async def test_publish_forbidden_for_customer(client):
     assert response.status_code == 403
 
 
-
-
 def test_migration_0009_adds_available_and_image_url():
     path = os.path.join(
         os.path.dirname(__file__),
-        "..", "..", "..", "migrations", "0009_products_available_image.sql",
+        "..",
+        "..",
+        "..",
+        "migrations",
+        "0009_products_available_image.sql",
     )
     with open(os.path.normpath(path), encoding="utf-8") as f:
         sql = f.read()

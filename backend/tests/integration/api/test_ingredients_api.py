@@ -1,17 +1,18 @@
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
-from decimal import Decimal
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
+from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 
@@ -32,7 +33,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
     )
@@ -69,22 +72,23 @@ async def _create_ingredient(
     }
     payload.update(extra)
     response = await client.post(
-        "/api/v1/ingredients", json=payload, headers={"Authorization": f"Bearer {token}"}
+        "/api/v1/ingredients",
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 201, response.text
     return response.json()
-
-
 
 
 @pytest.mark.asyncio
 async def test_ingredients_requires_authentication(client):
     assert (await client.get("/api/v1/ingredients")).status_code == 401
     assert (
-        await client.post("/api/v1/ingredients", json={"name": "x", "unit": "kg", "price_per_unit": 100})
+        await client.post(
+            "/api/v1/ingredients",
+            json={"name": "x", "unit": "kg", "price_per_unit": 100},
+        )
     ).status_code == 401
-
-
 
 
 @pytest.mark.asyncio
@@ -131,7 +135,12 @@ async def test_create_rejects_negative_stock(client):
     token = await _token_for(client)
     response = await client.post(
         "/api/v1/ingredients",
-        json={"name": "Harina", "unit": "kg", "price_per_unit": 280000, "stock_qty": "-1"},
+        json={
+            "name": "Harina",
+            "unit": "kg",
+            "price_per_unit": 280000,
+            "stock_qty": "-1",
+        },
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
@@ -157,8 +166,6 @@ async def test_create_rejects_unknown_field(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
-
-
 
 
 @pytest.mark.asyncio
@@ -235,8 +242,6 @@ async def test_list_status_filter(client):
         assert body["items"][0]["status"] == status_value
 
 
-
-
 @pytest.mark.asyncio
 async def test_get_ingredient(client):
     token = await _token_for(client)
@@ -300,8 +305,6 @@ async def test_patch_unknown_id_404(client):
     assert response.status_code == 404
 
 
-
-
 @pytest.mark.asyncio
 async def test_delete_soft_deletes(client):
     token = await _token_for(client)
@@ -312,10 +315,15 @@ async def test_delete_soft_deletes(client):
     )
     assert response.status_code == 204
     assert (
-        await client.get(f"/api/v1/ingredients/{created['id']}", headers={"Authorization": f"Bearer {token}"})
+        await client.get(
+            f"/api/v1/ingredients/{created['id']}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
     ).status_code == 404
     listing = (
-        await client.get("/api/v1/ingredients", headers={"Authorization": f"Bearer {token}"})
+        await client.get(
+            "/api/v1/ingredients", headers={"Authorization": f"Bearer {token}"}
+        )
     ).json()
     assert listing["total"] == 0
 
@@ -328,8 +336,6 @@ async def test_delete_unknown_id_404(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
-
-
 
 
 @pytest.mark.asyncio
@@ -420,13 +426,9 @@ async def test_movements_history_newest_first(client):
     assert deltas[0] == "-1"
     assert Decimal(deltas[0]) + Decimal(deltas[1]) + Decimal(deltas[2]) == Decimal("5")
     detail = (
-        await client.get(
-            f"/api/v1/ingredients/{created['id']}", headers=headers
-        )
+        await client.get(f"/api/v1/ingredients/{created['id']}", headers=headers)
     ).json()
     assert detail["ingredient"]["stock_qty"] == "5"
-
-
 
 
 @pytest.mark.asyncio
@@ -450,7 +452,9 @@ async def test_import_creates_valid_lines_and_reports_errors(client):
     assert len(body["errors"]) == 1
     assert body["errors"][0]["line"] == 3
     listing = (
-        await client.get("/api/v1/ingredients", headers={"Authorization": f"Bearer {token}"})
+        await client.get(
+            "/api/v1/ingredients", headers={"Authorization": f"Bearer {token}"}
+        )
     ).json()
     assert listing["total"] == 3
 
@@ -466,8 +470,6 @@ async def test_import_all_invalid_reports_every_line(client):
     body = response.json()
     assert body["created"] == 0
     assert [error["line"] for error in body["errors"]] == [1, 2]
-
-
 
 
 @pytest.mark.asyncio

@@ -78,9 +78,7 @@ async def test_product_without_variants_reads_back_without_variants(repo, ingred
     assert product.variants == ()
 
 
-async def test_created_variants_read_back_in_order_with_their_extras(
-    repo, ingredients
-):
+async def test_created_variants_read_back_in_order_with_their_extras(repo, ingredients):
     chocolate = Variant(name="Chocolate", extras=(_item("cocoa", "20"),), id="v-choc")
     lemon = Variant(name="Limón", available=False, id="v-lemon")
     await repo.create(_budin(chocolate, lemon))
@@ -198,13 +196,14 @@ async def test_variant_names_lists_live_names_once(repo, ingredients):
             name="Torta",
             category="Tortas",
             recipe=(_item("flour"),),
-            variants=(Variant(name="chocolate", id="v3"), Variant(name="Nuez", id="v4")),
+            variants=(
+                Variant(name="chocolate", id="v3"),
+                Variant(name="Nuez", id="v4"),
+            ),
             id="torta",
         )
     )
-    await repo.create(
-        _budin(Variant(name="Frutilla", id="v5"), product_id="borrado")
-    )
+    await repo.create(_budin(Variant(name="Frutilla", id="v5"), product_id="borrado"))
     await repo.soft_delete("borrado")
     await repo.update(_budin(Variant(name="Chocolate", id="v1")))
 

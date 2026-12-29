@@ -150,9 +150,7 @@ async def test_session_routes_have_no_limit(auth_app):
         refresh = [
             (await ac.post("/api/v1/auth/refresh")).status_code for _ in range(40)
         ]
-        logout = [
-            (await ac.post("/api/v1/auth/logout")).status_code for _ in range(40)
-        ]
+        logout = [(await ac.post("/api/v1/auth/logout")).status_code for _ in range(40)]
 
     assert set(me) == {401}
     assert set(refresh) == {401}

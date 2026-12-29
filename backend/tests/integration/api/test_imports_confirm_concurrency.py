@@ -8,7 +8,6 @@ import asyncio
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from pg_support import make_test_engine
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -17,11 +16,10 @@ from data.db import get_db
 from data.models import Base, ImportSessionORM, IngredientORM
 from domain.models import User, UserRole
 from main import app
+from pg_support import make_test_engine
 
 INGREDIENTS_CSV = (
-    "nombre,cantidad,unidad,precio\n"
-    "Harina 000,10,kg,1200\n"
-    "Aceite,1,L,300\n"
+    "nombre,cantidad,unidad,precio\nHarina 000,10,kg,1200\nAceite,1,L,300\n"
 )
 ADMIN = User(email="admin@example.com", role=UserRole.ADMIN)
 

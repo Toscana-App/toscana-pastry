@@ -84,7 +84,10 @@ async def test_top_products_returns_one_row_per_product(db_session):
     await _add_order(
         db_session,
         when=_utc(2026, 5, 3, 15),
-        items=[("torta", "Torta grande", 1, "1000.00"), ("alfajor", "Alfajor", 1, "200.00")],
+        items=[
+            ("torta", "Torta grande", 1, "1000.00"),
+            ("alfajor", "Alfajor", 1, "200.00"),
+        ],
     )
     await db_session.commit()
 

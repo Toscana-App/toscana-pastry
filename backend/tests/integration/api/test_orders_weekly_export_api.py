@@ -1,6 +1,6 @@
 import csv
-import io
 import datetime
+import io
 import json
 from io import StringIO
 
@@ -9,14 +9,14 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from main import app
-from data.models import BudgetItemORM, BudgetORM, CustomerORM, OrderItemORM, OrderORM
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.orders.router import get_order_repository
+from data.db import get_db
+from data.models import BudgetItemORM, BudgetORM, CustomerORM, OrderItemORM, OrderORM
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 ORDER_SNAPSHOT = {
@@ -161,12 +161,8 @@ async def _seed_budget(
             status=status,
             calculation_mode="cost_plus",
             version=0,
-            created_at=datetime.datetime(
-                created.year, created.month, created.day, 10
-            ),
-            updated_at=datetime.datetime(
-                created.year, created.month, created.day, 10
-            ),
+            created_at=datetime.datetime(created.year, created.month, created.day, 10),
+            updated_at=datetime.datetime(created.year, created.month, created.day, 10),
         )
     )
     session.add(
@@ -191,8 +187,6 @@ def _this_week():
     return monday, monday + datetime.timedelta(days=6)
 
 
-
-
 @pytest.mark.asyncio
 async def test_weekly_requires_authentication(client, db_session):
     response = await client.get("/api/v1/orders/weekly")
@@ -211,16 +205,50 @@ async def test_weekly_forbidden_for_customer(client, db_session):
 @pytest.mark.asyncio
 async def test_weekly_default_week_aggregates(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-1", "c1", "Juan Pérez", "+54 9 11 5555-0001",
-                      monday, "confirmed", 1234567, paid=True, method="cash")
-    await _seed_order(db_session, "ord-2", "c2", "María Gómez", "+54 9 11 5555-0002",
-                      monday + datetime.timedelta(days=1), "delivered", 80000,
-                      paid=False, method="mp")
-    await _seed_order(db_session, "ord-3", "c3", "Fuera de Semana",
-                      "+54 9 11 5555-0003", monday - datetime.timedelta(days=8),
-                      "confirmed", 500000)
-    await _seed_order(db_session, "ord-4", "c4", "Pendiente Confirmar",
-                      "+54 9 11 5555-0004", monday, "new", 70000)
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        "Juan Pérez",
+        "+54 9 11 5555-0001",
+        monday,
+        "confirmed",
+        1234567,
+        paid=True,
+        method="cash",
+    )
+    await _seed_order(
+        db_session,
+        "ord-2",
+        "c2",
+        "María Gómez",
+        "+54 9 11 5555-0002",
+        monday + datetime.timedelta(days=1),
+        "delivered",
+        80000,
+        paid=False,
+        method="mp",
+    )
+    await _seed_order(
+        db_session,
+        "ord-3",
+        "c3",
+        "Fuera de Semana",
+        "+54 9 11 5555-0003",
+        monday - datetime.timedelta(days=8),
+        "confirmed",
+        500000,
+    )
+    await _seed_order(
+        db_session,
+        "ord-4",
+        "c4",
+        "Pendiente Confirmar",
+        "+54 9 11 5555-0004",
+        monday,
+        "new",
+        70000,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -246,16 +274,50 @@ async def test_weekly_default_week_aggregates(client, db_session):
 @pytest.mark.asyncio
 async def test_weekly_includes_active_prep_states(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-w1", "w1", "En Preparación",
-                      "+54 9 11 5555-0021", monday, "preparing", 100000,
-                      paid=False, method="cash")
-    await _seed_order(db_session, "ord-w2", "w2", "Pendiente Entrega",
-                      "+54 9 11 5555-0022", monday + datetime.timedelta(days=1),
-                      "pending_delivery", 50000, paid=True, method="mp")
-    await _seed_order(db_session, "ord-w3", "w3", "Cancelado",
-                      "+54 9 11 5555-0023", monday, "cancelled", 999999)
-    await _seed_order(db_session, "ord-w4", "w4", "Sin Confirmar",
-                      "+54 9 11 5555-0024", monday, "new", 888888)
+    await _seed_order(
+        db_session,
+        "ord-w1",
+        "w1",
+        "En Preparación",
+        "+54 9 11 5555-0021",
+        monday,
+        "preparing",
+        100000,
+        paid=False,
+        method="cash",
+    )
+    await _seed_order(
+        db_session,
+        "ord-w2",
+        "w2",
+        "Pendiente Entrega",
+        "+54 9 11 5555-0022",
+        monday + datetime.timedelta(days=1),
+        "pending_delivery",
+        50000,
+        paid=True,
+        method="mp",
+    )
+    await _seed_order(
+        db_session,
+        "ord-w3",
+        "w3",
+        "Cancelado",
+        "+54 9 11 5555-0023",
+        monday,
+        "cancelled",
+        999999,
+    )
+    await _seed_order(
+        db_session,
+        "ord-w4",
+        "w4",
+        "Sin Confirmar",
+        "+54 9 11 5555-0024",
+        monday,
+        "new",
+        888888,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -274,8 +336,17 @@ async def test_weekly_includes_active_prep_states(client, db_session):
 async def test_weekly_iso_week_param(client, db_session):
     anchor = datetime.date(2026, 11, 2)
     iso = f"{anchor.isocalendar().year}-W{anchor.isocalendar().week:02d}"
-    await _seed_order(db_session, "ord-1", "c1", "Juan Pérez", "+54 9 11 5555-0001",
-                      anchor, "confirmed", 100000, paid=True)
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        "Juan Pérez",
+        "+54 9 11 5555-0001",
+        anchor,
+        "confirmed",
+        100000,
+        paid=True,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -300,13 +371,20 @@ async def test_weekly_bad_week_422(client, db_session):
         assert response.status_code == 422, bad
 
 
-
-
 @pytest.mark.asyncio
 async def test_orders_export_csv_default(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-1", "c1", "Juan Pérez", "+54 9 11 5555-0001",
-                      monday, "confirmed", 1234567, paid=True)
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        "Juan Pérez",
+        "+54 9 11 5555-0001",
+        monday,
+        "confirmed",
+        1234567,
+        paid=True,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -331,8 +409,16 @@ async def test_orders_export_csv_with_no_customer_name(client, db_session):
     # customer_name is nullable: the export shows an empty cell instead of
     # failing with a 500.
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-9", "c9", "Ana", "+54 9 11 5555-0009",
-                      monday, "confirmed", 100000)
+    await _seed_order(
+        db_session,
+        "ord-9",
+        "c9",
+        "Ana",
+        "+54 9 11 5555-0009",
+        monday,
+        "confirmed",
+        100000,
+    )
     order = await db_session.get(OrderORM, "ord-9")
     order.customer_name = None
     await db_session.commit()
@@ -352,10 +438,26 @@ async def test_orders_export_csv_with_no_customer_name(client, db_session):
 async def _seed_same_day_with_and_without_name(db_session) -> None:
     """Two orders on the same day, the second with no customer name."""
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-a", "ca", "Beto", "+54 9 11 5555-0010",
-                      monday, "confirmed", 100000)
-    await _seed_order(db_session, "ord-b", "cb", "Carla", "+54 9 11 5555-0011",
-                      monday, "confirmed", 200000)
+    await _seed_order(
+        db_session,
+        "ord-a",
+        "ca",
+        "Beto",
+        "+54 9 11 5555-0010",
+        monday,
+        "confirmed",
+        100000,
+    )
+    await _seed_order(
+        db_session,
+        "ord-b",
+        "cb",
+        "Carla",
+        "+54 9 11 5555-0011",
+        monday,
+        "confirmed",
+        200000,
+    )
     order = await db_session.get(OrderORM, "ord-b")
     order.customer_name = None
     await db_session.commit()
@@ -440,10 +542,28 @@ async def test_pdfs_get_an_empty_name_for_an_order_without_one(
 @pytest.mark.asyncio
 async def test_orders_export_filters(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-1", "c1", "Con Filtro", "+54 9 11 5555-0011",
-                      monday, "confirmed", 100000, paid=True)
-    await _seed_order(db_session, "ord-2", "c2", "Sin Filtro", "+54 9 11 5555-0012",
-                      monday, "new", 200000, paid=False)
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        "Con Filtro",
+        "+54 9 11 5555-0011",
+        monday,
+        "confirmed",
+        100000,
+        paid=True,
+    )
+    await _seed_order(
+        db_session,
+        "ord-2",
+        "c2",
+        "Sin Filtro",
+        "+54 9 11 5555-0012",
+        monday,
+        "new",
+        200000,
+        paid=False,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -466,8 +586,17 @@ async def test_orders_export_filters(client, db_session):
 @pytest.mark.asyncio
 async def test_orders_export_pdf(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-1", "c1", "Juan Pérez", "+54 9 11 5555-0001",
-                      monday, "confirmed", 1234567, paid=True)
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        "Juan Pérez",
+        "+54 9 11 5555-0001",
+        monday,
+        "confirmed",
+        1234567,
+        paid=True,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -496,13 +625,20 @@ async def test_orders_export_requires_authentication(client, db_session):
     assert (await client.get("/api/v1/orders/export")).status_code == 401
 
 
-
-
 @pytest.mark.asyncio
 async def test_budgets_export_csv_default(client, db_session):
     created = datetime.date(2026, 11, 1)
-    await _seed_budget(db_session, "bud-1", "00042", "c1", "María Gómez",
-                       "+54 9 11 5555-0100", created, "enviado", 452000)
+    await _seed_budget(
+        db_session,
+        "bud-1",
+        "00042",
+        "c1",
+        "María Gómez",
+        "+54 9 11 5555-0100",
+        created,
+        "enviado",
+        452000,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -522,8 +658,17 @@ async def test_budgets_export_csv_default(client, db_session):
 @pytest.mark.asyncio
 async def test_budgets_export_pdf(client, db_session):
     created = datetime.date(2026, 11, 1)
-    await _seed_budget(db_session, "bud-1", "00042", "c1", "María Gómez",
-                       "+54 9 11 5555-0100", created, "enviado", 452000)
+    await _seed_budget(
+        db_session,
+        "bud-1",
+        "00042",
+        "c1",
+        "María Gómez",
+        "+54 9 11 5555-0100",
+        created,
+        "enviado",
+        452000,
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -552,8 +697,18 @@ def _csv_rows(text: str) -> list[list[str]]:
 @pytest.mark.asyncio
 async def test_orders_export_csv_neutralizes_formulas(client, db_session):
     monday, _ = _this_week()
-    await _seed_order(db_session, "ord-1", "c1", _EVIL_NAME, "+54 9 11 5555-0001",
-                      monday, "confirmed", -50000, paid=True, method="@cash")
+    await _seed_order(
+        db_session,
+        "ord-1",
+        "c1",
+        _EVIL_NAME,
+        "+54 9 11 5555-0001",
+        monday,
+        "confirmed",
+        -50000,
+        paid=True,
+        method="@cash",
+    )
 
     token = await _admin_token(client)
     response = await client.get(
@@ -572,8 +727,17 @@ async def test_orders_export_csv_neutralizes_formulas(client, db_session):
 @pytest.mark.asyncio
 async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
     created = datetime.date(2026, 11, 1)
-    await _seed_budget(db_session, "bud-1", "00042", "c1", _EVIL_NAME,
-                       "+5491155550100", created, "enviado", 452000)
+    await _seed_budget(
+        db_session,
+        "bud-1",
+        "00042",
+        "c1",
+        _EVIL_NAME,
+        "+5491155550100",
+        created,
+        "enviado",
+        452000,
+    )
 
     token = await _admin_token(client)
     response = await client.get(

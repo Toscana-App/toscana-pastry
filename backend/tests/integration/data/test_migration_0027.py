@@ -3,12 +3,11 @@ from pathlib import Path
 
 import asyncpg
 import pytest_asyncio
+
 from pg_support import URL
 
 SCRIPT = (
-    Path(__file__).resolve().parents[3]
-    / "migrations"
-    / "0027_restrict_app_role.sql"
+    Path(__file__).resolve().parents[3] / "migrations" / "0027_restrict_app_role.sql"
 )
 APP_ROLE = "toscana_app"
 # Test-only password the RLS suite logs in with; restored after each test.
@@ -100,5 +99,5 @@ def test_script_has_no_password_and_a_commented_downgrade():
     text = SCRIPT.read_text(encoding="utf-8")
     assert re.search(r"PASSWORD\s+'", text, re.IGNORECASE) is None
     assert "-- Upgrade" in text
-    downgrade = text[text.index("-- Downgrade"):]
+    downgrade = text[text.index("-- Downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())

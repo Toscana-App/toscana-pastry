@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -8,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LeadCreateRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(..., min_length=1, max_length=200)
@@ -23,7 +21,6 @@ class LeadCreateRequest(BaseModel):
 
 
 class LeadResponse(BaseModel):
-
     id: str
     name: str
     email: str
@@ -37,7 +34,6 @@ class LeadResponse(BaseModel):
 
 
 class LeadListResponse(BaseModel):
-
     items: list[LeadResponse]
     total: int
     page: int
@@ -45,12 +41,10 @@ class LeadListResponse(BaseModel):
 
 
 class LeadReadPatch(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     read: bool
 
 
 class LeadReadAllResponse(BaseModel):
-
     updated: int

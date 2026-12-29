@@ -1,16 +1,9 @@
 import uuid
-
-import uuid
 from decimal import Decimal
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.coupons.dependencies import get_coupon_repository
@@ -25,7 +18,7 @@ from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.coupon import Coupon
-from domain.models import Ingredient, User, UserRole
+from domain.models import User, UserRole
 from main import app
 from session_support import login_as
 
@@ -41,7 +34,8 @@ _TEST_PRODUCTS = [
 async def products(db_session):
     created = {}
     for prod in _TEST_PRODUCTS:
-        ingredient = IngredientORM(id=str(uuid.uuid4()), 
+        ingredient = IngredientORM(
+            id=str(uuid.uuid4()),
             name=f"Insumo {prod['name']}",
             unit=prod["unit"],
             price_per_unit=prod["price_per_unit"],
@@ -99,7 +93,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_coupon_repository] = override_get_coupon_repository
 
@@ -158,7 +154,6 @@ def _line_for(data: dict, product_id: str) -> dict:
     raise AssertionError(f"product {product_id} not in cart: {data['items']}")
 
 
-
 class TestCartAuth:
     async def test_unauthenticated_returns_401(self, client):
         response = await client.get(CART)
@@ -176,7 +171,6 @@ class TestCartAuth:
             assert response.status_code == 200
 
 
-
 class TestGetCart:
     async def test_empty_cart(self, client, db_session):
         token = await _token_for(client, "cliente@example.com")
@@ -188,9 +182,7 @@ class TestGetCart:
         assert data["discount_amount"] == "0.00"
         assert data["coupon"] is None
 
-    async def test_client_sees_markup_price(
-        self, client, db_session, products
-    ):
+    async def test_client_sees_markup_price(self, client, db_session, products):
         token = await _token_for(client, "cliente@example.com")
         headers = _auth(token)
         await client.post(
@@ -205,9 +197,7 @@ class TestGetCart:
         assert data["subtotal"] == "2800.00"
         assert data["total"] == "2800"
 
-    async def test_negocio_sees_base_price(
-        self, client, db_session, products
-    ):
+    async def test_negocio_sees_base_price(self, client, db_session, products):
         token = await _token_for(client, "negocio@example.com")
         headers = _auth(token)
         await client.post(
@@ -218,7 +208,6 @@ class TestGetCart:
         data = (await client.get(CART, headers=headers)).json()
         line = _line_for(data, products["Torta"])
         assert line["unit_price"] == "1000.00"
-
 
 
 class TestPostCartItems:
@@ -240,11 +229,13 @@ class TestPostCartItems:
         headers = _auth(token)
         product_id = products["Alfajor"]
         await client.post(
-            f"{CART}/items", json={"product_id": product_id, "qty": 1},
+            f"{CART}/items",
+            json={"product_id": product_id, "qty": 1},
             headers=headers,
         )
         response = await client.post(
-            f"{CART}/items", json={"product_id": product_id, "qty": 5},
+            f"{CART}/items",
+            json={"product_id": product_id, "qty": 5},
             headers=headers,
         )
         assert response.status_code == 200
@@ -264,9 +255,7 @@ class TestPostCartItems:
         )
         assert response.status_code == 422
 
-    async def test_unknown_product_returns_404(
-        self, client, db_session, products
-    ):
+    async def test_unknown_product_returns_404(self, client, db_session, products):
         token = await _token_for(client, "cliente@example.com")
         response = await client.post(
             f"{CART}/items",
@@ -278,7 +267,8 @@ class TestPostCartItems:
     async def test_max_50_lines_returns_422(self, client, db_session):
         ids = []
         for index in range(51):
-            ingredient = IngredientORM(id=str(uuid.uuid4()), 
+            ingredient = IngredientORM(
+                id=str(uuid.uuid4()),
                 name=f"Insumo {index}",
                 unit="kg",
                 price_per_unit="10.00",
@@ -328,32 +318,27 @@ class TestPostCartItems:
         assert response.status_code == 422
 
 
-
 class TestDeleteCartItems:
     async def test_remove_line(self, client, db_session, products):
         token = await _token_for(client, "cliente@example.com")
         headers = _auth(token)
         product_id = products["Alfajor"]
         added = await client.post(
-            f"{CART}/items", json={"product_id": product_id, "qty": 2},
+            f"{CART}/items",
+            json={"product_id": product_id, "qty": 2},
             headers=headers,
         )
         line_id = added.json()["items"][0]["line_id"]
-        response = await client.delete(
-            f"{CART}/items/{line_id}", headers=headers
-        )
+        response = await client.delete(f"{CART}/items/{line_id}", headers=headers)
         assert response.status_code == 200
         assert response.json()["items"] == []
 
-    async def test_remove_absent_line_returns_404(
-        self, client, db_session, products
-    ):
+    async def test_remove_absent_line_returns_404(self, client, db_session, products):
         token = await _token_for(client, "cliente@example.com")
         response = await client.delete(
             f"{CART}/items/{products['Torta']}", headers=_auth(token)
         )
         assert response.status_code == 404
-
 
 
 class TestCartCoupon:
@@ -364,26 +349,27 @@ class TestCartCoupon:
             headers=_auth(token),
         )
 
-    async def test_unknown_coupon_returns_422(
-        self, client, db_session, products
-    ):
+    async def test_unknown_coupon_returns_422(self, client, db_session, products):
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "NOCUPON"},
+            f"{CART}/coupon",
+            json={"code": "NOCUPON"},
             headers=_auth(token),
         )
         assert response.status_code == 422
         assert response.json()["detail"] == "coupon_not_found"
 
     async def test_paused_coupon_returns_422(self, client, db_session, products):
-        coupon = Coupon(code="PAUSADO", type="percent", value=Decimal(10),
-                        status="paused")
+        coupon = Coupon(
+            code="PAUSADO", type="percent", value=Decimal(10), status="paused"
+        )
         await SQLCouponRepository(db_session).create(coupon)
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "PAUSADO"},
+            f"{CART}/coupon",
+            json={"code": "PAUSADO"},
             headers=_auth(token),
         )
         assert response.status_code == 422
@@ -393,7 +379,9 @@ class TestCartCoupon:
         import datetime
 
         coupon = Coupon(
-            code="VENCIDO", type="percent", value=Decimal(10),
+            code="VENCIDO",
+            type="percent",
+            value=Decimal(10),
             valid_from=datetime.datetime(2026, 1, 1),
             valid_until=datetime.datetime(2026, 2, 1),
         )
@@ -401,36 +389,36 @@ class TestCartCoupon:
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "VENCIDO"},
+            f"{CART}/coupon",
+            json={"code": "VENCIDO"},
             headers=_auth(token),
         )
         assert response.status_code == 422
         assert response.json()["detail"] == "coupon_expired"
 
-    async def test_max_uses_reached_returns_422(
-        self, client, db_session, products
-    ):
-        coupon = Coupon(code="AGOTADO", type="fixed", value=Decimal(100),
-                        max_uses=1, uses=1)
+    async def test_max_uses_reached_returns_422(self, client, db_session, products):
+        coupon = Coupon(
+            code="AGOTADO", type="fixed", value=Decimal(100), max_uses=1, uses=1
+        )
         await SQLCouponRepository(db_session).create(coupon)
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "AGOTADO"},
+            f"{CART}/coupon",
+            json={"code": "AGOTADO"},
             headers=_auth(token),
         )
         assert response.status_code == 422
         assert response.json()["detail"] == "coupon_limit_reached"
 
-    async def test_apply_percent_coupon(
-        self, client, db_session, products
-    ):
+    async def test_apply_percent_coupon(self, client, db_session, products):
         coupon = Coupon(code="VERANO10", type="percent", value=Decimal(10))
         await SQLCouponRepository(db_session).create(coupon)
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "VERANO10"},
+            f"{CART}/coupon",
+            json={"code": "VERANO10"},
             headers=_auth(token),
         )
         assert response.status_code == 200
@@ -439,28 +427,26 @@ class TestCartCoupon:
         assert data["total"] == "1300"
         assert data["coupon"]["code"] == "VERANO10"
 
-    async def test_apply_case_insensitive_code(
-        self, client, db_session, products
-    ):
+    async def test_apply_case_insensitive_code(self, client, db_session, products):
         coupon = Coupon(code="VERANO10", type="percent", value=Decimal(10))
         await SQLCouponRepository(db_session).create(coupon)
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "verano10"},
+            f"{CART}/coupon",
+            json={"code": "verano10"},
             headers=_auth(token),
         )
         assert response.status_code == 200
 
-    async def test_fixed_coupon_capped_at_total(
-        self, client, db_session, products
-    ):
+    async def test_fixed_coupon_capped_at_total(self, client, db_session, products):
         coupon = Coupon(code="GIGANTE", type="fixed", value=Decimal(5000))
         await SQLCouponRepository(db_session).create(coupon)
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         response = await client.post(
-            f"{CART}/coupon", json={"code": "GIGANTE"},
+            f"{CART}/coupon",
+            json={"code": "GIGANTE"},
             headers=_auth(token),
         )
         assert response.status_code == 200
@@ -468,9 +454,7 @@ class TestCartCoupon:
         assert data["discount_amount"] == "1400.00"
         assert data["total"] == "0"
 
-    async def test_one_coupon_per_cart_replaces(
-        self, client, db_session, products
-    ):
+    async def test_one_coupon_per_cart_replaces(self, client, db_session, products):
         await SQLCouponRepository(db_session).create(
             Coupon(code="A10", type="percent", value=Decimal(10))
         )
@@ -480,10 +464,10 @@ class TestCartCoupon:
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         headers = _auth(token)
-        await client.post(f"{CART}/coupon", json={"code": "A10"},
-                          headers=headers)
-        response = await client.post(f"{CART}/coupon", json={"code": "B20"},
-                                     headers=headers)
+        await client.post(f"{CART}/coupon", json={"code": "A10"}, headers=headers)
+        response = await client.post(
+            f"{CART}/coupon", json={"code": "B20"}, headers=headers
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["coupon"]["code"] == "B20"
@@ -497,8 +481,7 @@ class TestCartCoupon:
         token = await _token_for(client, "cliente@example.com")
         await self._cart_with_torta(client, token, products)
         headers = _auth(token)
-        await client.post(f"{CART}/coupon", json={"code": "VERANO10"},
-                          headers=headers)
+        await client.post(f"{CART}/coupon", json={"code": "VERANO10"}, headers=headers)
         response = await client.delete(f"{CART}/coupon", headers=headers)
         assert response.status_code == 200
         data = response.json()
@@ -506,12 +489,8 @@ class TestCartCoupon:
         assert data["discount_amount"] == "0.00"
         assert data["total"] == "1400"
 
-    async def test_delete_coupon_when_none_is_noop(
-        self, client, db_session
-    ):
+    async def test_delete_coupon_when_none_is_noop(self, client, db_session):
         token = await _token_for(client, "cliente@example.com")
-        response = await client.delete(
-            f"{CART}/coupon", headers=_auth(token)
-        )
+        response = await client.delete(f"{CART}/coupon", headers=_auth(token))
         assert response.status_code == 200
         assert response.json()["coupon"] is None

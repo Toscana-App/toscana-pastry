@@ -4,13 +4,13 @@ import datetime
 
 import pytest
 import pytest_asyncio
-from pg_support import make_test_engine
 from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from data import db
 from data.db import DatabaseQueryTimeoutError, get_db
 from data.models import Base, CustomerORM
+from pg_support import make_test_engine
 
 
 @pytest_asyncio.fixture
@@ -29,8 +29,11 @@ async def factory(monkeypatch):
 
 def _customer(customer_id: str) -> CustomerORM:
     return CustomerORM(
-        id=customer_id, name="Maria", phone="351000",
-        name_norm="maria", phone_norm="351000",
+        id=customer_id,
+        name="Maria",
+        phone="351000",
+        name_norm="maria",
+        phone_norm="351000",
         created_at=datetime.datetime.now(datetime.UTC),
     )
 

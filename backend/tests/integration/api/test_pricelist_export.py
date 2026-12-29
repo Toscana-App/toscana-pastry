@@ -1,5 +1,3 @@
-import uuid
-
 import csv
 import uuid
 from decimal import Decimal
@@ -50,7 +48,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
 
     user_repo = SQLUserRepository(db_session)
@@ -77,13 +77,31 @@ async def client(db_session):
         )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Harina 0000", unit="kg", price_per_unit="10.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Harina 0000",
+            unit="kg",
+            price_per_unit="10.00",
+            stock_qty="10",
+        )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Azúcar refinada", unit="kg", price_per_unit="5.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Azúcar refinada",
+            unit="kg",
+            price_per_unit="5.00",
+            stock_qty="10",
+        )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Manteca sin sal", unit="kg", price_per_unit="15.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Manteca sin sal",
+            unit="kg",
+            price_per_unit="15.00",
+            stock_qty="10",
+        )
     )
     await db_session.commit()
 
@@ -92,22 +110,57 @@ async def client(db_session):
         for orm in (await db_session.execute(select(IngredientORM))).scalars().all()
     }
 
-    await _add_product(db_session, "Pan de campo", "Pan", 4, True, [
-        (ingredient_ids["Harina 0000"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Muffin de chocolate", "Muffins", 6, True, [
-        (ingredient_ids["Manteca sin sal"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Torta de almendras", "Tortas", 8, True, [
-        (ingredient_ids["Harina 0000"], "1", "kg"),
-        (ingredient_ids["Azúcar refinada"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Brownie oculto", "Postres", 2, False, [
-        (ingredient_ids["Azúcar refinada"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Torta incompleta", "Tortas", 4, True, [
-        (str(uuid.uuid4()), "1", "kg"),
-    ])
+    await _add_product(
+        db_session,
+        "Pan de campo",
+        "Pan",
+        4,
+        True,
+        [
+            (ingredient_ids["Harina 0000"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Muffin de chocolate",
+        "Muffins",
+        6,
+        True,
+        [
+            (ingredient_ids["Manteca sin sal"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Torta de almendras",
+        "Tortas",
+        8,
+        True,
+        [
+            (ingredient_ids["Harina 0000"], "1", "kg"),
+            (ingredient_ids["Azúcar refinada"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Brownie oculto",
+        "Postres",
+        2,
+        False,
+        [
+            (ingredient_ids["Azúcar refinada"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Torta incompleta",
+        "Tortas",
+        4,
+        True,
+        [
+            (str(uuid.uuid4()), "1", "kg"),
+        ],
+    )
 
     try:
         async with AsyncClient(
@@ -306,14 +359,25 @@ async def test_pdf_revendedores_label(client, pdf_fake):
 async def test_csv_neutralizes_formula_injection(client, db_session):
     token = await _token_for(client, "admin@example.com")
     ingredient_id = (
-        await db_session.execute(
-            select(IngredientORM).where(IngredientORM.name == "Harina 0000")
+        (
+            await db_session.execute(
+                select(IngredientORM).where(IngredientORM.name == "Harina 0000")
+            )
         )
-    ).scalar_one().id
+        .scalar_one()
+        .id
+    )
     for evil in ("=HYPERLINK(1)", "+cmd", "-rm", "@alert", "ok"):
-        await _add_product(db_session, evil, "Evil", 1, True, [
-            (ingredient_id, "1", "kg"),
-        ])
+        await _add_product(
+            db_session,
+            evil,
+            "Evil",
+            1,
+            True,
+            [
+                (ingredient_id, "1", "kg"),
+            ],
+        )
     r = await client.get(
         "/api/v1/products/pricelist/csv",
         params={"audience": "revendedores"},
@@ -332,15 +396,26 @@ async def test_csv_neutralizes_formula_injection(client, db_session):
 async def test_csv_escapes_commas_and_quotes(client, db_session):
     token = await _token_for(client, "admin@example.com")
     ingredient_id = (
-        await db_session.execute(
-            select(IngredientORM).where(IngredientORM.name == "Harina 0000")
+        (
+            await db_session.execute(
+                select(IngredientORM).where(IngredientORM.name == "Harina 0000")
+            )
         )
-    ).scalar_one().id
+        .scalar_one()
+        .id
+    )
     tricky = ['Chocolate "premium"', "Harina, tipo 000", 'Miel "orgánica", 1kg']
     for name in tricky:
-        await _add_product(db_session, name, "General", 1, True, [
-            (ingredient_id, "1", "kg"),
-        ])
+        await _add_product(
+            db_session,
+            name,
+            "General",
+            1,
+            True,
+            [
+                (ingredient_id, "1", "kg"),
+            ],
+        )
     r = await client.get(
         "/api/v1/products/pricelist/csv",
         params={"audience": "revendedores"},

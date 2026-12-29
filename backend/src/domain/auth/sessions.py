@@ -39,7 +39,10 @@ async def _issue(
 
 async def start_session(repo: RefreshTokenRepository, user_id: str) -> SessionTokens:
     tokens, _ = await _issue(
-        repo, user_id, family_id=uuid.uuid4().hex, now=datetime.datetime.now(datetime.UTC)
+        repo,
+        user_id,
+        family_id=uuid.uuid4().hex,
+        now=datetime.datetime.now(datetime.UTC),
     )
     return tokens
 

@@ -1,10 +1,10 @@
 import asyncpg
 import pytest
-from pg_support import TEST_DATABASE_URL, URL
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 from data.db import UnsafeDatabaseRoleError, assert_restricted_role, build_engine
+from pg_support import TEST_DATABASE_URL, URL
 
 APP_ROLE = "toscana_app"
 # Same test-only password the RLS suite uses for this role.

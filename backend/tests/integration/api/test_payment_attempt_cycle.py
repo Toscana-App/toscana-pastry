@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -6,7 +5,6 @@ import hashlib
 import hmac
 import json
 import time
-import uuid
 from decimal import Decimal
 
 import httpx
@@ -59,10 +57,14 @@ def _provider() -> MercadoPagoCheckoutProvider:
     )
 
 
-def _signature(data_id: str, request_id: str = REQUEST_ID, ts: int | None = None) -> str:
+def _signature(
+    data_id: str, request_id: str = REQUEST_ID, ts: int | None = None
+) -> str:
     ts = int(time.time()) if ts is None else ts
     manifest = f"id:{data_id};request-id:{request_id};ts:{ts};"
-    v1 = hmac.new(WEBHOOK_SECRET.encode(), manifest.encode(), hashlib.sha256).hexdigest()
+    v1 = hmac.new(
+        WEBHOOK_SECRET.encode(), manifest.encode(), hashlib.sha256
+    ).hexdigest()
     return f"ts={ts},v1={v1}"
 
 
@@ -169,7 +171,6 @@ async def _attempts(db_session, order_id: str) -> list[PaymentAttemptORM]:
 
 
 class TestAttemptCreation:
-
     async def test_attempt_reference_is_stored_in_attempts_table(
         self, client, db_session, mercadopago_order
     ):
@@ -197,7 +198,6 @@ class TestAttemptCreation:
 
 
 class TestAttemptApproval:
-
     async def test_approved_attempt_sets_order_reference_to_attempt_reference(
         self, client, db_session, mercadopago_order
     ):
@@ -220,7 +220,6 @@ class TestAttemptApproval:
 
 
 class TestAttemptRejection:
-
     async def test_rejected_attempt_never_touches_order_reference(
         self, client, db_session, mercadopago_order
     ):
@@ -263,7 +262,6 @@ class TestAttemptRejection:
 
 
 class TestAttemptRecovery:
-
     async def test_approved_after_rejected_sets_reference_only_when_paid(
         self, client, db_session, mercadopago_order
     ):

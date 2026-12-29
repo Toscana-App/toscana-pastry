@@ -15,14 +15,14 @@ import re
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.db import get_db
 from api.v1.auth import router as auth_router
 from api.v1.auth.cookies import LOGIN_DEVICE_COOKIE
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.auth.router import account_lockout, get_email_sender
+from data.db import get_db
 from domain.email import EmailMessage
 from domain.use_cases import InvalidCredentialsError
+from main import app
 
 STRONG_A = "MiGata2026"
 STRONG_B = "CabraVieja#47tostado"
@@ -285,7 +285,9 @@ async def test_password_reset_revokes_old_trusted_devices(auth_app):
     app_, sender = auth_app
     await _register(app_, "revoke@example.com")
     async with _client(app_, ip="198.51.100.20") as old_browser:
-        assert (await _login(old_browser, "revoke@example.com", STRONG_A)).status_code == 200
+        assert (
+            await _login(old_browser, "revoke@example.com", STRONG_A)
+        ).status_code == 200
         async with _client(app_) as owner:
             await owner.post(
                 "/api/v1/auth/password-recovery", json={"email": "revoke@example.com"}

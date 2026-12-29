@@ -1,11 +1,11 @@
 import dataclasses
 
+from domain.delivery import revocation_reason
 from domain.order_states import (
     InvalidStatusTransitionError,
     OrderStatus,
     transition,
 )
-from domain.delivery import revocation_reason
 from domain.orders import InsufficientOrderStockError, Order
 from domain.repositories import DeliveryLinkRepository, OrderTransitionStore
 from domain.use_cases.order_stock_effects import deduct_order_stock, restore_order_stock

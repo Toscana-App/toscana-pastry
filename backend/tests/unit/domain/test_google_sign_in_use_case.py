@@ -27,7 +27,9 @@ class FakeUserRepository:
 
 
 async def test_existing_google_id_logs_in_without_asking_about_email():
-    user = User(email="other@gmail.com", google_id="google-sub-1", role=UserRole.NEGOCIO)
+    user = User(
+        email="other@gmail.com", google_id="google-sub-1", role=UserRole.NEGOCIO
+    )
     repo = FakeUserRepository(by_google_id=user, by_email=User(email="x@y.com"))
     outcome = await GoogleSignIn(repo, auto_create=True).execute(dict(PAYLOAD))
     assert outcome.state == "signed_in"

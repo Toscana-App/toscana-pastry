@@ -55,7 +55,6 @@ def clean_birthdate(value: str) -> datetime.date:
 
 @dataclass(frozen=True)
 class UserProfile:
-
     first_name: str | None = None
     last_name: str | None = None
     birthdate: datetime.date | None = None

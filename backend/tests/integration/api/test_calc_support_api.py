@@ -1,25 +1,13 @@
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 
-from data.accent import accent_fold
-from data.db import get_db
-from data.models import Base
-from data.repositories.calc.sql_calc_default_cost_repository import SQLCalcDefaultCostRepository
-from data.repositories.calc.sql_calc_material_category_repository import (
-    SQLCalcMaterialCategoryRepository,
-)
-from data.repositories.calc.sql_calc_product_category_repository import (
-    SQLCalcProductCategoryRepository,
-)
-from data.repositories.calc.sql_calc_settings_repository import SQLCalcSettingsRepository
-from data.repositories.calc.sql_calc_supplier_repository import SQLCalcSupplierRepository
-from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import (
     get_calc_default_cost_repository,
@@ -28,12 +16,28 @@ from api.v1.calc.dependencies import (
     get_calc_settings_repository,
     get_calc_supplier_repository,
 )
+from data.accent import accent_fold
+from data.db import get_db
+from data.models import Base
+from data.repositories.calc.sql_calc_default_cost_repository import (
+    SQLCalcDefaultCostRepository,
+)
+from data.repositories.calc.sql_calc_material_category_repository import (
+    SQLCalcMaterialCategoryRepository,
+)
+from data.repositories.calc.sql_calc_product_category_repository import (
+    SQLCalcProductCategoryRepository,
+)
+from data.repositories.calc.sql_calc_settings_repository import (
+    SQLCalcSettingsRepository,
+)
+from data.repositories.calc.sql_calc_supplier_repository import (
+    SQLCalcSupplierRepository,
+)
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
-from sqlalchemy import event
-
 from main import app
 from session_support import login_as
-
 
 
 @pytest_asyncio.fixture
@@ -80,11 +84,19 @@ async def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
-    app.dependency_overrides[get_calc_settings_repository] = override_get_calc_settings_repository
-    app.dependency_overrides[get_calc_material_category_repository] = override_get_material_category_repo
-    app.dependency_overrides[get_calc_product_category_repository] = override_get_product_category_repo
+    app.dependency_overrides[get_calc_settings_repository] = (
+        override_get_calc_settings_repository
+    )
+    app.dependency_overrides[get_calc_material_category_repository] = (
+        override_get_material_category_repo
+    )
+    app.dependency_overrides[get_calc_product_category_repository] = (
+        override_get_product_category_repo
+    )
     app.dependency_overrides[get_calc_supplier_repository] = override_get_supplier_repo
-    app.dependency_overrides[get_calc_default_cost_repository] = override_get_default_cost_repo
+    app.dependency_overrides[get_calc_default_cost_repository] = (
+        override_get_default_cost_repo
+    )
 
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
@@ -102,7 +114,6 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
 async def _token_for(client: AsyncClient, email: str) -> str:
     tokens = await login_as(client, email=email)
     return tokens.access_token
@@ -114,7 +125,6 @@ async def _admin_token(client: AsyncClient) -> str:
 
 async def _customer_token(client: AsyncClient) -> str:
     return await _token_for(client, "customer@example.com")
-
 
 
 @pytest.mark.asyncio
@@ -150,7 +160,6 @@ async def test_suppliers_requires_auth(client):
 async def test_default_costs_requires_auth(client):
     response = await client.get("/api/v1/calc/default-costs")
     assert response.status_code == 401
-
 
 
 class TestMaterialCategories:
@@ -260,9 +269,7 @@ class TestMaterialCategories:
         headers = {"Authorization": f"Bearer {token}"}
 
         for i in range(5):
-            await client.post(
-                self._PATH, json={"name": f"Cat-{i}"}, headers=headers
-            )
+            await client.post(self._PATH, json={"name": f"Cat-{i}"}, headers=headers)
 
         page1 = await client.get(f"{self._PATH}?page=1&page_size=2", headers=headers)
         assert page1.json()["total"] == 5
@@ -302,7 +309,6 @@ class TestMaterialCategories:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 422
-
 
 
 class TestProductCategories:
@@ -378,7 +384,6 @@ class TestProductCategories:
         search = await client.get(f"{self._PATH}?q=pastel", headers=headers)
         assert search.json()["total"] == 1
         assert search.json()["items"][0]["name"] == "Pasteles"
-
 
 
 class TestSuppliers:
@@ -490,7 +495,6 @@ class TestSuppliers:
         assert response.status_code == 422
 
 
-
 class TestDefaultCosts:
     _PATH = "/api/v1/calc/default-costs"
 
@@ -498,7 +502,8 @@ class TestDefaultCosts:
     async def test_list_empty(self, client):
         token = await _admin_token(client)
         response = await client.get(
-            self._PATH, headers={"Authorization": f"Bearer {token}"},
+            self._PATH,
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 200
         assert response.json()["total"] == 0
@@ -608,9 +613,7 @@ class TestDefaultCosts:
             headers=headers,
         )
 
-        labor = await client.get(
-            f"{self._PATH}?type=labor", headers=headers
-        )
+        labor = await client.get(f"{self._PATH}?type=labor", headers=headers)
         assert labor.json()["total"] == 1
         assert labor.json()["items"][0]["type"] == "labor"
 
@@ -691,17 +694,12 @@ class TestDefaultCosts:
                 headers=headers,
             )
 
-        page = await client.get(
-            f"{self._PATH}?page=1&page_size=2", headers=headers
-        )
+        page = await client.get(f"{self._PATH}?page=1&page_size=2", headers=headers)
         assert page.json()["total"] == 5
         assert len(page.json()["items"]) == 2
 
 
-
-
 class TestAccentInsensitiveDuplicates:
-
     _PATH = "/api/v1/calc/material-categories"
 
     @pytest.mark.asyncio
@@ -720,13 +718,11 @@ class TestAccentInsensitiveDuplicates:
         headers = {"Authorization": f"Bearer {token}"}
         path = "/api/v1/calc/product-categories"
         await client.post(path, json={"name": "Levaduras"}, headers=headers)
-        dup = await client.post(
-            path, json={"name": "Levad\u00faras"}, headers=headers
-        )
+        dup = await client.post(path, json={"name": "Levad\u00faras"}, headers=headers)
         assert dup.status_code == 409
 
-class TestUpdatedAtRefreshOnPatch:
 
+class TestUpdatedAtRefreshOnPatch:
     @pytest.mark.asyncio
     async def test_material_category_updated_at_refreshes(self, client):
         token = await _admin_token(client)
@@ -776,9 +772,7 @@ class TestUpdatedAtRefreshOnPatch:
         token = await _admin_token(client)
         headers = {"Authorization": f"Bearer {token}"}
         path = "/api/v1/calc/suppliers"
-        create = await client.post(
-            path, json={"name": "TestUpdate"}, headers=headers
-        )
+        create = await client.post(path, json={"name": "TestUpdate"}, headers=headers)
         sup_id = create.json()["id"]
         first_updated = create.json()["updated_at"]
 

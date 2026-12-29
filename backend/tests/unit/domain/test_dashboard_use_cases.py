@@ -29,7 +29,6 @@ def _clock() -> date:
 
 
 class FakeDashboardRepository(DashboardRepository):
-
     def __init__(self) -> None:
         self.totals = SalesTotals(Decimal("0"), 0, Decimal("0"), 0)
         self.points: list[SalesPoint] = []

@@ -6,7 +6,6 @@ from httpx import ASGITransport, AsyncClient
 
 from api.v1.auth.schemas import MAX_GOOGLE_CREDENTIAL_LENGTH
 from api.v1.business_applications.schemas import MAX_DNI_INPUT_LENGTH
-from domain.coupon import MAX_COUPON_CODE
 from api.v1.ingredients.schemas import MAX_IMPORT_LINE_LENGTH
 from api.v1.pricing.schemas import MAX_UNIT_LENGTH
 from api.v1.profile.schemas import MAX_BIRTHDATE_LENGTH, MAX_PHONE_INPUT_LENGTH
@@ -19,6 +18,7 @@ from domain.business_application import (
     MAX_LAST_NAME_LENGTH,
     MAX_STREET_LINE_1_LENGTH,
 )
+from domain.coupon import MAX_COUPON_CODE
 from domain.models import User, UserRole
 from domain.profile import MAX_NAME_LENGTH
 from main import app
@@ -82,7 +82,10 @@ async def test_cart_batch_rejects_ids_longer_than_an_id(client):
     await _as_customer(client)
     response = await client.post(
         f"{API}/cart/items/batch",
-        json={"product_id": TOO_LONG_ID, "lines": [{"variant_id": TOO_LONG_ID, "qty": 1}]},
+        json={
+            "product_id": TOO_LONG_ID,
+            "lines": [{"variant_id": TOO_LONG_ID, "qty": 1}],
+        },
     )
     _assert_rejected(response, ("product_id",), "string_too_long")
     _assert_rejected(response, ("lines", 0, "variant_id"), "string_too_long")
@@ -91,7 +94,9 @@ async def test_cart_batch_rejects_ids_longer_than_an_id(client):
 @pytest.mark.asyncio
 async def test_coupon_apply_rejects_extra_fields_and_long_codes(client):
     await _as_customer(client)
-    extra = await client.post(f"{API}/cart/coupon", json={"code": "HOLA", "discount": 100})
+    extra = await client.post(
+        f"{API}/cart/coupon", json={"code": "HOLA", "discount": 100}
+    )
     _assert_rejected(extra, ("discount",), "extra_forbidden")
 
     long_code = await client.post(
@@ -161,7 +166,9 @@ _APPLICATION = {
         ("city", MAX_CITY_LENGTH),
     ],
 )
-async def test_business_application_rejects_each_field_one_over_its_cap(client, field, cap):
+async def test_business_application_rejects_each_field_one_over_its_cap(
+    client, field, cap
+):
     await _as_customer(client)
     response = await client.post(
         f"{API}/business-applications", json={**_APPLICATION, field: "9" * (cap + 1)}
@@ -260,9 +267,16 @@ async def test_password_reset_rejects_extra_fields(client):
 
 
 @pytest.mark.asyncio
-async def test_pricing_preview_rejects_extra_fields_long_units_and_too_many_lines(client):
+async def test_pricing_preview_rejects_extra_fields_long_units_and_too_many_lines(
+    client,
+):
     await _as_admin(client)
-    line = {"qty": "1", "unit": "kg", "price_per_purchase_unit": 100, "purchase_unit": "kg"}
+    line = {
+        "qty": "1",
+        "unit": "kg",
+        "price_per_purchase_unit": 100,
+        "purchase_unit": "kg",
+    }
     extra = await client.post(
         f"{API}/pricing/preview",
         json={"line_items": [{**line, "cost": 0}], "prep_minutes": 0, "total": 1},
@@ -272,7 +286,10 @@ async def test_pricing_preview_rejects_extra_fields_long_units_and_too_many_line
 
     long_unit = await client.post(
         f"{API}/pricing/preview",
-        json={"line_items": [{**line, "unit": "k" * (MAX_UNIT_LENGTH + 1)}], "prep_minutes": 0},
+        json={
+            "line_items": [{**line, "unit": "k" * (MAX_UNIT_LENGTH + 1)}],
+            "prep_minutes": 0,
+        },
     )
     _assert_rejected(long_unit, ("line_items", 0, "unit"), "string_too_long")
 
@@ -292,7 +309,8 @@ async def test_ingredient_import_rejects_extra_fields_and_long_lines(client):
     _assert_rejected(extra, ("replace",), "extra_forbidden")
 
     long_line = await client.post(
-        f"{API}/ingredients/import", json={"lines": ["x" * (MAX_IMPORT_LINE_LENGTH + 1)]}
+        f"{API}/ingredients/import",
+        json={"lines": ["x" * (MAX_IMPORT_LINE_LENGTH + 1)]},
     )
     _assert_rejected(long_line, ("lines", 0), "string_too_long")
 
@@ -310,7 +328,12 @@ async def test_lead_read_patch_rejects_extra_fields(client):
 async def test_lead_customer_type_is_a_closed_value(client):
     response = await client.post(
         f"{API}/leads",
-        json={"name": "Ana", "email": "ana@example.com", "customer_type": "x" * 500, "message": "hola"},
+        json={
+            "name": "Ana",
+            "email": "ana@example.com",
+            "customer_type": "x" * 500,
+            "message": "hola",
+        },
     )
     _assert_rejected(response, ("customer_type",), "literal_error")
 
@@ -325,7 +348,9 @@ async def test_lead_customer_type_is_a_closed_value(client):
         ("/invoices", "items"),
     ],
 )
-async def test_admin_documents_reject_more_lines_than_the_cap(client, path, items_field):
+async def test_admin_documents_reject_more_lines_than_the_cap(
+    client, path, items_field
+):
     await _as_admin(client)
     response = await client.post(
         f"{API}{path}", json={items_field: [{}] * (MAX_ADMIN_LIST_ITEMS + 1)}
@@ -350,7 +375,11 @@ async def test_calc_product_rejects_more_lines_than_the_cap(client, lines_field)
     await _as_admin(client)
     response = await client.post(
         f"{API}/calc/products",
-        json={"name": "Torta", "category_id": TOO_LONG_ID, lines_field: [{}] * (MAX_ADMIN_LIST_ITEMS + 1)},
+        json={
+            "name": "Torta",
+            "category_id": TOO_LONG_ID,
+            lines_field: [{}] * (MAX_ADMIN_LIST_ITEMS + 1),
+        },
     )
     _assert_rejected(response, ("category_id",), "string_too_long")
     _assert_rejected(response, (lines_field,), "too_long")

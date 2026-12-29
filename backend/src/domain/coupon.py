@@ -9,6 +9,7 @@ ALLOWED_COUPON_STATUSES = ("active", "paused")
 
 MAX_COUPON_CODE = 32
 
+
 class DuplicateCouponCodeError(Exception):
     pass
 
@@ -29,7 +30,6 @@ def _aware_utc(
 
 @dataclass(frozen=True)
 class Coupon:
-
     code: str
     type: Literal["percent", "fixed"]
     value: Decimal
@@ -48,47 +48,34 @@ class Coupon:
 
     def __post_init__(self):
         object.__setattr__(self, "valid_from", _aware_utc(self.valid_from))
-        object.__setattr__(
-            self, "valid_until", _aware_utc(self.valid_until)
-        )
+        object.__setattr__(self, "valid_until", _aware_utc(self.valid_until))
         code = self.code.strip()
         if not code:
             raise ValueError("code requerido y no puede ser solo espacios")
         if len(code) > MAX_COUPON_CODE:
-            raise ValueError(
-                f"code maximo {MAX_COUPON_CODE}: {len(code)}"
-            )
+            raise ValueError(f"code maximo {MAX_COUPON_CODE}: {len(code)}")
         if self.type not in ALLOWED_COUPON_TYPES:
             raise ValueError(
-                f"type invalido: {self.type!r} "
-                f"(permitido: {ALLOWED_COUPON_TYPES})"
+                f"type invalido: {self.type!r} (permitido: {ALLOWED_COUPON_TYPES})"
             )
         if self.type == "percent":
             if not (MONEY_MIN <= self.value <= PERCENT_MAX):
-                raise ValueError(
-                    f"type=percent exige value 0-100: {self.value}"
-                )
+                raise ValueError(f"type=percent exige value 0-100: {self.value}")
         else:
             if self.value < MONEY_MIN:
-                raise ValueError(
-                    f"type=fixed exige value >= 0: {self.value}"
-                )
+                raise ValueError(f"type=fixed exige value >= 0: {self.value}")
         if self.status not in ALLOWED_COUPON_STATUSES:
             raise ValueError(
                 f"status invalido: {self.status!r} "
                 f"(permitido: {ALLOWED_COUPON_STATUSES})"
             )
         if self.max_uses is not None and self.max_uses < 1:
-            raise ValueError(
-                f"max_uses debe ser positiva: {self.max_uses}"
-            )
+            raise ValueError(f"max_uses debe ser positiva: {self.max_uses}")
         if (
             self.valid_from is not None
             and self.valid_until is not None
             and self.valid_until <= self.valid_from
         ):
-            raise ValueError(
-                "valid_until debe ser estrictamente mayor que valid_from"
-            )
+            raise ValueError("valid_until debe ser estrictamente mayor que valid_from")
         if self.uses < 0:
             raise ValueError(f"uses no puede ser negativo: {self.uses}")

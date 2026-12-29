@@ -17,7 +17,6 @@ MIN_PHONE, MAX_PHONE = 5, 20
 
 
 class CustomerRow(BaseModel):
-
     nombre: str = ""
     telefono: str = ""
 
@@ -41,7 +40,9 @@ class CustomersAdapter(ImportAdapter):
         if not name:
             errors.append("nombre: falta el nombre")
         elif len(name) < MIN_NAME or len(name) > MAX_NAME:
-            errors.append(f"nombre: debe tener entre {MIN_NAME} y {MAX_NAME} caracteres")
+            errors.append(
+                f"nombre: debe tener entre {MIN_NAME} y {MAX_NAME} caracteres"
+            )
 
         phone = ""
         if not phone_raw:

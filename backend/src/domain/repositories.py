@@ -1,13 +1,11 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence, Tuple
-from datetime import datetime, date
+from datetime import date, datetime
 from decimal import Decimal
-from domain.customer_address import CustomerAddress
-from domain.order import Order as PortalOrder
-from domain.models import User, UserRole, BusinessSettings, Ingredient, Product, StockMovement, StockStatus, Tenant
-from domain.orders import Customer, Order, WeeklyProductTotal
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
 from domain.budgets import Budget
+from domain.customer_address import CustomerAddress
 from domain.dashboard import (
     DashboardPeriod,
     Granularity,
@@ -17,8 +15,21 @@ from domain.dashboard import (
     StatusCount,
     TopProduct,
 )
-from domain.imports import ImportRow, ImportSession
 from domain.delivery import DeliveryLink
+from domain.imports import ImportRow, ImportSession
+from domain.models import (
+    BusinessSettings,
+    Ingredient,
+    Product,
+    StockMovement,
+    StockStatus,
+    Tenant,
+    User,
+    UserRole,
+)
+from domain.order import Order as PortalOrder
+from domain.orders import Customer, Order, WeeklyProductTotal
+
 
 class UserRepository(ABC):
     @abstractmethod
@@ -62,7 +73,6 @@ class RefreshTokenRecord:
 
 
 class RefreshTokenRepository(ABC):
-
     @abstractmethod
     async def add(
         self, jti: str, user_id: str, family_id: str, expires_at: datetime
@@ -90,7 +100,9 @@ class RefreshTokenRepository(ABC):
         pass
 
     @abstractmethod
-    async def live_record(self, family_id: str, now: datetime) -> Optional["RefreshTokenRecord"]:
+    async def live_record(
+        self, family_id: str, now: datetime
+    ) -> Optional["RefreshTokenRecord"]:
         pass
 
     @abstractmethod
@@ -128,7 +140,6 @@ class PasswordResetTokenRepository(ABC):
 
 
 class GoogleNonceRepository(ABC):
-
     @abstractmethod
     async def issue(self, nonce: str, ttl_seconds: int) -> str:
         pass
@@ -149,7 +160,6 @@ class SettingsRepository(ABC):
 
 
 class TenantRepository(ABC):
-
     @abstractmethod
     async def get_by_user_id(self, user_id: str) -> Tenant | None:
         pass
@@ -160,7 +170,6 @@ class TenantRepository(ABC):
 
 
 class IngredientRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -258,17 +267,15 @@ class CustomerAddressRepository(ABC):
         pass
 
     @abstractmethod
-    async def remove(
-        self, address_id: str, user_id: str
-    ) -> Optional[CustomerAddress]:
+    async def remove(self, address_id: str, user_id: str) -> Optional[CustomerAddress]:
         pass
 
     @abstractmethod
     async def commit(self) -> None:
         pass
 
-class ProductRepository(ABC):
 
+class ProductRepository(ABC):
     @abstractmethod
     async def list(
         self,
@@ -281,9 +288,7 @@ class ProductRepository(ABC):
         pass
 
     @abstractmethod
-    async def tag_counts(
-        self, published_only: bool = False
-    ) -> List[Tuple[str, int]]:
+    async def tag_counts(self, published_only: bool = False) -> List[Tuple[str, int]]:
         """Count products per tag; ``published_only`` skips unavailable ones."""
 
     @abstractmethod
@@ -322,7 +327,6 @@ class ProductRepository(ABC):
 
 
 class CustomerRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -343,14 +347,11 @@ class CustomerRepository(ABC):
         pass
 
     @abstractmethod
-    async def get_or_create(
-        self, customer: "Customer"
-    ) -> tuple["Customer", bool]:
+    async def get_or_create(self, customer: "Customer") -> tuple["Customer", bool]:
         pass
 
 
 class OrderRepository(ABC):
-
     @abstractmethod
     async def list_orders(
         self,
@@ -374,9 +375,7 @@ class OrderRepository(ABC):
         pass
 
     @abstractmethod
-    async def create_full_from_budget(
-        self, order: "Order", budget_id: str
-    ) -> "Order":
+    async def create_full_from_budget(self, order: "Order", budget_id: str) -> "Order":
         """Insert the order and link it to the budget in one transaction.
 
         Raises BudgetAlreadyConvertedError, with nothing persisted, when the
@@ -388,9 +387,7 @@ class OrderRepository(ABC):
         pass
 
     @abstractmethod
-    async def mark_whatsapp_sent(
-        self, order: "Order", sent_at: datetime
-    ) -> None:
+    async def mark_whatsapp_sent(self, order: "Order", sent_at: datetime) -> None:
         pass
 
     @abstractmethod
@@ -401,7 +398,6 @@ class OrderRepository(ABC):
 
 
 class BudgetRepository(ABC):
-
     @abstractmethod
     async def list(
         self,
@@ -438,8 +434,8 @@ class BudgetRepository(ABC):
     async def mark_sent(self, budget: "Budget") -> "Budget":
         pass
 
-class OrderTransitionStore(ABC):
 
+class OrderTransitionStore(ABC):
     @abstractmethod
     async def lock_order(self, order_id: str) -> Optional["Order"]:
         pass
@@ -468,7 +464,6 @@ class OrderTransitionStore(ABC):
     async def rollback(self) -> None:
         pass
 
-
     @abstractmethod
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
@@ -477,7 +472,6 @@ class OrderTransitionStore(ABC):
 
 
 class DeliveryLinkRepository(ABC):
-
     @abstractmethod
     async def active_for_order(self, order_id: str) -> Optional["DeliveryLink"]:
         pass
@@ -579,11 +573,15 @@ class ReceiptVerificationStore(ABC):
         pass
 
     @abstractmethod
-    async def lock_ingredients(self, ingredient_ids: List[str]) -> Dict[str, Ingredient]:
+    async def lock_ingredients(
+        self, ingredient_ids: List[str]
+    ) -> Dict[str, Ingredient]:
         pass
 
     @abstractmethod
-    async def apply_movements(self, changes: List[Tuple[Ingredient, StockMovement]]) -> None:
+    async def apply_movements(
+        self, changes: List[Tuple[Ingredient, StockMovement]]
+    ) -> None:
         pass
 
     @abstractmethod
@@ -637,7 +635,6 @@ class ReceiptVerificationStore(ABC):
 
 
 class DocumentRepository(ABC):
-
     @abstractmethod
     async def get(self, budget_id: str, content_hash: str) -> Optional[bytes]:
         pass
@@ -648,7 +645,6 @@ class DocumentRepository(ABC):
 
 
 class ImportRepository(ABC):
-
     @abstractmethod
     async def create_session(self, session: ImportSession) -> ImportSession:
         pass
@@ -709,7 +705,6 @@ class ImportRepository(ABC):
 
 
 class DashboardRepository(ABC):
-
     @abstractmethod
     async def sales_totals(self, period: DashboardPeriod) -> SalesTotals:
         pass

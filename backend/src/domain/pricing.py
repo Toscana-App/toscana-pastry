@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Sequence
 
 _BASE_FACTORS = {
@@ -72,7 +72,6 @@ def cost_of_quantity(
 
 @dataclass(frozen=True)
 class PricingSettings:
-
     hourly_rate: Decimal
     margin_pct: Decimal
     round_step: Decimal
@@ -133,9 +132,9 @@ def calculate_price(
     waste = materials_con_merma - materials
 
     if settings.include_labor:
-        labor = (
-            Decimal(prep_minutes) / Decimal("60") * settings.hourly_rate
-        ).quantize(_CENT, rounding=ROUND_HALF_UP)
+        labor = (Decimal(prep_minutes) / Decimal("60") * settings.hourly_rate).quantize(
+            _CENT, rounding=ROUND_HALF_UP
+        )
     else:
         labor = Decimal("0.00")
 

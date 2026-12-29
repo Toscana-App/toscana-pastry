@@ -76,6 +76,7 @@ def build_app_engine(current: Settings = settings) -> AsyncEngine:
 
 engine = build_app_engine()
 
+
 async def assert_restricted_role(bind: AsyncEngine) -> None:
     """Refuse to run as a superuser or BYPASSRLS role: RLS would not apply."""
     async with bind.connect() as conn:
@@ -126,13 +127,16 @@ async def assert_schema_ready(base, bind=engine) -> None:
         )
 
 
-AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+AsyncSessionLocal = async_sessionmaker(
+    engine, expire_on_commit=False, class_=AsyncSession
+)
 
 _RLS_RESET = (
     "SELECT set_config('app.current_user_id', '', false),"
     " set_config('app.current_role', '', false),"
     " set_config('app.webhook_order_id', '', false)"
 )
+
 
 async def get_db():
     async with AsyncSessionLocal() as session:

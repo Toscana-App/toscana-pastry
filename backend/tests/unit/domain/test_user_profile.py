@@ -238,7 +238,8 @@ async def test_update_user_profile_invalid_values_raise():
         await UpdateUserProfile(repo).execute(user.id, birthdate="2024-02-30")
     with pytest.raises(ProfileValidationError):
         await UpdateUserProfile(repo).execute(
-            user.id, birthdate=(datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+            user.id,
+            birthdate=(datetime.date.today() + datetime.timedelta(days=1)).isoformat(),
         )
     with pytest.raises(ProfileValidationError):
         await UpdateUserProfile(repo).execute(user.id, birthdate="1899-12-31")
