@@ -1345,6 +1345,17 @@
       ]
     },
     {
+      "id": "GS-13",
+      "title": "Lint frontend endurecido: outtrue + reglas propias (sin recargas ni title de ayuda)",
+      "state": "proposed",
+      "group": "GS",
+      "deps": [],
+      "at": "2026-12-29T19:25:56Z",
+      "by": "scrum-master",
+      "desc": "Endurecer lint frontend (Vite + TanStack Router + Chakra v3): outtrue ^1.1 (devDependency unica, autorizada por Gaspar) + reglas propias no-restricted-syntax contra <a href=\"/...\"> interno / window.location y title como texto de ayuda, corrigiendo los hallazgos en el mismo PR. Baseline (0 hallazgos en origin/main c77da524): 14 outtrue/link-for-navigation, 1 outtrue/no-redundant-aria-label (Navbar.tsx), 8 recargas completas (LoginForm, PasswordRecoveryForm, PasswordResetForm, RegistrationForm), 3 title (InvoiceDetail, OrderDetailPage, OrdersPage), 2 campos sin label (DocumentDetail ~360, TagsInput ~55). ODD: odd/tasks/lint-guardrails.md. Brief: odd/briefs/lint-guardrails.md. Branch: chore/lint-guardrails (worktree .worktrees/lint-guardrails). 1 PR, frontend-developer. Gate: npx eslint src, tsc, vitest, build. Prohibido: shadcn CLI, vendorizar fluid-guardrails/, skill de Fluid, tocar el diseno (DESIGN.md manda).",
+      "notes": []
+    },
+    {
       "id": "CI-03",
       "title": "Versionar Kanvas v0.5.0 en el repo",
       "state": "review",
