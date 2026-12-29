@@ -45,6 +45,10 @@
     {
       "id": "CAL",
       "name": "Calidad backend"
+    },
+    {
+      "id": "CI",
+      "name": "Integración continua"
     }
   ],
   "tasks": [
@@ -1287,6 +1291,28 @@
       "at": "2026-12-29T03:35:00Z",
       "by": "hermes",
       "desc": "Quedan 5 avisos: 4 de complejidad C901 y 1 de capas TID251.",
+      "notes": []
+    },
+    {
+      "id": "CI-01",
+      "title": "Tests del backend en paralelo con la base en memoria (PR #238)",
+      "state": "review",
+      "group": "CI",
+      "deps": [],
+      "at": "2026-12-29T17:52:20Z",
+      "by": "hermes",
+      "desc": "Job de backend: mediana de 470 s a 147 s en 3 corridas de CI. Terminado = mergeado a main con suite verde.",
+      "notes": []
+    },
+    {
+      "id": "CI-02",
+      "title": "Correr solo lo que toca cada PR y sumar los tests de PDF y ARCA (PR #239)",
+      "state": "review",
+      "group": "CI",
+      "deps": [],
+      "at": "2026-12-29T17:52:20Z",
+      "by": "hermes",
+      "desc": "Un PR de solo documentación no corre ningún test pesado. Terminado = mergeado a main con suite verde.",
       "notes": []
     }
   ]
