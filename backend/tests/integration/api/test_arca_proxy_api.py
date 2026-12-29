@@ -399,7 +399,7 @@ async def test_download_cut_mid_stream_still_closes_the_upstream_client(
         200, stream=stream, headers={"content-type": "application/pdf"}
     )
 
-    with pytest.raises(Exception):
+    with pytest.raises(httpx.ReadError):
         await client.get(f"{PREFIX}/comprobantes/factura:1/file", headers=headers)
 
     assert stream.closed

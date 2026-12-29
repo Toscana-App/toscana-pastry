@@ -11,7 +11,6 @@ from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
-    get_product_repository,
 )
 from api.v1.products.dependencies import get_product_repository
 from api.v1.settings.dependencies import get_settings_repository
@@ -978,7 +977,7 @@ class TestBudgetList:
     async def test_filtro_por_estado(self, client: AsyncClient):
         token, _, torta_id, customer_id = await _setup(client)
         b1 = await _create_budget(client, token, customer_id, torta_id)
-        b2 = await _create_budget(client, token, customer_id, torta_id)
+        await _create_budget(client, token, customer_id, torta_id)
         await client.post(
             f"/api/v1/budgets/{b1['id']}/send",
             headers={"Authorization": f"Bearer {token}"},

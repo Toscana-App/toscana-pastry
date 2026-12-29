@@ -179,7 +179,6 @@ def test_derive_incomplete_when_ingredient_unknown():
 
 
 def test_derive_missing_dedupes_and_keeps_recipe_order():
-    ingredients = {}
     recipe = tuple(
         RecipeItem(ingredient_id=r.ingredient_id, qty=r.qty, unit=r.unit)
         for r in (

@@ -247,7 +247,7 @@ async def test_link_invalid_token_is_401(link_app, monkeypatch):
     monkeypatch.setattr(google_domain, "verify_oauth2_token", verify)
     async with _client() as ac:
         await _login_local(ac)
-        nonce = await _fetch_nonce(ac)
+        await _fetch_nonce(ac)
         response = await ac.post(
             LINK_PATH, json={"credential": "***"}, headers=SAME_ORIGIN
         )

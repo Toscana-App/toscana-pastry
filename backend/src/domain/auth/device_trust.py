@@ -24,7 +24,7 @@ import jwt
 from core.config import settings
 from domain.auth.emails import normalize_email
 
-DEVICE_TOKEN_TYPE = "login_device"
+DEVICE_TOKEN_TYPE = "login_device"  # noqa: S105 - token type, not a secret
 
 
 def _credential_digest(email: str, password_hash: str) -> str:

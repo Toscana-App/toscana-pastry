@@ -14,7 +14,6 @@ from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
-    get_product_repository,
 )
 from api.v1.pdf.dependencies import get_document_repository
 from api.v1.pdf.router import public_pdf_limiter
@@ -283,6 +282,7 @@ class TestBudgetPdfEndpoint:
             f"/api/v1/budgets/{budget_id}/pdf",
             headers={"Authorization": f"Bearer {token}"},
         )
+        assert response.status_code == 200, response.text
         payload = pdf_fake.last_budget_payload
         internal = {"costo", "ganancia", "margen", "unit_cost"}
         assert not internal & set(payload.keys())
@@ -325,6 +325,7 @@ class TestBudgetPdfEndpoint:
             f"/api/v1/budgets/{budget_id}/pdf",
             headers={"Authorization": f"Bearer {token}"},
         )
+        assert response.status_code == 200, response.text
         assert pdf_fake.last_budget_payload["delivery_address"] is None
 
 
@@ -391,7 +392,10 @@ class TestShareLink:
 
         payload = b"v1|b1|9999999999"
         sig = hmac.new(b"secreto", payload, hashlib.sha256).digest()
-        b64 = lambda d: base64.urlsafe_b64encode(d).decode().rstrip("=")
+
+        def b64(d):
+            return base64.urlsafe_b64encode(d).decode().rstrip("=")
+
         assert verify_share_token(f"{b64(payload)}.{b64(sig)}", "secreto") is None
 
     def test_token_sin_version_en_el_payload_es_invalido(self):
@@ -403,7 +407,10 @@ class TestShareLink:
 
         payload = b"b1|9999999999"
         sig = hmac.new(_signing_key("secreto"), payload, hashlib.sha256).digest()
-        b64 = lambda d: base64.urlsafe_b64encode(d).decode().rstrip("=")
+
+        def b64(d):
+            return base64.urlsafe_b64encode(d).decode().rstrip("=")
+
         assert verify_share_token(f"{b64(payload)}.{b64(sig)}", "secreto") is None
 
     async def test_endpoint_publico_tiene_rate_limit_por_ip(self, client):

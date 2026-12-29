@@ -171,7 +171,7 @@ async def test_local_put_never_overwrites_partially_on_success(tmp_path):
     files = [p for p in (tmp_path / "media").rglob("*") if p.is_file()]
     assert files == [tmp_path / "media" / KEY]
     assert files[0].read_bytes() == b"second"
-    assert os.path.exists(tmp_path / "media" / KEY)
+    assert os.path.exists(tmp_path / "media" / KEY)  # noqa: ASYNC240 - test assert
 
 
 async def test_local_put_leaves_file_world_readable(tmp_path):

@@ -1261,6 +1261,17 @@
       "by": "hermes",
       "desc": "57 raise ... from. Sin cambios en respuestas HTTP. Quedan 56 avisos de Ruff.",
       "notes": []
+    },
+    {
+      "id": "CAL-06",
+      "title": "Limpieza de avisos de Ruff sin cambio de comportamiento",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-05"],
+      "at": "2026-12-29T03:05:34Z",
+      "by": "hermes",
+      "desc": "Quedan 23 avisos que piden criterio: S101, BLE001, C901, DTZ011 y TID251.",
+      "notes": []
     }
   ]
 }

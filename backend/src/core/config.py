@@ -1,8 +1,8 @@
 import os
 from urllib.parse import urlparse, urlsplit
 
-DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"
-DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"
+DEFAULT_DEV_SECRET_KEY = "super-secret-key-for-dev-only-12345"  # noqa: S105 - dev only, rejected at startup
+DEFAULT_DEV_REFRESH_SECRET_KEY = "refresh-secret-key-for-dev-only-67890"  # noqa: S105 - dev only, rejected at startup
 DEV_SECRET_KEY = DEFAULT_DEV_SECRET_KEY
 # Postgres cancels any single statement that runs longer than this.
 DEFAULT_DB_STATEMENT_TIMEOUT_MS = 15_000
