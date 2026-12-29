@@ -10,7 +10,7 @@ register = frame {
     code: "frontend/src/routes/registro.tsx#RegistroPage",
     component: "frontend/src/components/auth/RegistrationForm.tsx#RegistrationForm",
     route: "/registro",
-    syncedCommit: "bb6bf8ed0396"
+    syncedCommit: "bf765e815939"
   },
   width: 1440px,
   height: 1200px,
