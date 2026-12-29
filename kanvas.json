@@ -1404,6 +1404,376 @@
       "at": "2026-12-29T18:59:28Z",
       "by": "hermes",
       "desc": "Los agentes usan esta copia para actualizar el tablero. Sin versionar, un git stash la escondió del 16/12 al 29/12. Terminado = mergeado a main con suite verde."
+    },
+    {
+      "id": "CP-08",
+      "title": "F1: un link de pago vigente por pedido (resumir/reintentar)",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:34Z", "by": "scrum-master"},
+      "group": "CP",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: el cliente no puede retomar ni reintentar un pago MP. Evidencia: frontend genera Idempotency-Key nueva en cada intento (frontend/src/components/checkout/PaymentCard.tsx:57-59, frontend/src/components/orders/MyOrdersPage.tsx:137-138); backend solo devuelve el link guardado si la key es igual (backend/src/api/v1/orders/router.py:256-260) y responde 409 payment_in_progress si pending (l.279-283) y 422 payment_finalized si rejected/failed (l.274-278, _FINAL_PAYMENT_STATUSES l.210-214); spec RF-P6-13 en docs/specs/p06_orders.md:53 fija ese comportamiento. Resultado esperado: mientras el pedido siga new y sin pagar, devolver el link guardado sea cual sea la key; si no hay link guardado pero pending (claim sin guardar), crear uno nuevo sin duplicar preferencia; cubrir primer intento concurrente, link vencido y claim sin link guardado. Actualizar RF-P6-13 en el mismo PR (aprobado por Gaspar 2026-12-29). Incluye ADR 0009 (un link vigente por pedido). Tamanio: S. Asignado: backend + frontend. Origen: informe RSK seccion 2, F1. Orden: primero entre F1/F2/F3 (no usar deps: las tres tocan los mismos archivos de pago). ODD: odd/tasks/rsk-f1-single-payment-link.md; brief: odd/briefs/rsk-f1-single-payment-link.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:33Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "CP-09",
+      "title": "F2 backend: refunded y charged_back visibles, sin revertir paid",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:34Z", "by": "scrum-master"},
+      "group": "CP",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: reembolsos y contracargos pasan en silencio. Evidencia: backend/src/data/payments/mercadopago.py:58-59 mapea refunded y charged_back a failed; backend/src/domain/payment_states.py:63-74 ApprovedState sin transiciones (approved es terminal), por lo que ApplyPaymentEvent solo registra el evento (backend/src/domain/use_cases/apply_payment_event.py:40-47). Spec docs/specs/p06_orders.md:65 y l.76 ya pide approved -> refunded con alerta a la duena sin revertir paid. Resultado esperado: estado refunded distinto de failed, distinguir charged_back (plazo de respuesta), evento visible en el pedido y alerta a la duena, paid monotono; revisar si payment_status (String(20) en backend/src/data/models.py:802, sin CHECK en migraciones) necesita migracion. Tamanio: M. Asignado: backend. Origen: informe RSK seccion 2, F2. Incluye ADR 0010 (el estado del proveedor manda). Orden: backend antes que el frontend CP-10; entre F1/F2/F3 va despues de F1 (no usar deps). ODD: odd/tasks/rsk-f2-refunds-chargebacks.md; brief backend: odd/briefs/rsk-f2-refunds-chargebacks-backend.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:33Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "CP-10",
+      "title": "F2 frontend: mostrar refunded / charged_back en admin y pedido",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:34Z", "by": "scrum-master"},
+      "group": "CP",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: el frontend no puede distinguir un reembolso o contracargo de un pago fallido (complemento de CP-09). Evidencia: frontend/src/types/orders.ts:108 payment_status es string libre; frontend/src/components/orders/MyOrdersPage.tsx:50 agrupa estados terminales. Resultado esperado: badge/etiqueta visible de refunded y charged_back en admin y detalle de pedido, sin revertir la marca paid; textos en espanol. Tamanio: S. Asignado: frontend. Origen: informe RSK seccion 2, F2. Orden: solo despues del backend CP-09 (contrato de estados); entre F1/F2/F3 va despues de F1 (no usar deps). ODD: odd/tasks/rsk-f2-refunds-chargebacks.md; brief: odd/briefs/rsk-f2-refunds-chargebacks-frontend.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "CP-11",
+      "title": "F3: vencimiento de la preferencia MP alineado a las 24 h",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:35Z", "by": "scrum-master"},
+      "group": "CP",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: el link de pago sigue vivo despues de cancelar el pedido. Evidencia: backend/src/data/payments/mercadopago.py:94-118 create_payment no envia vencimiento en la preferencia; la cancelacion por vencimiento es 24 h (backend/src/domain/order.py PAYMENT_EXPIRY, ver odd/tasks/payment-expiry-sweep.md). Resultado esperado: vencimiento en la preferencia alineado a 24 h, verificado contra la documentacion oficial de Mercado Pago (campos exactos y efecto en pagos en efectivo acreditados mas tarde, no desde memoria); US-CAN-01 S8 (mostrar pago tardio) queda como red, no se absorbe. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 2, F3. Orden: despues de F1 y F2 (mismos archivos de pago; no usar deps). ODD: odd/tasks/rsk-f3-preference-expiration.md; brief: odd/briefs/rsk-f3-preference-expiration.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:35Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "CP-12",
+      "title": "Diferencia de monto/moneda visible en admin (hoy solo log)",
+      "state": "proposed",
+      "group": "CP",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: una discrepancia de monto o moneda al aprobar no se ve en el admin. Evidencia: backend/src/api/v1/webhooks/router.py:89-102 solo logger.error y return 200 sin marcar paid; spec RF-P6-13 docs/specs/p06_orders.md:56 pide registrar la discrepancia. Resultado esperado: la discrepancia queda registrada de forma visible para la duena (evento en el pedido / aviso admin) sin revertir paid ni reintentar en loop. Tamanio: S. Asignado: backend + frontend. Origen: informe RSK seccion 3 (Pagos) y ADR 0010. Decision pendiente: si entra en F2 (CP-09) o en este PR propio; recomendacion: PR propio, despues de F2. Estado: proposed."
+    },
+    {
+      "id": "GS-14",
+      "title": "F4: recuperacion de contrasena robusta a timeout de Resend",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:35Z", "by": "scrum-master"},
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: un timeout de red termina en 500 solo si la cuenta existe. Evidencia: backend/src/data/mail/resend.py:54-61 no traduce httpx.ConnectTimeout/HTTPError a MailDeliveryError; backend/src/domain/use_cases/request_password_recovery.py:44-52 revoca el link anterior antes de enviar y solo captura MailDeliveryError; el lookup previo (l.37-39) y la espera a Resend del caso conocido revelan existencia de la cuenta (timing). Ademas request_password_recovery.py:10 importa data desde domain (violacion de capa, Ruff TID251). Resultado esperado: errores de red -> MailDeliveryError; respuesta indistinguible entre cuenta conocida y desconocida (sin 500, sin diferencia de timing evidente en el minimo seguro); sin dependencia de US-MAIL-01 (outbox no mergeado); corregir el import domain -> data. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 2, F4. ODD: odd/tasks/rsk-f4-password-recovery-resilience.md; brief: odd/briefs/rsk-f4-password-recovery-resilience.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:35Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "GS-15",
+      "title": "F6: pagina rota tras deploy (deteccion de chunk stale) + cache de assets",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:35Z", "by": "scrum-master"},
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: tras un deploy el cliente puede ver el error crudo de carga de chunk y el Reintentar no recupera. Evidencia: frontend/src/router/routeFallbacks.tsx:12-18 muestra error.message y reset(); frontend/openship.json:12-39 manda Cache-Control no-cache para /(.*); frontend/public/sw.js cachea /_next/static/ y navegaciones en runtime. Resultado esperado: detectar error de import/chunk stale y ofrecer recarga (no solo reset); cache immutable para assets con hash y revalidacion para HTML y sw.js; verificar como combinan las reglas de headers en OpenShip. Tamanio: S. Asignado: frontend. Origen: informe RSK seccion 2, F6. ODD: odd/tasks/rsk-f6-stale-chunk-deploy.md; brief: odd/briefs/rsk-f6-stale-chunk-deploy.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:35Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "GS-16",
+      "title": "Tope por email en recuperacion de contrasena",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: el limite de recuperacion es solo por IP (5/h), con varias IPs se puede inundar una casilla y anular cada link vigente. Evidencia: backend/src/api/v1/rate_limit.py (ventana deslizante por IP, sin clave por destinatario). Resultado esperado: tope adicional por email normalizado, respuesta generica 202 sin revelar existencia. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 3 (Autenticacion y sesiones). Incluye en parte ADR 0012 (limites por destinatario y por cliente). Estado: proposed."
+    },
+    {
+      "id": "GS-17",
+      "title": "Contadores de rate limit en Postgres",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los contadores viven en memoria y se borran al reiniciar. Evidencia: backend/src/api/v1/rate_limit.py (In-process sliding window, sin Redis). Resultado esperado: contadores persistentes en Postgres que sobreviven reinicios, sin Redis ni dependencia nueva. Tamanio: M. Asignado: backend. Origen: informe RSK seccion 3 (Autenticacion y sesiones). Incluye ADR 0012. Estado: proposed."
+    },
+    {
+      "id": "GS-18",
+      "title": "Agrupar IPv6 por red /64 en rate limiting",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: cada direccion IPv6 cuenta aparte y el limite se esquiva con direcciones nuevas de la misma red. Evidencia: backend/src/api/v1/rate_limit.py clave por IP completa. Resultado esperado: la clave usa el prefijo /64 para IPv6 (y /32 para IPv4 segun se defina, documentado). Tamanio: S. Asignado: backend. Origen: informe RSK seccion 3 (Autenticacion y sesiones). Incluye ADR 0012. Estado: proposed."
+    },
+    {
+      "id": "GS-19",
+      "title": "Passkey para el admin",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: la unica cuenta con acceso total usa solo contrasena/Google. Resultado esperado: passkey (WebAuthn) como factor para el rol admin, sin quitar los metodos actuales. Tamanio: M. Asignado: backend + frontend. Origen: informe RSK seccion 3 (Autenticacion y sesiones). Estado: proposed; requiere OK de Gaspar antes de iniciar."
+    },
+    {
+      "id": "GS-20",
+      "title": "DECISION: verificar email en registro (propuesta, no trabajo aprobado)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Decision para Gaspar, NO trabajo aprobado: el registro no verifica el email, asi que alguien puede ocupar el de otro (docs/specs/api_endpoints.md:96 POST /auth/register crea la cuenta sin verificacion; docs/specs/p01_auth.md:45 RF-P1-14). La duena lo recupera con reset, pero el kit evita el caso por diseno. Resultado esperado: Gaspar decide si se exige verificacion antes de activar la cuenta o se mantiene el flujo actual; si se aprueba, se redacta ODD propio. Tamanio: S. Asignado: backend + frontend (solo si se aprueba). Origen: informe RSK seccion 3 (Autenticacion y sesiones, Decision tuya). Estado: proposed por definicion."
+    },
+    {
+      "id": "GS-21",
+      "title": "Inventario de datos personales y guia de incidentes",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: falta inventario de datos personales (que, donde, hasta cuando, con quien se comparte) y guia de incidentes. Evidencia: US-BAJA-01 a 05 cubren la baja, no el inventario ni la guia (odd/tasks/us-baja-*.md). Resultado esperado: documento de inventario + guia de incidentes; sin cambios de codigo. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 3 (Baja de cuenta y datos personales). Estado: proposed."
+    },
+    {
+      "id": "GS-22",
+      "title": "Correccion de verdad: docs/specs/security.md y ADR 0003",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: security.md marca 19 de 20 controles como cumplidos sin respaldo. Evidencia: docs/specs/security.md:327 marca rate limiting como cumplido citando slowapi (no se usa; backend/src/api/v1/rate_limit.py es propio) y cita infra/Caddyfile, infra/docker-compose.yml y api/domain/crypto.py inexistentes (ls infra/ vacio en origin/main); cifrado de telefono/email y hCaptcha no existen (cubiertos por US-SEC-20 y US-SEC-19, bloqueadas). ADR 0003 sigue Propuesta aunque su decision esta implementada (docs/adr/0003-atomic-writes-without-unit-of-work.md:3). Resultado esperado: separar lo que hay de lo que falta antes de produccion y corregir citas; no tocar US-SEC-18/19/20/21. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 4. Estado: proposed."
+    },
+    {
+      "id": "GS-23",
+      "title": "Correccion de verdad: AGENTS.md (Retry-After e infra/afrelay)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: AGENTS.md dice que el 429 no manda Retry-After y cita infra/afrelay/. Evidencia: backend/src/api/v1/rate_limit.py:8-9 y l.169-174 si mandan Retry-After (y auth/router.py:123); infra/afrelay ya no existe en origin/main. Resultado esperado: corregir ambas afirmaciones en AGENTS.md. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 4. Estado: proposed."
+    },
+    {
+      "id": "GS-24",
+      "title": "Tipos TypeScript generados desde OpenAPI",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los tipos de la API se escriben a mano y pueden derivar. Evidencia: frontend/src/types/ escritos a mano; docs/specs/api_endpoints.md y master plan ya lo pedian. Resultado esperado: generacion desde el OpenAPI de FastAPI + chequeo en CI que falle ante deriva. Tamanio: M. Asignado: frontend (+ backend solo si falta OpenAPI). Origen: informe RSK seccion 3 (Frontend). Incluye ADR 0014 (contrato OpenAPI -> TypeScript). Estado: proposed."
+    },
+    {
+      "id": "GS-25",
+      "title": "Piloto de TanStack Query en pedidos (sin migracion masiva)",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: 97 useEffect en codigo sin tests y sin capa de cache compartida. Resultado esperado: piloto acotado a pedidos, sin migracion masiva; requiere aprobacion expresa de Gaspar (regla de dependencias nuevas). Tamanio: M. Asignado: frontend. Origen: informe RSK seccion 3 (Frontend). Incluye ADR 0015, solo si se aprueba el piloto. Estado: proposed."
+    },
+    {
+      "id": "GS-26",
+      "title": "MCP de solo lectura para el admin",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: el admin no tiene una via de consulta conversacional de solo lectura (ej. que entrego manana, que insumo falta). Resultado esperado: MCP read-only para el admin, apagado por defecto, permisos releidos por pedido; despues de los cobros. Tamanio: M. Asignado: backend. Origen: informe RSK seccion 3 (MCP para asistentes). Estado: proposed."
+    },
+    {
+      "id": "GS-27",
+      "title": "Estilo de ADR obligatorio + invitacion a actualizar al contradecir",
+      "state": "proposed",
+      "group": "GS",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los ADRs no exigen Alternativas ni que un PR que contradice un ADR lo actualice. Resultado esperado: formato obligatorio (Alternativas, que debe seguir siendo cierto, actualizacion en el mismo PR) aplicado a los ADRs nuevos 0009-0015 y, de forma acotada, a los existentes. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 5 (Formato). Estado: proposed."
+    },
+    {
+      "id": "CAL-08",
+      "title": "F5: configuracion de logging del backend (INFO visible)",
+      "state": "doing",
+      "started": {"at": "2026-12-29T23:39:35Z", "by": "scrum-master"},
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: sin configuracion de logging, Python descarta todo lo que esta debajo de WARNING. Evidencia: sin logging.basicConfig ni handlers en backend/src/main.py; logger.info de payment_expiry_sweep (backend/src/data/payment_expiry_sweep.py:59) y de google sign-in (backend/src/api/v1/auth/google.py:191,203) no salen. Resultado esperado: configuracion de logging (nivel, handlers, formato) sin datos personales: revisar y sanitizar mensajes existentes que incluyen emails (ej. backend/src/data/mail/resend.py:64-68 to=%s). Request ID, access log y /ready quedan fuera: es CAL-12. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 2, F5. ODD: odd/tasks/rsk-f5-logging-config.md; brief: odd/briefs/rsk-f5-logging-config.md.",
+      "notes": [
+        {
+          "at": "2026-12-29T23:39:34Z",
+          "by": "scrum-master",
+          "text": "proposed -> todo: Gaspar lo pidio en el chat el 2026-12-29: registrar F1-F6 y mostrarlos en progreso en el board."
+        },
+        {
+          "at": "2026-12-29T23:39:35Z",
+          "by": "scrum-master",
+          "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        }
+      ]
+    },
+    {
+      "id": "CAL-09",
+      "title": "Runner de migraciones con registro y hash",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: 34 scripts SQL aplicados a mano, sin registro ni deteccion de edicion. Evidencia: backend/migrations/ hasta 0035 en origin/main; backend/src/main.py usa create_all en startup, no aplica migraciones. Resultado esperado: runner propio con tabla schema_migrations (nombre, hash, fecha), lock anti-concurrencia y rechazo si un archivo aplicado cambio. Tamanio: M. Asignado: backend. Origen: informe RSK seccion 3 (Base de datos y migraciones). Incluye ADR 0011. Estado: proposed."
+    },
+    {
+      "id": "CAL-10",
+      "title": "Chequeo en CI de coincidencia modelos vs migraciones",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los tests arman las tablas desde los modelos, no desde las migraciones, asi que una deriva pasa desapercibida. Resultado esperado: chequeo en CI que falle si el esquema de modelos difiere del de las migraciones; necesita primero un esquema base (depende en la practica del runner CAL-09, pero no se registra como dep: orden en la descripcion). Tamanio: M. Asignado: backend. Origen: informe RSK seccion 3 (Base de datos y migraciones). Estado: proposed."
+    },
+    {
+      "id": "CAL-11",
+      "title": "Nombres de migraciones con fecha y hora",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los numeros de migracion colisionan entre ramas paralelas. Resultado esperado: nombres con fecha y hora en vez de numero, para terminar con los choques; decidir compatibilidad con los scripts existentes y con los tests que parsean numeracion. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 3 (Base de datos y migraciones). Estado: proposed."
+    },
+    {
+      "id": "CAL-12",
+      "title": "Request ID + log por request + GET /ready con DB",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: X-Request-Id solo en errores 500; /ready esta en la spec pero no existe y /health no toca la base. Evidencia: docs/specs/api_endpoints.md:86 define GET /api/v1/ready; backend/src/main.py:218 solo /health. Resultado esperado: request ID en toda respuesta, una linea de log por request sin datos personales y /ready que chequea la DB. Tamanio: S/M. Asignado: backend. Origen: informe RSK seccion 3 (API, errores y observabilidad). Separado de F5 (CAL-08): F5 es solo configuracion de logging. Estado: proposed."
+    },
+    {
+      "id": "CAL-13",
+      "title": "Ruff a cero y activar el gate de ADR-0008",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: quedan 5 avisos de Ruff en el backend; con eso en cero se activa el gate de ADR-0008. Resultado esperado: cero avisos y gate en CI/pre-commit segun ADR-0008. Tamanio: S. Asignado: backend. Origen: informe RSK seccion 3 (Tests y CI). Estado: proposed."
+    },
+    {
+      "id": "CAL-14",
+      "title": "Estandar: adaptadores, webhooks, eventos de dinero y aislamiento",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: estandar no escrito para adaptadores externos, webhooks, eventos de dinero y pruebas de aislamiento. Resultado esperado: documentar y, donde aplique, testear: (1) todo adaptador externo traduce tambien los errores de red a errores del dominio; (2) un webhook no procesado devuelve error, 200 = resuelto o ajeno; (3) ningun evento de dinero termina solo en un log; (4) test de aislamiento con prueba inversa (al quitar el filtro debe fallar). Tamanio: S. Asignado: backend. Origen: informe RSK seccion 6, items 1-4. Estado: proposed."
+    },
+    {
+      "id": "CAL-15",
+      "title": "Estandar: chequeo automatico de docs + receta unica de feature",
+      "state": "proposed",
+      "group": "CAL",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: docs con rutas inexistentes y ADRs duplicados no se detectan; cada agente arma su propia receta de feature. Resultado esperado: chequeo automatico de rutas citadas que no existen y numeros de ADR repetidos, y una receta unica agregar una feature (de tabla a pantalla). Tamanio: S. Asignado: docs. Origen: informe RSK seccion 6, items 6-7. Estado: proposed."
+    },
+    {
+      "id": "CI-04",
+      "title": "Backend e2e y fuga de precios por rol en CI",
+      "state": "proposed",
+      "group": "CI",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: los 48 casos e2e del backend no corren en CI y el e2e de fuga de precios por rol termina en NOT RUN. Resultado esperado: ambos corren en CI con la base y el puerto de e2e propios del job. Tamanio: M. Asignado: backend / CI. Origen: informe RSK seccion 3 (Tests y CI). Estado: proposed."
+    },
+    {
+      "id": "CI-05",
+      "title": "Acciones de GitHub fijadas por SHA y herramientas versionadas",
+      "state": "proposed",
+      "group": "CI",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: 15 de 16 usos de acciones van por tag y 1 por SHA; npm@latest y @lhci/cli sin version, incluso en build de produccion. Resultado esperado: todas las acciones por SHA y herramientas con version fija. Tamanio: S. Asignado: CI. Origen: informe RSK seccion 3 (Tests y CI). Incluye estandar de seccion 6 item 5. Estado: proposed."
+    },
+    {
+      "id": "CI-06",
+      "title": "Dependabot y auditoria para arca-processor y arca-service",
+      "state": "proposed",
+      "group": "CI",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: Dependabot y la auditoria de dependencias no cubren arca-processor ni arca-service. Resultado esperado: cobertura de Dependabot y de la auditoria para ambos servicios. Tamanio: S. Asignado: CI. Origen: informe RSK seccion 3 (Tests y CI). Estado: proposed."
+    },
+    {
+      "id": "CFG-02",
+      "title": "Base y puerto derivados del worktree",
+      "state": "proposed",
+      "group": "CFG",
+      "at": "2026-12-29T23:36:34Z",
+      "by": "scrum-master",
+      "desc": "Problema: todos los worktrees usan por defecto la misma base de tests (que se vacia antes de cada test) y el mismo puerto/base de e2e; dos agentes a la vez se pisan. Evidencia: TEST_DATABASE_URL por defecto y puerto e2e 8100 en AGENTS.md. Resultado esperado: comandos que derivan base y puerto del worktree y rechazan usar los de otro worktree. Tamanio: S/M. Asignado: backend / tooling. Origen: informe RSK seccion 3 (Worktrees y agentes en paralelo). Incluye ADR 0013. Estado: proposed."
     }
   ]
 }
