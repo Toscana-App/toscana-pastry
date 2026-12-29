@@ -71,7 +71,7 @@ Source: [Clean coding guideline for Python backend development](https://medium.c
 
 ## Tooling and documentation decisions
 
-Read the ADR before touching the matching area. Active today: Ruff's config in `backend/pyproject.toml` and the `pre-commit` hook, which blocks a commit that adds Ruff violations to a file. mypy, coverage, `pip-audit` and `ruff format` are decided but not active: do not add them in passing and do not report them as run. The merge gate is whatever `.github/workflows/ci.yml` runs.
+Read the ADR before touching the matching area. Active today: Ruff's config in `backend/pyproject.toml` and the `pre-commit` hook, which blocks a commit that adds Ruff violations to a file. mypy, coverage and `ruff format` are decided but not active: do not add them in passing and do not report them as run. The merge gate is whatever `.github/workflows/` runs.
 
 | Area | ADR |
 |---|---|
@@ -79,7 +79,7 @@ Read the ADR before touching the matching area. Active today: Ruff's config in `
 | Type checking | `docs/adr/0005-mypy-strict-in-domain-first.md` |
 | Docstrings and comments | `docs/adr/0006-selective-google-style-docstrings.md` |
 | Where documentation lives | `docs/adr/0007-markdown-docs-without-mkdocs-site.md` |
-| CI gates, coverage, dependency audit | `docs/adr/0008-backend-quality-gates-in-ci.md` |
+| CI gates, coverage, pre-commit hook | `docs/adr/0008-backend-quality-gates-in-ci.md` |
 
 ## Refactoring and tests
 
