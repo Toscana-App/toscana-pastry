@@ -13,8 +13,36 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+      pdfgenerator: ${{ steps.areas.outputs.pdfgenerator }}
+      arca-processor: ${{ steps.areas.outputs.arca-processor }}
+    steps:
+      - name: Check out the merge commit and its parents
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Select the areas this pull request touches
+        # Only pull requests are filtered; a push to main runs every job. The
+        # jobs below run unless their area is exactly 'false', so a failure
+        # here runs everything instead of skipping a required check.
+        id: areas
+        if: github.event_name == 'pull_request'
+        run: |
+          set -o pipefail
+          git diff --name-only --no-renames -z HEAD^1 HEAD \
+            | python3 .github/scripts/changed_areas.py | tee -a "$GITHUB_OUTPUT"
+
   frontend:
     name: Frontend (lint + typecheck + test + build)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.frontend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -104,6 +132,8 @@ jobs:
 
   frontend-lighthouse:
     name: Frontend (Lighthouse)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.frontend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -164,6 +194,8 @@ jobs:
 
   backend:
     name: Backend (pytest + Postgres)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -209,6 +241,62 @@ jobs:
       - name: Run tests
         run: uv run pytest -q -n 4 --dist loadgroup
 
+  pdfgenerator:
+    name: PDF generator (pytest)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.pdfgenerator != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pdfgenerator
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install the libraries WeasyPrint renders with
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 \
+            fonts-liberation fonts-dejavu-core
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install --quiet uv
+
+      - name: Install dependencies (locked)
+        run: uv sync --frozen
+
+      - name: Run tests
+        run: uv run pytest -q
+
+  arca-processor:
+    name: ARCA processor (vitest)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.arca-processor != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: arca-processor
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install dependencies (locked)
+        run: bun install --frozen-lockfile
+
+      - name: Run tests
+        run: bun run test
+
   compose:
     name: Compose (Postgres solo en loopback)
     runs-on: ubuntu-latest
@@ -217,7 +305,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Test the port check
+      - name: Test the CI scripts
         run: python3 -m unittest discover -s .github/scripts -v
 
       - name: Compose refuses to start without POSTGRES_PASSWORD

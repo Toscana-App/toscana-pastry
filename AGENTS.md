@@ -80,6 +80,7 @@ Known traps:
 - Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q -n 4 --dist loadgroup`. Both run the same suite; prefer `uv run`.
 - There is no migration runner and no table that records applied migrations. On startup the API runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
 - `next dev` rewrites `frontend/AGENTS.md` (the Next.js agent rules block). Leave that block as generated.
+- On a pull request CI runs only the areas it touches (`.github/scripts/changed_areas.py`); a path without a rule runs everything, and so does every push to `main`. A new top-level folder with tests needs its area there and its job in `ci.yml`.
 - CI also runs a Lighthouse job on `/` and `/contact` (performance 0.8; accessibility, best practices and SEO 0.9).
 
 ## Core rules
