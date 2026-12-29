@@ -8,7 +8,7 @@ adminProducts = frame {
   meta: {
     code: "frontend/src/modules/products/components/ProductsPage.tsx#ProductsPage",
     route: "/productos",
-    syncedCommit: "37369027ce91"
+    syncedCommit: "e3f007b3ed8d"
   },
   width: 1280px,
   height: 720px,

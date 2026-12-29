@@ -7,10 +7,10 @@ import "../components/forms.elyx" as forms
 recoverReset = frame {
   doc: "Nueva contraseña (/recuperar con token). Estados no dibujados: enlace inválido o vencido, medidor de fortaleza, contraseñas que no coinciden, envío y éxito (Contraseña actualizada).",
   meta: {
-    code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
+    code: "frontend/src/routes/recuperar.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordResetForm.tsx#PasswordResetForm",
     route: "/recuperar?token=",
-    syncedCommit: "58365d8ae1e4"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 1440px,
   height: 1000px,
