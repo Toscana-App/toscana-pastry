@@ -247,11 +247,28 @@ class SQLCalcProductRepository:
         page_size: int | None,
         rounding_mode: str,
     ) -> tuple[list[ListRow], int]:
-        rows, total = await self._matched_rows(q, category_id, "active", rounding_mode)
         if page_size is None:
-            return rows, total
-        start = (page - 1) * page_size
-        return rows[start : start + page_size], total
+            return await self._matched_rows(q, category_id, "active", rounding_mode)
+        filters = self._filters(q, category_id, "active")
+        total = (
+            await self.session.execute(
+                select(func.count()).select_from(CalcProductORM).where(*filters)
+            )
+        ).scalar_one()
+        orms = (
+            (
+                await self.session.execute(
+                    select(CalcProductORM)
+                    .where(*filters)
+                    .order_by(func.lower(CalcProductORM.name), CalcProductORM.id)
+                    .limit(page_size)
+                    .offset((page - 1) * page_size)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return await self._enrich(orms, rounding_mode), total
 
     async def dashboard_data(
         self, rounding_mode: str
