@@ -28,6 +28,7 @@ dev = [
     "aiosqlite>=0.20",  # in-memory DB for the test suite only
     "moto[s3,server]>=5",
     "ruff>=0.17.8",
+    "pytest-xdist>=3.6",
 ]
 
 [tool.uv]

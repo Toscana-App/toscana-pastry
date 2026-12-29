@@ -11,7 +11,9 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from pg_support import URL
+from pg_support import CLUSTER_GROUP, URL
+
+pytestmark = pytest.mark.xdist_group(CLUSTER_GROUP)
 
 MIGRATIONS = Path(__file__).resolve().parents[3] / "migrations"
 MIG_DB = "toscana_mig0029_test"
