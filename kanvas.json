@@ -1347,7 +1347,7 @@
     {
       "id": "GS-13",
       "title": "Lint frontend endurecido: outtrue + reglas propias (sin recargas ni title de ayuda)",
-      "state": "proposed",
+      "state": "review",
       "group": "GS",
       "deps": [],
       "at": "2026-12-29T19:25:56Z",
@@ -1358,6 +1358,16 @@
           "at": "2026-12-29T21:41:34Z",
           "by": "scrum-master",
           "text": "Entregado GS-13: PR https://github.com/Toscana-App/toscana-pastry/pull/242 (draft, open, no mergeado, no aprobado). Commits: bf765e81 (código) + b8f11b38 (sync Elyx). Gate verde desde frontend/: npx eslint src exit 0; npx tsc --noEmit exit 0; npm test 119 archivos / 1138 tests pasados; npm run build exit 0; design_sync check all [ok]. Pendiente aprobación de Gaspar en el navegador (proposed->todo solo por él)."
+        },
+        {
+          "at": "2026-12-29T21:48:03Z",
+          "by": "hermesito",
+          "text": "proposed -> todo: Gaspar aceptó la propuesta en el chat y delegó los cambios de estado en los agentes."
+        },
+        {
+          "at": "2026-12-29T21:48:03Z",
+          "by": "hermesito",
+          "text": "todo -> review: Entregado en https://github.com/Toscana-App/toscana-pastry/pull/242; CI verde en eb42e04b. Pendiente de revisión y merge."
         }
       ]
     },
