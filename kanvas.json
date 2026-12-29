@@ -1221,12 +1221,23 @@
     {
       "id": "CAL-02",
       "title": "Reformateo general del backend con Ruff (ADR 0004, paso 1)",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-01"],
       "at": "2026-12-29T02:13:00Z",
       "by": "hermes",
       "desc": "PR mecanico: ruff format y fixes seguros. Sin cambios de comportamiento. Mergear con merge commit, no squash.",
+      "notes": []
+    },
+    {
+      "id": "CAL-03",
+      "title": "Validar formato de Ruff en el pre-commit (ADR 0008)",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-02"],
+      "at": "2026-12-29T02:25:26Z",
+      "by": "hermes",
+      "desc": "El hook bloquea tambien un archivo del backend sin formatear.",
       "notes": []
     }
   ]

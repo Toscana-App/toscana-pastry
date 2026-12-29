@@ -33,10 +33,9 @@ uv run pytest -q tests/unit --cov=domain --cov-fail-under=90
   y una vez por semana, y falla con cualquiera. Una sin arreglo se exceptúa con
   `--ignore-vuln <ID>`, el motivo y un issue, como CVE-2026-137940 (#201).
 - **Ruff en pre-commit**: `.githooks/pre-commit` revisa el contenido en stage de
-  los `.py` del backend y bloquea el commit si un archivo queda con más avisos
-  que en `HEAD`. Así la deuda existente no frena el trabajo, pero no crece. Un
-  archivo nuevo entra limpio. No revisa el formato hasta que se mergee el PR
-  mecánico del ADR 0004. Se activa una vez por clon:
+  los `.py` del backend. Bloquea el commit si un archivo no está formateado o si
+  queda con más avisos de lint que en `HEAD`. Así la deuda existente no frena el trabajo, pero no crece. Un
+  archivo nuevo entra limpio. Se activa una vez por clon:
   `git config core.hooksPath .githooks`.
 - **Sin el framework `pre-commit`**: el repo ya usa `.githooks/`; no se suma una
   segunda configuración. El hook se puede saltear con `--no-verify`, por eso no
