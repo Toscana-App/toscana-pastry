@@ -1353,7 +1353,13 @@
       "at": "2026-12-29T19:25:56Z",
       "by": "scrum-master",
       "desc": "Endurecer lint frontend (Vite + TanStack Router + Chakra v3): outtrue ^1.1 (devDependency unica, autorizada por Gaspar) + reglas propias no-restricted-syntax contra <a href=\"/...\"> interno / window.location y title como texto de ayuda, corrigiendo los hallazgos en el mismo PR. Baseline (0 hallazgos en origin/main c77da524): 14 outtrue/link-for-navigation, 1 outtrue/no-redundant-aria-label (Navbar.tsx), 8 recargas completas (LoginForm, PasswordRecoveryForm, PasswordResetForm, RegistrationForm), 3 title (InvoiceDetail, OrderDetailPage, OrdersPage), 2 campos sin label (DocumentDetail ~360, TagsInput ~55). ODD: odd/tasks/lint-guardrails.md. Brief: odd/briefs/lint-guardrails.md. Branch: chore/lint-guardrails (worktree .worktrees/lint-guardrails). 1 PR, frontend-developer. Gate: npx eslint src, tsc, vitest, build. Prohibido: shadcn CLI, vendorizar fluid-guardrails/, skill de Fluid, tocar el diseno (DESIGN.md manda).",
-      "notes": []
+      "notes": [
+        {
+          "at": "2026-12-29T21:41:34Z",
+          "by": "scrum-master",
+          "text": "Entregado GS-13: PR https://github.com/Toscana-App/toscana-pastry/pull/242 (draft, open, no mergeado, no aprobado). Commits: bf765e81 (código) + b8f11b38 (sync Elyx). Gate verde desde frontend/: npx eslint src exit 0; npx tsc --noEmit exit 0; npm test 119 archivos / 1138 tests pasados; npm run build exit 0; design_sync check all [ok]. Pendiente aprobación de Gaspar en el navegador (proposed->todo solo por él)."
+        }
+      ]
     },
     {
       "id": "CI-03",
