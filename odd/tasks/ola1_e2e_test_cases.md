@@ -60,7 +60,7 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 - Given orden `sent`: `H` 20 a 1200.
 - When `A` recibe `H` 20 con `unit_price` 1500.
 - Then 200.
-- DB (D2 = ultimo costo): `price_per_unit = 15.00`; `purchase_order_lines.unit_price = 12.00` (lo ordenado no se pisa). Si D2 = promedio ponderado: `(10*10.00 + 20*15.00)/30 = 13.33`.
+- DB (D2 = ultimo costo): `price_per_unit = 15.00`; `purchase_order_lines.unit_price = 12.00` (lo ordenado no se pisa).
 
 ### BE-PO-05 El costo nuevo llega al precio de producto sin persistirlo (happy)
 - Given `T` con su precio leido antes; orden `sent` de `H` a 2000.
@@ -155,7 +155,7 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 ### BE-PO-20 Borrar proveedor o insumo con orden abierta (error, depende de D10)
 - Given orden `sent` de `P1` con `H`.
 - When `A` borra `P1` y, aparte, `H`.
-- Then recomendado: 409.
+- Then 409.
 - DB: sin cambios; proveedor, insumo y orden siguen.
 
 ## Compras — frontend
@@ -260,8 +260,8 @@ HAVING i.stock_qty::numeric <> b.stock_qty + COALESCE(SUM(m.qty_delta::numeric),
 ### BE-CS-09 Consumo durante el conteo (depende de D7)
 - Given sesion abierta con `H` esperado 10.
 - When se confirma un pedido que consume 1 kg (stock 9), se cuenta `H` 8 y se cierra.
-- Then segun D7. Recomendado: ajuste = contado - esperado = -2.
-- DB (recomendado): movimientos `pedido -1` y `ajuste -2`; stock `7`. Ese resultado asume que el conteo (8) se hizo antes de consumir; si se conto despues, seria incorrecto. Por eso D7 lo tiene que decidir el dueno.
+- Then (D7) ajuste = contado - esperado = -2.
+- DB: movimientos `pedido -1` y `ajuste -2`; stock `7`. Ese resultado asume que el conteo (8) se hizo antes de consumir; si se conto despues, seria incorrecto. D7 aprobada con este limite: al cerrar se avisa que insumos se movieron.
 
 ### BE-CS-10 Ajuste que dejaria stock negativo (error)
 - Given esperado 10; antes del cierre el stock baja a 1; contado 0 (ajuste -10).
@@ -338,7 +338,7 @@ Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/s
 
 ### BE-RS-04 Pedido anulado (depende de D6)
 - Given pedido confirmado y despues cancelado (6 kg).
-- Then recomendado: `consumed_qty` 0.
+- Then `consumed_qty` 0.
 - DB: existen `pedido -6` y `anulacion +6` con el mismo `ref`; stock igual al inicial.
 
 ### BE-RS-05 Parametros y permisos (error)
@@ -372,13 +372,13 @@ Los consumos se generan confirmando pedidos reales (`PATCH /api/v1/orders/{id}/s
 - Then primero rechazo, despues 200.
 - DB: tras el rechazo, pedido en `new` y sin movimientos; al final `confirmed`, stock `15`.
 
-## Decisiones nuevas que salieron al escribir los casos (pendientes de OK del dueno)
+## Decisiones D6-D10 (aprobadas por Gaspar, 2026-12-28)
 
-- **D6 consumo neto de anulaciones.** S4 dice solo `pedido`, pero cancelar un pedido confirmado escribe `anulacion` (`domain/use_cases/order_stock_effects.py`). Recomendacion: restar las anulaciones; si no, se sugiere reponer de mas.
-- **D7 movimientos durante un conteo abierto.** El esperado se congela al abrir. Recomendacion: ajuste = contado - esperado, y avisar en el cierre los insumos que se movieron desde la apertura.
-- **D8 runner de navegador.** `frontend/e2e/` solo tiene un script `.mjs`; no hay runner declarado. Recomendacion: agregar `@playwright/test` como devDependency. Es una dependencia nueva y requiere OK.
-- **D9 reenvio de una recepcion parcial.** Sin clave de idempotencia, repetir un request parcial acredita dos veces (BE-PO-15 solo cubre la recepcion total). Recomendacion: `Idempotency-Key` en `receive`, como en pedidos (`OrderIdempotencyKeyORM`).
-- **D10 borrar proveedor o insumo con orden abierta.** Recomendacion: 409.
+- **D6 consumo neto de anulaciones.** S4 dice solo `pedido`, pero cancelar un pedido confirmado escribe `anulacion` (`domain/use_cases/order_stock_effects.py`). Decision: restar las anulaciones; si no, se sugiere reponer de mas.
+- **D7 movimientos durante un conteo abierto.** El esperado se congela al abrir. Decision: ajuste = contado - esperado, y avisar en el cierre los insumos que se movieron desde la apertura.
+- **D8 runner de navegador.** `frontend/e2e/` solo tiene un script `.mjs`; no hay runner declarado. Decision: agregar `@playwright/test` como devDependency. Dependencia nueva, aprobada.
+- **D9 reenvio de una recepcion parcial.** Sin clave de idempotencia, repetir un request parcial acredita dos veces (BE-PO-15 solo cubre la recepcion total). Decision: `Idempotency-Key` en `receive`, como en pedidos (`OrderIdempotencyKeyORM`).
+- **D10 borrar proveedor o insumo con orden abierta.** Decision: 409.
 
 ## Fuera de cobertura
 

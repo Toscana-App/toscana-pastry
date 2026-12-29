@@ -263,3 +263,22 @@ Log de dudas que el orquestador (sesión de pi) no puede resolver solo. El usuar
 - **PB4**: en v1, los pedidos de una cuenta eliminada muestran "Cliente eliminado" solo como texto, sin estilo especial (Gaspar, 2026-12-19 04:01 UTC, vía scrum-master).
 
 **Decisión propuesta (lo que voy a hacer)**: implementar US-BAJA-01..05 con estas decisiones. Cambiar cualquiera requiere actualizar el ODD correspondiente antes del código.
+
+---
+
+## [CERRADA por decisión] 2026-12-28 — Ola 1 (compras + conteo de inventario): D1-D10
+
+**Contexto**: `odd/tasks/ola1_nucleo_stock_costo.md` dejó diez decisiones abiertas.
+
+**Decisiones** (Gaspar, 2026-12-28, todas según la recomendación):
+
+- **D1**: el proveedor es el de la calculadora (`CalcSupplier`).
+- **D2**: el costo del insumo es el de la última recepción.
+- **D3**: causas de ajuste en catálogo cerrado.
+- **D4**: ventana de sugerencia de 30 días, editable.
+- **D5**: sin dependencias nuevas, salvo D8.
+- **D6**: las anulaciones se restan del consumo.
+- **D7**: ajuste = contado - esperado, avisando qué insumos se movieron.
+- **D8**: se agrega `@playwright/test` como devDependency.
+- **D9**: `Idempotency-Key` en la recepción.
+- **D10**: no se borra un proveedor o insumo con una orden abierta (409).
