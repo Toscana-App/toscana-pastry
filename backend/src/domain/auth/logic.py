@@ -52,8 +52,8 @@ def decode_access_token(token: str) -> Dict[str, Any]:
         payload = jwt.decode(
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
         )
-    except jwt.PyJWTError:
-        raise ValueError("Invalid token")
+    except jwt.PyJWTError as exc:
+        raise ValueError("Invalid token") from exc
     if payload.get("type") != "access":
         raise ValueError("Not an access token")
     return payload
@@ -67,8 +67,8 @@ def decode_refresh_token(token: str) -> Dict[str, Any]:
             algorithms=[settings.ALGORITHM],
             options={"require": ["exp", "sub", "jti", "fam"]},
         )
-    except jwt.PyJWTError:
-        raise ValueError("Invalid refresh token")
+    except jwt.PyJWTError as exc:
+        raise ValueError("Invalid refresh token") from exc
     if payload.get("type") != "refresh":
         raise ValueError("Not a refresh token")
     return payload

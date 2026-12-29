@@ -77,11 +77,11 @@ async def list_business_applications(
 ):
     try:
         application_status = BusinessApplicationStatus(status)
-    except ValueError:
+    except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Estado inválido: {status}",
-        )
+        ) from exc
     items = await ListBusinessApplications(application_repo, user_repo).execute(
         application_status
     )
@@ -101,16 +101,16 @@ async def _decide(
         application = await DecideBusinessApplication(
             application_repo, user_repo
         ).execute(application_id, decision)
-    except ApplicationNotFoundError:
+    except ApplicationNotFoundError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
             detail="La solicitud de negocio no existe.",
-        )
+        ) from exc
     except ApplicationAlreadyDecided as e:
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
             detail=str(e),
-        )
+        ) from e
     return BusinessApplicationDecisionResponse(
         id=application.id, status=application.status.value
     )

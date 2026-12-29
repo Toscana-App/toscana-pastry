@@ -34,11 +34,11 @@ async def get_profile(
 ):
     try:
         profile = await GetUserProfile(user_repo).execute(current_user.id)
-    except UserNotFoundError:
+    except UserNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Usuario inexistente",
-        )
+        ) from exc
     return _response(profile)
 
 
@@ -52,14 +52,14 @@ async def update_profile(
         profile = await UpdateUserProfile(user_repo).execute(
             current_user.id, **payload.model_dump(exclude_unset=True)
         )
-    except UserNotFoundError:
+    except UserNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Usuario inexistente",
-        )
+        ) from exc
     except ProfileValidationError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
-        )
+        ) from e
     return _response(profile)

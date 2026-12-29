@@ -179,7 +179,7 @@ async def _derive_items(
     except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
 
 @router.get("", response_model=BudgetListResponse)
@@ -597,23 +597,23 @@ async def convert_to_order(
     )
     try:
         result = await use_case.execute(budget_id)
-    except BudgetNotFoundError:
+    except BudgetNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
-        )
-    except BudgetAlreadyConvertedError:
+        ) from exc
+    except BudgetAlreadyConvertedError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=BUDGET_ALREADY_CONVERTED_DETAIL,
-        )
-    except BudgetNotConvertibleError:
+        ) from exc
+    except BudgetNotConvertibleError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="budget_not_sent"
-        )
+        ) from exc
     except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     return ConvertToOrderResponse(order_id=result.order_id, seq=result.seq)
 
 
@@ -631,7 +631,7 @@ async def send_budget(
     try:
         sent = transition_to_sent(budget)
     except NoBudgetChangesError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     saved = await budget_repo.mark_sent(sent)
     return _detail_response(saved)
 
@@ -654,7 +654,7 @@ async def budget_whatsapp_link(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
     now = datetime.datetime.now(datetime.timezone.utc)
     settings = await GetSettings(settings_repo).execute()

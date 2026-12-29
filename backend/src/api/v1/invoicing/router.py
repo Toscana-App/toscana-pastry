@@ -200,10 +200,10 @@ async def create_invoice(
     )
     try:
         invoice = await use_case.execute(request)
-    except OrderNotFoundError:
+    except OrderNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="pedido_no_encontrado"
-        )
+        ) from exc
     except InvoiceValidationError as exc:
         if exc.code == "pedido_ya_facturado":
             existing = getattr(exc, "invoice", None)

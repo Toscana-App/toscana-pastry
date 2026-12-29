@@ -42,8 +42,8 @@ def clean_phone(value: str) -> str:
 def clean_birthdate(value: str) -> datetime.date:
     try:
         birthdate = datetime.date.fromisoformat(value)
-    except ValueError:
-        raise ProfileValidationError("La fecha de nacimiento no es válida")
+    except ValueError as exc:
+        raise ProfileValidationError("La fecha de nacimiento no es válida") from exc
     if birthdate.year < MIN_BIRTHDATE_YEAR:
         raise ProfileValidationError(
             f"La fecha de nacimiento debe ser desde el año {MIN_BIRTHDATE_YEAR}"

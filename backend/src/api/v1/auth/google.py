@@ -149,11 +149,11 @@ async def _verified_google_payload(
     except InvalidGoogleTokenError as exc:
         logger.warning("google: invalid token: %s", exc)
         raise _unauthorized_google() from exc
-    except GoogleSignInNotConfiguredError:
+    except GoogleSignInNotConfiguredError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=NOT_CONFIGURED_DETAIL,
-        )
+        ) from exc
 
     preauth = request.cookies.get(GOOGLE_PREAUTH_COOKIE)
     expected = await nonce_repo.consume(preauth) if preauth else None
@@ -227,9 +227,11 @@ async def google_link(
             current_user, payload["sub"], payload.get("email")
         )
     except GoogleLinkEmailMismatchError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)
+        ) from exc
     except GoogleLinkAlreadyLinkedError as exc:
-        raise _conflict("already_linked", str(exc))
+        raise _conflict("already_linked", str(exc)) from exc
     logger.info("google link success user_id=%s", user.id)
     assert user.google_id is not None
     return GoogleLinkResponse(
