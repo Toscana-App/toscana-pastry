@@ -24,4 +24,4 @@ For BE-PO-18, BE-PO-19, BE-CS-12 and BE-CS-13 write the recommendation in the te
 - `git diff origin/main --stat` shows only the files in Scope.
 - Every case in the test cases file maps to a route and status code in the specs; fix nothing in the cases, report mismatches in the PR body.
 - Repository-relative paths only. PR body follows `.claude/rules/pull-requests.md`.
-- The pre-push hook fails on `components/cards.elyx` and `screens/login.elyx`, stale on main: the owner allows `--no-verify` for this docs branch only.
+- The pre-push hook fails on `components/cards.elyx` and `screens/login.elyx`, stale on main. The owner approved `--no-verify` for the earlier Ola 1 docs pushes and asked for an automatic process: use it only while this branch touches no frontend file, and say so in the PR body.

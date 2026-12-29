@@ -1004,7 +1004,7 @@
     {
       "id": "STK-01",
       "title": "Ola 1 T0: docs - spec de compras y conteo fisico",
-      "state": "todo",
+      "state": "doing",
       "group": "STK",
       "deps": [],
       "at": "2026-12-28T16:00:00Z",
