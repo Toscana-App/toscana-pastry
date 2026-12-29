@@ -11,7 +11,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
 import { z } from "zod";
 
-export const Route = createFileRoute("/admin/ingredients/$id")({
+export const Route = createFileRoute("/admin/ingredients/$id/")({
+  head: () => ({ meta: [{ title: "Detalle del ingrediente · Administración" }] }),
   loader: ({ params }) => {
     const parsed = z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) > 0, "invalid id").safeParse(params.id);
     if (!parsed.success) throw redirect({ to: "/admin/ingredients" });

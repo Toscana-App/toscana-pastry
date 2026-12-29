@@ -1,52 +1,56 @@
 "use client"
 
 import { IconButton } from "@chakra-ui/react"
-import { createContext, useCallback, useContext, useEffect, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react"
 
-type Theme = "light" | "dark" | "system"
+type ColorMode = "light" | "dark"
+type Theme = ColorMode | "system"
 
-const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
-  theme: "system",
-  setTheme: () => {},
+// Same key next-themes used, so saved preferences survive the migration.
+const STORAGE_KEY = "theme"
+const DARK_QUERY = "(prefers-color-scheme: dark)"
+
+const ColorModeContext = createContext<{ colorMode: ColorMode; setColorMode: (mode: Theme) => void }>({
+  colorMode: "light",
+  setColorMode: () => {},
 })
 
-export function useTheme() {
-  return useContext(ThemeContext)
+function readStoredTheme(): Theme {
+  const stored = window.localStorage.getItem(STORAGE_KEY)
+  return stored === "light" || stored === "dark" ? stored : "system"
 }
 
-function resolveTheme(theme: Theme): "light" | "dark" {
-  if (theme !== "system") return theme
-  return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light"
+function subscribeToSystemMode(onChange: () => void) {
+  const media = window.matchMedia(DARK_QUERY)
+  media.addEventListener("change", onChange)
+  return () => media.removeEventListener("change", onChange)
+}
+
+function systemPrefersDark() {
+  return window.matchMedia(DARK_QUERY).matches
 }
 
 export function ColorModeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system")
+  const [theme, setTheme] = useState<Theme>(readStoredTheme)
+  const prefersDark = useSyncExternalStore(subscribeToSystemMode, systemPrefersDark)
+  const colorMode: ColorMode = theme === "system" ? (prefersDark ? "dark" : "light") : theme
 
-  useEffect(() => {
-    const stored = window.localStorage.getItem("chakra-ui-color-mode")
-    if (stored === "light" || stored === "dark" || stored === "system") setThemeState(stored)
-  }, [])
-
-  const setTheme = useCallback((next: Theme) => {
-    window.localStorage.setItem("chakra-ui-color-mode", next)
-    setThemeState(next)
+  const setColorMode = useCallback((next: Theme) => {
+    window.localStorage.setItem(STORAGE_KEY, next)
+    setTheme(next)
   }, [])
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", resolveTheme(theme) === "dark")
-  }, [theme])
+    document.documentElement.classList.toggle("dark", colorMode === "dark")
+    document.documentElement.classList.toggle("light", colorMode === "light")
+    document.documentElement.style.colorScheme = colorMode
+  }, [colorMode])
 
-  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
+  return <ColorModeContext.Provider value={{ colorMode, setColorMode }}>{children}</ColorModeContext.Provider>
 }
 
 export function useColorMode() {
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const colorMode = mounted ? resolveTheme(theme) : undefined
-  return { colorMode, setColorMode: setTheme }
+  return useContext(ColorModeContext)
 }
 
 export function ColorModeButton() {
@@ -70,7 +74,7 @@ function SunIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
     </svg>
   )
 }
@@ -78,7 +82,7 @@ function SunIcon() {
 function MoonIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21.12 12.79z" />
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   )
 }

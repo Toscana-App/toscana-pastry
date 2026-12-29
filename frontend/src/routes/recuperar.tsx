@@ -35,11 +35,12 @@ function RecuperarPage() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 import { recoverySearchSchema } from "@/router/searchSchemas";
 
 export const Route = createFileRoute("/recuperar")({
+  head: () => ({ meta: [{ title: "Recuperar contraseña · Pastelería Toscana" }] }),
   validateSearch: recoverySearchSchema,
   errorComponent: RouteErrorFallback,
   component: RecuperarPage,

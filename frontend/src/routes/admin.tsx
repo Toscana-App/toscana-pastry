@@ -12,4 +12,6 @@ function AdminLayout() {
   );
 }
 
-export const Route = createFileRoute("/admin")({ component: AdminLayout });
+export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [{ title: "Administración" }] }),
+  component: AdminLayout });

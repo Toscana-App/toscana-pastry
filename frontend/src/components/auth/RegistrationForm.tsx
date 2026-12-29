@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter, useSearchParams } from "@/router/navigation";
+import { runtimeHref } from "@/router/href";
 import {
   Alert,
   Button,
@@ -119,7 +120,7 @@ export default function RegistrationForm() {
         .then(() => {
           gooeyToast.success("Cuenta creada. ¡Bienvenido!");
           const target = safeRedirectTarget(searchParams.get("from"), "/");
-          router.replace(target);
+          router.replace(runtimeHref(target));
         })
         .catch((err: unknown) => {
           const described = describeRegisterError(err);

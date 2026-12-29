@@ -12,4 +12,6 @@ function OrdersLayout() {
   );
 }
 
-export const Route = createFileRoute("/pedidos")({ component: OrdersLayout });
+export const Route = createFileRoute("/pedidos")({
+  head: () => ({ meta: [{ title: "Pedidos" }] }),
+  component: OrdersLayout });

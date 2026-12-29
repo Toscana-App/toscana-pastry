@@ -17,6 +17,7 @@ import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallback
 import { z } from "zod";
 
 export const Route = createFileRoute("/presupuestos/$id/editar")({
+  head: () => ({ meta: [{ title: "Editar presupuesto · Presupuestos" }] }),
   loader: ({ params }) => {
     const parsed = z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) > 0, "invalid id").safeParse(params.id);
     if (!parsed.success) throw redirect({ to: "/presupuestos" });

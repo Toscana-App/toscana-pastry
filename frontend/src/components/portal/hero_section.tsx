@@ -1,7 +1,8 @@
 "use client"
 
 import { Badge, Box, Button, Container, Flex, Grid, Heading, Icon, Stack, Text } from "@chakra-ui/react"
-import { Link as NextLink } from "@/router/navigation";import { HeroSearchNav } from "@/components/layout/HeroSearchNav"
+import { Link as NextLink } from "@/router/navigation";
+import { HeroSearchNav } from "@/components/layout/HeroSearchNav"
 
 type HeroIcon = "leaf" | "cake-slice"
 

@@ -20,7 +20,7 @@ import { toaster } from "@/lib/toaster";
 import { arcaService } from "@/modules/arca/service";
 import { ArcaApiError } from "@/modules/arca/errors";
 import { arcaInvoiceTypeLabel } from "@/modules/arca/invoice-types";
-import type { ArcaInvoice, ArcaInvoiceListResponse } from "@/modules/arca/types";
+import type { ArcaInvoiceListResponse } from "@/modules/arca/types";
 
 const fmtMoney = (n: number | null | undefined) =>
   n == null

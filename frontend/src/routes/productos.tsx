@@ -12,4 +12,6 @@ function ProductsLayout() {
   );
 }
 
-export const Route = createFileRoute("/productos")({ component: ProductsLayout });
+export const Route = createFileRoute("/productos")({
+  head: () => ({ meta: [{ title: "Productos" }] }),
+  component: ProductsLayout });

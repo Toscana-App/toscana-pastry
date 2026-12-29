@@ -26,8 +26,8 @@ function HomePage() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 import { catalogSearchSchema } from "@/router/searchSchemas";
 
 export const Route = createFileRoute("/")({

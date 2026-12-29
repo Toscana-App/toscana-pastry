@@ -6,10 +6,11 @@ function AdminIngredientsRoute() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 
-export const Route = createFileRoute("/admin/ingredients")({
+export const Route = createFileRoute("/admin/ingredients/")({
+  head: () => ({ meta: [{ title: "Ingredientes · Administración" }] }),
   errorComponent: RouteErrorFallback,
   component: AdminIngredientsRoute,
 });

@@ -26,7 +26,9 @@ function PortalLayout() {
   const canAccess = isPortalRole(user?.role) || (isProfilePage && user?.role === "admin");
 
   useEffect(() => {
-    if (loading) return;
+    // Once the redirect is in flight the URL is already /login: running again
+    // would overwrite `from` with the login page itself.
+    if (loading || pathname === "/login") return;
     if (!isAuthenticated) {
       router.replace(`/login?from=${encodeURIComponent(pathname)}`);
     } else if (!canAccess) {

@@ -15,6 +15,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EntregaRouteImport } from './routes/entrega'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PedidosRouteImport } from './routes/pedidos'
 import { Route as PresupuestosRouteImport } from './routes/presupuestos'
 import { Route as ProductosRouteImport } from './routes/productos'
@@ -27,43 +28,43 @@ import { Route as PortalCheckoutRouteImport } from './routes/_portal/checkout'
 import { Route as PortalMyOrdersRouteImport } from './routes/_portal/my-orders'
 import { Route as PortalProfileRouteImport } from './routes/_portal/profile'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminArcaRouteImport } from './routes/admin/arca'
-import { Route as AdminIngredientsRouteImport } from './routes/admin/ingredients'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as EntregaTokenRouteImport } from './routes/entrega/$token'
-import { Route as OnboardingBusinessRouteImport } from './routes/onboarding/business'
 import { Route as OnboardingChoiceRouteImport } from './routes/onboarding/choice'
 import { Route as OnboardingPersonalRouteImport } from './routes/onboarding/personal'
 import { Route as OnboardingTenantRouteImport } from './routes/onboarding/tenant'
 import { Route as PedidosIndexRouteImport } from './routes/pedidos/index'
-import { Route as PedidosIdRouteImport } from './routes/pedidos/$id'
 import { Route as PedidosNuevoRouteImport } from './routes/pedidos/nuevo'
 import { Route as PresupuestosIndexRouteImport } from './routes/presupuestos/index'
-import { Route as PresupuestosIdRouteImport } from './routes/presupuestos/$id'
 import { Route as PresupuestosNuevoRouteImport } from './routes/presupuestos/nuevo'
 import { Route as ProductosIndexRouteImport } from './routes/productos/index'
-import { Route as ProductosIdRouteImport } from './routes/productos/$id'
 import { Route as ProductosNewRouteImport } from './routes/productos/new'
 import { Route as PortalTiendaIdRouteImport } from './routes/_portal/tienda/$id'
-import { Route as AdminArcaDocumentosRouteImport } from './routes/admin/arca/documentos'
+import { Route as AdminArcaIndexRouteImport } from './routes/admin/arca/index'
 import { Route as AdminArcaEmisoresRouteImport } from './routes/admin/arca/emisores'
-import { Route as AdminArcaEsperadasRouteImport } from './routes/admin/arca/esperadas'
-import { Route as AdminArcaFacturasRouteImport } from './routes/admin/arca/facturas'
 import { Route as AdminArcaReconciliacionRouteImport } from './routes/admin/arca/reconciliacion'
 import { Route as AdminCalculatorMaterialsRouteImport } from './routes/admin/calculator/materials'
-import { Route as AdminCalculatorProductsRouteImport } from './routes/admin/calculator/products'
 import { Route as AdminCalculatorSettingsRouteImport } from './routes/admin/calculator/settings'
-import { Route as AdminIngredientsIdRouteImport } from './routes/admin/ingredients/$id'
+import { Route as AdminIngredientsIndexRouteImport } from './routes/admin/ingredients/index'
 import { Route as AdminIngredientsNewRouteImport } from './routes/admin/ingredients/new'
+import { Route as OnboardingBusinessIndexRouteImport } from './routes/onboarding/business/index'
 import { Route as OnboardingBusinessStatusRouteImport } from './routes/onboarding/business/status'
+import { Route as PedidosIdIndexRouteImport } from './routes/pedidos/$id/index'
 import { Route as PedidosIdEditarRouteImport } from './routes/pedidos/$id/editar'
+import { Route as PresupuestosIdIndexRouteImport } from './routes/presupuestos/$id/index'
 import { Route as PresupuestosIdEditarRouteImport } from './routes/presupuestos/$id/editar'
+import { Route as ProductosIdIndexRouteImport } from './routes/productos/$id/index'
 import { Route as ProductosIdEditRouteImport } from './routes/productos/$id/edit'
+import { Route as AdminArcaDocumentosIndexRouteImport } from './routes/admin/arca/documentos/index'
 import { Route as AdminArcaDocumentosIdRouteImport } from './routes/admin/arca/documentos/$id'
+import { Route as AdminArcaEsperadasIndexRouteImport } from './routes/admin/arca/esperadas/index'
 import { Route as AdminArcaEsperadasIdRouteImport } from './routes/admin/arca/esperadas/$id'
+import { Route as AdminArcaFacturasIndexRouteImport } from './routes/admin/arca/facturas/index'
 import { Route as AdminArcaFacturasIdRouteImport } from './routes/admin/arca/facturas/$id'
+import { Route as AdminCalculatorProductsIndexRouteImport } from './routes/admin/calculator/products/index'
 import { Route as AdminCalculatorProductsIdRouteImport } from './routes/admin/calculator/products/$id'
 import { Route as AdminCalculatorProductsNewRouteImport } from './routes/admin/calculator/products/new'
+import { Route as AdminIngredientsIdIndexRouteImport } from './routes/admin/ingredients/$id/index'
 import { Route as AdminIngredientsIdEditRouteImport } from './routes/admin/ingredients/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -93,6 +94,11 @@ const EntregaRoute = EntregaRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PedidosRoute = PedidosRouteImport.update({
@@ -155,16 +161,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminArcaRoute = AdminArcaRouteImport.update({
-  id: '/arca',
-  path: '/arca',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminIngredientsRoute = AdminIngredientsRouteImport.update({
-  id: '/ingredients',
-  path: '/ingredients',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -175,34 +171,24 @@ const EntregaTokenRoute = EntregaTokenRouteImport.update({
   path: '/$token',
   getParentRoute: () => EntregaRoute,
 } as any)
-const OnboardingBusinessRoute = OnboardingBusinessRouteImport.update({
-  id: '/onboarding/business',
-  path: '/onboarding/business',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OnboardingChoiceRoute = OnboardingChoiceRouteImport.update({
-  id: '/onboarding/choice',
-  path: '/onboarding/choice',
-  getParentRoute: () => rootRouteImport,
+  id: '/choice',
+  path: '/choice',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const OnboardingPersonalRoute = OnboardingPersonalRouteImport.update({
-  id: '/onboarding/personal',
-  path: '/onboarding/personal',
-  getParentRoute: () => rootRouteImport,
+  id: '/personal',
+  path: '/personal',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const OnboardingTenantRoute = OnboardingTenantRouteImport.update({
-  id: '/onboarding/tenant',
-  path: '/onboarding/tenant',
-  getParentRoute: () => rootRouteImport,
+  id: '/tenant',
+  path: '/tenant',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const PedidosIndexRoute = PedidosIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PedidosRoute,
-} as any)
-const PedidosIdRoute = PedidosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
   getParentRoute: () => PedidosRoute,
 } as any)
 const PedidosNuevoRoute = PedidosNuevoRouteImport.update({
@@ -215,11 +201,6 @@ const PresupuestosIndexRoute = PresupuestosIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PresupuestosRoute,
 } as any)
-const PresupuestosIdRoute = PresupuestosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => PresupuestosRoute,
-} as any)
 const PresupuestosNuevoRoute = PresupuestosNuevoRouteImport.update({
   id: '/nuevo',
   path: '/nuevo',
@@ -228,11 +209,6 @@ const PresupuestosNuevoRoute = PresupuestosNuevoRouteImport.update({
 const ProductosIndexRoute = ProductosIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ProductosRoute,
-} as any)
-const ProductosIdRoute = ProductosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
   getParentRoute: () => ProductosRoute,
 } as any)
 const ProductosNewRoute = ProductosNewRouteImport.update({
@@ -245,30 +221,20 @@ const PortalTiendaIdRoute = PortalTiendaIdRouteImport.update({
   path: '/tienda/$id',
   getParentRoute: () => PortalRoute,
 } as any)
-const AdminArcaDocumentosRoute = AdminArcaDocumentosRouteImport.update({
-  id: '/documentos',
-  path: '/documentos',
-  getParentRoute: () => AdminArcaRoute,
+const AdminArcaIndexRoute = AdminArcaIndexRouteImport.update({
+  id: '/arca/',
+  path: '/arca/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminArcaEmisoresRoute = AdminArcaEmisoresRouteImport.update({
-  id: '/emisores',
-  path: '/emisores',
-  getParentRoute: () => AdminArcaRoute,
-} as any)
-const AdminArcaEsperadasRoute = AdminArcaEsperadasRouteImport.update({
-  id: '/esperadas',
-  path: '/esperadas',
-  getParentRoute: () => AdminArcaRoute,
-} as any)
-const AdminArcaFacturasRoute = AdminArcaFacturasRouteImport.update({
-  id: '/facturas',
-  path: '/facturas',
-  getParentRoute: () => AdminArcaRoute,
+  id: '/arca/emisores',
+  path: '/arca/emisores',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminArcaReconciliacionRoute = AdminArcaReconciliacionRouteImport.update({
-  id: '/reconciliacion',
-  path: '/reconciliacion',
-  getParentRoute: () => AdminArcaRoute,
+  id: '/arca/reconciliacion',
+  path: '/arca/reconciliacion',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminCalculatorMaterialsRoute =
   AdminCalculatorMaterialsRouteImport.update({
@@ -276,78 +242,120 @@ const AdminCalculatorMaterialsRoute =
     path: '/calculator/materials',
     getParentRoute: () => AdminRoute,
   } as any)
-const AdminCalculatorProductsRoute = AdminCalculatorProductsRouteImport.update({
-  id: '/calculator/products',
-  path: '/calculator/products',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminCalculatorSettingsRoute = AdminCalculatorSettingsRouteImport.update({
   id: '/calculator/settings',
   path: '/calculator/settings',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminIngredientsIdRoute = AdminIngredientsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AdminIngredientsRoute,
+const AdminIngredientsIndexRoute = AdminIngredientsIndexRouteImport.update({
+  id: '/ingredients/',
+  path: '/ingredients/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminIngredientsNewRoute = AdminIngredientsNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AdminIngredientsRoute,
+  id: '/ingredients/new',
+  path: '/ingredients/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const OnboardingBusinessIndexRoute = OnboardingBusinessIndexRouteImport.update({
+  id: '/business/',
+  path: '/business/',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const OnboardingBusinessStatusRoute =
   OnboardingBusinessStatusRouteImport.update({
-    id: '/status',
-    path: '/status',
-    getParentRoute: () => OnboardingBusinessRoute,
+    id: '/business/status',
+    path: '/business/status',
+    getParentRoute: () => OnboardingRoute,
   } as any)
+const PedidosIdIndexRoute = PedidosIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => PedidosRoute,
+} as any)
 const PedidosIdEditarRoute = PedidosIdEditarRouteImport.update({
-  id: '/editar',
-  path: '/editar',
-  getParentRoute: () => PedidosIdRoute,
+  id: '/$id/editar',
+  path: '/$id/editar',
+  getParentRoute: () => PedidosRoute,
+} as any)
+const PresupuestosIdIndexRoute = PresupuestosIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => PresupuestosRoute,
 } as any)
 const PresupuestosIdEditarRoute = PresupuestosIdEditarRouteImport.update({
-  id: '/editar',
-  path: '/editar',
-  getParentRoute: () => PresupuestosIdRoute,
+  id: '/$id/editar',
+  path: '/$id/editar',
+  getParentRoute: () => PresupuestosRoute,
+} as any)
+const ProductosIdIndexRoute = ProductosIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => ProductosRoute,
 } as any)
 const ProductosIdEditRoute = ProductosIdEditRouteImport.update({
-  id: '/edit',
-  path: '/edit',
-  getParentRoute: () => ProductosIdRoute,
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => ProductosRoute,
 } as any)
+const AdminArcaDocumentosIndexRoute =
+  AdminArcaDocumentosIndexRouteImport.update({
+    id: '/arca/documentos/',
+    path: '/arca/documentos/',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminArcaDocumentosIdRoute = AdminArcaDocumentosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AdminArcaDocumentosRoute,
+  id: '/arca/documentos/$id',
+  path: '/arca/documentos/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminArcaEsperadasIndexRoute = AdminArcaEsperadasIndexRouteImport.update({
+  id: '/arca/esperadas/',
+  path: '/arca/esperadas/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminArcaEsperadasIdRoute = AdminArcaEsperadasIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AdminArcaEsperadasRoute,
+  id: '/arca/esperadas/$id',
+  path: '/arca/esperadas/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminArcaFacturasIndexRoute = AdminArcaFacturasIndexRouteImport.update({
+  id: '/arca/facturas/',
+  path: '/arca/facturas/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminArcaFacturasIdRoute = AdminArcaFacturasIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AdminArcaFacturasRoute,
+  id: '/arca/facturas/$id',
+  path: '/arca/facturas/$id',
+  getParentRoute: () => AdminRoute,
 } as any)
+const AdminCalculatorProductsIndexRoute =
+  AdminCalculatorProductsIndexRouteImport.update({
+    id: '/calculator/products/',
+    path: '/calculator/products/',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminCalculatorProductsIdRoute =
   AdminCalculatorProductsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AdminCalculatorProductsRoute,
+    id: '/calculator/products/$id',
+    path: '/calculator/products/$id',
+    getParentRoute: () => AdminRoute,
   } as any)
 const AdminCalculatorProductsNewRoute =
   AdminCalculatorProductsNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AdminCalculatorProductsRoute,
+    id: '/calculator/products/new',
+    path: '/calculator/products/new',
+    getParentRoute: () => AdminRoute,
   } as any)
+const AdminIngredientsIdIndexRoute = AdminIngredientsIdIndexRouteImport.update({
+  id: '/ingredients/$id/',
+  path: '/ingredients/$id/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminIngredientsIdEditRoute = AdminIngredientsIdEditRouteImport.update({
-  id: '/edit',
-  path: '/edit',
-  getParentRoute: () => AdminIngredientsIdRoute,
+  id: '/ingredients/$id/edit',
+  path: '/ingredients/$id/edit',
+  getParentRoute: () => AdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -356,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/entrega': typeof EntregaRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRouteWithChildren
   '/pedidos': typeof PedidosRouteWithChildren
   '/presupuestos': typeof PresupuestosRouteWithChildren
   '/productos': typeof ProductosRouteWithChildren
@@ -367,51 +376,52 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof PortalCheckoutRoute
   '/my-orders': typeof PortalMyOrdersRoute
   '/profile': typeof PortalProfileRoute
-  '/admin/arca': typeof AdminArcaRouteWithChildren
-  '/admin/ingredients': typeof AdminIngredientsRouteWithChildren
   '/admin/settings': typeof AdminSettingsRoute
   '/entrega/$token': typeof EntregaTokenRoute
-  '/onboarding/business': typeof OnboardingBusinessRouteWithChildren
   '/onboarding/choice': typeof OnboardingChoiceRoute
   '/onboarding/personal': typeof OnboardingPersonalRoute
   '/onboarding/tenant': typeof OnboardingTenantRoute
-  '/pedidos/$id': typeof PedidosIdRouteWithChildren
   '/pedidos/nuevo': typeof PedidosNuevoRoute
-  '/presupuestos/$id': typeof PresupuestosIdRouteWithChildren
   '/presupuestos/nuevo': typeof PresupuestosNuevoRoute
-  '/productos/$id': typeof ProductosIdRouteWithChildren
   '/productos/new': typeof ProductosNewRoute
   '/admin/': typeof AdminIndexRoute
   '/pedidos/': typeof PedidosIndexRoute
   '/presupuestos/': typeof PresupuestosIndexRoute
   '/productos/': typeof ProductosIndexRoute
   '/tienda/$id': typeof PortalTiendaIdRoute
-  '/admin/arca/documentos': typeof AdminArcaDocumentosRouteWithChildren
   '/admin/arca/emisores': typeof AdminArcaEmisoresRoute
-  '/admin/arca/esperadas': typeof AdminArcaEsperadasRouteWithChildren
-  '/admin/arca/facturas': typeof AdminArcaFacturasRouteWithChildren
   '/admin/arca/reconciliacion': typeof AdminArcaReconciliacionRoute
   '/admin/calculator/materials': typeof AdminCalculatorMaterialsRoute
-  '/admin/calculator/products': typeof AdminCalculatorProductsRouteWithChildren
   '/admin/calculator/settings': typeof AdminCalculatorSettingsRoute
-  '/admin/ingredients/$id': typeof AdminIngredientsIdRouteWithChildren
   '/admin/ingredients/new': typeof AdminIngredientsNewRoute
   '/onboarding/business/status': typeof OnboardingBusinessStatusRoute
   '/pedidos/$id/editar': typeof PedidosIdEditarRoute
   '/presupuestos/$id/editar': typeof PresupuestosIdEditarRoute
   '/productos/$id/edit': typeof ProductosIdEditRoute
+  '/admin/arca/': typeof AdminArcaIndexRoute
+  '/admin/ingredients/': typeof AdminIngredientsIndexRoute
+  '/onboarding/business/': typeof OnboardingBusinessIndexRoute
+  '/pedidos/$id/': typeof PedidosIdIndexRoute
+  '/presupuestos/$id/': typeof PresupuestosIdIndexRoute
+  '/productos/$id/': typeof ProductosIdIndexRoute
   '/admin/arca/documentos/$id': typeof AdminArcaDocumentosIdRoute
   '/admin/arca/esperadas/$id': typeof AdminArcaEsperadasIdRoute
   '/admin/arca/facturas/$id': typeof AdminArcaFacturasIdRoute
   '/admin/calculator/products/$id': typeof AdminCalculatorProductsIdRoute
   '/admin/calculator/products/new': typeof AdminCalculatorProductsNewRoute
   '/admin/ingredients/$id/edit': typeof AdminIngredientsIdEditRoute
+  '/admin/arca/documentos/': typeof AdminArcaDocumentosIndexRoute
+  '/admin/arca/esperadas/': typeof AdminArcaEsperadasIndexRoute
+  '/admin/arca/facturas/': typeof AdminArcaFacturasIndexRoute
+  '/admin/calculator/products/': typeof AdminCalculatorProductsIndexRoute
+  '/admin/ingredients/$id/': typeof AdminIngredientsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/entrega': typeof EntregaRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRouteWithChildren
   '/products': typeof ProductsRoute
   '/recuperar': typeof RecuperarRoute
   '/registro': typeof RegistroRoute
@@ -420,45 +430,45 @@ export interface FileRoutesByTo {
   '/checkout': typeof PortalCheckoutRoute
   '/my-orders': typeof PortalMyOrdersRoute
   '/profile': typeof PortalProfileRoute
-  '/admin/arca': typeof AdminArcaRouteWithChildren
-  '/admin/ingredients': typeof AdminIngredientsRouteWithChildren
   '/admin/settings': typeof AdminSettingsRoute
   '/entrega/$token': typeof EntregaTokenRoute
-  '/onboarding/business': typeof OnboardingBusinessRouteWithChildren
   '/onboarding/choice': typeof OnboardingChoiceRoute
   '/onboarding/personal': typeof OnboardingPersonalRoute
   '/onboarding/tenant': typeof OnboardingTenantRoute
-  '/pedidos/$id': typeof PedidosIdRouteWithChildren
   '/pedidos/nuevo': typeof PedidosNuevoRoute
-  '/presupuestos/$id': typeof PresupuestosIdRouteWithChildren
   '/presupuestos/nuevo': typeof PresupuestosNuevoRoute
-  '/productos/$id': typeof ProductosIdRouteWithChildren
   '/productos/new': typeof ProductosNewRoute
   '/admin': typeof AdminIndexRoute
   '/pedidos': typeof PedidosIndexRoute
   '/presupuestos': typeof PresupuestosIndexRoute
   '/productos': typeof ProductosIndexRoute
   '/tienda/$id': typeof PortalTiendaIdRoute
-  '/admin/arca/documentos': typeof AdminArcaDocumentosRouteWithChildren
   '/admin/arca/emisores': typeof AdminArcaEmisoresRoute
-  '/admin/arca/esperadas': typeof AdminArcaEsperadasRouteWithChildren
-  '/admin/arca/facturas': typeof AdminArcaFacturasRouteWithChildren
   '/admin/arca/reconciliacion': typeof AdminArcaReconciliacionRoute
   '/admin/calculator/materials': typeof AdminCalculatorMaterialsRoute
-  '/admin/calculator/products': typeof AdminCalculatorProductsRouteWithChildren
   '/admin/calculator/settings': typeof AdminCalculatorSettingsRoute
-  '/admin/ingredients/$id': typeof AdminIngredientsIdRouteWithChildren
   '/admin/ingredients/new': typeof AdminIngredientsNewRoute
   '/onboarding/business/status': typeof OnboardingBusinessStatusRoute
   '/pedidos/$id/editar': typeof PedidosIdEditarRoute
   '/presupuestos/$id/editar': typeof PresupuestosIdEditarRoute
   '/productos/$id/edit': typeof ProductosIdEditRoute
+  '/admin/arca': typeof AdminArcaIndexRoute
+  '/admin/ingredients': typeof AdminIngredientsIndexRoute
+  '/onboarding/business': typeof OnboardingBusinessIndexRoute
+  '/pedidos/$id': typeof PedidosIdIndexRoute
+  '/presupuestos/$id': typeof PresupuestosIdIndexRoute
+  '/productos/$id': typeof ProductosIdIndexRoute
   '/admin/arca/documentos/$id': typeof AdminArcaDocumentosIdRoute
   '/admin/arca/esperadas/$id': typeof AdminArcaEsperadasIdRoute
   '/admin/arca/facturas/$id': typeof AdminArcaFacturasIdRoute
   '/admin/calculator/products/$id': typeof AdminCalculatorProductsIdRoute
   '/admin/calculator/products/new': typeof AdminCalculatorProductsNewRoute
   '/admin/ingredients/$id/edit': typeof AdminIngredientsIdEditRoute
+  '/admin/arca/documentos': typeof AdminArcaDocumentosIndexRoute
+  '/admin/arca/esperadas': typeof AdminArcaEsperadasIndexRoute
+  '/admin/arca/facturas': typeof AdminArcaFacturasIndexRoute
+  '/admin/calculator/products': typeof AdminCalculatorProductsIndexRoute
+  '/admin/ingredients/$id': typeof AdminIngredientsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -468,6 +478,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/entrega': typeof EntregaRouteWithChildren
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRouteWithChildren
   '/pedidos': typeof PedidosRouteWithChildren
   '/presupuestos': typeof PresupuestosRouteWithChildren
   '/productos': typeof ProductosRouteWithChildren
@@ -479,45 +490,45 @@ export interface FileRoutesById {
   '/_portal/checkout': typeof PortalCheckoutRoute
   '/_portal/my-orders': typeof PortalMyOrdersRoute
   '/_portal/profile': typeof PortalProfileRoute
-  '/admin/arca': typeof AdminArcaRouteWithChildren
-  '/admin/ingredients': typeof AdminIngredientsRouteWithChildren
   '/admin/settings': typeof AdminSettingsRoute
   '/entrega/$token': typeof EntregaTokenRoute
-  '/onboarding/business': typeof OnboardingBusinessRouteWithChildren
   '/onboarding/choice': typeof OnboardingChoiceRoute
   '/onboarding/personal': typeof OnboardingPersonalRoute
   '/onboarding/tenant': typeof OnboardingTenantRoute
-  '/pedidos/$id': typeof PedidosIdRouteWithChildren
   '/pedidos/nuevo': typeof PedidosNuevoRoute
-  '/presupuestos/$id': typeof PresupuestosIdRouteWithChildren
   '/presupuestos/nuevo': typeof PresupuestosNuevoRoute
-  '/productos/$id': typeof ProductosIdRouteWithChildren
   '/productos/new': typeof ProductosNewRoute
   '/admin/': typeof AdminIndexRoute
   '/pedidos/': typeof PedidosIndexRoute
   '/presupuestos/': typeof PresupuestosIndexRoute
   '/productos/': typeof ProductosIndexRoute
   '/_portal/tienda/$id': typeof PortalTiendaIdRoute
-  '/admin/arca/documentos': typeof AdminArcaDocumentosRouteWithChildren
   '/admin/arca/emisores': typeof AdminArcaEmisoresRoute
-  '/admin/arca/esperadas': typeof AdminArcaEsperadasRouteWithChildren
-  '/admin/arca/facturas': typeof AdminArcaFacturasRouteWithChildren
   '/admin/arca/reconciliacion': typeof AdminArcaReconciliacionRoute
   '/admin/calculator/materials': typeof AdminCalculatorMaterialsRoute
-  '/admin/calculator/products': typeof AdminCalculatorProductsRouteWithChildren
   '/admin/calculator/settings': typeof AdminCalculatorSettingsRoute
-  '/admin/ingredients/$id': typeof AdminIngredientsIdRouteWithChildren
   '/admin/ingredients/new': typeof AdminIngredientsNewRoute
   '/onboarding/business/status': typeof OnboardingBusinessStatusRoute
   '/pedidos/$id/editar': typeof PedidosIdEditarRoute
   '/presupuestos/$id/editar': typeof PresupuestosIdEditarRoute
   '/productos/$id/edit': typeof ProductosIdEditRoute
+  '/admin/arca/': typeof AdminArcaIndexRoute
+  '/admin/ingredients/': typeof AdminIngredientsIndexRoute
+  '/onboarding/business/': typeof OnboardingBusinessIndexRoute
+  '/pedidos/$id/': typeof PedidosIdIndexRoute
+  '/presupuestos/$id/': typeof PresupuestosIdIndexRoute
+  '/productos/$id/': typeof ProductosIdIndexRoute
   '/admin/arca/documentos/$id': typeof AdminArcaDocumentosIdRoute
   '/admin/arca/esperadas/$id': typeof AdminArcaEsperadasIdRoute
   '/admin/arca/facturas/$id': typeof AdminArcaFacturasIdRoute
   '/admin/calculator/products/$id': typeof AdminCalculatorProductsIdRoute
   '/admin/calculator/products/new': typeof AdminCalculatorProductsNewRoute
   '/admin/ingredients/$id/edit': typeof AdminIngredientsIdEditRoute
+  '/admin/arca/documentos/': typeof AdminArcaDocumentosIndexRoute
+  '/admin/arca/esperadas/': typeof AdminArcaEsperadasIndexRoute
+  '/admin/arca/facturas/': typeof AdminArcaFacturasIndexRoute
+  '/admin/calculator/products/': typeof AdminCalculatorProductsIndexRoute
+  '/admin/ingredients/$id/': typeof AdminIngredientsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/entrega'
     | '/login'
+    | '/onboarding'
     | '/pedidos'
     | '/presupuestos'
     | '/productos'
@@ -538,51 +550,52 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/my-orders'
     | '/profile'
-    | '/admin/arca'
-    | '/admin/ingredients'
     | '/admin/settings'
     | '/entrega/$token'
-    | '/onboarding/business'
     | '/onboarding/choice'
     | '/onboarding/personal'
     | '/onboarding/tenant'
-    | '/pedidos/$id'
     | '/pedidos/nuevo'
-    | '/presupuestos/$id'
     | '/presupuestos/nuevo'
-    | '/productos/$id'
     | '/productos/new'
     | '/admin/'
     | '/pedidos/'
     | '/presupuestos/'
     | '/productos/'
     | '/tienda/$id'
-    | '/admin/arca/documentos'
     | '/admin/arca/emisores'
-    | '/admin/arca/esperadas'
-    | '/admin/arca/facturas'
     | '/admin/arca/reconciliacion'
     | '/admin/calculator/materials'
-    | '/admin/calculator/products'
     | '/admin/calculator/settings'
-    | '/admin/ingredients/$id'
     | '/admin/ingredients/new'
     | '/onboarding/business/status'
     | '/pedidos/$id/editar'
     | '/presupuestos/$id/editar'
     | '/productos/$id/edit'
+    | '/admin/arca/'
+    | '/admin/ingredients/'
+    | '/onboarding/business/'
+    | '/pedidos/$id/'
+    | '/presupuestos/$id/'
+    | '/productos/$id/'
     | '/admin/arca/documentos/$id'
     | '/admin/arca/esperadas/$id'
     | '/admin/arca/facturas/$id'
     | '/admin/calculator/products/$id'
     | '/admin/calculator/products/new'
     | '/admin/ingredients/$id/edit'
+    | '/admin/arca/documentos/'
+    | '/admin/arca/esperadas/'
+    | '/admin/arca/facturas/'
+    | '/admin/calculator/products/'
+    | '/admin/ingredients/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/contact'
     | '/entrega'
     | '/login'
+    | '/onboarding'
     | '/products'
     | '/recuperar'
     | '/registro'
@@ -591,45 +604,45 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/my-orders'
     | '/profile'
-    | '/admin/arca'
-    | '/admin/ingredients'
     | '/admin/settings'
     | '/entrega/$token'
-    | '/onboarding/business'
     | '/onboarding/choice'
     | '/onboarding/personal'
     | '/onboarding/tenant'
-    | '/pedidos/$id'
     | '/pedidos/nuevo'
-    | '/presupuestos/$id'
     | '/presupuestos/nuevo'
-    | '/productos/$id'
     | '/productos/new'
     | '/admin'
     | '/pedidos'
     | '/presupuestos'
     | '/productos'
     | '/tienda/$id'
-    | '/admin/arca/documentos'
     | '/admin/arca/emisores'
-    | '/admin/arca/esperadas'
-    | '/admin/arca/facturas'
     | '/admin/arca/reconciliacion'
     | '/admin/calculator/materials'
-    | '/admin/calculator/products'
     | '/admin/calculator/settings'
-    | '/admin/ingredients/$id'
     | '/admin/ingredients/new'
     | '/onboarding/business/status'
     | '/pedidos/$id/editar'
     | '/presupuestos/$id/editar'
     | '/productos/$id/edit'
+    | '/admin/arca'
+    | '/admin/ingredients'
+    | '/onboarding/business'
+    | '/pedidos/$id'
+    | '/presupuestos/$id'
+    | '/productos/$id'
     | '/admin/arca/documentos/$id'
     | '/admin/arca/esperadas/$id'
     | '/admin/arca/facturas/$id'
     | '/admin/calculator/products/$id'
     | '/admin/calculator/products/new'
     | '/admin/ingredients/$id/edit'
+    | '/admin/arca/documentos'
+    | '/admin/arca/esperadas'
+    | '/admin/arca/facturas'
+    | '/admin/calculator/products'
+    | '/admin/ingredients/$id'
   id:
     | '__root__'
     | '/'
@@ -638,6 +651,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/entrega'
     | '/login'
+    | '/onboarding'
     | '/pedidos'
     | '/presupuestos'
     | '/productos'
@@ -649,45 +663,45 @@ export interface FileRouteTypes {
     | '/_portal/checkout'
     | '/_portal/my-orders'
     | '/_portal/profile'
-    | '/admin/arca'
-    | '/admin/ingredients'
     | '/admin/settings'
     | '/entrega/$token'
-    | '/onboarding/business'
     | '/onboarding/choice'
     | '/onboarding/personal'
     | '/onboarding/tenant'
-    | '/pedidos/$id'
     | '/pedidos/nuevo'
-    | '/presupuestos/$id'
     | '/presupuestos/nuevo'
-    | '/productos/$id'
     | '/productos/new'
     | '/admin/'
     | '/pedidos/'
     | '/presupuestos/'
     | '/productos/'
     | '/_portal/tienda/$id'
-    | '/admin/arca/documentos'
     | '/admin/arca/emisores'
-    | '/admin/arca/esperadas'
-    | '/admin/arca/facturas'
     | '/admin/arca/reconciliacion'
     | '/admin/calculator/materials'
-    | '/admin/calculator/products'
     | '/admin/calculator/settings'
-    | '/admin/ingredients/$id'
     | '/admin/ingredients/new'
     | '/onboarding/business/status'
     | '/pedidos/$id/editar'
     | '/presupuestos/$id/editar'
     | '/productos/$id/edit'
+    | '/admin/arca/'
+    | '/admin/ingredients/'
+    | '/onboarding/business/'
+    | '/pedidos/$id/'
+    | '/presupuestos/$id/'
+    | '/productos/$id/'
     | '/admin/arca/documentos/$id'
     | '/admin/arca/esperadas/$id'
     | '/admin/arca/facturas/$id'
     | '/admin/calculator/products/$id'
     | '/admin/calculator/products/new'
     | '/admin/ingredients/$id/edit'
+    | '/admin/arca/documentos/'
+    | '/admin/arca/esperadas/'
+    | '/admin/arca/facturas/'
+    | '/admin/calculator/products/'
+    | '/admin/ingredients/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -697,6 +711,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   EntregaRoute: typeof EntregaRouteWithChildren
   LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRouteWithChildren
   PedidosRoute: typeof PedidosRouteWithChildren
   PresupuestosRoute: typeof PresupuestosRouteWithChildren
   ProductosRoute: typeof ProductosRouteWithChildren
@@ -704,10 +719,6 @@ export interface RootRouteChildren {
   RecuperarRoute: typeof RecuperarRoute
   RegistroRoute: typeof RegistroRoute
   UnauthorizedRoute: typeof UnauthorizedRoute
-  OnboardingBusinessRoute: typeof OnboardingBusinessRouteWithChildren
-  OnboardingChoiceRoute: typeof OnboardingChoiceRoute
-  OnboardingPersonalRoute: typeof OnboardingPersonalRoute
-  OnboardingTenantRoute: typeof OnboardingTenantRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -752,6 +763,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pedidos': {
@@ -838,20 +856,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/arca': {
-      id: '/admin/arca'
-      path: '/arca'
-      fullPath: '/admin/arca'
-      preLoaderRoute: typeof AdminArcaRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/ingredients': {
-      id: '/admin/ingredients'
-      path: '/ingredients'
-      fullPath: '/admin/ingredients'
-      preLoaderRoute: typeof AdminIngredientsRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -866,46 +870,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntregaTokenRouteImport
       parentRoute: typeof EntregaRoute
     }
-    '/onboarding/business': {
-      id: '/onboarding/business'
-      path: '/onboarding/business'
-      fullPath: '/onboarding/business'
-      preLoaderRoute: typeof OnboardingBusinessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/onboarding/choice': {
       id: '/onboarding/choice'
-      path: '/onboarding/choice'
+      path: '/choice'
       fullPath: '/onboarding/choice'
       preLoaderRoute: typeof OnboardingChoiceRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/onboarding/personal': {
       id: '/onboarding/personal'
-      path: '/onboarding/personal'
+      path: '/personal'
       fullPath: '/onboarding/personal'
       preLoaderRoute: typeof OnboardingPersonalRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/onboarding/tenant': {
       id: '/onboarding/tenant'
-      path: '/onboarding/tenant'
+      path: '/tenant'
       fullPath: '/onboarding/tenant'
       preLoaderRoute: typeof OnboardingTenantRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/pedidos/': {
       id: '/pedidos/'
       path: '/'
       fullPath: '/pedidos/'
       preLoaderRoute: typeof PedidosIndexRouteImport
-      parentRoute: typeof PedidosRoute
-    }
-    '/pedidos/$id': {
-      id: '/pedidos/$id'
-      path: '/$id'
-      fullPath: '/pedidos/$id'
-      preLoaderRoute: typeof PedidosIdRouteImport
       parentRoute: typeof PedidosRoute
     }
     '/pedidos/nuevo': {
@@ -922,13 +912,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PresupuestosIndexRouteImport
       parentRoute: typeof PresupuestosRoute
     }
-    '/presupuestos/$id': {
-      id: '/presupuestos/$id'
-      path: '/$id'
-      fullPath: '/presupuestos/$id'
-      preLoaderRoute: typeof PresupuestosIdRouteImport
-      parentRoute: typeof PresupuestosRoute
-    }
     '/presupuestos/nuevo': {
       id: '/presupuestos/nuevo'
       path: '/nuevo'
@@ -941,13 +924,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/productos/'
       preLoaderRoute: typeof ProductosIndexRouteImport
-      parentRoute: typeof ProductosRoute
-    }
-    '/productos/$id': {
-      id: '/productos/$id'
-      path: '/$id'
-      fullPath: '/productos/$id'
-      preLoaderRoute: typeof ProductosIdRouteImport
       parentRoute: typeof ProductosRoute
     }
     '/productos/new': {
@@ -964,53 +940,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalTiendaIdRouteImport
       parentRoute: typeof PortalRoute
     }
-    '/admin/arca/documentos': {
-      id: '/admin/arca/documentos'
-      path: '/documentos'
-      fullPath: '/admin/arca/documentos'
-      preLoaderRoute: typeof AdminArcaDocumentosRouteImport
-      parentRoute: typeof AdminArcaRoute
+    '/admin/arca/': {
+      id: '/admin/arca/'
+      path: '/arca'
+      fullPath: '/admin/arca/'
+      preLoaderRoute: typeof AdminArcaIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/arca/emisores': {
       id: '/admin/arca/emisores'
-      path: '/emisores'
+      path: '/arca/emisores'
       fullPath: '/admin/arca/emisores'
       preLoaderRoute: typeof AdminArcaEmisoresRouteImport
-      parentRoute: typeof AdminArcaRoute
-    }
-    '/admin/arca/esperadas': {
-      id: '/admin/arca/esperadas'
-      path: '/esperadas'
-      fullPath: '/admin/arca/esperadas'
-      preLoaderRoute: typeof AdminArcaEsperadasRouteImport
-      parentRoute: typeof AdminArcaRoute
-    }
-    '/admin/arca/facturas': {
-      id: '/admin/arca/facturas'
-      path: '/facturas'
-      fullPath: '/admin/arca/facturas'
-      preLoaderRoute: typeof AdminArcaFacturasRouteImport
-      parentRoute: typeof AdminArcaRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/arca/reconciliacion': {
       id: '/admin/arca/reconciliacion'
-      path: '/reconciliacion'
+      path: '/arca/reconciliacion'
       fullPath: '/admin/arca/reconciliacion'
       preLoaderRoute: typeof AdminArcaReconciliacionRouteImport
-      parentRoute: typeof AdminArcaRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/calculator/materials': {
       id: '/admin/calculator/materials'
       path: '/calculator/materials'
       fullPath: '/admin/calculator/materials'
       preLoaderRoute: typeof AdminCalculatorMaterialsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/calculator/products': {
-      id: '/admin/calculator/products'
-      path: '/calculator/products'
-      fullPath: '/admin/calculator/products'
-      preLoaderRoute: typeof AdminCalculatorProductsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/calculator/settings': {
@@ -1020,89 +975,152 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCalculatorSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/ingredients/$id': {
-      id: '/admin/ingredients/$id'
-      path: '/$id'
-      fullPath: '/admin/ingredients/$id'
-      preLoaderRoute: typeof AdminIngredientsIdRouteImport
-      parentRoute: typeof AdminIngredientsRoute
+    '/admin/ingredients/': {
+      id: '/admin/ingredients/'
+      path: '/ingredients'
+      fullPath: '/admin/ingredients/'
+      preLoaderRoute: typeof AdminIngredientsIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/ingredients/new': {
       id: '/admin/ingredients/new'
-      path: '/new'
+      path: '/ingredients/new'
       fullPath: '/admin/ingredients/new'
       preLoaderRoute: typeof AdminIngredientsNewRouteImport
-      parentRoute: typeof AdminIngredientsRoute
+      parentRoute: typeof AdminRoute
+    }
+    '/onboarding/business/': {
+      id: '/onboarding/business/'
+      path: '/business'
+      fullPath: '/onboarding/business/'
+      preLoaderRoute: typeof OnboardingBusinessIndexRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/onboarding/business/status': {
       id: '/onboarding/business/status'
-      path: '/status'
+      path: '/business/status'
       fullPath: '/onboarding/business/status'
       preLoaderRoute: typeof OnboardingBusinessStatusRouteImport
-      parentRoute: typeof OnboardingBusinessRoute
+      parentRoute: typeof OnboardingRoute
+    }
+    '/pedidos/$id/': {
+      id: '/pedidos/$id/'
+      path: '/$id'
+      fullPath: '/pedidos/$id/'
+      preLoaderRoute: typeof PedidosIdIndexRouteImport
+      parentRoute: typeof PedidosRoute
     }
     '/pedidos/$id/editar': {
       id: '/pedidos/$id/editar'
-      path: '/editar'
+      path: '/$id/editar'
       fullPath: '/pedidos/$id/editar'
       preLoaderRoute: typeof PedidosIdEditarRouteImport
-      parentRoute: typeof PedidosIdRoute
+      parentRoute: typeof PedidosRoute
+    }
+    '/presupuestos/$id/': {
+      id: '/presupuestos/$id/'
+      path: '/$id'
+      fullPath: '/presupuestos/$id/'
+      preLoaderRoute: typeof PresupuestosIdIndexRouteImport
+      parentRoute: typeof PresupuestosRoute
     }
     '/presupuestos/$id/editar': {
       id: '/presupuestos/$id/editar'
-      path: '/editar'
+      path: '/$id/editar'
       fullPath: '/presupuestos/$id/editar'
       preLoaderRoute: typeof PresupuestosIdEditarRouteImport
-      parentRoute: typeof PresupuestosIdRoute
+      parentRoute: typeof PresupuestosRoute
+    }
+    '/productos/$id/': {
+      id: '/productos/$id/'
+      path: '/$id'
+      fullPath: '/productos/$id/'
+      preLoaderRoute: typeof ProductosIdIndexRouteImport
+      parentRoute: typeof ProductosRoute
     }
     '/productos/$id/edit': {
       id: '/productos/$id/edit'
-      path: '/edit'
+      path: '/$id/edit'
       fullPath: '/productos/$id/edit'
       preLoaderRoute: typeof ProductosIdEditRouteImport
-      parentRoute: typeof ProductosIdRoute
+      parentRoute: typeof ProductosRoute
+    }
+    '/admin/arca/documentos/': {
+      id: '/admin/arca/documentos/'
+      path: '/arca/documentos'
+      fullPath: '/admin/arca/documentos/'
+      preLoaderRoute: typeof AdminArcaDocumentosIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/arca/documentos/$id': {
       id: '/admin/arca/documentos/$id'
-      path: '/$id'
+      path: '/arca/documentos/$id'
       fullPath: '/admin/arca/documentos/$id'
       preLoaderRoute: typeof AdminArcaDocumentosIdRouteImport
-      parentRoute: typeof AdminArcaDocumentosRoute
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/arca/esperadas/': {
+      id: '/admin/arca/esperadas/'
+      path: '/arca/esperadas'
+      fullPath: '/admin/arca/esperadas/'
+      preLoaderRoute: typeof AdminArcaEsperadasIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/arca/esperadas/$id': {
       id: '/admin/arca/esperadas/$id'
-      path: '/$id'
+      path: '/arca/esperadas/$id'
       fullPath: '/admin/arca/esperadas/$id'
       preLoaderRoute: typeof AdminArcaEsperadasIdRouteImport
-      parentRoute: typeof AdminArcaEsperadasRoute
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/arca/facturas/': {
+      id: '/admin/arca/facturas/'
+      path: '/arca/facturas'
+      fullPath: '/admin/arca/facturas/'
+      preLoaderRoute: typeof AdminArcaFacturasIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/arca/facturas/$id': {
       id: '/admin/arca/facturas/$id'
-      path: '/$id'
+      path: '/arca/facturas/$id'
       fullPath: '/admin/arca/facturas/$id'
       preLoaderRoute: typeof AdminArcaFacturasIdRouteImport
-      parentRoute: typeof AdminArcaFacturasRoute
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/calculator/products/': {
+      id: '/admin/calculator/products/'
+      path: '/calculator/products'
+      fullPath: '/admin/calculator/products/'
+      preLoaderRoute: typeof AdminCalculatorProductsIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/calculator/products/$id': {
       id: '/admin/calculator/products/$id'
-      path: '/$id'
+      path: '/calculator/products/$id'
       fullPath: '/admin/calculator/products/$id'
       preLoaderRoute: typeof AdminCalculatorProductsIdRouteImport
-      parentRoute: typeof AdminCalculatorProductsRoute
+      parentRoute: typeof AdminRoute
     }
     '/admin/calculator/products/new': {
       id: '/admin/calculator/products/new'
-      path: '/new'
+      path: '/calculator/products/new'
       fullPath: '/admin/calculator/products/new'
       preLoaderRoute: typeof AdminCalculatorProductsNewRouteImport
-      parentRoute: typeof AdminCalculatorProductsRoute
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/ingredients/$id/': {
+      id: '/admin/ingredients/$id/'
+      path: '/ingredients/$id'
+      fullPath: '/admin/ingredients/$id/'
+      preLoaderRoute: typeof AdminIngredientsIdIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/ingredients/$id/edit': {
       id: '/admin/ingredients/$id/edit'
-      path: '/edit'
+      path: '/ingredients/$id/edit'
       fullPath: '/admin/ingredients/$id/edit'
       preLoaderRoute: typeof AdminIngredientsIdEditRouteImport
-      parentRoute: typeof AdminIngredientsIdRoute
+      parentRoute: typeof AdminRoute
     }
   }
 }
@@ -1126,117 +1144,50 @@ const PortalRouteChildren: PortalRouteChildren = {
 const PortalRouteWithChildren =
   PortalRoute._addFileChildren(PortalRouteChildren)
 
-interface AdminArcaDocumentosRouteChildren {
-  AdminArcaDocumentosIdRoute: typeof AdminArcaDocumentosIdRoute
-}
-
-const AdminArcaDocumentosRouteChildren: AdminArcaDocumentosRouteChildren = {
-  AdminArcaDocumentosIdRoute: AdminArcaDocumentosIdRoute,
-}
-
-const AdminArcaDocumentosRouteWithChildren =
-  AdminArcaDocumentosRoute._addFileChildren(AdminArcaDocumentosRouteChildren)
-
-interface AdminArcaEsperadasRouteChildren {
-  AdminArcaEsperadasIdRoute: typeof AdminArcaEsperadasIdRoute
-}
-
-const AdminArcaEsperadasRouteChildren: AdminArcaEsperadasRouteChildren = {
-  AdminArcaEsperadasIdRoute: AdminArcaEsperadasIdRoute,
-}
-
-const AdminArcaEsperadasRouteWithChildren =
-  AdminArcaEsperadasRoute._addFileChildren(AdminArcaEsperadasRouteChildren)
-
-interface AdminArcaFacturasRouteChildren {
-  AdminArcaFacturasIdRoute: typeof AdminArcaFacturasIdRoute
-}
-
-const AdminArcaFacturasRouteChildren: AdminArcaFacturasRouteChildren = {
-  AdminArcaFacturasIdRoute: AdminArcaFacturasIdRoute,
-}
-
-const AdminArcaFacturasRouteWithChildren =
-  AdminArcaFacturasRoute._addFileChildren(AdminArcaFacturasRouteChildren)
-
-interface AdminArcaRouteChildren {
-  AdminArcaDocumentosRoute: typeof AdminArcaDocumentosRouteWithChildren
-  AdminArcaEmisoresRoute: typeof AdminArcaEmisoresRoute
-  AdminArcaEsperadasRoute: typeof AdminArcaEsperadasRouteWithChildren
-  AdminArcaFacturasRoute: typeof AdminArcaFacturasRouteWithChildren
-  AdminArcaReconciliacionRoute: typeof AdminArcaReconciliacionRoute
-}
-
-const AdminArcaRouteChildren: AdminArcaRouteChildren = {
-  AdminArcaDocumentosRoute: AdminArcaDocumentosRouteWithChildren,
-  AdminArcaEmisoresRoute: AdminArcaEmisoresRoute,
-  AdminArcaEsperadasRoute: AdminArcaEsperadasRouteWithChildren,
-  AdminArcaFacturasRoute: AdminArcaFacturasRouteWithChildren,
-  AdminArcaReconciliacionRoute: AdminArcaReconciliacionRoute,
-}
-
-const AdminArcaRouteWithChildren = AdminArcaRoute._addFileChildren(
-  AdminArcaRouteChildren,
-)
-
-interface AdminIngredientsIdRouteChildren {
-  AdminIngredientsIdEditRoute: typeof AdminIngredientsIdEditRoute
-}
-
-const AdminIngredientsIdRouteChildren: AdminIngredientsIdRouteChildren = {
-  AdminIngredientsIdEditRoute: AdminIngredientsIdEditRoute,
-}
-
-const AdminIngredientsIdRouteWithChildren =
-  AdminIngredientsIdRoute._addFileChildren(AdminIngredientsIdRouteChildren)
-
-interface AdminIngredientsRouteChildren {
-  AdminIngredientsIdRoute: typeof AdminIngredientsIdRouteWithChildren
-  AdminIngredientsNewRoute: typeof AdminIngredientsNewRoute
-}
-
-const AdminIngredientsRouteChildren: AdminIngredientsRouteChildren = {
-  AdminIngredientsIdRoute: AdminIngredientsIdRouteWithChildren,
-  AdminIngredientsNewRoute: AdminIngredientsNewRoute,
-}
-
-const AdminIngredientsRouteWithChildren =
-  AdminIngredientsRoute._addFileChildren(AdminIngredientsRouteChildren)
-
-interface AdminCalculatorProductsRouteChildren {
-  AdminCalculatorProductsIdRoute: typeof AdminCalculatorProductsIdRoute
-  AdminCalculatorProductsNewRoute: typeof AdminCalculatorProductsNewRoute
-}
-
-const AdminCalculatorProductsRouteChildren: AdminCalculatorProductsRouteChildren =
-  {
-    AdminCalculatorProductsIdRoute: AdminCalculatorProductsIdRoute,
-    AdminCalculatorProductsNewRoute: AdminCalculatorProductsNewRoute,
-  }
-
-const AdminCalculatorProductsRouteWithChildren =
-  AdminCalculatorProductsRoute._addFileChildren(
-    AdminCalculatorProductsRouteChildren,
-  )
-
 interface AdminRouteChildren {
-  AdminArcaRoute: typeof AdminArcaRouteWithChildren
-  AdminIngredientsRoute: typeof AdminIngredientsRouteWithChildren
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminArcaEmisoresRoute: typeof AdminArcaEmisoresRoute
+  AdminArcaReconciliacionRoute: typeof AdminArcaReconciliacionRoute
   AdminCalculatorMaterialsRoute: typeof AdminCalculatorMaterialsRoute
-  AdminCalculatorProductsRoute: typeof AdminCalculatorProductsRouteWithChildren
   AdminCalculatorSettingsRoute: typeof AdminCalculatorSettingsRoute
+  AdminIngredientsNewRoute: typeof AdminIngredientsNewRoute
+  AdminArcaIndexRoute: typeof AdminArcaIndexRoute
+  AdminIngredientsIndexRoute: typeof AdminIngredientsIndexRoute
+  AdminArcaDocumentosIdRoute: typeof AdminArcaDocumentosIdRoute
+  AdminArcaEsperadasIdRoute: typeof AdminArcaEsperadasIdRoute
+  AdminArcaFacturasIdRoute: typeof AdminArcaFacturasIdRoute
+  AdminCalculatorProductsIdRoute: typeof AdminCalculatorProductsIdRoute
+  AdminCalculatorProductsNewRoute: typeof AdminCalculatorProductsNewRoute
+  AdminIngredientsIdEditRoute: typeof AdminIngredientsIdEditRoute
+  AdminArcaDocumentosIndexRoute: typeof AdminArcaDocumentosIndexRoute
+  AdminArcaEsperadasIndexRoute: typeof AdminArcaEsperadasIndexRoute
+  AdminArcaFacturasIndexRoute: typeof AdminArcaFacturasIndexRoute
+  AdminCalculatorProductsIndexRoute: typeof AdminCalculatorProductsIndexRoute
+  AdminIngredientsIdIndexRoute: typeof AdminIngredientsIdIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminArcaRoute: AdminArcaRouteWithChildren,
-  AdminIngredientsRoute: AdminIngredientsRouteWithChildren,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminArcaEmisoresRoute: AdminArcaEmisoresRoute,
+  AdminArcaReconciliacionRoute: AdminArcaReconciliacionRoute,
   AdminCalculatorMaterialsRoute: AdminCalculatorMaterialsRoute,
-  AdminCalculatorProductsRoute: AdminCalculatorProductsRouteWithChildren,
   AdminCalculatorSettingsRoute: AdminCalculatorSettingsRoute,
+  AdminIngredientsNewRoute: AdminIngredientsNewRoute,
+  AdminArcaIndexRoute: AdminArcaIndexRoute,
+  AdminIngredientsIndexRoute: AdminIngredientsIndexRoute,
+  AdminArcaDocumentosIdRoute: AdminArcaDocumentosIdRoute,
+  AdminArcaEsperadasIdRoute: AdminArcaEsperadasIdRoute,
+  AdminArcaFacturasIdRoute: AdminArcaFacturasIdRoute,
+  AdminCalculatorProductsIdRoute: AdminCalculatorProductsIdRoute,
+  AdminCalculatorProductsNewRoute: AdminCalculatorProductsNewRoute,
+  AdminIngredientsIdEditRoute: AdminIngredientsIdEditRoute,
+  AdminArcaDocumentosIndexRoute: AdminArcaDocumentosIndexRoute,
+  AdminArcaEsperadasIndexRoute: AdminArcaEsperadasIndexRoute,
+  AdminArcaFacturasIndexRoute: AdminArcaFacturasIndexRoute,
+  AdminCalculatorProductsIndexRoute: AdminCalculatorProductsIndexRoute,
+  AdminIngredientsIdIndexRoute: AdminIngredientsIdIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -1252,99 +1203,78 @@ const EntregaRouteChildren: EntregaRouteChildren = {
 const EntregaRouteWithChildren =
   EntregaRoute._addFileChildren(EntregaRouteChildren)
 
-interface PedidosIdRouteChildren {
-  PedidosIdEditarRoute: typeof PedidosIdEditarRoute
+interface OnboardingRouteChildren {
+  OnboardingChoiceRoute: typeof OnboardingChoiceRoute
+  OnboardingPersonalRoute: typeof OnboardingPersonalRoute
+  OnboardingTenantRoute: typeof OnboardingTenantRoute
+  OnboardingBusinessStatusRoute: typeof OnboardingBusinessStatusRoute
+  OnboardingBusinessIndexRoute: typeof OnboardingBusinessIndexRoute
 }
 
-const PedidosIdRouteChildren: PedidosIdRouteChildren = {
-  PedidosIdEditarRoute: PedidosIdEditarRoute,
+const OnboardingRouteChildren: OnboardingRouteChildren = {
+  OnboardingChoiceRoute: OnboardingChoiceRoute,
+  OnboardingPersonalRoute: OnboardingPersonalRoute,
+  OnboardingTenantRoute: OnboardingTenantRoute,
+  OnboardingBusinessStatusRoute: OnboardingBusinessStatusRoute,
+  OnboardingBusinessIndexRoute: OnboardingBusinessIndexRoute,
 }
 
-const PedidosIdRouteWithChildren = PedidosIdRoute._addFileChildren(
-  PedidosIdRouteChildren,
+const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
+  OnboardingRouteChildren,
 )
 
 interface PedidosRouteChildren {
-  PedidosIdRoute: typeof PedidosIdRouteWithChildren
   PedidosNuevoRoute: typeof PedidosNuevoRoute
   PedidosIndexRoute: typeof PedidosIndexRoute
+  PedidosIdEditarRoute: typeof PedidosIdEditarRoute
+  PedidosIdIndexRoute: typeof PedidosIdIndexRoute
 }
 
 const PedidosRouteChildren: PedidosRouteChildren = {
-  PedidosIdRoute: PedidosIdRouteWithChildren,
   PedidosNuevoRoute: PedidosNuevoRoute,
   PedidosIndexRoute: PedidosIndexRoute,
+  PedidosIdEditarRoute: PedidosIdEditarRoute,
+  PedidosIdIndexRoute: PedidosIdIndexRoute,
 }
 
 const PedidosRouteWithChildren =
   PedidosRoute._addFileChildren(PedidosRouteChildren)
 
-interface PresupuestosIdRouteChildren {
-  PresupuestosIdEditarRoute: typeof PresupuestosIdEditarRoute
-}
-
-const PresupuestosIdRouteChildren: PresupuestosIdRouteChildren = {
-  PresupuestosIdEditarRoute: PresupuestosIdEditarRoute,
-}
-
-const PresupuestosIdRouteWithChildren = PresupuestosIdRoute._addFileChildren(
-  PresupuestosIdRouteChildren,
-)
-
 interface PresupuestosRouteChildren {
-  PresupuestosIdRoute: typeof PresupuestosIdRouteWithChildren
   PresupuestosNuevoRoute: typeof PresupuestosNuevoRoute
   PresupuestosIndexRoute: typeof PresupuestosIndexRoute
+  PresupuestosIdEditarRoute: typeof PresupuestosIdEditarRoute
+  PresupuestosIdIndexRoute: typeof PresupuestosIdIndexRoute
 }
 
 const PresupuestosRouteChildren: PresupuestosRouteChildren = {
-  PresupuestosIdRoute: PresupuestosIdRouteWithChildren,
   PresupuestosNuevoRoute: PresupuestosNuevoRoute,
   PresupuestosIndexRoute: PresupuestosIndexRoute,
+  PresupuestosIdEditarRoute: PresupuestosIdEditarRoute,
+  PresupuestosIdIndexRoute: PresupuestosIdIndexRoute,
 }
 
 const PresupuestosRouteWithChildren = PresupuestosRoute._addFileChildren(
   PresupuestosRouteChildren,
 )
 
-interface ProductosIdRouteChildren {
-  ProductosIdEditRoute: typeof ProductosIdEditRoute
-}
-
-const ProductosIdRouteChildren: ProductosIdRouteChildren = {
-  ProductosIdEditRoute: ProductosIdEditRoute,
-}
-
-const ProductosIdRouteWithChildren = ProductosIdRoute._addFileChildren(
-  ProductosIdRouteChildren,
-)
-
 interface ProductosRouteChildren {
-  ProductosIdRoute: typeof ProductosIdRouteWithChildren
   ProductosNewRoute: typeof ProductosNewRoute
   ProductosIndexRoute: typeof ProductosIndexRoute
+  ProductosIdEditRoute: typeof ProductosIdEditRoute
+  ProductosIdIndexRoute: typeof ProductosIdIndexRoute
 }
 
 const ProductosRouteChildren: ProductosRouteChildren = {
-  ProductosIdRoute: ProductosIdRouteWithChildren,
   ProductosNewRoute: ProductosNewRoute,
   ProductosIndexRoute: ProductosIndexRoute,
+  ProductosIdEditRoute: ProductosIdEditRoute,
+  ProductosIdIndexRoute: ProductosIdIndexRoute,
 }
 
 const ProductosRouteWithChildren = ProductosRoute._addFileChildren(
   ProductosRouteChildren,
 )
-
-interface OnboardingBusinessRouteChildren {
-  OnboardingBusinessStatusRoute: typeof OnboardingBusinessStatusRoute
-}
-
-const OnboardingBusinessRouteChildren: OnboardingBusinessRouteChildren = {
-  OnboardingBusinessStatusRoute: OnboardingBusinessStatusRoute,
-}
-
-const OnboardingBusinessRouteWithChildren =
-  OnboardingBusinessRoute._addFileChildren(OnboardingBusinessRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1353,6 +1283,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   EntregaRoute: EntregaRouteWithChildren,
   LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRouteWithChildren,
   PedidosRoute: PedidosRouteWithChildren,
   PresupuestosRoute: PresupuestosRouteWithChildren,
   ProductosRoute: ProductosRouteWithChildren,
@@ -1360,10 +1291,6 @@ const rootRouteChildren: RootRouteChildren = {
   RecuperarRoute: RecuperarRoute,
   RegistroRoute: RegistroRoute,
   UnauthorizedRoute: UnauthorizedRoute,
-  OnboardingBusinessRoute: OnboardingBusinessRouteWithChildren,
-  OnboardingChoiceRoute: OnboardingChoiceRoute,
-  OnboardingPersonalRoute: OnboardingPersonalRoute,
-  OnboardingTenantRoute: OnboardingTenantRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

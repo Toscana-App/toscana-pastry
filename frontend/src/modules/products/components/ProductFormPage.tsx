@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/router/navigation";
+import type { AppHref } from "@/router/href";
 import {
   Alert,
   Button,
@@ -59,7 +60,7 @@ interface ProductFormPageProps {
 export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
-  const backHref =
+  const backHref: AppHref =
     isEdit && productId ? `/productos/${productId}` : "/productos";
   const draftKey = `product-draft:${isEdit ? productId : "new"}`;
 

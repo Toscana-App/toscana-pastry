@@ -2,13 +2,14 @@
 
 import { Flex, Text } from "@chakra-ui/react";
 import { Link as NextLink } from "@/router/navigation";
+import type { AppHref } from "@/router/href";
 
 export function TabLink({
   href,
   label,
   active,
 }: {
-  href: string;
+  href: AppHref;
   label: string;
   active: boolean;
 }) {

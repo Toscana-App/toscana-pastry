@@ -11,10 +11,11 @@ function NewOrderRoute() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 
 export const Route = createFileRoute("/pedidos/nuevo")({
+  head: () => ({ meta: [{ title: "Nuevo pedido · Pedidos" }] }),
   errorComponent: RouteErrorFallback,
   component: NewOrderRoute,
 });

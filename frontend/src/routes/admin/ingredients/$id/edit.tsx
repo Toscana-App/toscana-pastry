@@ -12,6 +12,7 @@ import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallback
 import { z } from "zod";
 
 export const Route = createFileRoute("/admin/ingredients/$id/edit")({
+  head: () => ({ meta: [{ title: "Editar ingrediente · Administración" }] }),
   loader: ({ params }) => {
     const parsed = z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) > 0, "invalid id").safeParse(params.id);
     if (!parsed.success) throw redirect({ to: "/admin/ingredients" });

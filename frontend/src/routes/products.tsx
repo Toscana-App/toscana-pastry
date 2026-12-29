@@ -1,11 +1,13 @@
 
 import { Suspense } from "react";
 import { Container, Flex, Heading } from "@chakra-ui/react";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { ProductsCatalog } from "@/components/catalog/ProductsCatalog";
 import { CatalogSkeleton } from "@/components/ui/skeleton";
 
 function ProductsPage() {
   return (
+    <ProtectedRoute>
     <Container py={10} maxW="5xl">
       <Flex direction="column" gap={6}>
         <Heading as="h1" size="3xl">
@@ -16,12 +18,13 @@ function ProductsPage() {
         </Suspense>
       </Flex>
     </Container>
+    </ProtectedRoute>
   );
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 import { catalogSearchSchema } from "@/router/searchSchemas";
 
 export const Route = createFileRoute("/products")({

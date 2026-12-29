@@ -46,8 +46,8 @@ function LoginPage() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 import { authFromSearchSchema } from "@/router/searchSchemas";
 
 export const Route = createFileRoute("/login")({

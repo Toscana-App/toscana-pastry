@@ -202,7 +202,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("updateExpectedInvoice des-envuelve {success, invoice}", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonRes(200, { success: true, invoice: { ...fullInvoice, total: 200 } }));
     const res = await arcaService.updateExpectedInvoice(5, { total: 200 });
@@ -211,7 +211,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("getBalanceGroup des-envuelve {group} y permite null", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonRes(200, { group: null }));
     const res = await arcaService.getBalanceGroup(5);
@@ -219,7 +219,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("addBalanceMember devuelve {group, warnings}", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         jsonRes(200, {
@@ -246,7 +246,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("removeBalanceMember devuelve {success, message}", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonRes(200, { success: true, message: "Invoice 6 removido del grupo de balance." }));
     const res = await arcaService.removeBalanceMember(5, 6);
@@ -265,7 +265,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("matchFromExpected devuelve la factura completa creada", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonRes(201, { success: true, invoice: fullInvoice }));
     const res = await arcaService.matchFromExpected(9, { fileId: 7 });
@@ -273,7 +273,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("listBatches devuelve {success, batches}", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         jsonRes(200, {
@@ -318,7 +318,7 @@ describe("arcaService — esperadas: contrato real del servidor (respuestas envu
   });
 
   it("importExpectedExcel devuelve el resultado tipado del lote", async () => {
-    const spy = vi
+    vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         jsonRes(200, {

@@ -17,13 +17,12 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // Mount-time hydration flags (color-mode) are intentional.
-      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/set-state-in-effect": "error",
       "no-empty": ["error", { allowEmptyCatch: true }],
       // portalRoutes intentionally detects control characters in input.
       "no-control-regex": "off",
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
     },

@@ -11,10 +11,11 @@ function NewBudgetRoute() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 
 export const Route = createFileRoute("/presupuestos/nuevo")({
+  head: () => ({ meta: [{ title: "Nuevo presupuesto · Presupuestos" }] }),
   errorComponent: RouteErrorFallback,
   component: NewBudgetRoute,
 });

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
+import type { AppHref } from "@/router/href";
 
 /**
  * Drop-in navigation surface for the components ported from Next.js.
@@ -18,8 +19,8 @@ export function useRouter() {
   const router = useTanStackRouter();
   return useMemo(
     () => ({
-      push: (href: string) => router.navigate({ href }),
-      replace: (href: string) => router.navigate({ href, replace: true }),
+      push: (href: AppHref) => router.navigate({ href }),
+      replace: (href: AppHref) => router.navigate({ href, replace: true }),
       back: () => router.history.back(),
       refresh: () => router.invalidate(),
     }),
@@ -41,11 +42,11 @@ export function usePathname(): string {
 /** Search string of the current URL, as `URLSearchParams` (Next semantics). */
 export function useSearchParams(): URLSearchParams {
   const location = useLocation();
-  return new URLSearchParams(location.search);
+  return new URLSearchParams(location.searchStr);
 }
 
 export interface CompatLinkProps {
-  href: string;
+  href: AppHref;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;

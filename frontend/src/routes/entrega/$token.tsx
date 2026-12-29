@@ -12,6 +12,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
 
 export const Route = createFileRoute("/entrega/$token")({
+  head: () => ({ meta: [{ title: "Estado de tu pedido · Pastelería Toscana" }] }),
   loader: ({ params }) => { if (!params.token) throw redirect({ to: "/" }); return { token: params.token }; },
   pendingComponent: RoutePendingFallback,
   errorComponent: RouteErrorFallback,

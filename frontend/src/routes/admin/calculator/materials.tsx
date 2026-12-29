@@ -17,8 +17,8 @@ function MaterialesPage() {
 }
 
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RouteErrorFallback, RoutePendingFallback } from "@/router/routeFallbacks";
+import { createFileRoute } from "@tanstack/react-router";
+import { RouteErrorFallback } from "@/router/routeFallbacks";
 
 export const Route = createFileRoute("/admin/calculator/materials")({
   errorComponent: RouteErrorFallback,

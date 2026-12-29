@@ -176,7 +176,7 @@ export function CheckoutFlow() {
           <Button
             colorPalette="brand"
             size="sm"
-            onClick={() => router.push("/cart")}
+            onClick={() => router.push("/carrito")}
           >
             Ir al carrito
           </Button>

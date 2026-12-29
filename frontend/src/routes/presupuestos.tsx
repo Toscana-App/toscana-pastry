@@ -12,4 +12,6 @@ function BudgetsLayout() {
   );
 }
 
-export const Route = createFileRoute("/presupuestos")({ component: BudgetsLayout });
+export const Route = createFileRoute("/presupuestos")({
+  head: () => ({ meta: [{ title: "Presupuestos" }] }),
+  component: BudgetsLayout });
