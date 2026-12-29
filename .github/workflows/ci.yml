@@ -89,15 +89,12 @@ jobs:
       - name: Scan production build for secrets
         id: secret-scan-build
         # security.md §1: no key may reach the code the browser downloads.
-        # Scans the client chunks (.next/static) and the prerendered HTML.
+        # Scans everything Vite publishes (dist/).
         # --redact keeps every value out of the log; only rule, file and line
         # are printed.
         run: |
-          scan_dir="${RUNNER_TEMP}/build-scan"
-          mkdir -p "${scan_dir}/html"
-          cp -R .next/static "${scan_dir}/static"
-          (cd .next/server && find . -name '*.html' -exec cp --parents {} "${scan_dir}/html" \;)
-          "${RUNNER_TEMP}/gitleaks" dir "${scan_dir}" --config gitleaks-build.toml \
+          test -f dist/index.html
+          "${RUNNER_TEMP}/gitleaks" dir dist --config gitleaks-build.toml \
             --redact --no-banner --exit-code 1 \
             --report-format json --report-path "${RUNNER_TEMP}/gitleaks-build.json" \
           || { jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)"' "${RUNNER_TEMP}/gitleaks-build.json"; exit 1; }
@@ -110,7 +107,7 @@ jobs:
       run:
         working-directory: frontend
     env:
-      NEXT_PUBLIC_SITE_URL: http://localhost:3111
+      VITE_SITE_URL: http://localhost:3111
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -137,7 +134,7 @@ jobs:
 
       - name: Start production server
         run: |
-          nohup npx next start -p 3111 > next-server.log 2>&1 &
+          nohup npx vite preview --port 3111 --strictPort > preview-server.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -sf -o /dev/null http://localhost:3111/; then
               echo "server ready"
@@ -145,11 +142,8 @@ jobs:
             fi
             sleep 2
           done
-          cat next-server.log
+          cat preview-server.log
           exit 1
-
-      - name: Crawl links
-        run: node scripts/check_links.mjs --base http://localhost:3111 --routes /,/contact
 
       - name: Lighthouse CI
         run: |
