@@ -175,18 +175,18 @@ async def login(
     use_case = AuthenticateWithPassword(user_repo)
     try:
         user = await use_case.execute(email=payload.email, password=payload.password)
-    except InvalidCredentialsError:
+    except InvalidCredentialsError as exc:
         wait = account_lockout.fail(payload.email, device)
         if wait is not None:
             # The failure that locks already answers 429, with the real
             # time left (RF-P1-20).
             _log_lockout("login lockout iniciado", payload.email, request, device, wait)
-            raise _lockout_429(wait)
+            raise _lockout_429(wait) from exc
         # 401 genérico: no revela si el email existe o no tiene contraseña.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email o contraseña incorrectos",
-        )
+        ) from exc
     except BaseException:
         # No verdict (DB error, cancelled request): free the slot.
         account_lockout.abandon(payload.email, device)
@@ -225,14 +225,14 @@ async def register(
             password=payload.password,
             first_name=payload.first_name,
         )
-    except EmailAlreadyRegisteredError:
+    except EmailAlreadyRegisteredError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "code": "email_already_registered",
                 "message": "Ese email ya tiene una cuenta. Entrá o recuperá tu contraseña.",
             },
-        )
+        ) from exc
     except WeakPasswordError as exc:
         # RF-P1-19: fortaleza por debajo del piso de servidor (spec
         # odd/tasks/password-strength-zxcvbn.md). Se evalúa antes que el
@@ -244,11 +244,11 @@ async def register(
                 "message": "La contraseña es demasiado débil para una cuenta segura.",
                 "suggestions": exc.suggestions,
             },
-        )
+        ) from exc
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
     # Registro = sesión iniciada (cookie httpOnly, sin paso extra en el cliente).
     tokens = await start_session(token_repo, str(user.id))
@@ -282,7 +282,7 @@ async def password_recovery(
     )
     try:
         await use_case.execute(email=payload.email)
-    except MailNotConfiguredError:
+    except MailNotConfiguredError as exc:
         # Sin proveedor configurado: 503 explícita (RF-P1-16), nunca 500.
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -290,7 +290,7 @@ async def password_recovery(
                 "code": "mail_not_configured",
                 "message": "No podemos enviar el correo ahora. Probá de nuevo más tarde.",
             },
-        )
+        ) from exc
     return RecoveryAcceptedResponse(sent=True)
 
 
@@ -313,14 +313,14 @@ async def reset_password(
         user_id = await use_case.execute(
             token=payload.token, new_password=payload.new_password
         )
-    except InvalidResetTokenError:
+    except InvalidResetTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "code": "invalid_token",
                 "message": "El enlace de recuperación es inválido o expiró. Solicitá uno nuevo.",
             },
-        )
+        ) from exc
     except WeakPasswordError as exc:
         # RF-P1-19: mismo contrato que register (422 + suggestions).
         raise HTTPException(
@@ -330,11 +330,11 @@ async def reset_password(
                 "message": "La contraseña es demasiado débil para una cuenta segura.",
                 "suggestions": exc.suggestions,
             },
-        )
+        ) from exc
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     user = await user_repo.get_by_id(user_id)
     if user is not None and user.password_hash:
         # The reset proved the email: unlock the account everywhere and trust
@@ -372,10 +372,10 @@ async def refresh_token(
         if not refresh_cookie:
             raise InvalidRefreshToken()
         tokens = await rotate_session(token_repo, refresh_cookie)
-    except InvalidRefreshToken:
+    except InvalidRefreshToken as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        )
+        ) from exc
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
 
 

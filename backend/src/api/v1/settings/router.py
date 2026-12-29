@@ -40,6 +40,6 @@ async def put_settings(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     saved = await UpdateSettings(settings_repo).execute(settings)
     return AdminSettingsResponse(**saved.__dict__)

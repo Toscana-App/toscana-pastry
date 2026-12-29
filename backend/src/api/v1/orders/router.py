@@ -171,7 +171,7 @@ async def mark_order_paid(
         try:
             await ConfirmReceipt(store).execute(order.id)
         except ReceiptVerificationError as exc:
-            raise _receipt_http_error(exc)
+            raise _receipt_http_error(exc) from exc
         return PaidResponse(paid=True)
 
     if order.payment_method == PaymentMethod.MERCADOPAGO:
@@ -895,7 +895,7 @@ async def create_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     order = P6Order(
         customer_id=customer.id or "",
         customer_name=customer.name,
@@ -929,7 +929,7 @@ async def preview_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     applied = (
         payload.margin_pct if payload.margin_pct is not None else settings.margin_pct
     )
@@ -970,19 +970,19 @@ def _parse_week(week: Optional[str]) -> Tuple[datetime.date, datetime.date]:
         if m:
             try:
                 ref = datetime.date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
-            except ValueError:
+            except ValueError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="week invalida: usa AAAA-Wnn (ej. 2026-W44) o una fecha AAAA-MM-DD",
-                )
+                ) from exc
         else:
             try:
                 ref = datetime.date.fromisoformat(week.strip())
-            except ValueError:
+            except ValueError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="week invalida: usa AAAA-Wnn (ej. 2026-W44) o una fecha AAAA-MM-DD",
-                )
+                ) from exc
     iso = ref.isocalendar()
     monday = datetime.date.fromisocalendar(iso[0], iso[1], 1)
     sunday = datetime.date.fromisocalendar(iso[0], iso[1], 7)
@@ -1312,7 +1312,7 @@ async def update_order(
     except UnitConversionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
     order = P6Order(
         customer_id=customer.id or "",
@@ -1331,7 +1331,7 @@ async def update_order(
     try:
         saved = await order_repo.update_full(order)
     except OrderNotEditableError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
     if saved is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
@@ -1357,7 +1357,7 @@ async def patch_order_status(
     except InvalidStatusTransitionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
 
 
 async def _apply_status(
@@ -1469,7 +1469,7 @@ async def upload_order_receipt(
             content={"code": exc.code, "detail": exc.detail},
         )
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     return _order_detail_schema(updated)
 
 
@@ -1487,11 +1487,11 @@ async def download_order_receipt(
         )
     try:
         data = read_receipt_file(id, order.receipt_file)
-    except (FileNotFoundError, ValueError):
+    except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
             detail="receipt_not_found",
-        )
+        ) from exc
     if user.role == UserRole.ADMIN and order.receipt_viewed_at is None:
         await repo.mark_receipt_viewed(id, datetime.datetime.now(datetime.UTC))
     return Response(
@@ -1512,7 +1512,7 @@ async def confirm_order_receipt(
     try:
         await ConfirmReceipt(store).execute(order_id)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     except InsufficientOrderStockError as e:
         return await _insufficient_stock_response(e, ingredient_repo)
     order = await order_repo.get_full(order_id)
@@ -1535,7 +1535,7 @@ async def reject_order_receipt(
             store, SQLDeliveryLinkRepository(order_repo.session)
         ).execute(order_id)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     order = await order_repo.get_full(order_id)
     if order is None:
         raise HTTPException(
@@ -1560,5 +1560,5 @@ async def delete_order_receipt(
     try:
         await DeleteReceipt(store, delete_file=delete_receipt_file).execute(order)
     except ReceiptVerificationError as exc:
-        raise _receipt_http_error(exc)
+        raise _receipt_http_error(exc) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)

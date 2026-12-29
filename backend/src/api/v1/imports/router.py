@@ -110,7 +110,7 @@ async def upload(
     except ColumnMismatchError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_mismatch_detail(exc)
-        )
+        ) from exc
 
     if len(raw_rows) > MAX_ROWS:
         raise HTTPException(

@@ -69,12 +69,12 @@ async def apply_for_business(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(e),
-        )
+        ) from e
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(e),
-        )
+        ) from e
     return _response(application)
 
 
@@ -89,9 +89,9 @@ async def get_my_business_application(
         application = await GetMyBusinessApplication(application_repo).execute(
             current_user.id
         )
-    except ApplicationNotFoundError:
+    except ApplicationNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No tenés una solicitud de negocio.",
-        )
+        ) from exc
     return _response(application)

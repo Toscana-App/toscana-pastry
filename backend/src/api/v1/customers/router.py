@@ -83,7 +83,7 @@ async def create_customer(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        )
+        ) from e
     existing, created = await repo.get_or_create(customer)
     if not created:
         return JSONResponse(
@@ -128,7 +128,7 @@ async def update_customer(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
-        )
+        ) from e
     if updated is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cliente no encontrado"

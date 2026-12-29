@@ -1250,6 +1250,17 @@
       "by": "hermes",
       "desc": "El job backend de ci.yml falla si un archivo no esta formateado.",
       "notes": []
+    },
+    {
+      "id": "CAL-05",
+      "title": "Encadenar la causa en las excepciones relanzadas (Ruff B904)",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-04"],
+      "at": "2026-12-29T02:50:01Z",
+      "by": "hermes",
+      "desc": "57 raise ... from. Sin cambios en respuestas HTTP. Quedan 56 avisos de Ruff.",
+      "notes": []
     }
   ]
 }
