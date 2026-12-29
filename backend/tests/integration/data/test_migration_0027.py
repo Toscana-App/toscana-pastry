@@ -2,9 +2,12 @@ import re
 from pathlib import Path
 
 import asyncpg
+import pytest
 import pytest_asyncio
 
-from pg_support import URL
+from pg_support import CLUSTER_GROUP, URL
+
+pytestmark = pytest.mark.xdist_group(CLUSTER_GROUP)
 
 SCRIPT = (
     Path(__file__).resolve().parents[3] / "migrations" / "0027_restrict_app_role.sql"

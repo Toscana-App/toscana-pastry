@@ -2,12 +2,15 @@ import re
 from pathlib import Path
 
 import asyncpg
+import pytest
 import pytest_asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
-from pg_support import URL
+from pg_support import CLUSTER_GROUP, URL
+
+pytestmark = pytest.mark.xdist_group(CLUSTER_GROUP)
 
 MIGRATION = (
     Path(__file__).resolve().parents[3] / "migrations" / "0021_orders_receipt.sql"
