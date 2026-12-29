@@ -1265,12 +1265,23 @@
     {
       "id": "CAL-06",
       "title": "Limpieza de avisos de Ruff sin cambio de comportamiento",
-      "state": "review",
+      "state": "done",
       "group": "CAL",
       "deps": ["CAL-05"],
-      "at": "2026-12-29T03:05:34Z",
+      "at": "2026-12-29T03:33:00Z",
       "by": "hermes",
       "desc": "Quedan 23 avisos que piden criterio: S101, BLE001, C901, DTZ011 y TID251.",
+      "notes": []
+    },
+    {
+      "id": "CAL-07",
+      "title": "Excepciones, asserts y fechas del servidor (Ruff BLE001, S101, DTZ011)",
+      "state": "review",
+      "group": "CAL",
+      "deps": ["CAL-06"],
+      "at": "2026-12-29T03:35:00Z",
+      "by": "hermes",
+      "desc": "Quedan 5 avisos: 4 de complejidad C901 y 1 de capas TID251.",
       "notes": []
     }
   ]

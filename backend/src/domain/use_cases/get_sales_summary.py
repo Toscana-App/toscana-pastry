@@ -2,7 +2,8 @@ import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable
 
-from domain.dashboard import DashboardPeriod, SalesSummary, local_today
+from domain.dashboard import DashboardPeriod, SalesSummary
+from domain.dates import local_today
 from domain.repositories import DashboardRepository
 
 _CENT = Decimal("0.01")

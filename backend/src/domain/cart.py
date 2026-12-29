@@ -74,7 +74,8 @@ def validate_coupon_for_cart(coupon: Coupon, now: datetime.datetime) -> str | No
     valid_from = _naive_utc(coupon.valid_from)
     valid_until = _naive_utc(coupon.valid_until)
     now_naive = _naive_utc(now)
-    assert now_naive is not None
+    if now_naive is None:
+        raise ValueError("now is required")
     if valid_from is not None and now_naive < valid_from:
         return "coupon_inactive"
     if valid_until is not None and now_naive > valid_until:

@@ -435,7 +435,11 @@ async def update_budget(
     else:
         address = existing.delivery_address
     if "items" in provided:
-        assert payload.items is not None
+        if payload.items is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="items requeridos",
+            )
         items, _ = await _derive_items(
             product_repo, ingredient_repo, settings, payload.items, margin, mode
         )

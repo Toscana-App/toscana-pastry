@@ -88,6 +88,7 @@ from data.repositories.sql_order_repository import (
 )
 from domain.cart import Coupon, compute_discount, validate_coupon_for_cart
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
+from domain.dates import local_today
 from domain.invoicing import Invoice
 from domain.models import BusinessSettings, Ingredient, Product, User, UserRole
 from domain.order import (
@@ -628,7 +629,8 @@ def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
 
 
 def _iso_required(dt: Optional[datetime.datetime]) -> str:
-    assert dt is not None
+    if dt is None:
+        raise ValueError("datetime requerido")
     return dt.isoformat()
 
 
@@ -963,7 +965,7 @@ _WEEK_ISO_RE = re.compile(r"^(\d{4})-W(\d{1,2})$")
 
 def _parse_week(week: Optional[str]) -> Tuple[datetime.date, datetime.date]:
     if week is None or not week.strip():
-        ref = datetime.date.today()
+        ref = local_today()
     else:
         w = week.strip().upper()
         m = _WEEK_ISO_RE.match(w)
@@ -1282,7 +1284,11 @@ async def update_order(
             )
         margin = provided.get("margin_pct", existing.margin_pct)
         if "items" in provided:
-            assert payload.items is not None
+            if payload.items is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="items requeridos",
+                )
             products = await _load_products(
                 product_repo, [i.product_id for i in payload.items]
             )

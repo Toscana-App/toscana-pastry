@@ -1,4 +1,5 @@
 import base64
+import binascii
 import hashlib
 import hmac
 import time
@@ -45,5 +46,5 @@ def verify_share_token(token: str, secret: str) -> Optional[str]:
         if int(expires) < time.time():
             return None
         return budget_id
-    except Exception:
+    except (ValueError, UnicodeDecodeError, binascii.Error):  # noqa: BLE001 - malformed token -> invalid, not a 500
         return None
