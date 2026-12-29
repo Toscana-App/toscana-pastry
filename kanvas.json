@@ -36,7 +36,12 @@
     },
     {
       "id": "DS",
-      "name": "Diseño (Elyx)"    }
+      "name": "Diseño (Elyx)"
+    },
+    {
+      "id": "STK",
+      "name": "Stock / costo"
+    }
   ],
   "tasks": [
     {
@@ -993,6 +998,159 @@
           "at": "2026-12-24T21:09:43Z",
           "by": "hermes",
           "text": "Completada: mergeada en main (PR #195, e0f5c6e8); CI de main 3/3 verde (run 51665492009)."
+        }
+      ]
+    },
+    {
+      "id": "STK-01",
+      "title": "Ola 1 T0: docs - spec de compras y conteo fisico",
+      "state": "proposed",
+      "group": "STK",
+      "deps": [],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md. Rama docs/ola1-stock-costo-specs. Contratos S1-S4 en docs/specs/api_endpoints.md y p02_ingredients.md, entrada Ola 1 en master_plan.md. Sin codigo.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (Fijar rutas, tablas y codigos propuestos en los casos). Decisiones pendientes de OK: D1-D4, D6, D7, D9. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-02",
+      "title": "Ola 1 T1: dominio de orden de compra",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-01"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T1, S1-S2). Rama feature/purchase-order-domain. backend/src/domain/purchase_orders.py + unit tests: transiciones draft->sent->partially_received->closed, sobre-recepcion rechazada en dominio, cierre con remanente sin anulacion explicita rechazado. Bloqueada por D1 (proveedor: reutilizar CalcSupplier). Backend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-06..11, 19). Decisiones pendientes de OK: D1. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-03",
+      "title": "Ola 1 T2: API de ordenes de compra (CRUD y envio)",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-02"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T2, S1). Rama feature/purchase-orders-api. Migracion 0036_purchase_orders.sql (verificar numero en main al despachar), ORM, repo de primitivas, api/v1/purchase_orders, tests de integracion. Bloqueada por D1. Backend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-01, 11..14, 20). Decisiones pendientes de OK: D1, D10. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-04",
+      "title": "Ola 1 T3: recepcion parcial - stock compra y costo vigente",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-03"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T3, S2). Rama feature/purchase-order-receive. POST /{id}/receive acredita exactamente lo recibido con reason compra via apply_movement y actualiza el costo del insumo. Bloqueada por D2 (criterio de costo: ultima recepcion vs promedio ponderado). Backend, 1 PR. Primera mitad de la puerta de salida de Ola 1.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-PO-02..10, 13..18, E2E-01, E2E-02). Decisiones pendientes de OK: D2, D9. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-05",
+      "title": "Ola 1 T4: UI de ordenes de compra y recepcion",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-03", "STK-04"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T4, S1-S2). Rama feature/purchase-orders-ui. frontend/src/modules/purchase-orders + rutas admin/compras, Chakra via MCP chakra-ui, Elyx en sync si toca fuentes listadas. Solo tras contrato T2/T3 en main con CI verde. Frontend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-PO-01..09). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-06",
+      "title": "Ola 1 T5: dominio de sesiones de conteo y sugerencia de reposicion",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-01"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T5, S3-S4). Rama feature/count-session-domain. backend/src/domain/count_sessions.py + unit tests: esperado congelado, cierre genera ajuste solo por diferencias con causa, sugerencia desde movimientos reason pedido en ventana. Bloqueada por D3 (causas) y D4 (ventana). Corre en paralelo con T1-T3. Backend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..10, BE-RS-01..04). Decisiones pendientes de OK: D3, D4, D6, D7. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-07",
+      "title": "Ola 1 T6: API de sesiones de conteo (cierre a ajustes)",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-06"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T6, S3). Rama feature/count-sessions-api. Migracion 0037_count_sessions.sql (verificar numero en main al despachar), ORM, repo, api/v1/count_sessions, tests de integracion. Bloqueada por D3. Segunda mitad de la puerta de salida de Ola 1. Backend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-CS-01..13). Decisiones pendientes de OK: D3, D7. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-08",
+      "title": "Ola 1 T7: endpoint de sugerencia de reposicion",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-06"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T7, S4). Rama feature/replenishment-suggestion-api. GET /ingredients/{id}/replenishment-suggestion desde consumo real reason pedido en ventana. Bloqueada por D4 (ventana por defecto y editable). Backend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (BE-RS-01..05). Decisiones pendientes de OK: D4, D6. Material enviado a devs solo para revision."
+        }
+      ]
+    },
+    {
+      "id": "STK-09",
+      "title": "Ola 1 T8: UI de conteo fisico y sugerencia en detalle de insumo",
+      "state": "proposed",
+      "group": "STK",
+      "deps": ["STK-07", "STK-08"],
+      "at": "2026-12-28T16:00:00Z",
+      "by": "scrum-master",
+      "desc": "ODD: odd/tasks/ola1_nucleo_stock_costo.md (T8, S3-S4). Rama feature/count-sessions-ui. frontend/src/modules/count-sessions + rutas admin/conteo + tarjeta en IngredientDetailPage, Chakra via MCP chakra-ui, Elyx en sync si toca fuentes listadas. Solo tras contrato T6/T7 en main con CI verde. Frontend, 1 PR.",
+      "notes": [
+        {
+          "at": "2026-12-28T22:56:35Z",
+          "by": "scrum-master",
+          "text": "Casos de prueba: odd/tasks/ola1_e2e_test_cases.md (FE-CS-01..05, FE-RS-01..02). Decisiones pendientes de OK: D8. Material enviado a devs solo para revision."
         }
       ]
     }
