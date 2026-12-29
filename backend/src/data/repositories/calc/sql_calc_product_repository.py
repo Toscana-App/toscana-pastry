@@ -260,7 +260,7 @@ class SQLCalcProductRepository:
                 await self.session.execute(
                     select(CalcProductORM)
                     .where(*filters)
-                    .order_by(func.lower(CalcProductORM.name))
+                    .order_by(func.lower(CalcProductORM.name), CalcProductORM.id)
                     .limit(page_size)
                     .offset((page - 1) * page_size)
                 )

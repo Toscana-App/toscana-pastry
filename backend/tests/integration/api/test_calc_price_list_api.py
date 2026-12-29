@@ -372,6 +372,28 @@ class TestPriceList:
         assert any("LIMIT" in stmt and "OFFSET" in stmt for stmt in statements)
         assert seen_line_ids == [[page2["items"][0]["id"]]]
 
+    async def test_pagination_with_duplicate_names_returns_each_product_once(
+        self, client
+    ):
+        token = await _admin(client)
+        for _ in range(12):
+            await _create_product(client, token, name="Torta", status="active")
+
+        seen_ids: list[str] = []
+        for page in (1, 2, 3):
+            body = (
+                await client.get(
+                    "/api/v1/calc/products/price-list",
+                    params={"page": page, "page_size": 5},
+                    headers=_auth(token),
+                )
+            ).json()
+            assert body["total"] == 12
+            seen_ids.extend(item["id"] for item in body["items"])
+
+        assert len(seen_ids) == 12
+        assert len(set(seen_ids)) == 12
+
     async def test_pagination(self, client):
         token = await _admin(client)
         await _seed_price_list(client, token)
