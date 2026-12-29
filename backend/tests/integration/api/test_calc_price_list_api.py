@@ -376,11 +376,11 @@ class TestPriceList:
         self, client
     ):
         token = await _admin(client)
-        for _ in range(12):
+        for _ in range(60):
             await _create_product(client, token, name="Torta", status="active")
 
         seen_ids: list[str] = []
-        for page in (1, 2, 3):
+        for page in range(1, 13):
             body = (
                 await client.get(
                     "/api/v1/calc/products/price-list",
@@ -388,11 +388,11 @@ class TestPriceList:
                     headers=_auth(token),
                 )
             ).json()
-            assert body["total"] == 12
+            assert body["total"] == 60
             seen_ids.extend(item["id"] for item in body["items"])
 
-        assert len(seen_ids) == 12
-        assert len(set(seen_ids)) == 12
+        assert len(seen_ids) == 60
+        assert len(set(seen_ids)) == 60
 
     async def test_pagination(self, client):
         token = await _admin(client)
