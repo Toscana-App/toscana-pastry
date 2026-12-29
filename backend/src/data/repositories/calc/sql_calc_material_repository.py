@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import (
     CalcMaterialCostHistoryORM,
     CalcMaterialORM,
@@ -91,13 +91,13 @@ class SQLCalcMaterialRepository:
     ) -> tuple[list[CalcMaterial], int]:
         filters = []
         if q and q.strip():
-            folded = accent_fold(q) or q
+            pattern = contains_pattern(accent_fold(q) or q)
             filters.append(
-                func.accent_fold(CalcMaterialORM.name).like(f"%{folded}%")
+                func.accent_fold(CalcMaterialORM.name).like(pattern, escape="\\")
                 | (
                     CalcMaterialORM.internal_code.isnot(None)
                     & func.accent_fold(CalcMaterialORM.internal_code).like(
-                        f"%{folded}%"
+                        pattern, escape="\\"
                     )
                 )
             )

@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import CalcDefaultCostORM
 from domain.calc_settings import CalcDefaultCost
 
@@ -48,9 +48,9 @@ class SQLCalcDefaultCostRepository:
     ) -> Tuple[List[CalcDefaultCost], int]:
         filters = []
         if q and q.strip():
-            folded = accent_fold(q) or q
+            pattern = contains_pattern(accent_fold(q) or q)
             filters.append(
-                func.accent_fold(CalcDefaultCostORM.name).like(f"%{folded}%")
+                func.accent_fold(CalcDefaultCostORM.name).like(pattern, escape="\\")
             )
         if type_filter and type_filter.strip():
             filters.append(CalcDefaultCostORM.type == type_filter.strip())

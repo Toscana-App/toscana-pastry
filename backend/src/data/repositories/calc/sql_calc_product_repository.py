@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import (
     CalcMaterialORM,
     CalcProductCategoryORM,
@@ -309,12 +309,12 @@ class SQLCalcProductRepository:
     ) -> list:
         filters = [CalcProductORM.deleted_at.is_(None)]
         if q and q.strip():
-            folded = accent_fold(q) or q
+            pattern = contains_pattern(accent_fold(q) or q)
             filters.append(
-                func.accent_fold(CalcProductORM.name).like(f"%{folded}%")
+                func.accent_fold(CalcProductORM.name).like(pattern, escape="\\")
                 | (
                     CalcProductORM.sku.isnot(None)
-                    & func.accent_fold(CalcProductORM.sku).like(f"%{folded}%")
+                    & func.accent_fold(CalcProductORM.sku).like(pattern, escape="\\")
                 )
             )
         if category_id and category_id.strip():

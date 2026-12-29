@@ -3,7 +3,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from data.accent import accent_fold
+from data.accent import accent_fold, contains_pattern
 from data.models import CalcMaterialORM, CalcSupplierORM
 from domain.calc_settings import CalcSupplier
 
@@ -46,8 +46,10 @@ class SQLCalcSupplierRepository:
     ) -> tuple[list[CalcSupplier], int]:
         filters = []
         if q and q.strip():
-            folded = accent_fold(q) or q
-            filters.append(func.accent_fold(CalcSupplierORM.name).like(f"%{folded}%"))
+            pattern = contains_pattern(accent_fold(q) or q)
+            filters.append(
+                func.accent_fold(CalcSupplierORM.name).like(pattern, escape="\\")
+            )
         count_stmt = select(func.count()).select_from(CalcSupplierORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
