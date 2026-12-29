@@ -183,6 +183,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U postgres -d toscana_test"
           --health-interval 5s
           --health-timeout 5s
@@ -190,14 +191,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libpango-1.0-0 libpangoft2-1.0-0 libpangocairo-1.0-0 \
-            libcairo2 libgdk-pixbuf-2.0-0 libffi-dev \
-            fonts-liberation fonts-dejavu-core
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -214,7 +207,7 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Run tests
-        run: uv run pytest -q
+        run: uv run pytest -q -n 4 --dist loadgroup
 
   compose:
     name: Compose (Postgres solo en loopback)

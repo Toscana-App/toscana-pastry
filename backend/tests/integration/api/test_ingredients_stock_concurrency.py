@@ -64,7 +64,11 @@ async def _wait_until_a_query_waits_on_a_lock(factory) -> None:
         for _ in range(int(WAIT_FOR_LOCK_SECONDS / POLL_SECONDS)):
             waiting = (
                 await session.execute(
-                    text("SELECT count(*) FROM pg_locks WHERE NOT granted")
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE datname = current_database() "
+                        "AND wait_event_type = 'Lock'"
+                    )
                 )
             ).scalar_one()
             if waiting:
