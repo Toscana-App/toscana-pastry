@@ -1343,6 +1343,17 @@
           "text": "PR #235 MERGED a main como d49c016a: camino paginado en list_price_list + tie-break por id + tests de paginación con total > page_size. ODD y brief incluidos en el PR."
         }
       ]
+    },
+    {
+      "id": "CI-03",
+      "title": "Versionar Kanvas v0.5.0 en el repo",
+      "state": "review",
+      "group": "CI",
+      "deps": [],
+      "at": "2026-12-29T18:59:28Z",
+      "by": "hermes",
+      "desc": "Los agentes usan esta copia para actualizar el tablero. Sin versionar, un git stash la escondió del 16/12 al 29/12. Terminado = mergeado a main con suite verde.",
+      "notes": []
     }
   ]
 }

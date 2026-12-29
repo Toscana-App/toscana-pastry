@@ -35,7 +35,7 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 - **Evidence:** screenshots and recon notes in `odd/evidence/`.
 - **UI design (Elyx):** `odd/elyx/design/` mirrors the frontend screen by screen (tokens, Chakra UI components, screens). `odd/elyx/design/sync.json` maps each `.elyx` to its code sources and the commit it is synced to. Kept in step with the code: see "Keep the Elyx design in sync".
 - **Decisions:** `PREGUNTAS.md` logs questions to the user, the proposed decision and how each was closed. Check it before re-asking something.
-- **Board:** `kanvas.json` tracks tasks by group (`state`, PR, notes).
+- **Board:** `kanvas.json` tracks tasks by group (`state`, PR, notes). Change it with `python3 .agents/skills/kanvas/kanvas.py` (skill `kanvas`; Kanvas v0.5.0, vendored unmodified).
 
 If these sources disagree with each other or with the code, do not pick one silently: ask the user (see "Resolve gaps before acting").
 
