@@ -10,7 +10,6 @@ CalculationMode = Literal["cost_plus", "manual"]
 
 
 class BudgetItemInput(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
@@ -38,7 +37,6 @@ class BudgetCreate(BaseModel):
 
 
 class BudgetUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     customer_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
@@ -59,7 +57,6 @@ class BudgetUpdate(BaseModel):
 
 
 class BudgetItemsPatch(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     items: List[BudgetItemInput] = Field(min_length=1, max_length=MAX_ADMIN_LIST_ITEMS)
@@ -141,6 +138,5 @@ class ConvertToOrderResponse(BaseModel):
 
 
 class WhatsAppLinkResponse(BaseModel):
-
     url: str
     sent_at: str

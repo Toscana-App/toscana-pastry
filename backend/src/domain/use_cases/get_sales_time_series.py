@@ -13,7 +13,6 @@ from domain.repositories import DashboardRepository
 
 
 class GetSalesTimeSeries:
-
     def __init__(
         self,
         repository: DashboardRepository,

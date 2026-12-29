@@ -18,7 +18,9 @@ class GoogleLink:
     def __init__(self, user_repository: UserRepository):
         self.user_repository = user_repository
 
-    async def execute(self, user: User, google_id: str, google_email: Optional[str]) -> User:
+    async def execute(
+        self, user: User, google_id: str, google_email: Optional[str]
+    ) -> User:
         if user.google_id == google_id:
             return user
         if user.google_id:

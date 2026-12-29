@@ -4,10 +4,9 @@ import datetime
 import re
 import unicodedata
 import uuid
-
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional, Dict
+from typing import Dict, Optional
 
 from domain.order_states import is_known_status
 from domain.variants import variant_display_name
@@ -16,14 +15,12 @@ _PHONE_DIGITS = re.compile(r"\d+")
 
 
 class OrderNotEditableError(Exception):
-
     def __init__(self, current: str):
         self.current = current
         super().__init__("Solo se puede editar un pedido en estado nuevo")
 
 
 class InsufficientOrderStockError(Exception):
-
     def __init__(
         self,
         shortage: Dict[str, Decimal],
@@ -56,7 +53,6 @@ def normalize_phone(phone: str) -> str:
 
 @dataclass(frozen=True)
 class Customer:
-
     name: str
     phone: str
     id: Optional[str] = None
@@ -66,7 +62,9 @@ class Customer:
     def __post_init__(self):
         name = self.name.strip()
         if len(name) < 2 or len(name) > 120:
-            raise ValueError("El nombre del cliente debe tener entre 2 y 120 caracteres")
+            raise ValueError(
+                "El nombre del cliente debe tener entre 2 y 120 caracteres"
+            )
         object.__setattr__(self, "name", name)
         phone = normalize_phone(self.phone)
         if not (5 <= len(phone) <= 20):
@@ -93,7 +91,6 @@ class Customer:
 
 @dataclass(frozen=True)
 class OrderItem:
-
     product_id: str
     qty: int
     portions: int
@@ -113,7 +110,7 @@ class OrderItem:
             raise ValueError("La nota del item debe tener hasta 200 caracteres")
         if self.id is None:
             object.__setattr__(self, "id", str(uuid.uuid4()))
-        
+
     @property
     def display_name(self) -> str:
         return variant_display_name(self.product_name, self.variant_name)
@@ -127,7 +124,6 @@ class OrderItem:
 
 @dataclass(frozen=True)
 class OrderItemSnapshotLine:
-
     ingredient_id: str
     ingredient_name: str
     qty: Decimal
@@ -138,7 +134,6 @@ class OrderItemSnapshotLine:
 
 @dataclass(frozen=True)
 class OrderItemSnapshot:
-
     lines: tuple[OrderItemSnapshotLine, ...] = ()
     materials: Decimal = Decimal("0")
     waste: Decimal = Decimal("0")
@@ -158,7 +153,6 @@ class OrderItemSnapshot:
 
 @dataclass(frozen=True)
 class Order:
-
     customer_id: str
     customer_name: str
     customer_phone: str

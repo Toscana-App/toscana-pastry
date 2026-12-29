@@ -50,11 +50,13 @@ def _not_deleted():
 
 
 def _active_recipe_lines(ingredient_id: str):
-    return select(RecipeItemORM.id).join(
-        ProductORM, RecipeItemORM.product_id == ProductORM.id
-    ).where(
-        RecipeItemORM.ingredient_id == ingredient_id,
-        ProductORM.deleted_at.is_(None),
+    return (
+        select(RecipeItemORM.id)
+        .join(ProductORM, RecipeItemORM.product_id == ProductORM.id)
+        .where(
+            RecipeItemORM.ingredient_id == ingredient_id,
+            ProductORM.deleted_at.is_(None),
+        )
     )
 
 
@@ -114,20 +116,22 @@ class SQLIngredientRepository:
             filters.append(_status_filter(status))
         total = (
             await self.session.execute(
-                select(func.count())
-                .select_from(IngredientORM)
-                .where(*filters)
+                select(func.count()).select_from(IngredientORM).where(*filters)
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(IngredientORM)
-                .where(*filters)
-                .order_by(func.lower(IngredientORM.name))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(IngredientORM)
+                    .where(*filters)
+                    .order_by(func.lower(IngredientORM.name))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(orm) for orm in rows], total
 
     async def get(self, ingredient_id: str) -> Optional[Ingredient]:
@@ -213,18 +217,22 @@ class SQLIngredientRepository:
                 await self.session.rollback()
                 return None
             deleted = (
-                await self.session.execute(
-                    update(IngredientORM)
-                    .where(
-                        IngredientORM.id == ingredient_id,
-                        *(_not_deleted()),
-                        ~_active_recipe_exists(ingredient_id),
+                (
+                    await self.session.execute(
+                        update(IngredientORM)
+                        .where(
+                            IngredientORM.id == ingredient_id,
+                            *(_not_deleted()),
+                            ~_active_recipe_exists(ingredient_id),
+                        )
+                        .values(deleted_at=datetime.now(timezone.utc))
+                        .returning(IngredientORM)
+                        .execution_options(populate_existing=True)
                     )
-                    .values(deleted_at=datetime.now(timezone.utc))
-                    .returning(IngredientORM)
-                    .execution_options(populate_existing=True)
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             if deleted is None:
                 impacted = await self.count_active_recipes(ingredient_id)
                 await self.session.rollback()
@@ -291,15 +299,19 @@ class SQLIngredientRepository:
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(StockMovementORM)
-                .where(StockMovementORM.ingredient_id == ingredient_id)
-                .order_by(
-                    StockMovementORM.created_at.desc(),
-                    StockMovementORM.id.desc(),
+            (
+                await self.session.execute(
+                    select(StockMovementORM)
+                    .where(StockMovementORM.ingredient_id == ingredient_id)
+                    .order_by(
+                        StockMovementORM.created_at.desc(),
+                        StockMovementORM.id.desc(),
+                    )
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
                 )
-                .offset((page - 1) * page_size)
-                .limit(page_size)
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_movement_to_domain(orm) for orm in rows], total

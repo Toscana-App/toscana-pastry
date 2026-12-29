@@ -194,7 +194,11 @@ class AccountLockout:
         if not create:
             return None
         trusted = key[1] is not None
-        if len(self._states) >= self.max_entries and not self._evict_one() and not trusted:
+        if (
+            len(self._states) >= self.max_entries
+            and not self._evict_one()
+            and not trusted
+        ):
             return None
         state = LockoutState()
         self._states[key] = state

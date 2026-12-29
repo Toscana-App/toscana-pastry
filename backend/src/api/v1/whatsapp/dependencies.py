@@ -1,4 +1,3 @@
-
 from data.repositories.sql_whatsapp_send_repository import (
     SQLWhatsAppSendRepository,
 )

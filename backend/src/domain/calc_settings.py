@@ -1,6 +1,6 @@
+import datetime
 import re
 import uuid
-import datetime
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal, Optional
@@ -40,7 +40,6 @@ def _is_valid_email(value: str) -> bool:
 
 @dataclass(frozen=True)
 class CalcSettings:
-
     business_name: str = DEFAULT_BUSINESS_NAME
     main_currency_name: str = DEFAULT_MAIN_CURRENCY_NAME
     main_currency_symbol: str = DEFAULT_MAIN_CURRENCY_SYMBOL
@@ -74,9 +73,7 @@ class CalcSettings:
                 f"default_discount_percent 0-100: {self.default_discount_percent}"
             )
         if not (Decimal("0") <= self.default_tax_percent <= Decimal("100")):
-            raise ValueError(
-                f"default_tax_percent 0-100: {self.default_tax_percent}"
-            )
+            raise ValueError(f"default_tax_percent 0-100: {self.default_tax_percent}")
         if self.rounding_mode not in ALLOWED_ROUNDING_MODES:
             raise ValueError(
                 f"rounding_mode invalido: {self.rounding_mode!r} "
@@ -89,7 +86,6 @@ DEFAULT_CALC_SETTINGS = CalcSettings()
 
 @dataclass(frozen=True)
 class CalcMaterialCategory:
-
     name: str
     description: Optional[str] = None
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -108,7 +104,10 @@ class CalcMaterialCategory:
             raise ValueError(
                 f"name longitud 1-{MAX_MATERIAL_CATEGORY_NAME}: {len(name)}"
             )
-        if self.description is not None and len(self.description) > MAX_MATERIAL_CATEGORY_DESCRIPTION:
+        if (
+            self.description is not None
+            and len(self.description) > MAX_MATERIAL_CATEGORY_DESCRIPTION
+        ):
             raise ValueError(
                 f"description max {MAX_MATERIAL_CATEGORY_DESCRIPTION}: "
                 f"{len(self.description)}"
@@ -117,7 +116,6 @@ class CalcMaterialCategory:
 
 @dataclass(frozen=True)
 class CalcProductCategory:
-
     name: str
     description: Optional[str] = None
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -136,7 +134,10 @@ class CalcProductCategory:
             raise ValueError(
                 f"name longitud 1-{MAX_PRODUCT_CATEGORY_NAME}: {len(name)}"
             )
-        if self.description is not None and len(self.description) > MAX_PRODUCT_CATEGORY_DESCRIPTION:
+        if (
+            self.description is not None
+            and len(self.description) > MAX_PRODUCT_CATEGORY_DESCRIPTION
+        ):
             raise ValueError(
                 f"description max {MAX_PRODUCT_CATEGORY_DESCRIPTION}: "
                 f"{len(self.description)}"
@@ -145,7 +146,6 @@ class CalcProductCategory:
 
 @dataclass(frozen=True)
 class CalcSupplier:
-
     name: str
     contact_name: Optional[str] = None
     phone: Optional[str] = None
@@ -164,34 +164,28 @@ class CalcSupplier:
         if not name:
             raise ValueError("name requerido y no puede ser solo espacios")
         if not (1 <= len(name) <= MAX_SUPPLIER_NAME):
-            raise ValueError(
-                f"name longitud 1-{MAX_SUPPLIER_NAME}: {len(name)}"
-            )
-        if self.contact_name is not None and len(self.contact_name) > MAX_SUPPLIER_CONTACT_NAME:
+            raise ValueError(f"name longitud 1-{MAX_SUPPLIER_NAME}: {len(name)}")
+        if (
+            self.contact_name is not None
+            and len(self.contact_name) > MAX_SUPPLIER_CONTACT_NAME
+        ):
             raise ValueError(
                 f"contact_name max {MAX_SUPPLIER_CONTACT_NAME}: "
                 f"{len(self.contact_name)}"
             )
         if self.phone is not None and len(self.phone) > MAX_SUPPLIER_PHONE:
-            raise ValueError(
-                f"phone max {MAX_SUPPLIER_PHONE}: {len(self.phone)}"
-            )
+            raise ValueError(f"phone max {MAX_SUPPLIER_PHONE}: {len(self.phone)}")
         if self.email is not None:
             if len(self.email) > MAX_SUPPLIER_EMAIL:
-                raise ValueError(
-                    f"email max {MAX_SUPPLIER_EMAIL}: {len(self.email)}"
-                )
+                raise ValueError(f"email max {MAX_SUPPLIER_EMAIL}: {len(self.email)}")
             if not _is_valid_email(self.email):
                 raise ValueError(f"email invalido: {self.email!r}")
         if self.notes is not None and len(self.notes) > MAX_SUPPLIER_NOTES:
-            raise ValueError(
-                f"notes max {MAX_SUPPLIER_NOTES}: {len(self.notes)}"
-            )
+            raise ValueError(f"notes max {MAX_SUPPLIER_NOTES}: {len(self.notes)}")
 
 
 @dataclass(frozen=True)
 class CalcDefaultCost:
-
     name: str
     type: Literal["labor", "extra_cost"]
     default_unit_cost_or_rate: Decimal
@@ -210,9 +204,7 @@ class CalcDefaultCost:
         if not name:
             raise ValueError("name requerido y no puede ser solo espacios")
         if not (1 <= len(name) <= MAX_DEFAULT_COST_NAME):
-            raise ValueError(
-                f"name longitud 1-{MAX_DEFAULT_COST_NAME}: {len(name)}"
-            )
+            raise ValueError(f"name longitud 1-{MAX_DEFAULT_COST_NAME}: {len(name)}")
         if self.type not in ALLOWED_DEFAULT_COST_TYPES:
             raise ValueError(
                 f"type invalido: {self.type!r} "

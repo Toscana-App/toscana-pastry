@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -6,10 +5,10 @@ import hmac
 import json
 import os
 import time
-from urllib import parse
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from urllib import parse
 
 import httpx
 
@@ -62,7 +61,6 @@ _STATUS_MAP = {
 
 
 class MercadoPagoCheckoutProvider:
-
     def __init__(
         self,
         access_token: str,
@@ -93,7 +91,9 @@ class MercadoPagoCheckoutProvider:
         except (httpx.HTTPError, ValueError) as err:
             raise PaymentProviderError(f"Mercado Pago {method} {path} failed") from err
 
-    async def create_payment(self, order_id: str, amount: float, currency: str) -> PaymentResult:
+    async def create_payment(
+        self, order_id: str, amount: float, currency: str
+    ) -> PaymentResult:
         body: dict[str, Any] = {
             "items": [
                 {
@@ -176,7 +176,9 @@ def verify_mp_signature(
         return False
     manifest = f"id:{data_id};request-id:{request_id};ts:{ts};"
     expected = hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected.encode(), v1.encode("utf-8", "surrogateescape")):
+    if not hmac.compare_digest(
+        expected.encode(), v1.encode("utf-8", "surrogateescape")
+    ):
         return False
     try:
         signed_at = float(ts)

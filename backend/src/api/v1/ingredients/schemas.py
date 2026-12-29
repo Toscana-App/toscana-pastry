@@ -12,7 +12,6 @@ STATUSES = Literal["OK", "LOW", "EMPTY"]
 
 
 class IngredientCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=120)
@@ -30,7 +29,6 @@ class IngredientCreate(BaseModel):
 
 
 class IngredientUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
@@ -75,7 +73,6 @@ class IngredientDetailResponse(BaseModel):
 
 
 class StockAdjustment(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     delta: Qty
@@ -110,7 +107,6 @@ MAX_IMPORT_LINE_LENGTH = 500
 
 
 class ImportRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     lines: List[Annotated[str, Field(max_length=MAX_IMPORT_LINE_LENGTH)]] = Field(

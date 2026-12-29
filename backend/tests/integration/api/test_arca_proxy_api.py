@@ -204,7 +204,9 @@ async def test_multipart_upload_is_forwarded_untouched(client, processor):
 
     assert response.status_code == 200
     forwarded = processor.requests[0]
-    assert forwarded.headers["content-type"].startswith("multipart/form-data; boundary=")
+    assert forwarded.headers["content-type"].startswith(
+        "multipart/form-data; boundary="
+    )
     assert b"%PDF-1.4 fake" in processor.bodies[0]
     assert b'filename="f.pdf"' in processor.bodies[0]
 
@@ -219,7 +221,9 @@ async def test_encoded_path_segments_keep_their_encoding(client, processor):
 
 
 @pytest.mark.asyncio
-async def test_binary_response_is_streamed_back_without_public_caching(client, processor):
+async def test_binary_response_is_streamed_back_without_public_caching(
+    client, processor
+):
     headers = await _auth_for(client, "admin@example.com")
     processor.response = httpx.Response(
         200,
@@ -232,7 +236,9 @@ async def test_binary_response_is_streamed_back_without_public_caching(client, p
         },
     )
 
-    response = await client.get(f"{PREFIX}/comprobantes/factura:12/file", headers=headers)
+    response = await client.get(
+        f"{PREFIX}/comprobantes/factura:12/file", headers=headers
+    )
 
     assert response.status_code == 200
     assert response.content == b"%PDF-1.4 doc"
@@ -374,7 +380,9 @@ async def test_finished_download_closes_the_upstream_client(client, processor):
         200, stream=stream, headers={"content-type": "application/pdf"}
     )
 
-    response = await client.get(f"{PREFIX}/comprobantes/factura:1/file", headers=headers)
+    response = await client.get(
+        f"{PREFIX}/comprobantes/factura:1/file", headers=headers
+    )
 
     assert response.content == b"%PDF-1.4 first chunk last chunk"
     assert stream.closed
@@ -382,7 +390,9 @@ async def test_finished_download_closes_the_upstream_client(client, processor):
 
 
 @pytest.mark.asyncio
-async def test_download_cut_mid_stream_still_closes_the_upstream_client(client, processor):
+async def test_download_cut_mid_stream_still_closes_the_upstream_client(
+    client, processor
+):
     headers = await _auth_for(client, "admin@example.com")
     stream = TrackedStream(fail=True)
     processor.response = httpx.Response(

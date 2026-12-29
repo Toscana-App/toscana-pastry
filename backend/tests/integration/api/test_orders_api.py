@@ -3,30 +3,29 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-
 from sqlalchemy import update
 
-from main import app
-from data.models import OrderORM
-from data.db import get_db
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.repositories.sql_customer_repository import SQLCustomerRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
-from api.v1.products.dependencies import get_product_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
     get_product_repository,
 )
+from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.models import OrderORM
+from data.repositories.sql_customer_repository import SQLCustomerRepository
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order_states import InvalidStatusTransitionError
 from domain.orders import OrderNotEditableError
+from main import app
 from session_support import login_as
 
 
@@ -56,7 +55,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     app.dependency_overrides[get_customer_repository] = override_get_customer_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
@@ -104,9 +105,7 @@ async def _set_settings(client: AsyncClient, token: str) -> None:
     assert response.status_code == 200, response.text
 
 
-async def _make_customer(
-    client: AsyncClient, token: str, name: str, phone: str
-) -> str:
+async def _make_customer(client: AsyncClient, token: str, name: str, phone: str) -> str:
     response = await client.post(
         "/api/v1/customers",
         json={"name": name, "phone": phone},
@@ -152,9 +151,7 @@ async def _stock_qty(client: AsyncClient, token: str, ingredient_id: str) -> str
     return response.json()["ingredient"]["stock_qty"]
 
 
-async def _movements(
-    client: AsyncClient, token: str, ingredient_id: str
-) -> list:
+async def _movements(client: AsyncClient, token: str, ingredient_id: str) -> list:
     response = await client.get(
         f"/api/v1/ingredients/{ingredient_id}/movements",
         headers={"Authorization": f"Bearer {token}"},
@@ -163,18 +160,14 @@ async def _movements(
     return response.json()["items"]
 
 
-async def _make_torta(
-    client: AsyncClient, token: str, flour_id: str
-) -> str:
+async def _make_torta(client: AsyncClient, token: str, flour_id: str) -> str:
     response = await client.post(
         "/api/v1/products",
         json={
             "name": "Torta de Limón",
             "category": "Tortas",
             "description": "Torta clásica",
-            "recipe": [
-                {"ingredient_id": flour_id, "qty": "250", "unit": "g"}
-            ],
+            "recipe": [{"ingredient_id": flour_id, "qty": "250", "unit": "g"}],
             "prep_time_min": 30,
             "servings": 6,
         },
@@ -190,9 +183,7 @@ async def _setup(client: AsyncClient):
     flour_id = await _make_flour(client, token)
     await _set_stock(client, token, flour_id, "10000")
     torta_id = await _make_torta(client, token, flour_id)
-    customer_id = await _make_customer(
-        client, token, "María", "+357 555-1234"
-    )
+    customer_id = await _make_customer(client, token, "María", "+357 555-1234")
     return token, flour_id, torta_id, customer_id
 
 
@@ -219,8 +210,6 @@ async def _create_order(
     )
     assert response.status_code == 201, response.text
     return response.json()
-
-
 
 
 class TestCustomers:
@@ -294,7 +283,6 @@ class TestCustomers:
         )
         assert response.status_code == 403
 
-
     async def test_alta_con_direccion_de_entrega(self, client: AsyncClient):
         token = await _admin_token(client)
         response = await client.post(
@@ -315,9 +303,7 @@ class TestCustomers:
         )
         assert listing.status_code == 200
         items = listing.json()["items"]
-        assert any(
-            i["delivery_address"] == "Av. Rivadavia 1234, CABA" for i in items
-        )
+        assert any(i["delivery_address"] == "Av. Rivadavia 1234, CABA" for i in items)
 
     async def test_alta_sin_direccion_da_null(self, client: AsyncClient):
         token = await _admin_token(client)
@@ -402,8 +388,6 @@ class TestCustomers:
         assert existing["id"] == first
         assert existing["name"] == "María"
         assert existing["delivery_address"] == "Calle 10 100, San Francisco"
-
-
 
 
 class TestOrderCreate:
@@ -562,9 +546,7 @@ class TestOrderCreate:
         )
         assert response.status_code == 403
 
-    async def test_snapshot_sobrevive_a_cambios_de_catalogo(
-        self, client: AsyncClient
-    ):
+    async def test_snapshot_sobrevive_a_cambios_de_catalogo(self, client: AsyncClient):
         token, flour_id, torta_id, customer_id = await _setup(client)
         order = await _create_order(client, token, customer_id, torta_id, qty=1)
         order_id = order["id"]
@@ -589,8 +571,6 @@ class TestOrderCreate:
         assert body["total"] == 155000
         assert body["items"][0]["lines"][0]["qty"] == "250"
         assert body["items"][0]["lines"][0]["cost"] == 70000
-
-
 
 
 class TestOrderStatus:
@@ -619,9 +599,7 @@ class TestOrderStatus:
             assert response.status_code == 200
             assert response.json()["status"] == next_status
 
-    async def test_stock_insuficiente_da_409_y_no_descuenta(
-        self, client: AsyncClient
-    ):
+    async def test_stock_insuficiente_da_409_y_no_descuenta(self, client: AsyncClient):
         token, flour_id, torta_id, customer_id = await _setup(client)
         await _set_stock(client, token, flour_id, "-9999.6")
         order = await _create_order(
@@ -854,8 +832,6 @@ class TestOrderStatus:
         assert response.json()["customer"]["name"] == "José"
 
 
-
-
 class TestOrderFilters:
     async def test_busqueda_toma_comodines_literalmente(self, client):
         token, _, torta_id, customer_id = await _setup(client)
@@ -883,9 +859,7 @@ class TestOrderFilters:
         o1 = await _create_order(
             client, token, customer_id, torta_id, date="2026-10-01"
         )
-        o2 = await _create_order(
-            client, token, jorge, torta_id, date="2026-10-15"
-        )
+        o2 = await _create_order(client, token, jorge, torta_id, date="2026-10-15")
         await client.patch(
             f"/api/v1/orders/{o2['id']}/status",
             json={"status": "confirmed"},
@@ -908,9 +882,7 @@ class TestOrderFilters:
         assert (await _list(q="jorge"))["total"] == 1
         assert (await _list(q="JORG"))["total"] == 1
         assert (await _list(q="zorg"))["total"] == 0
-        assert (
-            await _list(date_from="2026-10-10", date_to="2026-10-31")
-        )["total"] == 1
+        assert (await _list(date_from="2026-10-10", date_to="2026-10-31"))["total"] == 1
         assert (await _list(date_from="2026-10-01", date_to="2026-10-31"))["total"] == 2
         assert (await _list(date_from="2026-11-01"))["total"] == 0
         response = await client.get(
@@ -919,8 +891,6 @@ class TestOrderFilters:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert response.status_code == 422
-
-
 
 
 class TestWhatsApp:

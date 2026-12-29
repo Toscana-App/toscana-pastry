@@ -9,8 +9,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from image_storage_fakes import InMemoryImageStorage
-from pg_support import TEST_DATABASE_URL, make_test_engine
 from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -23,6 +21,8 @@ from domain.image_normalize import (
     normalize_image,
 )
 from domain.image_storage import ImageStorageUnavailable, product_image_key
+from image_storage_fakes import InMemoryImageStorage
+from pg_support import TEST_DATABASE_URL, make_test_engine
 
 BACKEND = Path(__file__).resolve().parents[2]
 SCRIPT = BACKEND / "scripts" / "migrate_product_images.py"
@@ -375,7 +375,9 @@ def _orientation_exif() -> bytes:
     return exif.tobytes()
 
 
-async def _add_normalized_without_placeholder(sessions, source, product_id: str) -> tuple[str, bytes]:
+async def _add_normalized_without_placeholder(
+    sessions, source, product_id: str
+) -> tuple[str, bytes]:
     """A photo uploaded between US-IMG-02 and US-IMG-06: normalized, no placeholder."""
     data = normalize_image(_png()).data
     key = product_image_key(product_id, data, "webp")
@@ -426,7 +428,9 @@ async def test_dry_run_lists_the_missing_placeholder_and_writes_nothing(
         pytest.param(lambda: _webp(800, 600, exif=_orientation_exif()), id="with-exif"),
     ],
 )
-async def test_unnormalized_webp_with_a_current_key_is_normalized(sessions, source, raw):
+async def test_unnormalized_webp_with_a_current_key_is_normalized(
+    sessions, source, raw
+):
     """US-IMG-01 stored WebP uploads as sent: same key shape, never normalized."""
     original = raw()
     old_key = product_image_key("p-raw", original, "webp")
@@ -475,5 +479,8 @@ async def test_placeholder_set_meanwhile_is_left_alone(sessions, source, monkeyp
 
     assert [(e.product_id, e.code) for e in report.errors] == [("p-n", "row_changed")]
     row = await _row(sessions, "p-n")
-    assert (row.image_key, row.image_placeholder) == (key, "data:image/webp;base64,theirs")
+    assert (row.image_key, row.image_placeholder) == (
+        key,
+        "data:image/webp;base64,theirs",
+    )
     assert key in storage.objects

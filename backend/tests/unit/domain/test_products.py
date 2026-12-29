@@ -49,8 +49,6 @@ def _product(recipe, **overrides):
     return Product(recipe=tuple(recipe), **base)
 
 
-
-
 def test_product_minimal_ok():
     product = _product([_recipe_item()])
     assert product.name == "Torta de Limón"
@@ -131,8 +129,6 @@ def test_recipe_item_invalid_unit_raises():
         _recipe_item(unit="onza")
 
 
-
-
 def test_derive_complete_product():
     ingredients = {
         "harina": _ingredient("Harina", "kg", "2800"),
@@ -200,15 +196,10 @@ def test_derive_missing_dedupes_and_keeps_recipe_order():
 
 def test_line_cost():
     ingredients = {"harina": _ingredient("Harina", "kg", "2800")}
-    assert (
-        line_cost_of_item(_recipe_item("harina"), ingredients)
-        == Decimal("700.00")
-    )
+    assert line_cost_of_item(_recipe_item("harina"), ingredients) == Decimal("700.00")
     assert line_cost_of_item(_recipe_item("no-existe"), ingredients) is None
     zero = {"harina": _ingredient("Harina", "kg", "0")}
     assert line_cost_of_item(_recipe_item("harina"), zero) is None
-
-
 
 
 def test_engine_accepts_uppercase_L():

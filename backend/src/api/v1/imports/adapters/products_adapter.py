@@ -21,7 +21,6 @@ _NUMERIC_COLUMNS = (
 
 
 class ProductRow(BaseModel):
-
     nombre: str = ""
     categoria: str = ""
     unidad: str = ""

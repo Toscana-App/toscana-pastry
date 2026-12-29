@@ -162,9 +162,7 @@ class TestKeyFunctions:
         assert user_or_ip_key(first) == user_or_ip_key(same_user_other_ip)
 
     def test_bearer_tambien_identifica_al_usuario(self):
-        by_header = _request(
-            "1.1.1.1", authorization=f"Bearer {_access_token('u-1')}"
-        )
+        by_header = _request("1.1.1.1", authorization=f"Bearer {_access_token('u-1')}")
         by_cookie = _request("2.2.2.2", cookies={ACCESS_COOKIE: _access_token("u-1")})
         assert user_or_ip_key(by_header) == user_or_ip_key(by_cookie)
 

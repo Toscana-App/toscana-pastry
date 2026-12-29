@@ -1,5 +1,3 @@
-import uuid
-
 import datetime
 import uuid
 from decimal import Decimal
@@ -16,6 +14,13 @@ from sqlalchemy.ext.asyncio import (
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.dependencies import get_current_user, require_admin
+from api.v1.orders.schemas import (
+    MAX_COUPON_CODE_LENGTH,
+    MAX_DELIVERY_ADDRESS_LENGTH,
+    MAX_ITEM_QUANTITY,
+    MAX_PORTAL_ORDER_ITEMS,
+    MAX_PORTION_NOTE_LENGTH,
+)
 from api.v1.products.dependencies import get_product_repository
 from data.db import get_db
 from data.models import (
@@ -30,13 +35,6 @@ from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order_window import OrderWindow
-from api.v1.orders.schemas import (
-    MAX_COUPON_CODE_LENGTH,
-    MAX_DELIVERY_ADDRESS_LENGTH,
-    MAX_ITEM_QUANTITY,
-    MAX_PORTAL_ORDER_ITEMS,
-    MAX_PORTION_NOTE_LENGTH,
-)
 from main import app
 
 ORDERS = "/api/v1/orders/"
@@ -65,8 +63,12 @@ async def db_session():
 
 @pytest_asyncio.fixture
 async def product_id(db_session):
-    ingredient = IngredientORM(id=str(uuid.uuid4()), 
-        name="Insumo Torta", unit="kg", price_per_unit="1000.00", stock_qty="10"
+    ingredient = IngredientORM(
+        id=str(uuid.uuid4()),
+        name="Insumo Torta",
+        unit="kg",
+        price_per_unit="1000.00",
+        stock_qty="10",
     )
     db_session.add(ingredient)
     await db_session.commit()
@@ -130,7 +132,9 @@ async def client(db_session):
 def _body(product_id: str, **overrides) -> dict:
     body = {
         "items": [{"product_id": product_id, "quantity": 2}],
-        "date": (datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=2)).isoformat(),
+        "date": (
+            datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=2)
+        ).isoformat(),
         "delivery_mode": "pickup",
         "payment_method": "cash",
         "phone": "+5493541000001",
@@ -155,7 +159,9 @@ class TestPortalOrderPricing:
         assert Decimal(data["total"]) == Decimal(item["unit_price"]) * 2
 
     async def test_unknown_product_is_rejected(self, client):
-        response = await client.post(ORDERS, json=_body("no-such-product"), headers=_h())
+        response = await client.post(
+            ORDERS, json=_body("no-such-product"), headers=_h()
+        )
         assert response.status_code == 422
         assert response.json()["detail"] == "product_not_found"
 
@@ -170,19 +176,27 @@ class TestPortalOrderPricing:
 class TestPortalOrderDomainRules:
     async def test_delivery_requires_address(self, client, product_id):
         response = await client.post(
-            ORDERS, json=_body(product_id, delivery_mode="delivery", delivery_address="  "), headers=_h()
+            ORDERS,
+            json=_body(product_id, delivery_mode="delivery", delivery_address="  "),
+            headers=_h(),
         )
         assert response.status_code == 422
         assert response.json()["detail"] == "delivery_requires_address"
 
     async def test_past_date_is_rejected(self, client, product_id):
-        past = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=3)).isoformat()
-        response = await client.post(ORDERS, json=_body(product_id, date=past), headers=_h())
+        past = (
+            datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=3)
+        ).isoformat()
+        response = await client.post(
+            ORDERS, json=_body(product_id, date=past), headers=_h()
+        )
         assert response.status_code == 422
         assert response.json()["detail"] == "date_must_be_today_or_later"
 
     async def test_invalid_payment_method_is_rejected(self, client, product_id):
-        response = await client.post(ORDERS, json=_body(product_id, payment_method="bitcoin"), headers=_h())
+        response = await client.post(
+            ORDERS, json=_body(product_id, payment_method="bitcoin"), headers=_h()
+        )
         assert response.status_code == 422
         assert response.json()["detail"][0]["loc"] == ["body", "payment_method"]
 
@@ -190,15 +204,23 @@ class TestPortalOrderDomainRules:
         "phone",
         ["hola", "+", "123456789", "351 4567 890", "+549351456789012345"],
     )
-    async def test_phone_outside_e164_shape_is_rejected(self, client, product_id, phone):
-        response = await client.post(ORDERS, json=_body(product_id, phone=phone), headers=_h())
+    async def test_phone_outside_e164_shape_is_rejected(
+        self, client, product_id, phone
+    ):
+        response = await client.post(
+            ORDERS, json=_body(product_id, phone=phone), headers=_h()
+        )
         assert response.status_code == 422, phone
 
     async def test_phone_digits_without_plus_is_accepted(self, client, product_id):
-        response = await client.post(ORDERS, json=_body(product_id, phone="54935145670002"), headers=_h())
+        response = await client.post(
+            ORDERS, json=_body(product_id, phone="54935145670002"), headers=_h()
+        )
         assert response.status_code == 200, response.text
 
-    async def test_order_is_persisted_for_the_caller(self, client, db_session, product_id):
+    async def test_order_is_persisted_for_the_caller(
+        self, client, db_session, product_id
+    ):
         response = await client.post(ORDERS, json=_body(product_id), headers=_h())
         assert response.status_code == 200
         stored = await SQLOrderRepository(db_session).get(response.json()["id"])
@@ -226,9 +248,7 @@ class TestPortalOrderIdempotency:
     async def test_missing_idempotency_key_is_rejected(self, client, product_id):
         response = await client.post(ORDERS, json=_body(product_id))
         assert response.status_code == 422
-        assert any(
-            "Idempotency-Key" in str(err) for err in response.json()["detail"]
-        )
+        assert any("Idempotency-Key" in str(err) for err in response.json()["detail"])
 
     async def test_replay_same_key_same_body_returns_same_order(
         self, client, product_id
@@ -275,13 +295,9 @@ class TestPortalOrderIdempotency:
         first = await client.post(ORDERS, json=body, headers=_h(key))
         assert first.status_code == 200, first.text
 
-        saved = await db_session.get(
-            OrderIdempotencyKeyORM, f"{CUSTOMER.id}:{key}"
-        )
+        saved = await db_session.get(OrderIdempotencyKeyORM, f"{CUSTOMER.id}:{key}")
         assert saved is not None
-        saved.expires_at = datetime.datetime(
-            2000, 1, 1, tzinfo=datetime.UTC
-        )
+        saved.expires_at = datetime.datetime(2000, 1, 1, tzinfo=datetime.UTC)
         await db_session.commit()
 
         second = await client.post(ORDERS, json=body, headers=_h(key))
@@ -299,7 +315,9 @@ def _item(product_id: str, **overrides) -> dict:
 async def stocked_product_id(db_session, product_id):
     """Same product with enough stock for the largest order the schema allows."""
     await db_session.execute(
-        update(IngredientORM).values(stock_qty=str(MAX_PORTAL_ORDER_ITEMS * MAX_ITEM_QUANTITY))
+        update(IngredientORM).values(
+            stock_qty=str(MAX_PORTAL_ORDER_ITEMS * MAX_ITEM_QUANTITY)
+        )
     )
     await db_session.commit()
     return product_id
@@ -342,7 +360,9 @@ class TestPortalOrderInputLimits:
         product_id = stocked_product_id
         response = await client.post(
             ORDERS,
-            json=_body(product_id, items=[_item(product_id, quantity=MAX_ITEM_QUANTITY)]),
+            json=_body(
+                product_id, items=[_item(product_id, quantity=MAX_ITEM_QUANTITY)]
+            ),
             headers=_h(),
         )
         assert MAX_ITEM_QUANTITY == 999

@@ -1,9 +1,12 @@
-from typing import Optional
 from decimal import Decimal
+from typing import Optional
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from domain.models import BusinessSettings
+
 from data.models import BusinessSettingsORM
+from domain.models import BusinessSettings
+
 
 def _to_domain(orm: BusinessSettingsORM) -> BusinessSettings:
     return BusinessSettings(
@@ -27,6 +30,7 @@ def _to_domain(orm: BusinessSettingsORM) -> BusinessSettings:
         business_name=orm.business_name or "",
         footer_text=orm.footer_text or "",
     )
+
 
 class SQLSettingsRepository:
     def __init__(self, session: AsyncSession):

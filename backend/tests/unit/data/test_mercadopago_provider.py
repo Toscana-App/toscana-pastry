@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -9,8 +8,8 @@ import time
 import httpx
 import pytest
 
-from domain.checkout_provider import CheckoutProvider, PaymentProviderError
 from data.payments.mercadopago import MercadoPagoCheckoutProvider
+from domain.checkout_provider import CheckoutProvider, PaymentProviderError
 
 TOKEN = "APP_USR-test-token"
 SECRET = "webhook-secret"
@@ -27,8 +26,6 @@ def _provider(handler, **kwargs) -> MercadoPagoCheckoutProvider:
 
 def test_implements_checkout_provider_contract() -> None:
     assert isinstance(_provider(lambda r: httpx.Response(200)), CheckoutProvider)
-
-
 
 
 async def test_create_payment_creates_checkout_pro_preference() -> None:
@@ -69,7 +66,10 @@ async def test_create_payment_creates_checkout_pro_preference() -> None:
             "currency_id": "ARS",
         }
     ]
-    assert body["notification_url"] == "https://api.example.com/api/v1/webhooks/mercadopago"
+    assert (
+        body["notification_url"]
+        == "https://api.example.com/api/v1/webhooks/mercadopago"
+    )
     assert body["back_urls"] == {
         "success": "https://shop.example.com/checkout/result",
         "pending": "https://shop.example.com/checkout/result",
@@ -96,21 +96,27 @@ async def test_test_token_uses_sandbox_checkout_url() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             201,
-            json={"id": "p", "init_point": "https://prod", "sandbox_init_point": "https://sandbox"},
+            json={
+                "id": "p",
+                "init_point": "https://prod",
+                "sandbox_init_point": "https://sandbox",
+            },
         )
 
-    result = await _provider(handler, access_token="TEST-123").create_payment("o", 1.0, "ARS")
+    result = await _provider(handler, access_token="TEST-123").create_payment(
+        "o", 1.0, "ARS"
+    )
 
     assert result.checkout_url == "https://sandbox"
 
 
 async def test_create_payment_http_error_raises_provider_error() -> None:
-    provider = _provider(lambda r: httpx.Response(401, json={"message": "invalid token"}))
+    provider = _provider(
+        lambda r: httpx.Response(401, json={"message": "invalid token"})
+    )
 
     with pytest.raises(PaymentProviderError):
         await provider.create_payment("order-1", 10.0, "ARS")
-
-
 
 
 @pytest.mark.parametrize(
@@ -159,8 +165,6 @@ async def test_network_error_raises_provider_error() -> None:
         await _provider(handler).get_payment("987")
 
 
-
-
 def _signed(data_id: str, request_id: str, ts: str | None = None) -> str:
     ts = ts or str(int(time.time()))
     manifest = f"id:{data_id};request-id:{request_id};ts:{ts};"
@@ -181,11 +185,15 @@ def test_verify_webhook_rejects_bad_signature_or_body() -> None:
 
     assert provider.verify_webhook(good, _signed("111", "req-1"), "req-1") is None
     assert provider.verify_webhook(good, None, "req-1") is None
-    assert provider.verify_webhook(b"not json", _signed("987", "req-1"), "req-1") is None
+    assert (
+        provider.verify_webhook(b"not json", _signed("987", "req-1"), "req-1") is None
+    )
     assert provider.verify_webhook(b"{}", _signed("987", "req-1"), "req-1") is None
 
 
-def test_resolve_mp_api_url_only_honors_loopback_override(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_resolve_mp_api_url_only_honors_loopback_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from data.payments.mercadopago import _DEFAULT_MP_API_URL, _resolve_mp_api_url
 
     # Sin override -> endpoint real.

@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.calc.schemas import MAX_MATERIAL_UNIT_OF_MEASURE
-from api.v1.money import Money, Qty, Pct
+from api.v1.money import Money, Pct, Qty
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS
 
 # The domain checks the unit against its allow-list (pricing.unit_family).
@@ -46,6 +46,5 @@ class PreviewResponse(BaseModel):
 
 
 class AudiencePriceResponse(BaseModel):
-
     audience: Audience
     price: Money

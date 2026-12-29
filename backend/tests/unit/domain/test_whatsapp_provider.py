@@ -1,4 +1,3 @@
-
 import pytest
 
 from domain.whatsapp_provider import (
@@ -9,8 +8,6 @@ from domain.whatsapp_provider import (
 )
 
 PHONE_MESSAGE = "Hola Ana: torta $5000, sin gluten. Total: $15000"
-
-
 
 
 @pytest.mark.parametrize(
@@ -46,8 +43,6 @@ def test_normalize_e164_invalid(raw):
         normalize_e164(raw)
 
 
-
-
 def test_wa_me_url_uses_normalized_phone_without_plus():
     url = wa_me_url("+5491122334455", "hola")
     assert url.startswith("https://wa.me/5491122334455?text=")
@@ -69,8 +64,6 @@ def test_wa_me_url_rejects_invalid_phone():
         wa_me_url("no-tel", "hola")
 
 
-
-
 @pytest.mark.asyncio
 async def test_wa_me_provider_returns_sent_with_url():
     provider = WaMeProvider()
@@ -80,8 +73,6 @@ async def test_wa_me_provider_returns_sent_with_url():
     assert result.message_id is None
     assert result.url is not None
     assert result.url.startswith("https://wa.me/5491122334455")
-
-
 
 
 @pytest.mark.asyncio

@@ -159,7 +159,8 @@ class ArcaServiceClient:
                 # reconciles via consult instead of reporting a rejection.
                 raise AfipUnavailableError("arca-service unavailable")
             if response.status_code in (502, *_CONTRACT_ERROR_STATUSES) or (
-                response.status_code >= 400 and code in {"afip_unavailable", "internal_error"}
+                response.status_code >= 400
+                and code in {"afip_unavailable", "internal_error"}
             ):
                 raise AfipUnavailableError("arca-service unavailable")
             if response.status_code >= 400:

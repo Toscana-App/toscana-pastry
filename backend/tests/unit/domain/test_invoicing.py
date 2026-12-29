@@ -54,7 +54,9 @@ class TestValidateCuit:
     def test_ok_con_espacios(self):
         assert validate_cuit("  30123456789  ") == "30123456789"
 
-    @pytest.mark.parametrize("cuit", ["", "3012345678", "301234567890", "abcdefghijk", "3012345678a"])
+    @pytest.mark.parametrize(
+        "cuit", ["", "3012345678", "301234567890", "abcdefghijk", "3012345678a"]
+    )
     def test_invalido(self, cuit):
         with pytest.raises(InvoiceValidationError) as exc:
             validate_cuit(cuit)
@@ -112,7 +114,9 @@ class TestValidateConceptoPeriodo:
 
     def test_desde_mayor_que_hasta(self):
         with pytest.raises(InvoiceValidationError) as exc:
-            validate_concepto_periodo(CONCEPTO_SERVICIOS, HOY, HOY - datetime.timedelta(days=1))
+            validate_concepto_periodo(
+                CONCEPTO_SERVICIOS, HOY, HOY - datetime.timedelta(days=1)
+            )
         assert exc.value.code == "periodo_servicio_invalido"
 
     def test_concepto_desconocido(self):
@@ -204,7 +208,9 @@ class TestValidarFechasArca:
 
     def test_productos_fuera_ventana(self):
         with pytest.raises(InvoiceValidationError) as exc:
-            validar_fechas_arca(HOY + datetime.timedelta(days=6), CONCEPTO_PRODUCTOS, HOY)
+            validar_fechas_arca(
+                HOY + datetime.timedelta(days=6), CONCEPTO_PRODUCTOS, HOY
+            )
         assert exc.value.code == "fecha_fuera_ventana_arca"
 
     def test_productos_borde_ventana(self):
@@ -304,7 +310,7 @@ class TestSanitizeObservaciones:
         obs = [
             "Line 113, Column 54: error",
             "Traceback (most recent call last):",
-            "  File \"/var/app/server.py\", line 12",
+            '  File "/var/app/server.py", line 12',
             "ok",
         ]
         assert sanitize_arca_observaciones(obs) == ["ok"]
@@ -364,7 +370,12 @@ class TestInvoicingSettings:
 
 class TestInvoiceItem:
     def test_ok(self):
-        item = InvoiceItem(descripcion="Bizmerengue 20", cantidad=Decimal(20), precio_unit="1000.00", position=1)
+        item = InvoiceItem(
+            descripcion="Bizmerengue 20",
+            cantidad=Decimal(20),
+            precio_unit="1000.00",
+            position=1,
+        )
         assert item.position == 1
 
     def test_descripcion_vacia(self):
@@ -429,11 +440,14 @@ class TestInvoice:
 
     def test_receptor_condicion_iva_default_y_valor(self):
         assert self._invoice().receptor_condicion_iva == 5
-        assert self._invoice(
-            receptor_doc_tipo=DOC_TIPO_CUIT,
-            receptor_doc_nro=30123456789,
-            receptor_condicion_iva=6,
-        ).receptor_condicion_iva == 6
+        assert (
+            self._invoice(
+                receptor_doc_tipo=DOC_TIPO_CUIT,
+                receptor_doc_nro=30123456789,
+                receptor_condicion_iva=6,
+            ).receptor_condicion_iva
+            == 6
+        )
 
     def test_presupuesto_solo_admite_consumidor_final(self):
         with pytest.raises(InvoiceValidationError):
@@ -550,7 +564,9 @@ class TestBuildFeCaeRequest:
 
 class TestAfipErrors:
     def test_wsfe_error_con_observaciones(self):
-        err = AfipWsfeError("Rechazo ARCA", observaciones=["10015: Fecha de comprobante inválida"])
+        err = AfipWsfeError(
+            "Rechazo ARCA", observaciones=["10015: Fecha de comprobante inválida"]
+        )
         assert err.observaciones == ["10015: Fecha de comprobante inválida"]
         assert "10015" in str(err)
 

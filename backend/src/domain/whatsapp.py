@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from domain.budgets import Budget, IVA_PCT
+from domain.budgets import IVA_PCT, Budget
 from domain.pdf import format_money_peso
 
 WHATSAPP_DAILY_LIMIT = 30
@@ -21,8 +21,7 @@ def normalize_e164_ar(phone: str) -> str:
             digits = "54" + digits
     if not (12 <= len(digits) <= 13):
         raise ValueError(
-            "Teléfono inválido para WhatsApp (esperado +54 con 10-11 "
-            "dígitos locales)"
+            "Teléfono inválido para WhatsApp (esperado +54 con 10-11 dígitos locales)"
         )
     return digits
 
@@ -36,9 +35,7 @@ def whatsapp_greeting(customer_name: str | None) -> str:
     return f"Hola {name}:" if name else "Hola:"
 
 
-def budget_whatsapp_message(
-    budget: Budget, business_name: str, share_url: str
-) -> str:
+def budget_whatsapp_message(budget: Budget, business_name: str, share_url: str) -> str:
     business = business_name.strip() or "Toscana Pastry"
     totals = budget.totals
     lines = [whatsapp_greeting(budget.customer_name), ""]
@@ -54,9 +51,7 @@ def budget_whatsapp_message(
             if item.tags
             else item.display_name
         )
-        lines.append(
-            f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}"
-        )
+        lines.append(f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}")
     lines.append("")
     lines.append(f"Total: {format_money_peso(totals.total_venta)}")
     lines.append(

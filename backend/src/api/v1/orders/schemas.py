@@ -1,20 +1,19 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import List, Literal, Optional
 from decimal import Decimal
+from typing import List, Literal, Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 
 class PaidResponse(BaseModel):
-
     paid: bool
 
 
 class PaymentInitResponse(BaseModel):
-
     reference: str
     checkout_url: str
 
@@ -23,7 +22,6 @@ PaymentStatus = Literal["pending", "approved", "rejected", "failed"]
 
 
 class PaymentStatusResponse(BaseModel):
-
     status: PaymentStatus | None
     paid: bool
     payment_reference: str | None = None
@@ -31,25 +29,19 @@ class PaymentStatusResponse(BaseModel):
 
 
 class WebhookResponse(BaseModel):
-
     ok: bool = True
 
 
 class WebhookNotificationData(BaseModel):
-
     id: str | int = Field(..., description="Provider payment id")
 
 
 class WebhookNotification(BaseModel):
-
     type: str | None = None
     data: WebhookNotificationData | None = None
 
 
-
-
 class OrderItemSchema(BaseModel):
-
     product_id: str
     product_name: str
     variant_id: str | None = None
@@ -62,7 +54,6 @@ class OrderItemSchema(BaseModel):
 
 
 class OrderDetailSchema(BaseModel):
-
     id: str
     code: str
     customer_id: str
@@ -85,7 +76,6 @@ class OrderDetailSchema(BaseModel):
 
 
 class OrderListSchema(BaseModel):
-
     orders: list[OrderDetailSchema]
     total: int
     page: int
@@ -106,7 +96,6 @@ PortalDeliveryMode = Literal["delivery", "pickup"]
 
 
 class PortalOrderItemRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(..., min_length=1, max_length=MAX_PRODUCT_ID_LENGTH)
@@ -123,7 +112,6 @@ class PortalOrderItemRequest(BaseModel):
 
 
 class PortalOrderCreateRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     items: list[PortalOrderItemRequest] = Field(
@@ -140,7 +128,6 @@ class PortalOrderCreateRequest(BaseModel):
 
 
 class OrderWindowResponse(BaseModel):
-
     open: bool
     reopens_at: dt.datetime | None = None
     message: str = ""
@@ -152,8 +139,8 @@ OrderStatus = Literal[
     "new", "confirmed", "preparing", "pending_delivery", "delivered", "cancelled"
 ]
 
-class OrderItemInput(BaseModel):
 
+class OrderItemInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=36)
@@ -173,7 +160,6 @@ class OrderCreate(BaseModel):
 
 
 class OrderUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     customer_id: Optional[str] = Field(default=None, min_length=1, max_length=36)
@@ -191,7 +177,6 @@ class OrderStatusPatch(BaseModel):
 
 
 class OrderPreviewRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     margin_pct: Optional[Pct] = None
@@ -208,7 +193,6 @@ class SnapshotLineResponse(BaseModel):
 
 
 class OrderItemBreakdown(BaseModel):
-
     materials: Money
     waste: Money
     materials_con_merma: Money
@@ -323,7 +307,6 @@ class InsufficientStockItem(BaseModel):
 
 
 class InsufficientStockResponse(BaseModel):
-
     insufficient_stock: List[InsufficientStockItem]
 
 
@@ -332,10 +315,7 @@ class WhatsAppLinkResponse(BaseModel):
     message: str
 
 
-
-
 class WeeklyRange(BaseModel):
-
     model_config = ConfigDict(populate_by_name=True)
 
     from_: dt.date = Field(alias="from")
@@ -343,7 +323,6 @@ class WeeklyRange(BaseModel):
 
 
 class WeeklyItem(BaseModel):
-
     id: str
     customer: str
     date: dt.date
@@ -354,7 +333,6 @@ class WeeklyItem(BaseModel):
 
 
 class WeeklyTotals(BaseModel):
-
     amount: Money
     paid: Money
     unpaid: Money
@@ -373,7 +351,6 @@ class WeeklyProductRow(BaseModel):
 
 
 class WeeklySummaryResponse(BaseModel):
-
     week: WeeklyRange
     items: List[WeeklyItem]
     products: List[WeeklyProductRow] = []

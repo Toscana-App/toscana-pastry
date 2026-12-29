@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem
 from domain.pricing import CostBreakdown, calculate_price, cost_of_quantity
@@ -17,7 +17,6 @@ def _has_price(ingredient: Ingredient | None) -> bool:
 
 @dataclass(frozen=True)
 class ProductPrice:
-
     complete: bool
     missing: tuple
     breakdown: CostBreakdown | None
@@ -52,7 +51,9 @@ def derive_product_price(
         )
         for item in product.recipe
     ]
-    breakdown = calculate_price(line_items, product.prep_time_min, settings.to_pricing())
+    breakdown = calculate_price(
+        line_items, product.prep_time_min, settings.to_pricing()
+    )
     per_serving = (breakdown.final / Decimal(product.servings)).quantize(
         _CENT, rounding=ROUND_HALF_UP
     )

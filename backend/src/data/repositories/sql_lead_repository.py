@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from sqlalchemy import func, select
@@ -38,7 +37,6 @@ def _to_orm(domain: Lead) -> LeadORM:
 
 
 class SQLLeadRepository:
-
     def __init__(self, session: AsyncSession):
         self.session = session
 
@@ -67,20 +65,22 @@ class SQLLeadRepository:
         if customer_type:
             filters.append(LeadORM.customer_type == customer_type)
 
-        count_stmt = (
-            select(func.count()).select_from(LeadORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(LeadORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         rows = (
-            await self.session.execute(
-                select(LeadORM)
-                .where(*filters)
-                .order_by(LeadORM.created_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(LeadORM)
+                    .where(*filters)
+                    .order_by(LeadORM.created_at.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         return [_to_domain(r) for r in rows], total
 

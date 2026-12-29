@@ -43,7 +43,9 @@ def storage(client):
     return S3ImageStorage(client, BUCKET, BASE_URL)
 
 
-async def test_put_sends_content_type_and_immutable_cache_control_without_acl(storage, client):
+async def test_put_sends_content_type_and_immutable_cache_control_without_acl(
+    storage, client
+):
     await storage.put(KEY, b"RIFF....WEBP", "image/webp")
 
     assert client.calls == [
@@ -74,7 +76,9 @@ async def test_client_calls_run_off_the_event_loop_thread(storage, client):
     assert client.threads and all(t != loop_thread for t in client.threads)
 
 
-@pytest.mark.parametrize("key", ["../escape.webp", "/abs/x.webp", "products\\x.webp", ""])
+@pytest.mark.parametrize(
+    "key", ["../escape.webp", "/abs/x.webp", "products\\x.webp", ""]
+)
 async def test_unsafe_key_never_reaches_the_client(storage, client, key):
     with pytest.raises(ValueError):
         await storage.put(key, b"x", "image/webp")

@@ -6,7 +6,6 @@ from domain.repositories import DashboardRepository
 
 
 class GetPaymentMethodSplit:
-
     def __init__(
         self,
         repository: DashboardRepository,

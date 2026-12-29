@@ -1,17 +1,18 @@
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
-from decimal import Decimal
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
-from domain.models import User, UserRole
-from session_support import login_as
 from api.v1.dependencies import FORBIDDEN_DETAIL
+from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/tenant/settings"
 

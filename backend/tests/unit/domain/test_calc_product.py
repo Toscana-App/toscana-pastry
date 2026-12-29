@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import pytest
 
+from domain.calc_material import CalcMaterial
 from domain.calc_product import (
     MAX_PRODUCT_DESCRIPTION,
     MAX_PRODUCT_NAME,
@@ -23,11 +24,8 @@ from domain.calc_product import (
     recalculate_product,
     resolve_material_line,
 )
-from domain.calc_material import CalcMaterial
 
 D = Decimal
-
-
 
 
 class TestCalcMaterialLineCost:
@@ -96,10 +94,7 @@ class TestCalcExtraLineCost:
             calc_extra_line_cost(D("320.10"), D("-3"))
 
 
-
-
 class TestCalcProductPricingParity:
-
     def test_parity_all_six_amounts(self):
         costs = calc_product_pricing(
             materials_cost_total=D("1142.00"),
@@ -207,23 +202,17 @@ class TestCalcProductPricingGuards:
     @pytest.mark.parametrize("percent", ["-0.01", "100.01", "1000"])
     def test_margin_percent_out_of_range_raises(self, percent):
         with pytest.raises(ValueError):
-            calc_product_pricing(
-                D("1"), D("0"), D("0"), D(percent), D("0"), D("0")
-            )
+            calc_product_pricing(D("1"), D("0"), D("0"), D(percent), D("0"), D("0"))
 
     @pytest.mark.parametrize("percent", ["-1", "101"])
     def test_discount_percent_out_of_range_raises(self, percent):
         with pytest.raises(ValueError):
-            calc_product_pricing(
-                D("1"), D("0"), D("0"), D("0"), D(percent), D("0")
-            )
+            calc_product_pricing(D("1"), D("0"), D("0"), D("0"), D(percent), D("0"))
 
     @pytest.mark.parametrize("percent", ["-1", "101"])
     def test_tax_percent_out_of_range_raises(self, percent):
         with pytest.raises(ValueError):
-            calc_product_pricing(
-                D("1"), D("0"), D("0"), D("0"), D("0"), D(percent)
-            )
+            calc_product_pricing(D("1"), D("0"), D("0"), D("0"), D("0"), D(percent))
 
     def test_amounts_are_quantized_to_cents(self):
         costs = calc_product_pricing(
@@ -236,8 +225,6 @@ class TestCalcProductPricingGuards:
         )
         assert costs.product_total_cost == D("3.33")
         assert costs.final_sale_price == D("3.33")
-
-
 
 
 class TestApplyRounding:
@@ -274,8 +261,6 @@ class TestApplyRounding:
     def test_unknown_mode_raises(self):
         with pytest.raises(ValueError):
             apply_rounding(D("10"), "wholesale")
-
-
 
 
 class TestComputeCosts:
@@ -339,11 +324,7 @@ class TestComputeCosts:
 
     def test_unknown_rounding_mode_raises(self):
         with pytest.raises(ValueError):
-            compute_costs(
-                [], [], [], D("30"), D("0"), D("19"), rounding_mode="weird"
-            )
-
-
+            compute_costs([], [], [], D("30"), D("0"), D("19"), rounding_mode="weird")
 
 
 class TestCalcProduct:
@@ -366,9 +347,7 @@ class TestCalcProduct:
 
     def test_name_too_long_raises(self):
         with pytest.raises(ValueError):
-            CalcProduct(
-                name="x" * (MAX_PRODUCT_NAME + 1), margin_percent=D("30")
-            )
+            CalcProduct(name="x" * (MAX_PRODUCT_NAME + 1), margin_percent=D("30"))
 
     def test_blank_sku_becomes_none(self):
         product = CalcProduct(name="Brownie", sku="  ", margin_percent=D("30"))
@@ -400,9 +379,7 @@ class TestCalcProduct:
                 notes="x" * (MAX_PRODUCT_NOTES + 1),
             )
 
-    @pytest.mark.parametrize(
-        "percent", ["-0.01", "100.01", "-1", "101"]
-    )
+    @pytest.mark.parametrize("percent", ["-0.01", "100.01", "-1", "101"])
     def test_percents_out_of_range_raise(self, percent):
         with pytest.raises(ValueError):
             CalcProduct(name="Brownie", margin_percent=D(percent))
@@ -411,9 +388,7 @@ class TestCalcProduct:
                 name="Brownie", margin_percent=D("0"), discount_percent=D(percent)
             )
         with pytest.raises(ValueError):
-            CalcProduct(
-                name="Brownie", margin_percent=D("0"), tax_percent=D(percent)
-            )
+            CalcProduct(name="Brownie", margin_percent=D("0"), tax_percent=D(percent))
 
     def test_percents_at_bounds_are_valid(self):
         product = CalcProduct(
@@ -434,8 +409,6 @@ class TestCalcProduct:
     def test_invalid_status_raises(self):
         with pytest.raises(ValueError):
             CalcProduct(name="Brownie", margin_percent=D("30"), status="bogus")
-
-
 
 
 class TestLineValidation:
@@ -514,8 +487,6 @@ class TestLineValidation:
             )
 
 
-
-
 class TestCalcProductVersion:
     def test_fields_and_defaults(self):
         version = CalcProductVersion(
@@ -545,8 +516,6 @@ class TestCalcProductVersion:
             )
 
 
-
-
 class TestCalcProductCosts:
     def test_field_order_matches_js(self):
         costs = CalcProductCosts(
@@ -565,8 +534,6 @@ class TestCalcProductCosts:
             costs.tax_amount,
             costs.final_sale_price,
         ) == (D("1"), D("2"), D("3"), D("4"), D("5"), D("6"))
-
-
 
 
 def _material(unit_cost, material_id="m1", name="Harina"):
@@ -667,9 +634,7 @@ class TestRecalculateProduct:
             line_total_cost=D("0.00"),
             sort_order=0,
         )
-        result = recalculate_product(
-            self._product(), [], [labor], [extra], {}, "none"
-        )
+        result = recalculate_product(self._product(), [], [labor], [extra], {}, "none")
         assert result.labor_lines[0].line_total_cost == D("30.00")
         assert result.extra_lines[0].line_total_cost == D("5.00")
         assert result.new_costs.final_sale_price == D("35.00")

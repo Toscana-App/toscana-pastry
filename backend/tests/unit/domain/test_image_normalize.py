@@ -11,9 +11,9 @@ from PIL import Image
 import domain.image_normalize as normalize_module
 from domain.image_normalize import (
     MAX_IMAGE_PIXELS,
+    MAX_IMAGE_SIDE,
     PLACEHOLDER_DATA_URL_PREFIX,
     PLACEHOLDER_SIDE,
-    MAX_IMAGE_SIDE,
     WEBP_QUALITY,
     NormalizedImage,
     make_blur_placeholder,
@@ -36,7 +36,9 @@ def _photo(width: int, height: int, mode: str = "RGB") -> Image.Image:
     # A gradient, so the encoder has real content to keep.
     for x in range(0, width, max(1, width // 16)):
         for y in range(0, height, max(1, height // 16)):
-            image.putpixel((x, y), (x % 256, y % 256, 128) + ((200,) if mode == "RGBA" else ()))
+            image.putpixel(
+                (x, y), (x % 256, y % 256, 128) + ((200,) if mode == "RGBA" else ())
+            )
     return image
 
 
@@ -117,7 +119,9 @@ def test_cmyk_jpeg_becomes_rgb():
 
 def test_animated_webp_is_rejected():
     frames = [_photo(300, 300), Image.new("RGB", (300, 300), (255, 0, 0))]
-    data = _encode(frames[0], "WEBP", save_all=True, append_images=frames[1:], duration=100)
+    data = _encode(
+        frames[0], "WEBP", save_all=True, append_images=frames[1:], duration=100
+    )
     with pytest.raises(ImageValidationError) as error:
         normalize_image(data)
     assert error.value.code == "image_animated"
@@ -219,9 +223,12 @@ def test_decoder_pixel_guard_maps_to_too_large_dimensions(monkeypatch):
 
 # --- US-IMG-06 T1: blur placeholder -------------------------------------------
 
+
 def _placeholder_image(placeholder: str) -> Image.Image:
     assert placeholder.startswith(PLACEHOLDER_DATA_URL_PREFIX)
-    return Image.open(io.BytesIO(base64.b64decode(placeholder[len(PLACEHOLDER_DATA_URL_PREFIX):])))
+    return Image.open(
+        io.BytesIO(base64.b64decode(placeholder[len(PLACEHOLDER_DATA_URL_PREFIX) :]))
+    )
 
 
 def test_placeholder_is_a_webp_data_url_of_16_px_on_the_long_side():
@@ -242,7 +249,9 @@ def test_placeholder_keeps_the_proportion_of_a_tall_photo():
 
 
 def test_placeholder_of_a_2048_px_photo_weighs_less_than_1_kb():
-    noise = Image.frombytes("RGB", (2048, 2048), bytes(range(256)) * (2048 * 2048 * 3 // 256))
+    noise = Image.frombytes(
+        "RGB", (2048, 2048), bytes(range(256)) * (2048 * 2048 * 3 // 256)
+    )
     photo = normalize_image(_encode(noise, "PNG"))
     assert len(make_blur_placeholder(photo.data).encode()) < 1024
 

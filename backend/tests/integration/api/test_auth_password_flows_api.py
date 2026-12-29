@@ -17,17 +17,16 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 
-from main import app
-from data.db import get_db
-from data.models import PasswordResetTokenORM
-from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.router import (
     account_lockout,
     get_email_sender,
 )
-from domain.auth.passwords import hash_password
+from data.db import get_db
+from data.models import PasswordResetTokenORM
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.email import EmailMessage, MailDeliveryError
 from domain.models import User, UserRole
+from main import app
 
 STRONG_A = "MiGata2026"
 STRONG_B = "CabraVieja#47tostado"
@@ -169,9 +168,7 @@ async def test_login_google_account_without_password_401_generic(auth_app, db_se
     app_, _ = auth_app
     async with db_session as session:
         repo = SQLUserRepository(session)
-        await repo.save(
-            User(email="google-only@example.com", role=UserRole.CUSTOMER)
-        )
+        await repo.save(User(email="google-only@example.com", role=UserRole.CUSTOMER))
     async with _client(app_) as ac:
         r = await ac.post(
             "/api/v1/auth/login",
@@ -297,7 +294,9 @@ async def test_login_lockout_counts_google_only_account(auth_app, db_session):
     app_, _ = auth_app
     async with db_session as session:
         repo = SQLUserRepository(session)
-        await repo.save(User(email="google-only-lock@example.com", role=UserRole.CUSTOMER))
+        await repo.save(
+            User(email="google-only-lock@example.com", role=UserRole.CUSTOMER)
+        )
     async with _client(app_) as ac:
         for _ in range(10):
             r = await ac.post(

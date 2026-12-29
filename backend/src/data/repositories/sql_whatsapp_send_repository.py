@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -53,7 +52,6 @@ def _to_orm(domain: WhatsAppSend) -> WhatsAppSendORM:
 
 
 class SQLWhatsAppSendRepository:
-
     def __init__(self, session: AsyncSession):
         self.session = session
 
@@ -107,27 +105,28 @@ class SQLWhatsAppSendRepository:
         if to is not None:
             filters.append(WhatsAppSendORM.sent_at <= to)
 
-        count_stmt = (
-            select(func.count()).select_from(WhatsAppSendORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(WhatsAppSendORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         rows = (
-            await self.session.execute(
-                select(WhatsAppSendORM)
-                .where(*filters)
-                .order_by(WhatsAppSendORM.sent_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(WhatsAppSendORM)
+                    .where(*filters)
+                    .order_by(WhatsAppSendORM.sent_at.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         return [_to_domain(r) for r in rows], total
 
     async def stats(self, *, window_days: int = 30) -> dict[str, int]:
-        since = (
-            datetime.datetime.now(datetime.UTC)
-            - datetime.timedelta(days=window_days)
+        since = datetime.datetime.now(datetime.UTC) - datetime.timedelta(
+            days=window_days
         )
         rows = (
             await self.session.execute(

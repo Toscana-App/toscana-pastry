@@ -12,7 +12,6 @@ MAX_PHONE_INPUT_LENGTH = MAX_PHONE
 
 
 class ProfileUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     first_name: str | None = Field(default=None, max_length=MAX_NAME_LENGTH)
@@ -22,7 +21,6 @@ class ProfileUpdate(BaseModel):
 
 
 class ProfileResponse(BaseModel):
-
     first_name: str | None
     last_name: str | None
     birthdate: date | None

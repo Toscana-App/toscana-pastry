@@ -1,4 +1,3 @@
-
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
@@ -42,7 +41,6 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from main import app
 from session_support import login_as
-
 
 
 @pytest_asyncio.fixture
@@ -123,8 +121,6 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
-
 async def _token_for(client: AsyncClient, email: str) -> str:
     tokens = await login_as(client, email=email)
     return tokens.access_token
@@ -148,8 +144,6 @@ async def _create_material(client: AsyncClient, token: str, **overrides) -> dict
     return response.json()
 
 
-
-
 class TestMaterialsAuth:
     async def test_get_without_session_returns_401(self, client):
         response = await client.get("/api/v1/calc/materials")
@@ -167,8 +161,6 @@ class TestMaterialsAuth:
             headers=_auth(token),
         )
         assert response.status_code == 403
-
-
 
 
 class TestCreateMaterial:
@@ -288,8 +280,6 @@ class TestCreateMaterial:
         assert body["supplier_id"] == sup["id"]
 
 
-
-
 class TestGetMaterial:
     async def test_get_by_id_returns_200(self, client):
         token = await _admin(client)
@@ -405,8 +395,6 @@ class TestGetMaterial:
         assert len(page2["items"]) == 1
 
 
-
-
 class TestPatchMaterial:
     async def test_patch_price_recomputes_unit_cost(self, client):
         token = await _admin(client)
@@ -485,8 +473,6 @@ class TestPatchMaterial:
         assert body["purchase_total_price"] is None
         assert body["unit_cost"] is None
         assert body["status"] == "incomplete"
-
-
 
 
 async def _history(client: AsyncClient, token: str, material_id: str) -> dict:
@@ -597,8 +583,6 @@ class TestCostHistory:
         assert response.status_code == 404
 
 
-
-
 class TestDeleteMaterial:
     async def test_delete_returns_204_then_404(self, client):
         token = await _admin(client)
@@ -684,8 +668,6 @@ class TestDeleteMaterial:
             f"/api/v1/calc/materials/{created['id']}", headers=_auth(token)
         )
         assert still.status_code == 200
-
-
 
 
 class TestForeignKeyInUse:

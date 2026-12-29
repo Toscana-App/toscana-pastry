@@ -98,7 +98,6 @@ async def _seed_receipt(
 
 
 class TestPortalReceiptFields:
-
     async def test_detail_without_receipt_returns_defaults(
         self, client, transfer_order
     ):
@@ -135,7 +134,6 @@ class TestPortalReceiptFields:
 
 
 class TestAdminReceiptFields:
-
     async def test_list_includes_receipt_fields(self, client, transfer_order):
         response = await client.get("/api/v1/orders")
         assert response.status_code == 200
@@ -170,7 +168,6 @@ class TestAdminReceiptFields:
 
 
 class TestReceiptPersistence:
-
     async def test_fields_round_trip_through_repository(
         self, db_session, transfer_order
     ):

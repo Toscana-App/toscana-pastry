@@ -105,7 +105,11 @@ def assemble_product(
             image_placeholder=image_placeholder,
             tags=tuple(resolved_tags),
             variants=resolved_variants,
-            **({"id": existing.id, "deleted_at": existing.deleted_at} if existing else {}),
+            **(
+                {"id": existing.id, "deleted_at": existing.deleted_at}
+                if existing
+                else {}
+            ),
         )
         calculate_price(line_items, product.prep_time_min, settings.to_pricing())
         if variants is not None:

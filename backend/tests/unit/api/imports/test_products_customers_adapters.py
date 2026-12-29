@@ -1,9 +1,8 @@
-from domain.imports import check_columns
-
 from api.v1.imports.adapters import ADAPTERS, ENTITIES
 from api.v1.imports.adapters.customers_adapter import CustomersAdapter
 from api.v1.imports.adapters.products_adapter import ProductsAdapter
 from api.v1.imports.parsers import detect_delimiter, parse_csv, rows_to_dicts
+from domain.imports import check_columns
 
 
 def _roundtrip_passes(adapter) -> bool:
@@ -17,7 +16,6 @@ def _roundtrip_passes(adapter) -> bool:
 
 
 class TestRoundTripTodas:
-
     def test_entidades_registradas(self):
         assert set(ENTITIES) == {"ingredients", "products", "customers"}
         assert set(ADAPTERS) == set(ENTITIES)
@@ -48,21 +46,15 @@ class TestProducts:
         assert data["category"] == "Tortas"
 
     def test_falta_nombre(self):
-        _, errors = self._adapter().validate_row(
-            {"nombre": "", "categoria": "Tortas"}
-        )
+        _, errors = self._adapter().validate_row({"nombre": "", "categoria": "Tortas"})
         assert any("nombre" in e.lower() for e in errors)
 
     def test_nombre_corto(self):
-        _, errors = self._adapter().validate_row(
-            {"nombre": "A", "categoria": "Tortas"}
-        )
+        _, errors = self._adapter().validate_row({"nombre": "A", "categoria": "Tortas"})
         assert any("nombre" in e.lower() for e in errors)
 
     def test_falta_categoria(self):
-        _, errors = self._adapter().validate_row(
-            {"nombre": "Torta", "categoria": ""}
-        )
+        _, errors = self._adapter().validate_row({"nombre": "Torta", "categoria": ""})
         assert any("categoría" in e.lower() or "categoria" in e.lower() for e in errors)
 
     def test_precio_no_numerico(self):
@@ -116,9 +108,7 @@ class TestCustomers:
         assert any("teléfono" in e.lower() or "telefono" in e.lower() for e in errors)
 
     def test_telefono_muy_corto(self):
-        _, errors = self._adapter().validate_row(
-            {"nombre": "María", "telefono": "123"}
-        )
+        _, errors = self._adapter().validate_row({"nombre": "María", "telefono": "123"})
         assert any("teléfono" in e.lower() or "telefono" in e.lower() for e in errors)
 
     def test_nombre_muy_corto(self):

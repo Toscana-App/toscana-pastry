@@ -1,4 +1,3 @@
-
 import datetime
 import json
 import uuid
@@ -26,7 +25,6 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order import Order, OrderItem, PaymentMethod, PaymentStatus
 from main import app
-
 
 
 @pytest_asyncio.fixture
@@ -59,7 +57,10 @@ def _mp_api(request: httpx.Request) -> httpx.Response:
     pref_id = f"pref-{body['external_reference']}"
     return httpx.Response(
         201,
-        json={"id": pref_id, "init_point": f"https://mp.example/checkout?pref_id={pref_id}"},
+        json={
+            "id": pref_id,
+            "init_point": f"https://mp.example/checkout?pref_id={pref_id}",
+        },
     )
 
 
@@ -116,9 +117,7 @@ async def client(db_session):
 
     app.dependency_overrides[get_db_orig] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
-    app.dependency_overrides[
-        SQLOrderRepository
-    ] = override_get_order_repo
+    app.dependency_overrides[SQLOrderRepository] = override_get_order_repo
     app.dependency_overrides[require_admin] = _admin_user
     app.dependency_overrides[get_current_user] = _current_user
     app.dependency_overrides[get_checkout_provider] = _provider
@@ -196,7 +195,6 @@ async def transfer_order(db_session):
 
 
 class TestPostOrderPayment:
-
     async def test_mercadopago_payment_returns_checkout_pro_preference(
         self, client, mercadopago_order
     ):
@@ -220,7 +218,12 @@ class TestPostOrderPayment:
             customer_id=str(uuid.uuid4()),
             date=datetime.datetime.now(datetime.UTC),
             items=[
-                OrderItem(product_id="p1", product_name="Torta", quantity=2, unit_price=Decimal("750.50")),
+                OrderItem(
+                    product_id="p1",
+                    product_name="Torta",
+                    quantity=2,
+                    unit_price=Decimal("750.50"),
+                ),
             ],
             payment_method=PaymentMethod.MERCADOPAGO,
             coupon_code="PROMO",
@@ -240,7 +243,14 @@ class TestPostOrderPayment:
             id="explode",
             customer_id=str(uuid.uuid4()),
             date=datetime.datetime.now(datetime.UTC),
-            items=[OrderItem(product_id="p1", product_name="Torta", quantity=1, unit_price=Decimal(10))],
+            items=[
+                OrderItem(
+                    product_id="p1",
+                    product_name="Torta",
+                    quantity=1,
+                    unit_price=Decimal(10),
+                )
+            ],
             payment_method=PaymentMethod.MERCADOPAGO,
         )
         await _persist(db_session, order)
@@ -304,8 +314,9 @@ class TestPostOrderPayment:
 
 
 class TestGetOrderPayment:
-
-    async def test_payment_status_returns_null_for_uninitiated(self, client, cash_order):
+    async def test_payment_status_returns_null_for_uninitiated(
+        self, client, cash_order
+    ):
         response = await client.get(f"/api/v1/orders/{cash_order.id}/payment")
         assert response.status_code == 200
         data = response.json()
@@ -313,9 +324,7 @@ class TestGetOrderPayment:
         assert data["paid"] is False
 
     async def test_payment_status_returns_404_for_nonexistent(self, client):
-        response = await client.get(
-            "/api/v1/orders/nonexistent-payment"
-        )
+        response = await client.get("/api/v1/orders/nonexistent-payment")
         assert response.status_code == 404
 
 
@@ -325,7 +334,9 @@ async def _pay(client, order_id: str, key: str = "key-1"):
     )
 
 
-async def _set_payment_status(db_session, order_id: str, status: PaymentStatus, paid: bool = False):
+async def _set_payment_status(
+    db_session, order_id: str, status: PaymentStatus, paid: bool = False
+):
     await SQLOrderRepository(db_session).update_payment_status(
         order_id=order_id,
         reference="mp-1",
@@ -335,7 +346,6 @@ async def _set_payment_status(db_session, order_id: str, status: PaymentStatus, 
 
 
 class TestPaymentOwnership:
-
     async def test_owner_can_initiate_payment(self, client, mercadopago_order):
         _CURRENT["user"] = OWNER
         response = await _pay(client, mercadopago_order.id)
@@ -346,7 +356,9 @@ class TestPaymentOwnership:
         response = await _pay(client, mercadopago_order.id)
         assert response.status_code == 200
 
-    async def test_other_customer_gets_404_and_no_preference(self, client, mercadopago_order):
+    async def test_other_customer_gets_404_and_no_preference(
+        self, client, mercadopago_order
+    ):
         _CURRENT["user"] = STRANGER
         response = await _pay(client, mercadopago_order.id)
         assert response.status_code == 404
@@ -358,14 +370,15 @@ class TestPaymentOwnership:
         assert response.status_code == 200
         assert response.json()["paid"] is False
 
-    async def test_other_customer_cannot_read_payment_status(self, client, mercadopago_order):
+    async def test_other_customer_cannot_read_payment_status(
+        self, client, mercadopago_order
+    ):
         _CURRENT["user"] = STRANGER
         response = await client.get(f"/api/v1/orders/{mercadopago_order.id}/payment")
         assert response.status_code == 404
 
 
 class TestPaymentIdempotency:
-
     async def test_same_key_replays_saved_response_without_new_preference(
         self, client, mercadopago_order
     ):
@@ -400,7 +413,14 @@ class TestPaymentIdempotency:
             id="explode",
             customer_id=str(uuid.uuid4()),
             date=datetime.datetime.now(datetime.UTC),
-            items=[OrderItem(product_id="p1", product_name="Torta", quantity=1, unit_price=Decimal(10))],
+            items=[
+                OrderItem(
+                    product_id="p1",
+                    product_name="Torta",
+                    quantity=1,
+                    unit_price=Decimal(10),
+                )
+            ],
             payment_method=PaymentMethod.MERCADOPAGO,
         )
         await _persist(db_session, order)
@@ -416,17 +436,25 @@ class TestPaymentIdempotency:
         assert await repo.claim_payment_pending(mercadopago_order.id) is True
         assert await repo.claim_payment_pending(mercadopago_order.id) is False
 
-    async def test_other_key_while_pending_returns_409(self, client, db_session, mercadopago_order):
+    async def test_other_key_while_pending_returns_409(
+        self, client, db_session, mercadopago_order
+    ):
         await _pay(client, mercadopago_order.id, "key-1")
-        await _set_payment_status(db_session, mercadopago_order.id, PaymentStatus.PENDING)
+        await _set_payment_status(
+            db_session, mercadopago_order.id, PaymentStatus.PENDING
+        )
         response = await _pay(client, mercadopago_order.id, "key-2")
         assert response.status_code == 409
         assert response.json()["detail"] == "payment_in_progress"
         assert len(_MP_REQUESTS) == 1
 
-    async def test_same_key_while_pending_still_replays(self, client, db_session, mercadopago_order):
+    async def test_same_key_while_pending_still_replays(
+        self, client, db_session, mercadopago_order
+    ):
         first = await _pay(client, mercadopago_order.id, "key-1")
-        await _set_payment_status(db_session, mercadopago_order.id, PaymentStatus.PENDING)
+        await _set_payment_status(
+            db_session, mercadopago_order.id, PaymentStatus.PENDING
+        )
         second = await _pay(client, mercadopago_order.id, "key-1")
         assert second.status_code == 200
         assert second.json() == first.json()

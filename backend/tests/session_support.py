@@ -57,7 +57,9 @@ async def _issue_with_app_session(
         finally:
             await engine.dispose()
 
-    provided: AsyncGenerator[AsyncSession, None] | Awaitable[AsyncSession] | AsyncSession
+    provided: (
+        AsyncGenerator[AsyncSession, None] | Awaitable[AsyncSession] | AsyncSession
+    )
     provided = override()
     if isasyncgen(provided):
         try:

@@ -45,8 +45,7 @@ async def test_login_without_password_does_not_create_the_account(
     assert "auth_token" not in response.cookies
     async with db_session as session:
         assert (
-            await SQLUserRepository(session).get_by_email("fresh@example.com")
-            is None
+            await SQLUserRepository(session).get_by_email("fresh@example.com") is None
         )
 
 

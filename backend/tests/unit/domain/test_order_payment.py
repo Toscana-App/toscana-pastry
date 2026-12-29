@@ -1,4 +1,3 @@
-
 import datetime
 from decimal import Decimal
 
@@ -31,7 +30,6 @@ def _make_order(**overrides):
 
 
 class TestPaymentMethodImmutable:
-
     def test_can_set_mercadopago_on_nuevo(self):
         order = _make_order()
         assert order.payment_method == PaymentMethod.CASH
@@ -51,7 +49,6 @@ class TestPaymentMethodImmutable:
 
 
 class TestPaidMonotonic:
-
     def test_paid_is_false_by_default(self):
         order = _make_order()
         assert order.paid is False
@@ -137,7 +134,6 @@ class TestPaidMonotonic:
 
 
 class TestPaymentReferenceInvariants:
-
     def test_confirm_payment_rejected_never_marks_paid(self):
         order = _make_order(payment_method=PaymentMethod.MERCADOPAGO)
         with pytest.raises(ValueError, match="approved"):
@@ -216,7 +212,6 @@ class TestPaymentReferenceInvariants:
 
 
 class TestPortalPaymentInitialStatus:
-
     def _place(self, payment_method: PaymentMethod) -> Order:
         return Order.place_portal(
             customer_id="cust-1",

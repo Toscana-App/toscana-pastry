@@ -27,7 +27,8 @@ def _to_item(orm: InvoiceItemORM) -> InvoiceItem:
 def _to_invoice(orm: InvoiceORM) -> Invoice:
     obs = tuple(line.strip() for line in (orm.obs or "").splitlines() if line.strip())
     items = tuple(
-        _to_item(item) for item in sorted(orm.invoice_items, key=lambda i: i.position or 0)
+        _to_item(item)
+        for item in sorted(orm.invoice_items, key=lambda i: i.position or 0)
     )
     return Invoice(
         id=orm.id,

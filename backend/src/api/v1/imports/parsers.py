@@ -40,7 +40,9 @@ def parse_csv(text: str, delimiter: str) -> tuple[list[str], list[list[str]]]:
     return headers, records[1:]
 
 
-def rows_to_dicts(headers: list[str], rows: Iterable[list[str]]) -> list[dict[str, str]]:
+def rows_to_dicts(
+    headers: list[str], rows: Iterable[list[str]]
+) -> list[dict[str, str]]:
     dicts: list[dict[str, str]] = []
     for row in rows:
         d: dict[str, str] = {}

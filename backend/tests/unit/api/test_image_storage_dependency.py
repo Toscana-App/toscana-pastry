@@ -65,7 +65,9 @@ def test_s3_storage_uses_the_configured_client_bucket_and_public_domain(monkeypa
 def test_s3_client_is_built_once_and_reused(monkeypatch):
     _use_s3(monkeypatch)
     built = []
-    monkeypatch.setattr(deps, "build_s3_client", lambda **kw: built.append(kw) or object())
+    monkeypatch.setattr(
+        deps, "build_s3_client", lambda **kw: built.append(kw) or object()
+    )
 
     first = deps.get_image_storage()
     second = deps.get_image_storage()

@@ -13,9 +13,9 @@ from sqlalchemy import func, select
 from api.v1.leads.router import LEADS_MAX_PER_HOUR
 from data.db import get_db
 from data.models import LeadORM
-from main import app
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 LEADS_PATH = "/api/v1/leads"
@@ -118,9 +118,7 @@ async def test_patch_missing_lead_answers_in_spanish(client, db_session):
     )
     await login_as(client, email="admin-leads@example.com")
 
-    response = await client.patch(
-        f"{LEADS_PATH}/no-existe/read", json={"read": True}
-    )
+    response = await client.patch(f"{LEADS_PATH}/no-existe/read", json={"read": True})
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Consulta no encontrada"

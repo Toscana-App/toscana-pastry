@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from domain.budget_pricing import unit_product_cost
 from domain.budgets import (
     BUDGET_STATUSES,
     Budget,
@@ -17,9 +18,6 @@ from domain.budgets import (
     unit_selling_price,
 )
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem
-from domain.budget_pricing import unit_product_cost
-
-
 
 
 def tenant(**overrides) -> BusinessSettings:
@@ -34,7 +32,9 @@ def tenant(**overrides) -> BusinessSettings:
 
 def make_flour(price="2800") -> Ingredient:
     return Ingredient(
-        name="Harina", unit="kg", price_per_unit=Decimal(price),
+        name="Harina",
+        unit="kg",
+        price_per_unit=Decimal(price),
         stock_qty=Decimal("10"),
         id="flour",
     )
@@ -71,8 +71,6 @@ def make_budget(**overrides) -> Budget:
     return Budget(**base)
 
 
-
-
 class TestUnitProductCost:
     def test_costo_sin_margen(self):
         product = make_torta()
@@ -81,19 +79,13 @@ class TestUnitProductCost:
 
     def test_costo_segue_el_precio_del_insumo(self):
         product = make_torta()
-        cost = unit_product_cost(
-            product, {"flour": make_flour("5600")}, tenant()
-        )
+        cost = unit_product_cost(product, {"flour": make_flour("5600")}, tenant())
         assert cost == Decimal("1475")
 
     def test_insumo_sin_precio_aporta_cero(self):
         product = make_torta()
-        cost = unit_product_cost(
-            product, {"flour": make_flour("0")}, tenant()
-        )
+        cost = unit_product_cost(product, {"flour": make_flour("0")}, tenant())
         assert cost == Decimal("75")
-
-
 
 
 class TestDerive:
@@ -156,7 +148,11 @@ class TestDerive:
         items, _ = derive_budget_items(
             (
                 (
-                    "torta", "Torta de Limón", 2, Decimal("775"), None,
+                    "torta",
+                    "Torta de Limón",
+                    2,
+                    Decimal("775"),
+                    None,
                     ("sin gluten", "sin lácteos"),
                 ),
             ),
@@ -173,16 +169,17 @@ class TestDerive:
     def test_qty_invalido_da_error(self):
         with pytest.raises(ValueError):
             BudgetItem(
-                product_id="t", product_name="T", qty=0,
-                unit_cost=Decimal("1"), unit_selling=Decimal("2"),
+                product_id="t",
+                product_name="T",
+                qty=0,
+                unit_cost=Decimal("1"),
+                unit_selling=Decimal("2"),
             )
 
     def test_totales_vacios(self):
         totals = compute_totals(())
         assert totals.subtotal == Decimal("0")
         assert totals.ganancia == Decimal("0")
-
-
 
 
 class TestStateMachine:
@@ -216,11 +213,12 @@ class TestStateMachine:
     def test_items_vacios_rechazados(self):
         with pytest.raises(ValueError):
             Budget(
-                customer_id="c", customer_name="C", customer_phone="1",
-                items=(), margin_pct=None,
+                customer_id="c",
+                customer_name="C",
+                customer_phone="1",
+                items=(),
+                margin_pct=None,
             )
-
-
 
 
 class TestSequence:

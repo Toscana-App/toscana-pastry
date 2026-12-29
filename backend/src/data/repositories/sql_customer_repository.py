@@ -48,14 +48,18 @@ class SQLCustomerRepository:
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CustomerORM)
-                .where(*filters)
-                .order_by(func.lower(CustomerORM.name), CustomerORM.created_at)
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CustomerORM)
+                    .where(*filters)
+                    .order_by(func.lower(CustomerORM.name), CustomerORM.created_at)
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(orm) for orm in rows], total
 
     async def get(self, customer_id: str) -> Optional[Customer]:
@@ -65,9 +69,7 @@ class SQLCustomerRepository:
         orm = result.scalars().first()
         return _to_domain(orm) if orm else None
 
-    async def get_or_create(
-        self, customer: Customer
-    ) -> Tuple[Customer, bool]:
+    async def get_or_create(self, customer: Customer) -> Tuple[Customer, bool]:
         existing = await self._find_by_norm(customer.name_norm, customer.phone_norm)
         if existing is not None:
             return existing, False
@@ -108,9 +110,7 @@ class SQLCustomerRepository:
             return None
         stripped = (delivery_address or "").strip() or None
         if stripped is not None and len(stripped) > 500:
-            raise ValueError(
-                "La direccion de entrega no puede superar 500 caracteres"
-            )
+            raise ValueError("La direccion de entrega no puede superar 500 caracteres")
         orm.delivery_address = stripped
         await self.session.commit()
         await self.session.refresh(orm)

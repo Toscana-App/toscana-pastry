@@ -1,5 +1,6 @@
-import pytest
 from decimal import Decimal
+
+import pytest
 
 from domain.calc_material import (
     MAX_MATERIAL_INTERNAL_CODE,
@@ -10,7 +11,6 @@ from domain.calc_material import (
     compute_unit_cost,
     derive_status,
 )
-
 
 
 class TestComputeUnitCost:
@@ -48,7 +48,6 @@ class TestComputeUnitCost:
             compute_unit_cost(Decimal("-1"), Decimal("2"))
 
 
-
 class TestDeriveStatus:
     def test_missing_price_is_incomplete(self):
         assert derive_status(None, Decimal("2")) == "incomplete"
@@ -61,7 +60,6 @@ class TestDeriveStatus:
 
     def test_both_present_is_active(self):
         assert derive_status(Decimal("5"), Decimal("2")) == "active"
-
 
 
 def _material(**overrides):
@@ -116,7 +114,6 @@ class TestCalcMaterialValidation:
     def test_negative_package_quantity_raises(self):
         with pytest.raises(ValueError):
             _material(package_quantity=Decimal("-1"))
-
 
 
 class TestDerivedFields:

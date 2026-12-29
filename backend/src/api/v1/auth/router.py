@@ -2,39 +2,7 @@ import logging
 import math
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
-from domain.models import User
-from domain.repositories import (
-    PasswordResetTokenRepository,
-    RefreshTokenRepository,
-    UserRepository,
-)
-from domain.email import EmailSender, MailNotConfiguredError
-from domain.auth.passwords import WeakPasswordError
-from domain.use_cases import (
-    AuthenticateWithPassword,
-    InvalidCredentialsError,
-    InvalidResetTokenError,
-    RegisterUser,
-    EmailAlreadyRegisteredError,
-    RequestPasswordRecovery,
-    ResetPassword,
-)
-from domain.auth.sessions import (
-    InvalidRefreshToken,
-    end_session,
-    rotate_session,
-    start_session,
-)
-from core.config import settings as app_settings
-from api.v1.dependencies import get_current_user
-from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
-from domain.auth.device_trust import (
-    create_device_token,
-    device_trust_seconds,
-    trusted_device_id,
-)
-from domain.auth.emails import normalize_email
-from domain.auth.lockout import AccountLockout
+
 from api.v1.auth.cookies import (
     LOGIN_DEVICE_COOKIE,
     REFRESH_COOKIE,
@@ -59,7 +27,40 @@ from api.v1.auth.schemas import (
     RegisterRequest,
     UserInfo,
 )
+from api.v1.dependencies import get_current_user
+from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
+from core.config import settings as app_settings
+from domain.auth.device_trust import (
+    create_device_token,
+    device_trust_seconds,
+    trusted_device_id,
+)
+from domain.auth.emails import normalize_email
+from domain.auth.lockout import AccountLockout
+from domain.auth.passwords import WeakPasswordError
+from domain.auth.sessions import (
+    InvalidRefreshToken,
+    end_session,
+    rotate_session,
+    start_session,
+)
 from domain.business_application import BusinessApplicationRepository
+from domain.email import EmailSender, MailNotConfiguredError
+from domain.models import User
+from domain.repositories import (
+    PasswordResetTokenRepository,
+    RefreshTokenRepository,
+    UserRepository,
+)
+from domain.use_cases import (
+    AuthenticateWithPassword,
+    EmailAlreadyRegisteredError,
+    InvalidCredentialsError,
+    InvalidResetTokenError,
+    RegisterUser,
+    RequestPasswordRecovery,
+    ResetPassword,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,9 @@ account_lockout = AccountLockout(
     lockout_seconds=app_settings.LOGIN_LOCKOUT_SECONDS,
     max_entries=app_settings.LOGIN_LOCKOUT_MAX_ENTRIES,
 )
-LOCKOUT_429_DETAIL = "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
+LOCKOUT_429_DETAIL = (
+    "Demasiados intentos fallidos. Tu cuenta quedó bloqueada temporalmente."
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -171,9 +174,7 @@ async def login(
         raise _lockout_429(wait)
     use_case = AuthenticateWithPassword(user_repo)
     try:
-        user = await use_case.execute(
-            email=payload.email, password=payload.password
-        )
+        user = await use_case.execute(email=payload.email, password=payload.password)
     except InvalidCredentialsError:
         wait = account_lockout.fail(payload.email, device)
         if wait is not None:
@@ -245,7 +246,9 @@ async def register(
             },
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
 
     # Registro = sesión iniciada (cookie httpOnly, sin paso extra en el cliente).
     tokens = await start_session(token_repo, str(user.id))
@@ -329,7 +332,9 @@ async def reset_password(
             },
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
     user = await user_repo.get_by_id(user_id)
     if user is not None and user.password_hash:
         # The reset proved the email: unlock the account everywhere and trust
@@ -338,6 +343,7 @@ async def reset_password(
         account_lockout.clear_email(user.email)
         _trust_device(response, user.email, user.password_hash)
     return PasswordResetResponse(reset=True)
+
 
 @router.get("/me", response_model=UserInfo)
 async def get_me(
@@ -352,10 +358,9 @@ async def get_me(
         email=current_user.email,
         role=current_user.role,
         google_id=current_user.google_id,
-        business_application_status=(
-            application.status.value if application else None
-        ),
+        business_application_status=(application.status.value if application else None),
     )
+
 
 @router.post("/refresh", status_code=status.HTTP_204_NO_CONTENT)
 async def refresh_token(
@@ -369,10 +374,10 @@ async def refresh_token(
         tokens = await rotate_session(token_repo, refresh_cookie)
     except InvalidRefreshToken:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         )
     set_session_cookies(response, tokens.access_token, tokens.refresh_token)
+
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(

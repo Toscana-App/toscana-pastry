@@ -1,7 +1,7 @@
-
 import datetime
 
 import pytest
+
 from domain.order_window import MAX_WINDOW_MESSAGE, OrderWindow
 
 

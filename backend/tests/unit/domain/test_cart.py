@@ -1,4 +1,3 @@
-
 import datetime
 from decimal import Decimal
 
@@ -26,7 +25,6 @@ def _coupon(**overrides: object) -> Coupon:
     return Coupon(**base)
 
 
-
 class TestLimits:
     def test_qty_bounds(self):
         assert MIN_QTY == 1
@@ -36,12 +34,21 @@ class TestLimits:
         assert MAX_CART_LINES == 50
 
 
-
 class TestCartTotals:
     def test_subtotal_sums_lines(self):
         lines = [
-            CartLine(product_id="p1", product_name="Torta", unit_price=Decimal("1000.00"), qty=2),
-            CartLine(product_id="p2", product_name="Alfajor", unit_price=Decimal("250.00"), qty=3),
+            CartLine(
+                product_id="p1",
+                product_name="Torta",
+                unit_price=Decimal("1000.00"),
+                qty=2,
+            ),
+            CartLine(
+                product_id="p2",
+                product_name="Alfajor",
+                unit_price=Decimal("250.00"),
+                qty=3,
+            ),
         ]
         totals = cart_totals(lines, None, Decimal("0.01"))
         assert totals.subtotal == Decimal("2750.00")
@@ -55,19 +62,33 @@ class TestCartTotals:
 
     def test_final_rounded_to_step(self):
         lines = [
-            CartLine(product_id="p1", product_name="Torta", unit_price=Decimal("1000.00"), qty=2),
-            CartLine(product_id="p2", product_name="Alfajor", unit_price=Decimal("250.00"), qty=3),
+            CartLine(
+                product_id="p1",
+                product_name="Torta",
+                unit_price=Decimal("1000.00"),
+                qty=2,
+            ),
+            CartLine(
+                product_id="p2",
+                product_name="Alfajor",
+                unit_price=Decimal("250.00"),
+                qty=3,
+            ),
         ]
         totals = cart_totals(lines, None, Decimal(100))
         assert totals.final == Decimal(2800)
 
     def test_final_zero_round_step_step_of_one(self):
         lines = [
-            CartLine(product_id="p1", product_name="Torta", unit_price=Decimal("1234.56"), qty=1),
+            CartLine(
+                product_id="p1",
+                product_name="Torta",
+                unit_price=Decimal("1234.56"),
+                qty=1,
+            ),
         ]
         totals = cart_totals(lines, None, Decimal(1))
         assert totals.final == Decimal(1235)
-
 
 
 class TestComputeDiscount:
@@ -100,14 +121,23 @@ class TestComputeDiscount:
 
     def test_discount_computed_before_rounding(self):
         lines = [
-            CartLine(product_id="p1", product_name="Torta", unit_price=Decimal("1000.00"), qty=2),
-            CartLine(product_id="p2", product_name="Alfajor", unit_price=Decimal("250.00"), qty=3),
+            CartLine(
+                product_id="p1",
+                product_name="Torta",
+                unit_price=Decimal("1000.00"),
+                qty=2,
+            ),
+            CartLine(
+                product_id="p2",
+                product_name="Alfajor",
+                unit_price=Decimal("250.00"),
+                qty=3,
+            ),
         ]
         totals = cart_totals(lines, _coupon(value=Decimal(10)), Decimal(100))
         assert totals.subtotal == Decimal("2750.00")
         assert totals.discount_amount == Decimal("275.00")
         assert totals.final == Decimal(2500)
-
 
 
 class TestValidateCouponForCart:
@@ -152,12 +182,15 @@ class TestValidateCouponForCart:
         coupon = _coupon(status="paused", max_uses=1, uses=1)
         assert validate_coupon_for_cart(coupon, self.NOW) == "coupon_inactive"
 
-    @pytest.mark.parametrize("dt_naive,dt_aware", [
-        (
-            datetime.datetime(2026, 9, 1),
-            datetime.datetime(2026, 10, 1, tzinfo=datetime.UTC),
-        ),
-    ])
+    @pytest.mark.parametrize(
+        "dt_naive,dt_aware",
+        [
+            (
+                datetime.datetime(2026, 9, 1),
+                datetime.datetime(2026, 10, 1, tzinfo=datetime.UTC),
+            ),
+        ],
+    )
     def test_mixed_naive_aware_windows_are_normalized(self, dt_naive, dt_aware):
         coupon = _coupon(
             valid_from=dt_naive,

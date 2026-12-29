@@ -47,16 +47,14 @@ def test_logo_adjunto_ink_con_content_id():
 
     raw = base64.b64decode(att.content_b64)
     assert raw.startswith(b"\x89PNG")
-    from PIL import Image
     import io
+
+    from PIL import Image
 
     im = Image.open(io.BytesIO(raw)).convert("RGBA")
     px = im.load()
     solid = [
-        c
-        for x in range(im.width)
-        for y in range(im.height)
-        if (c := px[x, y])[3] > 200
+        c for x in range(im.width) for y in range(im.height) if (c := px[x, y])[3] > 200
     ]
     avg = tuple(sum(c[i] for c in solid) // len(solid) for i in range(3))
     # Ink: líneas oscuras (promedio < 120 por canal), nunca el cream.
@@ -70,7 +68,7 @@ def test_sin_banda_header():
     assert 'bgcolor="#2a1215"' not in html
     idx = html.find("cid:toscana-logo@toscana.pa")
     assert idx != -1
-    block = html[max(0, idx - 400):idx]
+    block = html[max(0, idx - 400) : idx]
     assert "background-color:#2a1215" not in block
 
 
@@ -107,7 +105,7 @@ def test_footer_font_chica_style_normal():
     idx = html.find("Si no solicitó este correo electrónico")
     assert idx != -1
     # El <p> del footer declara su propio estilo: 12px + font-style normal.
-    block = html[max(0, idx - 300):idx]
+    block = html[max(0, idx - 300) : idx]
     assert "font-size:12px" in block
     assert "font-style:normal" in block
 

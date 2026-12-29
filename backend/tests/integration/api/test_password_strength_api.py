@@ -11,13 +11,14 @@ import re
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from main import app
+
+from api.v1.auth.router import get_email_sender, get_user_repository
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
-from api.v1.auth.router import get_email_sender, get_user_repository
+from domain.auth.passwords import hash_password
 from domain.email import EmailMessage
 from domain.models import User, UserRole
-from domain.auth.passwords import hash_password
+from main import app
 
 WEAK_8 = "password1"  # 9 chars, score 0 → pasa longitud, cae en zxcvbn
 WEAK_8B = "12345678"  # 8 chars, score 0
@@ -136,7 +137,11 @@ async def test_register_strong_password_201(strength_app):
     async with _client(app_) as ac:
         r = await ac.post(
             "/api/v1/auth/register",
-            json={"email": "fuerte@example.com", "password": STRONG_B, "first_name": "Gaspar"},
+            json={
+                "email": "fuerte@example.com",
+                "password": STRONG_B,
+                "first_name": "Gaspar",
+            },
         )
     assert r.status_code == 201
     assert r.json()["email"] == "fuerte@example.com"
@@ -162,9 +167,13 @@ async def test_register_short_password_422_length(strength_app):
 
 
 @pytest.mark.asyncio
-async def _register_and_get_recovery_token(app_, sender, email: str, pw: str = STRONG_A) -> str:
+async def _register_and_get_recovery_token(
+    app_, sender, email: str, pw: str = STRONG_A
+) -> str:
     async with _client(app_) as ac:
-        r0 = await ac.post("/api/v1/auth/register", json={"email": email, "password": pw})
+        r0 = await ac.post(
+            "/api/v1/auth/register", json={"email": email, "password": pw}
+        )
         assert r0.status_code == 201, r0.text
         sender.sent.clear()
         r1 = await ac.post("/api/v1/auth/password-recovery", json={"email": email})
@@ -246,7 +255,9 @@ async def test_reset_strong_password_full_flow(strength_app):
 
 
 @pytest.mark.asyncio
-async def test_login_does_not_check_strength_for_legacy_accounts(strength_app, db_session):
+async def test_login_does_not_check_strength_for_legacy_accounts(
+    strength_app, db_session
+):
     app_, _ = strength_app
     # Cuenta legacy (pre-feature) con contraseña débil: sigue pudiendo entrar.
     async with db_session as session:

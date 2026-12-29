@@ -2,7 +2,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from api.v1.money import Money, Qty, Pct
+from api.v1.money import Money, Pct, Qty
 from domain.models import (
     MAX_PRODUCT_VARIANTS,
     MAX_RECIPE_LINES,
@@ -47,7 +47,6 @@ class VariantInput(BaseModel):
 
 
 class ProductCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=2, max_length=120)
@@ -64,7 +63,6 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: Optional[str] = Field(default=None, min_length=2, max_length=120)
@@ -84,7 +82,6 @@ class ProductUpdate(BaseModel):
 
 
 class ProductListItem(BaseModel):
-
     id: str
     name: str
     category: str
@@ -107,7 +104,6 @@ class ProductListResponse(BaseModel):
 
 
 class PriceBreakdownResponse(BaseModel):
-
     materials: Money
     waste: Money
     materials_con_merma: Money
@@ -120,7 +116,6 @@ class PriceBreakdownResponse(BaseModel):
 
 
 class RecipeItemResponse(BaseModel):
-
     ingredient_id: str
     ingredient_name: str
     qty: Qty
@@ -132,7 +127,6 @@ class RecipeItemResponse(BaseModel):
 
 
 class AudiencePricesResponse(BaseModel):
-
     revendedores: Money
     consumidor_final: Money
 

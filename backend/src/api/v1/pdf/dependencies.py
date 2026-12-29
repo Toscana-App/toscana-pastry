@@ -2,10 +2,10 @@ import httpx
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.config import settings as app_settings
 from data.db import get_db
 from data.pdf.client import PdfClient, build_pdf_http_client
 from data.repositories.sql_document_repository import SQLDocumentRepository
-from core.config import settings as app_settings
 
 
 def get_document_repository(

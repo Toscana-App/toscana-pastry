@@ -44,10 +44,15 @@ async def test_live_record_returns_newest_unrevoked_unexpired(repo):
     from data.models import RefreshTokenORM
 
     for jti, created in (("old", NOW - datetime.timedelta(minutes=1)), ("new", NOW)):
-        repo.session.add(RefreshTokenORM(
-            jti=jti, user_id="u1", family_id="fam",
-            expires_at=FUTURE, created_at=created,
-        ))
+        repo.session.add(
+            RefreshTokenORM(
+                jti=jti,
+                user_id="u1",
+                family_id="fam",
+                expires_at=FUTURE,
+                created_at=created,
+            )
+        )
     await repo.session.commit()
     assert (await repo.live_record("fam", NOW)).jti == "new"
 

@@ -1,4 +1,3 @@
-
 import datetime
 
 from fastapi import Depends, HTTPException
@@ -7,10 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings
 from data.db import get_db
+from data.payments.mercadopago import MercadoPagoCheckoutProvider
 from data.repositories.sql_customer_repository import SQLCustomerRepository
 from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_product_repository import SQLProductRepository
-from data.payments.mercadopago import MercadoPagoCheckoutProvider
 from domain.checkout_provider import CheckoutProvider
 
 

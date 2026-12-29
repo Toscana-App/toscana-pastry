@@ -11,10 +11,7 @@ from domain.repositories import DeliveryLinkRepository, OrderRepository
 
 
 class IssueDeliveryLink:
-
-    def __init__(
-        self, orders: OrderRepository, links: DeliveryLinkRepository
-    ) -> None:
+    def __init__(self, orders: OrderRepository, links: DeliveryLinkRepository) -> None:
         self._orders = orders
         self._links = links
 

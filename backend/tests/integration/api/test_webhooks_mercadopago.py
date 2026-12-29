@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import datetime
@@ -9,15 +8,9 @@ import time
 import uuid
 from decimal import Decimal
 
-import pytest_asyncio
 import httpx
+import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.dependencies import require_admin
@@ -30,7 +23,6 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order import Order, OrderItem, PaymentMethod, PaymentStatus
 from main import app
-
 
 WEBHOOK_SECRET = "test-webhook-secret"
 REQUEST_ID = "req-1"
@@ -58,10 +50,14 @@ def _provider() -> MercadoPagoCheckoutProvider:
     )
 
 
-def _signature(data_id: str, request_id: str = REQUEST_ID, ts: int | None = None) -> str:
+def _signature(
+    data_id: str, request_id: str = REQUEST_ID, ts: int | None = None
+) -> str:
     ts = int(time.time()) if ts is None else ts
     manifest = f"id:{data_id};request-id:{request_id};ts:{ts};"
-    v1 = hmac.new(WEBHOOK_SECRET.encode(), manifest.encode(), hashlib.sha256).hexdigest()
+    v1 = hmac.new(
+        WEBHOOK_SECRET.encode(), manifest.encode(), hashlib.sha256
+    ).hexdigest()
     return f"ts={ts},v1={v1}"
 
 
@@ -150,8 +146,6 @@ async def cash_order(db_session):
     return order
 
 
-
-
 def _set_payment(
     payment_id: str,
     status: str,
@@ -189,8 +183,6 @@ async def _notify(
     )
 
 
-
-
 class TestWebhookSignature:
     async def test_valid_signature_returns_200_ok(self, client, mercadopago_order):
         _set_payment("1001", "approved", mercadopago_order.id)
@@ -206,13 +198,19 @@ class TestWebhookSignature:
 
     async def test_invalid_signature_returns_401(self, client, mercadopago_order):
         _set_payment("1001", "approved", mercadopago_order.id)
-        response = await _notify(client, "1001", signature=f"ts={int(time.time())},v1={'0' * 64}")
+        response = await _notify(
+            client, "1001", signature=f"ts={int(time.time())},v1={'0' * 64}"
+        )
         assert response.status_code == 401
         assert (await mercadopago_order._refresh()).paid is False
 
-    async def test_signature_for_other_request_id_returns_401(self, client, mercadopago_order):
+    async def test_signature_for_other_request_id_returns_401(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "approved", mercadopago_order.id)
-        response = await _notify(client, "1001", signature=_signature("1001", "req-other"))
+        response = await _notify(
+            client, "1001", signature=_signature("1001", "req-other")
+        )
         assert response.status_code == 401
 
     async def test_invalid_json_returns_401(self, client):
@@ -258,7 +256,9 @@ class TestWebhookDedupe:
         assert refreshed.paid is True
         assert refreshed.paid_at == paid_at
 
-    async def test_same_payment_pending_then_approved_applies(self, client, mercadopago_order):
+    async def test_same_payment_pending_then_approved_applies(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "pending", mercadopago_order.id)
         await _notify(client, "1001")
         refreshed = await mercadopago_order._refresh()
@@ -297,13 +297,17 @@ class TestWebhookPayload:
         assert response.status_code in (401, 422)
 
     async def test_payment_with_empty_id_returns_422(self, client):
-        response = await self._post(client, b'{"type": "payment", "data": {"id": " "}}', " ")
+        response = await self._post(
+            client, b'{"type": "payment", "data": {"id": " "}}', " "
+        )
         assert response.status_code == 422
         assert _MP_API_CALLS == []
 
 
 class TestWebhookPriorityAndAtomicity:
-    async def test_pending_after_rejected_does_not_overwrite(self, client, mercadopago_order):
+    async def test_pending_after_rejected_does_not_overwrite(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "rejected", mercadopago_order.id)
         await _notify(client, "1001")
         _set_payment("1002", "pending", mercadopago_order.id)
@@ -312,14 +316,20 @@ class TestWebhookPriorityAndAtomicity:
         assert refreshed.payment_status == PaymentStatus.REJECTED
         assert refreshed.payment_reference is None
 
-    async def test_pending_after_failed_does_not_overwrite(self, client, mercadopago_order):
+    async def test_pending_after_failed_does_not_overwrite(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "cancelled", mercadopago_order.id)
         await _notify(client, "1001")
         _set_payment("1002", "pending", mercadopago_order.id)
         await _notify(client, "1002")
-        assert (await mercadopago_order._refresh()).payment_status == PaymentStatus.FAILED
+        assert (
+            await mercadopago_order._refresh()
+        ).payment_status == PaymentStatus.FAILED
 
-    async def test_rejected_after_approved_never_reverts_paid(self, client, mercadopago_order):
+    async def test_rejected_after_approved_never_reverts_paid(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "approved", mercadopago_order.id)
         await _notify(client, "1001")
         _set_payment("1002", "rejected", mercadopago_order.id)
@@ -343,22 +353,28 @@ class TestWebhookPriorityAndAtomicity:
     ):
         repo = SQLOrderRepository(db_session)
         now = datetime.datetime.now(datetime.UTC)
-        assert await repo.apply_payment_event(
-            event_id="race-rejected",
-            order_id=mercadopago_order.id,
-            provider_payment_id="9001",
-            current=None,
-            status=PaymentStatus.REJECTED,
-            paid_at=now,
-        ) is True
-        assert await repo.apply_payment_event(
-            event_id="race-approved",
-            order_id=mercadopago_order.id,
-            provider_payment_id="9002",
-            current=PaymentStatus.PENDING,
-            status=PaymentStatus.APPROVED,
-            paid_at=now,
-        ) is True
+        assert (
+            await repo.apply_payment_event(
+                event_id="race-rejected",
+                order_id=mercadopago_order.id,
+                provider_payment_id="9001",
+                current=None,
+                status=PaymentStatus.REJECTED,
+                paid_at=now,
+            )
+            is True
+        )
+        assert (
+            await repo.apply_payment_event(
+                event_id="race-approved",
+                order_id=mercadopago_order.id,
+                provider_payment_id="9002",
+                current=PaymentStatus.PENDING,
+                status=PaymentStatus.APPROVED,
+                paid_at=now,
+            )
+            is True
+        )
         order = await repo.get(mercadopago_order.id)
         assert order.paid is True
         assert order.payment_status == PaymentStatus.APPROVED
@@ -393,7 +409,12 @@ class TestWebhookPriorityAndAtomicity:
         order = await repo.get(mercadopago_order.id)
         assert order.paid is True
 
-        assert await repo.apply_payment_event(**{**args, "paid_at": now + datetime.timedelta(hours=1)}) is False
+        assert (
+            await repo.apply_payment_event(
+                **{**args, "paid_at": now + datetime.timedelta(hours=1)}
+            )
+            is False
+        )
         assert (await repo.get(mercadopago_order.id)).paid_at == order.paid_at
 
 
@@ -413,14 +434,18 @@ class TestWebhookStates:
         assert refreshed.paid is False
         assert refreshed.payment_status == PaymentStatus.REJECTED
 
-    async def test_cancelled_maps_to_failed_without_paid(self, client, mercadopago_order):
+    async def test_cancelled_maps_to_failed_without_paid(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "cancelled", mercadopago_order.id)
         await _notify(client, "1001")
         refreshed = await mercadopago_order._refresh()
         assert refreshed.paid is False
         assert refreshed.payment_status == PaymentStatus.FAILED
 
-    async def test_refund_after_approved_does_not_revert_paid(self, client, mercadopago_order):
+    async def test_refund_after_approved_does_not_revert_paid(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "approved", mercadopago_order.id)
         await _notify(client, "1001")
         _set_payment("1001", "refunded", mercadopago_order.id)
@@ -448,7 +473,9 @@ class TestWebhookCash:
 
 
 class TestWebhookAntiReplayAndAmount:
-    async def test_stale_ts_returns_401_and_does_not_mark_paid(self, client, mercadopago_order):
+    async def test_stale_ts_returns_401_and_does_not_mark_paid(
+        self, client, mercadopago_order
+    ):
         _set_payment("1001", "approved", mercadopago_order.id)
         stale = _signature("1001", ts=int(time.time()) - 6 * 60)
         response = await _notify(client, "1001", signature=stale)

@@ -1,12 +1,6 @@
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.coupons.dependencies import get_coupon_repository
@@ -53,7 +47,6 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
 PATH = "/api/v1/coupons"
 
 
@@ -77,7 +70,6 @@ async def _create(client: AsyncClient, token: str, **fields) -> dict:
     )
     assert response.status_code == 201, response.text
     return response.json()["coupon"]
-
 
 
 @pytest.mark.asyncio
@@ -120,11 +112,12 @@ async def test_negocio_forbidden(client):
     assert (await client.get(PATH, headers=headers)).status_code == 403
 
 
-
 @pytest.mark.asyncio
 async def test_create_percent_defaults(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="VERANO10", type="percent", value="20")
+    coupon = await _create(
+        client, await _admin_token(client), code="VERANO10", type="percent", value="20"
+    )
 
     response = await client.post(
         PATH,
@@ -200,7 +193,9 @@ async def test_create_full_payload_roundtrip(client):
 async def test_create_duplicate_code_same_case(client):
     headers = await _admin_headers(client)
     await client.post(
-        PATH, json={"code": "VERANO10", "type": "percent", "value": "10"}, headers=headers
+        PATH,
+        json={"code": "VERANO10", "type": "percent", "value": "10"},
+        headers=headers,
     )
     response = await client.post(
         PATH, json={"code": "VERANO10", "type": "fixed", "value": "5"}, headers=headers
@@ -212,10 +207,14 @@ async def test_create_duplicate_code_same_case(client):
 async def test_create_duplicate_code_other_case(client):
     headers = await _admin_headers(client)
     await client.post(
-        PATH, json={"code": "VERANO10", "type": "percent", "value": "10"}, headers=headers
+        PATH,
+        json={"code": "VERANO10", "type": "percent", "value": "10"},
+        headers=headers,
     )
     response = await client.post(
-        PATH, json={"code": "verano10", "type": "percent", "value": "15"}, headers=headers
+        PATH,
+        json={"code": "verano10", "type": "percent", "value": "15"},
+        headers=headers,
     )
     assert response.status_code == 409
 
@@ -327,7 +326,6 @@ async def test_create_blank_code_rejected(client):
     assert response.status_code == 422
 
 
-
 @pytest.mark.asyncio
 async def test_list_empty(client):
     headers = await _admin_headers(client)
@@ -350,9 +348,7 @@ async def test_list_q_case_insensitive(client):
         headers=headers,
     )
 
-    body = (
-        await client.get(PATH, params={"q": "verano"}, headers=headers)
-    ).json()
+    body = (await client.get(PATH, params={"q": "verano"}, headers=headers)).json()
     assert body["total"] == 1
     assert body["items"][0]["code"] == "VERANO10"
 
@@ -366,9 +362,7 @@ async def test_list_q_accent_insensitive(client):
         headers=headers,
     )
 
-    body = (
-        await client.get(PATH, params={"q": "cafe10"}, headers=headers)
-    ).json()
+    body = (await client.get(PATH, params={"q": "cafe10"}, headers=headers)).json()
     assert body["total"] == 1
     assert body["items"][0]["code"] == "CAFÉ10"
 
@@ -411,9 +405,7 @@ async def test_list_pagination(client):
         )
 
     first = (
-        await client.get(
-            PATH, params={"page": 1, "page_size": 2}, headers=headers
-        )
+        await client.get(PATH, params={"page": 1, "page_size": 2}, headers=headers)
     ).json()
     assert first["total"] == 3
     assert first["page"] == 1
@@ -421,18 +413,17 @@ async def test_list_pagination(client):
     assert len(first["items"]) == 2
 
     second = (
-        await client.get(
-            PATH, params={"page": 2, "page_size": 2}, headers=headers
-        )
+        await client.get(PATH, params={"page": 2, "page_size": 2}, headers=headers)
     ).json()
     assert len(second["items"]) == 1
-
 
 
 @pytest.mark.asyncio
 async def test_patch_updates_value(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="EDITAR", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="EDITAR", type="percent", value="10"
+    )
 
     response = await client.patch(
         f"{PATH}/{coupon['id']}", json={"value": "25"}, headers=headers
@@ -446,7 +437,9 @@ async def test_patch_updates_value(client):
 @pytest.mark.asyncio
 async def test_patch_pause_and_reactivate(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="PAUSA", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="PAUSA", type="percent", value="10"
+    )
 
     paused = await client.patch(
         f"{PATH}/{coupon['id']}", json={"status": "paused"}, headers=headers
@@ -464,7 +457,9 @@ async def test_patch_pause_and_reactivate(client):
 @pytest.mark.asyncio
 async def test_patch_code_change_ok(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="ANTIGUO", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="ANTIGUO", type="percent", value="10"
+    )
 
     response = await client.patch(
         f"{PATH}/{coupon['id']}", json={"code": "NUEVO"}, headers=headers
@@ -476,7 +471,9 @@ async def test_patch_code_change_ok(client):
 @pytest.mark.asyncio
 async def test_patch_code_duplicate_rejected(client):
     headers = await _admin_headers(client)
-    await _create(client, await _admin_token(client), code="OCUPADO", type="percent", value="10")
+    await _create(
+        client, await _admin_token(client), code="OCUPADO", type="percent", value="10"
+    )
     other = await _create(
         client,
         await _admin_token(client),
@@ -494,7 +491,9 @@ async def test_patch_code_duplicate_rejected(client):
 @pytest.mark.asyncio
 async def test_patch_invalid_percent_rejected(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="PCT", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="PCT", type="percent", value="10"
+    )
 
     response = await client.patch(
         f"{PATH}/{coupon['id']}", json={"value": "150"}, headers=headers
@@ -551,7 +550,9 @@ async def test_patch_explicit_null_clears_optional_fields(client):
 @pytest.mark.asyncio
 async def test_patch_empty_body_rejected(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="VACIO", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="VACIO", type="percent", value="10"
+    )
 
     response = await client.patch(f"{PATH}/{coupon['id']}", json={}, headers=headers)
     assert response.status_code == 422
@@ -566,11 +567,12 @@ async def test_patch_not_found(client):
     assert response.status_code == 404
 
 
-
 @pytest.mark.asyncio
 async def test_delete_unused_ok(client):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="BORRAME", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="BORRAME", type="percent", value="10"
+    )
 
     response = await client.delete(f"{PATH}/{coupon['id']}", headers=headers)
     assert response.status_code == 204
@@ -582,7 +584,9 @@ async def test_delete_unused_ok(client):
 @pytest.mark.asyncio
 async def test_delete_used_returns_409_and_pauses(client, db_session):
     headers = await _admin_headers(client)
-    coupon = await _create(client, await _admin_token(client), code="USADO", type="percent", value="10")
+    coupon = await _create(
+        client, await _admin_token(client), code="USADO", type="percent", value="10"
+    )
 
     repo = SQLCouponRepository(db_session)
     used = await repo.increment_uses(coupon["id"])
@@ -602,8 +606,6 @@ async def test_delete_not_found(client):
     headers = await _admin_headers(client)
     response = await client.delete(f"{PATH}/no-such-id", headers=headers)
     assert response.status_code == 404
-
-
 
 
 @pytest.mark.asyncio
@@ -657,8 +659,11 @@ async def test_db_rejects_duplicate_code_key(db_session):
 
     def _row(i, code):
         return CouponORM(
-            id=f"id-{i}", code=code, code_key=accent_fold(code),
-            type="percent", value="10",
+            id=f"id-{i}",
+            code=code,
+            code_key=accent_fold(code),
+            type="percent",
+            value="10",
         )
 
     db_session.add(_row(1, "CAFE10"))

@@ -10,11 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import ImportRowORM, ImportSessionORM
 from domain.imports import (
+    STAGING_TTL,
     ImportRow,
     ImportRowStatus,
     ImportSession,
     ImportStatus,
-    STAGING_TTL,
 )
 from domain.repositories import ImportRepository
 
@@ -41,7 +41,9 @@ class SQLImportRepository(ImportRepository):
                 filename=session.filename,
                 delimiter=session.delimiter,
                 encoding=session.encoding,
-                template_columns=json.dumps(session.template_columns, ensure_ascii=False),
+                template_columns=json.dumps(
+                    session.template_columns, ensure_ascii=False
+                ),
                 total_rows=session.total_rows,
                 valid_rows=session.valid_rows,
                 invalid_rows=session.invalid_rows,
@@ -74,9 +76,7 @@ class SQLImportRepository(ImportRepository):
         await self.session.commit()
         return len(rows)
 
-    async def get_session(
-        self, import_id: str, tenant_id: str
-    ) -> ImportSession | None:
+    async def get_session(self, import_id: str, tenant_id: str) -> ImportSession | None:
         result = await self.session.execute(
             select(ImportSessionORM).where(
                 ImportSessionORM.id == import_id,

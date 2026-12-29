@@ -77,7 +77,7 @@ def _upstream_path(request: Request) -> str | None:
         return "/"
     if not raw.startswith(f"{PROXY_ROOT}/"):
         return None
-    return raw[len(PROXY_ROOT):]
+    return raw[len(PROXY_ROOT) :]
 
 
 def _fully_decoded(path: str) -> str | None:
@@ -137,7 +137,10 @@ async def proxy_to_arca_processor(
     if upstream.response.status_code in UPSTREAM_AUTH_STATUSES:
         await upstream.aclose()
         return _problem(
-            502, "arca_unauthorized", "Credencial de ARCA rechazada", UNAUTHORIZED_DETAIL
+            502,
+            "arca_unauthorized",
+            "Credencial de ARCA rechazada",
+            UNAUTHORIZED_DETAIL,
         )
 
     headers = {

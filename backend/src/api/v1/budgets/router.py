@@ -17,16 +17,16 @@ from api.v1.budgets.schemas import (
     BudgetItemsPatch,
     BudgetListItem,
     BudgetListResponse,
+    BudgetStatus,
     BudgetSummary,
     BudgetUpdate,
-    BudgetStatus,
     CalculationMode,
     ConvertToOrderResponse,
     RecalculateResponse,
     WhatsAppLinkResponse,
 )
 from api.v1.csv_export import csv_safe
-from api.v1.dependencies import get_current_user, require_admin
+from api.v1.dependencies import require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.money import cents_to_decimal, decimal_to_cents, format_money_cents
 from api.v1.orders.dependencies import (
@@ -43,10 +43,10 @@ from domain.budgets import (
     Budget,
     BudgetAlreadyConvertedError,
     BudgetNotConvertibleError,
-    CalculationMode as CalcMode,
     NoBudgetChangesError,
     transition_to_sent,
 )
+from domain.budgets import CalculationMode as CalcMode
 from domain.models import BusinessSettings, User
 from domain.pricing import UnitConversionError
 from domain.repositories import (
@@ -76,8 +76,6 @@ from domain.whatsapp import (
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
 BUDGET_ALREADY_CONVERTED_DETAIL = "El presupuesto ya se convirtió en un pedido."
-
-
 
 
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
@@ -179,9 +177,9 @@ async def _derive_items(
             settings, drafts, margin_override, mode
         )
     except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
-
-
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
 
 
 @router.get("", response_model=BudgetListResponse)
@@ -198,8 +196,12 @@ async def list_budgets(
     current_user: User = Depends(require_admin),
 ):
     budgets, total = await repo.list(
-        status=status_, q=q, date_from=date_from, date_to=date_to,
-        page=page, page_size=page_size,
+        status=status_,
+        q=q,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+        page_size=page_size,
     )
     return BudgetListResponse(
         items=[
@@ -240,8 +242,12 @@ async def export_budgets(
     page = 1
     while True:
         batch, total = await repo.list(
-            status=status_, q=None, date_from=from_, date_to=to_,
-            page=page, page_size=100,
+            status=status_,
+            q=None,
+            date_from=from_,
+            date_to=to_,
+            page=page,
+            page_size=100,
         )
         budgets.extend(batch)
         if not batch or len(budgets) >= total:
@@ -249,7 +255,9 @@ async def export_budgets(
         page += 1
     budgets.sort(key=lambda b: b.seq)
 
-    def _tuple(b: Budget) -> tuple[str, str, str, datetime.date, datetime.date | None, str, int, int]:
+    def _tuple(
+        b: Budget,
+    ) -> tuple[str, str, str, datetime.date, datetime.date | None, str, int, int]:
         return (
             b.seq,
             b.customer_name,
@@ -269,8 +277,16 @@ async def export_budgets(
     )
     if fmt == "csv":
         rows = [
-            ["seq", "cliente", "telefono", "fecha", "enviado", "estado",
-             "total_venta", "iva"]
+            [
+                "seq",
+                "cliente",
+                "telefono",
+                "fecha",
+                "enviado",
+                "estado",
+                "total_venta",
+                "iva",
+            ]
         ]
         for seq, cliente, telefono, fecha, enviado, estado, total_cents, iva_cents in (
             _tuple(b) for b in budgets
@@ -411,9 +427,7 @@ async def update_budget(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cliente no encontrado"
         )
     margin = provided.get("margin_pct", existing.margin_pct)
-    mode = CalcMode(
-        provided.get("calculation_mode", existing.calculation_mode.value)
-    )
+    mode = CalcMode(provided.get("calculation_mode", existing.calculation_mode.value))
     if "delivery_address" in provided:
         address = provided["delivery_address"]
     elif "customer_id" in provided:
@@ -561,9 +575,7 @@ async def recalculate_budget(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Presupuesto no encontrado"
         )
-    return RecalculateResponse(
-        summary=_summary(saved), margin_applied=margin_applied
-    )
+    return RecalculateResponse(summary=_summary(saved), margin_applied=margin_applied)
 
 
 @router.post(
@@ -599,7 +611,9 @@ async def convert_to_order(
             status_code=status.HTTP_409_CONFLICT, detail="budget_not_sent"
         )
     except (UnknownProductError, UnitConversionError, BudgetVariantError) as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
     return ConvertToOrderResponse(order_id=result.order_id, seq=result.seq)
 
 
@@ -638,15 +652,15 @@ async def budget_whatsapp_link(
     try:
         e164 = normalize_e164_ar(budget.customer_phone)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        )
 
     now = datetime.datetime.now(datetime.timezone.utc)
     settings = await GetSettings(settings_repo).execute()
     token, _expires = make_share_token(budget.id, app_settings.SECRET_KEY)
     share_url = f"{app_settings.PUBLIC_BASE_URL}/api/v1/pdf/{token}"
-    message = budget_whatsapp_message(
-        budget, settings.business_name or "", share_url
-    )
+    message = budget_whatsapp_message(budget, settings.business_name or "", share_url)
     url = f"https://wa.me/{e164}?text={quote(message)}"
     sent_at = await budget_repo.record_whatsapp_sent_within_limit(
         budget.id,

@@ -91,8 +91,12 @@ def test_state_is_active_when_link_alive_and_order_in_progress():
 
 
 def test_state_follows_order_status_even_without_materialized_revocation():
-    assert state_for_link(_link(order_status="delivered")) is DeliveryLinkState.DELIVERED
-    assert state_for_link(_link(order_status="cancelled")) is DeliveryLinkState.CANCELLED
+    assert (
+        state_for_link(_link(order_status="delivered")) is DeliveryLinkState.DELIVERED
+    )
+    assert (
+        state_for_link(_link(order_status="cancelled")) is DeliveryLinkState.CANCELLED
+    )
 
 
 def test_state_is_expired_for_revoked_link_on_active_order():

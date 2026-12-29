@@ -85,7 +85,10 @@ class TestPriceStoreVariants:
         assert [row.variant.id for row in rows] == ["v-vainilla"]
 
     def test_product_without_flavors_has_no_rows(self):
-        assert price_store_variants(_product(), _ingredients(), SETTINGS, "revendedores") == ()
+        assert (
+            price_store_variants(_product(), _ingredients(), SETTINGS, "revendedores")
+            == ()
+        )
 
     def test_stock_is_not_computed_unless_asked(self):
         rows = price_store_variants(
@@ -120,9 +123,15 @@ class TestPriceStoreVariants:
         assert [row.in_stock for row in rows] == [False, False]
 
 
-VAINILLA_OFF = Variant(name="Vainilla", available=False, position=1, id="v-vainilla-off")
+VAINILLA_OFF = Variant(
+    name="Vainilla", available=False, position=1, id="v-vainilla-off"
+)
 CHOCO_OFF = Variant(
-    name="Chocolate", extras=(_item("cocoa"),), available=False, position=0, id="v-choco-off"
+    name="Chocolate",
+    extras=(_item("cocoa"),),
+    available=False,
+    position=0,
+    id="v-choco-off",
 )
 
 

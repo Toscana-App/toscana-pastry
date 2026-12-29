@@ -11,7 +11,9 @@ LOGIN_DEVICE_COOKIE = "login_device"
 _FLAGS = {"httponly": True, "secure": True, "samesite": "strict"}
 
 
-def set_session_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+def set_session_cookies(
+    response: Response, access_token: str, refresh_token: str
+) -> None:
     refresh_max_age = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
     response.set_cookie(
         ACCESS_COOKIE, access_token, max_age=refresh_max_age, path="/", **_FLAGS

@@ -7,8 +7,8 @@ from core.config import (
     CORS_ALLOWED_HEADERS,
     CORS_ALLOWED_METHODS,
     CORS_MAX_AGE_SECONDS,
-    settings as app_settings,
 )
+from core.config import settings as app_settings
 from main import app
 
 ALLOWED_ORIGIN = app_settings.CORS_ORIGINS[0]
@@ -40,7 +40,9 @@ async def test_preflight_from_allowed_origin_lists_exact_origin_and_credentials(
     async with _client() as ac:
         response = await ac.options(
             PREFLIGHT_PATH,
-            headers=_preflight_headers(ALLOWED_ORIGIN, headers="content-type, idempotency-key"),
+            headers=_preflight_headers(
+                ALLOWED_ORIGIN, headers="content-type, idempotency-key"
+            ),
         )
 
     assert response.status_code == 200

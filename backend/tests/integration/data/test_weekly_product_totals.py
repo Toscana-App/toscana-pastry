@@ -72,7 +72,10 @@ async def test_groups_by_product_and_flavor(repo):
     await _order(repo, "cancelled", MONDAY, _item("budin", "Budín", 10, choco))
     await _order(repo, "new", MONDAY, _item("budin", "Budín", 10, choco))
     await _order(
-        repo, "confirmed", MONDAY + datetime.timedelta(days=7), _item("budin", "Budín", 9, choco)
+        repo,
+        "confirmed",
+        MONDAY + datetime.timedelta(days=7),
+        _item("budin", "Budín", 9, choco),
     )
 
     totals = await repo.weekly_product_totals(

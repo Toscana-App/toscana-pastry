@@ -9,7 +9,9 @@ import sqlite3
 from pathlib import Path
 
 SCRIPT = (
-    Path(__file__).resolve().parents[3] / "migrations" / "0034_payment_expiry_sweep_rls.sql"
+    Path(__file__).resolve().parents[3]
+    / "migrations"
+    / "0034_payment_expiry_sweep_rls.sql"
 )
 
 
@@ -41,6 +43,6 @@ def test_script_scopes_the_system_policy_to_select_and_update_only():
 def test_script_has_sections_and_commented_downgrade():
     text = SCRIPT.read_text(encoding="utf-8")
     assert "-- === upgrade (postgres only) ===" in text
-    downgrade = text[text.index("-- === downgrade"):]
+    downgrade = text[text.index("-- === downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())
     assert "policy_system_orders" in downgrade

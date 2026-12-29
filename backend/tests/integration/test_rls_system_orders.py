@@ -121,9 +121,7 @@ async def rls_seed():
         # Reset the app-role password before connecting (same pattern as
         # tests/integration/data/test_migration_0027.py): other suites on a
         # shared test DB may leave it on a runbook value mid-run.
-        await admin.execute(
-            f"ALTER ROLE {RLS_ROLE} WITH PASSWORD '{RLS_PASSWORD}'"
-        )
+        await admin.execute(f"ALTER ROLE {RLS_ROLE} WITH PASSWORD '{RLS_PASSWORD}'")
         await _apply_rls(admin)
         ids = await _seed(admin)
         yield ids
@@ -185,7 +183,9 @@ async def test_system_role_cannot_insert_or_delete_orders(rls_seed):
             "DELETE FROM orders WHERE id = $1", rls_seed["order_a"]
         )
         assert result.endswith("DELETE 0")
-        row = await conn.fetchval("SELECT status FROM orders WHERE id = $1", rls_seed["order_a"])
+        row = await conn.fetchval(
+            "SELECT status FROM orders WHERE id = $1", rls_seed["order_a"]
+        )
         assert row is not None
     finally:
         await conn.close()

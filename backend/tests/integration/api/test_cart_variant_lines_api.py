@@ -64,10 +64,18 @@ async def catalog(db_session):
     db_session.add_all(
         [
             IngredientORM(
-                id="flour", name="Harina", unit="kg", price_per_unit="1000.00", stock_qty="100"
+                id="flour",
+                name="Harina",
+                unit="kg",
+                price_per_unit="1000.00",
+                stock_qty="100",
             ),
             IngredientORM(
-                id="cocoa", name="Cacao", unit="unidad", price_per_unit="600.00", stock_qty="100"
+                id="cocoa",
+                name="Cacao",
+                unit="unidad",
+                price_per_unit="600.00",
+                stock_qty="100",
             ),
         ]
     )
@@ -93,17 +101,27 @@ async def catalog(db_session):
         ]
     )
     await db_session.commit()
-    choco = ProductVariantORM(id="v-choco", product_id="budin", name="Chocolate", position=0)
+    choco = ProductVariantORM(
+        id="v-choco", product_id="budin", name="Chocolate", position=0
+    )
     choco.extras = [
         VariantRecipeItemORM(
-            id=str(uuid.uuid4()), ingredient_id="cocoa", qty="1", unit="unidad", position=0
+            id=str(uuid.uuid4()),
+            ingredient_id="cocoa",
+            qty="1",
+            unit="unidad",
+            position=0,
         )
     ]
     db_session.add_all(
         [
             choco,
             ProductVariantORM(
-                id="v-off", product_id="budin", name="Limón", position=1, available=False
+                id="v-off",
+                product_id="budin",
+                name="Limón",
+                position=1,
+                available=False,
             ),
         ]
     )
@@ -167,7 +185,9 @@ async def client(db_session, catalog):
         app.dependency_overrides = {}
 
 
-async def _store_line(db_session, product_id: str, variant_id: str | None, qty: int = 1):
+async def _store_line(
+    db_session, product_id: str, variant_id: str | None, qty: int = 1
+):
     user = await SQLUserRepository(db_session).get_by_email(EMAIL)
     repo = SQLCartRepository(db_session)
     await repo.set_qty(str(user.id), product_id, variant_id, qty)
@@ -179,13 +199,17 @@ def _items_by_product(cart: dict) -> dict:
 
 
 async def test_product_with_variants_cannot_be_added_without_one(client):
-    response = await client.post(f"{CART}/items", json={"product_id": "budin", "qty": 1})
+    response = await client.post(
+        f"{CART}/items", json={"product_id": "budin", "qty": 1}
+    )
     assert response.status_code == 422
     assert response.json()["detail"] == {"code": "variant_required", "variant_id": None}
 
 
 async def test_product_without_variants_is_added_like_today(client):
-    response = await client.post(f"{CART}/items", json={"product_id": "plain", "qty": 2})
+    response = await client.post(
+        f"{CART}/items", json={"product_id": "plain", "qty": 2}
+    )
     assert response.status_code == 200, response.text
     item = _items_by_product(response.json())["plain"]
     assert (item["qty"], item.get("available", True)) == (2, True)
@@ -214,7 +238,9 @@ async def test_line_with_unavailable_variant_is_not_chargeable(client, db_sessio
     assert response.json()["total"] == "0"
 
 
-async def test_line_without_variant_of_a_product_that_now_has_variants(client, db_session):
+async def test_line_without_variant_of_a_product_that_now_has_variants(
+    client, db_session
+):
     await _store_line(db_session, "budin", None)
     response = await client.get(CART)
     item = _items_by_product(response.json())["budin"]
@@ -232,7 +258,9 @@ async def test_delete_by_line_removes_only_that_line(client, db_session):
     assert set(_items_by_product(response.json())) == {"budin"}
 
 
-async def test_delete_by_product_id_is_404_since_lines_have_their_own_id(client, db_session):
+async def test_delete_by_product_id_is_404_since_lines_have_their_own_id(
+    client, db_session
+):
     await _store_line(db_session, "plain", None)
     response = await client.delete(f"{CART}/items/plain")
     assert response.status_code == 404

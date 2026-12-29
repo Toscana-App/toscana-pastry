@@ -2,17 +2,17 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_settings_repository import SQLSettingsRepository
-from data.repositories.sql_ingredient_repository import SQLIngredientRepository
-from data.repositories.sql_product_repository import SQLProductRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.settings.dependencies import get_settings_repository
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.products.dependencies import get_product_repository
+from api.v1.settings.dependencies import get_settings_repository
+from data.db import get_db
+from data.repositories.sql_ingredient_repository import SQLIngredientRepository
+from data.repositories.sql_product_repository import SQLProductRepository
+from data.repositories.sql_settings_repository import SQLSettingsRepository
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 
@@ -36,7 +36,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
@@ -111,15 +113,12 @@ async def _create_product(
     payload = {
         "name": name,
         "category": category,
-        "recipe": recipe
-        or [{"ingredient_id": "flour", "qty": 250, "unit": "g"}],
+        "recipe": recipe or [{"ingredient_id": "flour", "qty": 250, "unit": "g"}],
     }
     payload.update(extra)
     response = await client.post("/api/v1/products", json=payload, headers=headers)
     assert response.status_code == 201, response.text
     return response.json()
-
-
 
 
 @pytest.mark.asyncio
@@ -181,8 +180,6 @@ async def test_customer_cannot_update_or_delete(client):
     assert delete.status_code == 403
 
 
-
-
 @pytest.mark.asyncio
 async def test_create_product_201_with_derived_price(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
@@ -236,9 +233,7 @@ async def test_create_422_validation_errors(client):
 async def test_recipe_over_30_lines_is_422(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     flour = await _create_ingredient(client, headers, "Harina")
-    recipe = [
-        {"ingredient_id": f"ing-{n}", "qty": 1, "unit": "g"} for n in range(31)
-    ]
+    recipe = [{"ingredient_id": f"ing-{n}", "qty": 1, "unit": "g"} for n in range(31)]
     created = await client.post(
         "/api/v1/products",
         json={"name": "Torta", "category": "Tortas", "recipe": recipe},
@@ -321,9 +316,7 @@ async def test_create_422_duplicate_ingredient(client):
 async def test_create_incomplete_product_when_price_zero(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
-    harina = await _create_ingredient(
-        client, headers, "Harina Sin Precio", price=0
-    )
+    harina = await _create_ingredient(client, headers, "Harina Sin Precio", price=0)
     product = await _create_product(
         client,
         headers,
@@ -335,8 +328,6 @@ async def test_create_incomplete_product_when_price_zero(client):
     assert product["missing_ingredients"] == ["Harina Sin Precio"]
     assert product["recipe"][0]["missing"] is True
     assert product["recipe"][0]["line_cost"] is None
-
-
 
 
 @pytest.mark.asyncio
@@ -442,9 +433,7 @@ async def test_list_pagination(client):
 async def test_list_price_null_for_incomplete_product(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
-    sin_precio = await _create_ingredient(
-        client, headers, "Insumo Sin Precio", price=0
-    )
+    sin_precio = await _create_ingredient(client, headers, "Insumo Sin Precio", price=0)
     await _create_product(
         client,
         headers,
@@ -461,8 +450,6 @@ async def test_list_price_null_for_incomplete_product(client):
     assert item["complete"] is False
     assert item["price_final"] is None
     assert item["price_per_serving"] is None
-
-
 
 
 @pytest.mark.asyncio
@@ -513,9 +500,7 @@ async def test_detail_recipe_shows_missing_ingredients(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
-    sin_precio = await _create_ingredient(
-        client, headers, "Azucar Sin Precio", price=0
-    )
+    sin_precio = await _create_ingredient(client, headers, "Azucar Sin Precio", price=0)
     product = await _create_product(
         client,
         headers,
@@ -537,8 +522,6 @@ async def test_detail_recipe_shows_missing_ingredients(client):
     assert by_id[flour["id"]]["line_cost"] == 70000
     assert by_id[sin_precio["id"]]["missing"] is True
     assert by_id[sin_precio["id"]]["line_cost"] is None
-
-
 
 
 @pytest.mark.asyncio
@@ -612,14 +595,10 @@ async def test_update_422_incompatible_units(client):
     )
     response = await client.patch(
         f"/api/v1/products/{product['id']}",
-        json={
-            "recipe": [{"ingredient_id": huevos["id"], "qty": 250, "unit": "g"}]
-        },
+        json={"recipe": [{"ingredient_id": huevos["id"], "qty": 250, "unit": "g"}]},
         headers=headers,
     )
     assert response.status_code == 422
-
-
 
 
 @pytest.mark.asyncio
@@ -700,8 +679,6 @@ async def test_delete_with_historical_orders_soft_deletes_and_reports(
     assert detail.status_code == 404
 
 
-
-
 @pytest.mark.asyncio
 async def test_price_follows_ingredient_price_changes(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
@@ -727,8 +704,6 @@ async def test_price_follows_ingredient_price_changes(client):
     ).json()
     assert detail["price"]["materials"] == 100000
     assert detail["price"]["rounded"] == 215000
-
-
 
 
 @pytest.mark.asyncio
@@ -763,8 +738,9 @@ async def test_ingredient_delete_204_when_unused(client):
     assert response.status_code == 204
 
 
-async def _create_tagged_product(client, headers, name, tags, category="Tortas",
-                                 available=False, flour_id="flour"):
+async def _create_tagged_product(
+    client, headers, name, tags, category="Tortas", available=False, flour_id="flour"
+):
     product = await _create_product(
         client,
         headers,
@@ -788,7 +764,11 @@ async def test_create_product_with_tags_persists_and_returns_them(client):
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     product = await _create_tagged_product(
-        client, headers, "Torta Sin TACC", ["sin gluten", "vegano"], flour_id=flour["id"]
+        client,
+        headers,
+        "Torta Sin TACC",
+        ["sin gluten", "vegano"],
+        flour_id=flour["id"],
     )
     assert product["tags"] == ["sin gluten", "vegano"]
     detail = (
@@ -803,7 +783,9 @@ async def test_create_product_without_tags_returns_empty_list(client):
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     product = await _create_product(
-        client, headers, recipe=[{"ingredient_id": flour["id"], "qty": 250, "unit": "g"}]
+        client,
+        headers,
+        recipe=[{"ingredient_id": flour["id"], "qty": 250, "unit": "g"}],
     )
     assert product["tags"] == []
 
@@ -929,8 +911,12 @@ async def test_list_filter_by_single_tag(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
-    await _create_tagged_product(client, headers, "Prod A", ["vegano"], flour_id=flour["id"])
-    await _create_tagged_product(client, headers, "Prod B", ["sin gluten"], flour_id=flour["id"])
+    await _create_tagged_product(
+        client, headers, "Prod A", ["vegano"], flour_id=flour["id"]
+    )
+    await _create_tagged_product(
+        client, headers, "Prod B", ["sin gluten"], flour_id=flour["id"]
+    )
     await _create_tagged_product(client, headers, "Prod C", [], flour_id=flour["id"])
 
     response = await client.get("/api/v1/products?tags=vegano", headers=headers)
@@ -949,7 +935,9 @@ async def test_list_filter_by_two_tags_uses_and_semantics(client):
     await _create_tagged_product(
         client, headers, "Ambas", ["vegano", "sin gluten"], flour_id=flour["id"]
     )
-    await _create_tagged_product(client, headers, "Una", ["vegano"], flour_id=flour["id"])
+    await _create_tagged_product(
+        client, headers, "Una", ["vegano"], flour_id=flour["id"]
+    )
 
     response = await client.get(
         "/api/v1/products?tags=vegano&tags=sin%20gluten", headers=headers
@@ -965,7 +953,9 @@ async def test_list_filter_by_tag_is_case_insensitive(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
-    await _create_tagged_product(client, headers, "Prod A", ["Vegano"], flour_id=flour["id"])
+    await _create_tagged_product(
+        client, headers, "Prod A", ["Vegano"], flour_id=flour["id"]
+    )
 
     response = await client.get("/api/v1/products?tags=vegano", headers=headers)
     assert response.status_code == 200
@@ -975,9 +965,7 @@ async def test_list_filter_by_tag_is_case_insensitive(client):
 @pytest.mark.asyncio
 async def test_list_filter_rejects_invalid_tag(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
-    response = await client.get(
-        f"/api/v1/products?tags={'x' * 31}", headers=headers
-    )
+    response = await client.get(f"/api/v1/products?tags={'x' * 31}", headers=headers)
     assert response.status_code == 422
 
 
@@ -1012,7 +1000,9 @@ async def test_tags_endpoint_returns_counts_sorted(client):
     await _create_tagged_product(
         client, headers, "Prod A", ["vegano", "sin gluten"], flour_id=flour["id"]
     )
-    await _create_tagged_product(client, headers, "Prod B", ["vegano"], flour_id=flour["id"])
+    await _create_tagged_product(
+        client, headers, "Prod B", ["vegano"], flour_id=flour["id"]
+    )
     await _create_tagged_product(client, headers, "Prod C", [], flour_id=flour["id"])
 
     response = await client.get("/api/v1/products/tags", headers=headers)
@@ -1044,15 +1034,22 @@ async def test_tags_of_deleted_product_are_not_counted(client):
     response = await client.get("/api/v1/products/tags", headers=headers)
     assert response.json() == {"tags": []}
 
+
 @pytest.mark.asyncio
 async def test_categories_endpoint_returns_counts_sorted(client):
     headers = {"Authorization": f"Bearer {await _admin_token(client)}"}
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     recipe = [{"ingredient_id": flour["id"], "qty": 250, "unit": "g"}]
-    await _create_product(client, headers, name="Torta Uno", category="Tortas", recipe=recipe)
-    await _create_product(client, headers, name="Torta Dos", category="Tortas", recipe=recipe)
-    await _create_product(client, headers, name="Pan Uno", category="panes", recipe=recipe)
+    await _create_product(
+        client, headers, name="Torta Uno", category="Tortas", recipe=recipe
+    )
+    await _create_product(
+        client, headers, name="Torta Dos", category="Tortas", recipe=recipe
+    )
+    await _create_product(
+        client, headers, name="Pan Uno", category="panes", recipe=recipe
+    )
 
     response = await client.get("/api/v1/products/categories", headers=headers)
     assert response.status_code == 200
@@ -1093,4 +1090,3 @@ async def test_categories_route_not_shadowed_by_product_id(client):
     response = await client.get("/api/v1/products/categories", headers=headers)
     assert response.status_code == 200
     assert "categories" in response.json()
-

@@ -45,7 +45,9 @@ def _has_stock_for_one(
     )
     units = {i.id: i.unit for i in ingredients_by_id.values()}
     stock = {i.id: i.stock_qty for i in ingredients_by_id.values()}
-    return not check_stock(plan_order_deductions({effective.id: snapshot}, units), stock)
+    return not check_stock(
+        plan_order_deductions({effective.id: snapshot}, units), stock
+    )
 
 
 def price_store_variants(

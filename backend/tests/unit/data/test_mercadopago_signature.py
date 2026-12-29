@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -76,9 +75,17 @@ def test_missing_request_id_or_secret_is_rejected() -> None:
 def test_stale_or_future_ts_is_rejected_but_5_minutes_is_accepted() -> None:
     header = f"ts={TS},v1={_v1()}"
     edge = SIGNATURE_TOLERANCE_SECONDS
-    assert verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW + edge) is True
-    assert verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW + edge + 1) is False
-    assert verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW - edge - 1) is False
+    assert (
+        verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW + edge) is True
+    )
+    assert (
+        verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW + edge + 1)
+        is False
+    )
+    assert (
+        verify_mp_signature(SECRET, DATA_ID, REQUEST_ID, header, now=NOW - edge - 1)
+        is False
+    )
 
 
 def test_non_numeric_ts_is_rejected() -> None:

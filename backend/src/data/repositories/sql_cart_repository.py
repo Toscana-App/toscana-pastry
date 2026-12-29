@@ -1,4 +1,3 @@
-
 import datetime
 import logging
 from typing import NamedTuple, cast
@@ -37,9 +36,7 @@ class SQLCartRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def get_state(
-        self, user_id: str
-    ) -> tuple[list[CartLineRow], str | None]:
+    async def get_state(self, user_id: str) -> tuple[list[CartLineRow], str | None]:
         cutoff = _now() - datetime.timedelta(days=CART_TTL_DAYS)
         pruned = cast(
             "CursorResult",

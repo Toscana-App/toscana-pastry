@@ -73,19 +73,21 @@ class SQLCouponRepository:
             )
         if status:
             filters.append(CouponORM.status == status)
-        count_stmt = (
-            select(func.count()).select_from(CouponORM).where(*filters)
-        )
+        count_stmt = select(func.count()).select_from(CouponORM).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
         rows = (
-            await self.session.execute(
-                select(CouponORM)
-                .where(*filters)
-                .order_by(func.accent_fold(CouponORM.code))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(CouponORM)
+                    .where(*filters)
+                    .order_by(func.accent_fold(CouponORM.code))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(r) for r in rows], total
 
     async def get(self, coupon_id: str) -> Coupon | None:
@@ -127,9 +129,7 @@ class SQLCouponRepository:
         await self._commit_unique()
         return _to_domain(orm)
 
-    async def set_status(
-        self, coupon_id: str, status: str
-    ) -> Coupon | None:
+    async def set_status(self, coupon_id: str, status: str) -> Coupon | None:
         result = await self.session.execute(
             select(CouponORM).where(CouponORM.id == coupon_id)
         )

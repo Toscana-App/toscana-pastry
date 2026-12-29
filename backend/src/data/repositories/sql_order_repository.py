@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import dataclasses
@@ -16,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from data.accent import accent_fold
-from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from data.models import (
     BudgetORM,
     CouponORM,
@@ -30,27 +28,28 @@ from data.models import (
     PaymentEventORM,
     StockMovementORM,
 )
+from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from domain.budgets import BudgetAlreadyConvertedError
 from domain.checkout_provider import PaymentResult
+from domain.models import Ingredient, StockMovement
 from domain.order import (
-    _generate_code,
     Order,
     OrderItem,
     OrderStatus,
     PaymentMethod,
+    _generate_code,
 )
-from domain.payment_states import PaymentStatus
-from domain.repositories import PaymentExpiryStore
-from domain.models import Ingredient, StockMovement
 from domain.order_window import OrderWindow
 from domain.orders import Order as P6Order
+from domain.orders import OrderItem as P6OrderItem
 from domain.orders import (
-    OrderItem as P6OrderItem,
     OrderItemSnapshot,
     OrderItemSnapshotLine,
     OrderNotEditableError,
     WeeklyProductTotal,
 )
+from domain.payment_states import PaymentStatus
+from domain.repositories import PaymentExpiryStore
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
 
@@ -80,15 +79,11 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
         delivery_mode=(orm.delivery_mode if orm.delivery_mode else "delivery"),
         delivery_address=(orm.delivery_address or ""),
         coupon_code=orm.coupon_code,
-        discount_amount=(
-            Decimal(orm.discount_amount) if orm.discount_amount else None
-        ),
+        discount_amount=(Decimal(orm.discount_amount) if orm.discount_amount else None),
         payment_reference=orm.payment_reference,
         paid_at=orm.paid_at,
         payment_status=(
-            PaymentStatus(orm.payment_status)
-            if orm.payment_status
-            else None
+            PaymentStatus(orm.payment_status) if orm.payment_status else None
         ),
         receipt_file=orm.receipt_file,
         receipt_content_type=orm.receipt_content_type,
@@ -99,9 +94,6 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
         created_at=orm.created_at,
         items=items,
     )
-
-
-
 
 
 def _snapshot_to_json(snapshot: OrderItemSnapshot) -> str:
@@ -159,9 +151,6 @@ def _json_to_snapshot(raw: str) -> OrderItemSnapshot:
     )
 
 
-
-
-
 def _as_date(value: datetime.date | datetime.datetime) -> datetime.date:
     if isinstance(value, datetime.datetime):
         return value.date()
@@ -175,6 +164,7 @@ def _as_datetime(
         return value
     time = datetime.time.max if end_of_day else datetime.time.min
     return datetime.datetime.combine(value, time, tzinfo=datetime.UTC)
+
 
 def _order_to_domain(orm: OrderORM) -> P6Order:
     items = tuple(
@@ -193,9 +183,7 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
     )
     snapshots = {
         item.id: (
-            _json_to_snapshot(item.snapshot)
-            if item.snapshot
-            else OrderItemSnapshot()
+            _json_to_snapshot(item.snapshot) if item.snapshot else OrderItemSnapshot()
         )
         for item in orm.order_items
     }
@@ -222,7 +210,6 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
 
 
 class SQLOrderRepository(PaymentExpiryStore):
-
     def __init__(self, session: AsyncSession):
         self.session = session
 
@@ -251,10 +238,14 @@ class SQLOrderRepository(PaymentExpiryStore):
             date=order.date,
             status=order.status.value,
             payment_method=order.payment_method.value,
-            delivery_mode=order.delivery_mode.value if hasattr(order.delivery_mode, "value") else str(order.delivery_mode),
+            delivery_mode=order.delivery_mode.value
+            if hasattr(order.delivery_mode, "value")
+            else str(order.delivery_mode),
             delivery_address=order.delivery_address or "",
             coupon_code=order.coupon_code,
-            discount_amount=str(order.discount_amount) if order.discount_amount else None,
+            discount_amount=str(order.discount_amount)
+            if order.discount_amount
+            else None,
             payment_reference=order.payment_reference,
             paid_at=order.paid_at,
             payment_status=order.payment_status.value if order.payment_status else None,
@@ -288,7 +279,9 @@ class SQLOrderRepository(PaymentExpiryStore):
                     position=index,
                     variant_id=item.variant_id,
                     variant_name=item.variant_name,
-                    snapshot=_snapshot_to_json(snapshot) if snapshot is not None else None,
+                    snapshot=_snapshot_to_json(snapshot)
+                    if snapshot is not None
+                    else None,
                 )
             )
 
@@ -304,7 +297,9 @@ class SQLOrderRepository(PaymentExpiryStore):
         )
         return _to_domain(orm, items_result.scalars().all())
 
-    async def list_by_customer(self, customer_id: str, *, page: int = 1, page_size: int = 20) -> tuple[list[Order], int]:
+    async def list_by_customer(
+        self, customer_id: str, *, page: int = 1, page_size: int = 20
+    ) -> tuple[list[Order], int]:
         count_query = select(OrderORM).where(OrderORM.customer_id == customer_id)
         count_result = await self.session.execute(count_query)
         total = len(count_result.scalars().all())
@@ -386,9 +381,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         await self.session.commit()
         return _to_domain(orm)
 
-    async def mark_paid_at(
-        self, order_id: str, paid_at: datetime.datetime
-    ) -> bool:
+    async def mark_paid_at(self, order_id: str, paid_at: datetime.datetime) -> bool:
         result = await self.session.execute(
             update(OrderORM)
             .where(OrderORM.id == order_id, OrderORM.paid_at.is_(None))
@@ -500,9 +493,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         values: dict[str, object] = {"payment_status": status.value}
         if status == PaymentStatus.APPROVED:
             conditions.append(
-                OrderORM.payment_status.is_distinct_from(
-                    PaymentStatus.APPROVED.value
-                )
+                OrderORM.payment_status.is_distinct_from(PaymentStatus.APPROVED.value)
             )
             conditions.append(OrderORM.paid_at.is_(None))
             values["payment_reference"] = provider_payment_id
@@ -516,7 +507,11 @@ class SQLOrderRepository(PaymentExpiryStore):
         return True
 
     async def record_payment_event(
-        self, event_id: str, order_id: str, provider_payment_id: str, status: PaymentStatus
+        self,
+        event_id: str,
+        order_id: str,
+        provider_payment_id: str,
+        status: PaymentStatus,
     ) -> bool:
         event = PaymentEventORM(
             id=event_id,
@@ -577,9 +572,7 @@ class SQLOrderRepository(PaymentExpiryStore):
     def _idempotency_expired(
         saved: OrderIdempotencyKeyORM, now: datetime.datetime
     ) -> bool:
-        expires_at: datetime.datetime = cast(
-            "datetime.datetime", saved.expires_at
-        )
+        expires_at: datetime.datetime = cast("datetime.datetime", saved.expires_at)
         if expires_at.tzinfo is None:  # sqlite devuelve naive
             expires_at = expires_at.replace(tzinfo=datetime.UTC)
         return expires_at < now
@@ -624,8 +617,6 @@ class SQLOrderRepository(PaymentExpiryStore):
         except IntegrityError:
             await self.session.rollback()
             return None
-
-
 
     async def get_full(self, order_id: str) -> Optional[P6Order]:
         result = await self.session.execute(
@@ -674,26 +665,27 @@ class SQLOrderRepository(PaymentExpiryStore):
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(OrderORM)
-                .where(*filters)
-                .options(selectinload(OrderORM.order_items))
-                .order_by(OrderORM.created_at.desc(), OrderORM.id.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(OrderORM)
+                    .where(*filters)
+                    .options(selectinload(OrderORM.order_items))
+                    .order_by(OrderORM.created_at.desc(), OrderORM.id.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_order_to_domain(orm) for orm in rows], total
-
 
     async def create_full(self, order: P6Order) -> P6Order:
         now = self._stage_full(order)
         await self.session.commit()
         return dataclasses.replace(order, created_at=now, updated_at=now)
 
-    async def create_full_from_budget(
-        self, order: P6Order, budget_id: str
-    ) -> P6Order:
+    async def create_full_from_budget(self, order: P6Order, budget_id: str) -> P6Order:
         """Insert the order and link the budget with a single commit.
 
         The conditional UPDATE takes the budget's row lock, so a concurrent
@@ -769,9 +761,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         orm.customer_name = order.customer_name
         orm.customer_phone = order.customer_phone
         orm.date = _as_datetime(order.date)
-        orm.margin_pct = (
-            str(order.margin_pct) if order.margin_pct is not None else None
-        )
+        orm.margin_pct = str(order.margin_pct) if order.margin_pct is not None else None
         orm.updated_at = datetime.datetime.now(datetime.UTC)
         for old in list(orm.order_items):
             await self.session.delete(old)
@@ -794,7 +784,6 @@ class SQLOrderRepository(PaymentExpiryStore):
         await self.session.commit()
         return order
 
-
     async def confirm(self, order: P6Order) -> P6Order:
         return await TransitionOrderStatus(
             self, SQLDeliveryLinkRepository(self.session)
@@ -809,7 +798,6 @@ class SQLOrderRepository(PaymentExpiryStore):
         return await TransitionOrderStatus(
             self, SQLDeliveryLinkRepository(self.session)
         ).execute(order.id, OrderStatus.DELIVERED.value)
-
 
     async def lock_order(self, order_id: str) -> Optional[P6Order]:
         orm = await self._lock_order(order_id)
@@ -848,7 +836,6 @@ class SQLOrderRepository(PaymentExpiryStore):
 
     async def rollback(self) -> None:
         await self.session.rollback()
-
 
     async def mark_receipt_viewed(
         self, order_id: str, viewed_at: datetime.datetime
@@ -912,9 +899,7 @@ class SQLOrderRepository(PaymentExpiryStore):
             ),
         )
 
-    async def mark_whatsapp_sent(
-        self, order: P6Order, sent_at: datetime
-    ) -> None:
+    async def mark_whatsapp_sent(self, order: P6Order, sent_at: datetime) -> None:
         orm = await self._load_orm(order.id)
         if orm is None:
             return
@@ -929,7 +914,6 @@ class SQLOrderRepository(PaymentExpiryStore):
             )
         )
         await self.session.commit()
-
 
     async def _lock_order(self, order_id: str) -> Optional[OrderORM]:
         result = await self.session.execute(
@@ -947,16 +931,20 @@ class SQLOrderRepository(PaymentExpiryStore):
         if not ingredient_ids:
             return {}
         rows = (
-            await self.session.execute(
-                select(IngredientORM)
-                .where(
-                    IngredientORM.id.in_(ingredient_ids),
-                    IngredientORM.deleted_at.is_(None),
+            (
+                await self.session.execute(
+                    select(IngredientORM)
+                    .where(
+                        IngredientORM.id.in_(ingredient_ids),
+                        IngredientORM.deleted_at.is_(None),
+                    )
+                    .order_by(IngredientORM.id)
+                    .with_for_update()
                 )
-                .order_by(IngredientORM.id)
-                .with_for_update()
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return {row.id: row for row in rows}
 
     async def _load_orm(self, order_id: str) -> Optional[OrderORM]:
@@ -1017,9 +1005,7 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
         paid_at: Optional[datetime.datetime],
     ) -> None:
         orm = await self.session.get(OrderORM, order_id)
-        orm.payment_status = (
-            status.value if hasattr(status, "value") else status
-        )
+        orm.payment_status = status.value if hasattr(status, "value") else status
         if reference is not None:
             orm.payment_reference = reference
         if paid_at is not None:
@@ -1051,9 +1037,7 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
         )
         return result.rowcount > 0
 
-    async def clear_receipt(
-        self, order_id: str, deleted_at: datetime.datetime
-    ) -> None:
+    async def clear_receipt(self, order_id: str, deleted_at: datetime.datetime) -> None:
         orm = await self.session.get(OrderORM, order_id)
         orm.receipt_file = None
         orm.receipt_content_type = None

@@ -1,6 +1,7 @@
-import jwt
 import datetime
 from typing import Any, Dict
+
+import jwt
 
 from core.config import settings
 
@@ -20,11 +21,14 @@ def _now() -> datetime.datetime:
 def create_access_token(data: Dict[str, Any]) -> str:
     now = _now()
     to_encode = data.copy()
-    to_encode.update({
-        "iat": now,
-        "exp": now + datetime.timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-        "type": "access",
-    })
+    to_encode.update(
+        {
+            "iat": now,
+            "exp": now
+            + datetime.timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+            "type": "access",
+        }
+    )
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict
 
 from domain.models import BusinessSettings, Ingredient, Product
@@ -25,9 +25,7 @@ def unit_product_cost(
     line_items = []
     for item in product.recipe:
         ingredient = ingredients_by_id.get(item.ingredient_id)
-        price = (
-            ingredient.price_per_unit if _has_price(ingredient) else Decimal("0")
-        )
+        price = ingredient.price_per_unit if _has_price(ingredient) else Decimal("0")
         unit = item.unit
         if ingredient is not None:
             unit = ingredient.unit

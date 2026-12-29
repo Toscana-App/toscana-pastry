@@ -52,5 +52,5 @@ def test_script_has_sections_and_commented_downgrade():
     assert "-- === upgrade (postgres only) ===" in text
     for name in ("first_name", "last_name", "birthdate", "phone"):
         assert name in text
-    downgrade = text[text.index("-- === downgrade"):]
+    downgrade = text[text.index("-- === downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())

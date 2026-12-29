@@ -7,7 +7,6 @@ from domain.dashboard import Granularity
 
 
 class SummaryResponse(BaseModel):
-
     date_from: datetime.date
     date_to: datetime.date
     revenue: Money
@@ -19,14 +18,12 @@ class SummaryResponse(BaseModel):
 
 
 class SalesPointResponse(BaseModel):
-
     bucket: datetime.date
     revenue: Money
     orders_count: int
 
 
 class SalesSeriesResponse(BaseModel):
-
     date_from: datetime.date
     date_to: datetime.date
     granularity: Granularity
@@ -34,20 +31,17 @@ class SalesSeriesResponse(BaseModel):
 
 
 class StatusCountResponse(BaseModel):
-
     status: str
     orders_count: int
 
 
 class OrdersByStatusResponse(BaseModel):
-
     date_from: datetime.date
     date_to: datetime.date
     items: list[StatusCountResponse]
 
 
 class TopProductResponse(BaseModel):
-
     product_id: str
     product_name: str
     quantity: int
@@ -55,21 +49,18 @@ class TopProductResponse(BaseModel):
 
 
 class TopProductsResponse(BaseModel):
-
     date_from: datetime.date
     date_to: datetime.date
     items: list[TopProductResponse]
 
 
 class PaymentSplitResponse(BaseModel):
-
     payment_method: str
     orders_count: int
     revenue: Money
 
 
 class PaymentMethodsResponse(BaseModel):
-
     date_from: datetime.date
     date_to: datetime.date
     items: list[PaymentSplitResponse]

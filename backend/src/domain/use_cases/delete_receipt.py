@@ -4,7 +4,7 @@ import uuid
 
 from domain.order import Order
 from domain.order_states import OrderStatus
-from domain.receipt import ReceiptNotFoundError, ReceiptNotDeletableError
+from domain.receipt import ReceiptNotDeletableError, ReceiptNotFoundError
 
 
 class DeleteReceipt:

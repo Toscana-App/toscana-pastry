@@ -83,7 +83,6 @@ def clean_city(value: str) -> str:
 
 @dataclass
 class BusinessApplication:
-
     id: str
     user_id: str
     first_name: str
@@ -99,7 +98,6 @@ class BusinessApplication:
 
 
 class BusinessApplicationRepository(ABC):
-
     @abstractmethod
     async def get_by_user_id(self, user_id: str) -> BusinessApplication | None:
         pass

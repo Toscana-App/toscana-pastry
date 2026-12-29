@@ -7,16 +7,15 @@ Sin proveedor de mail configurado → MailNotConfiguredError (503 explícita).
 
 import logging
 
+from data.mail.templates import build_password_reset_email
 from domain.auth.emails import normalize_email
 from domain.auth.reset_tokens import generate_reset_token, reset_token_expires_at
 from domain.email import (
-    EmailMessage,
     EmailSender,
     MailDeliveryError,
     MailNotConfiguredError,
 )
 from domain.repositories import PasswordResetTokenRepository, UserRepository
-from data.mail.templates import build_password_reset_email
 
 logger = logging.getLogger(__name__)
 

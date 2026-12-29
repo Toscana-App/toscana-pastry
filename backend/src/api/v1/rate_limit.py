@@ -40,7 +40,7 @@ def client_ip_key(request: Request) -> str:
 def _access_token(request: Request) -> str | None:
     authorization = request.headers.get("authorization")
     if authorization and authorization.startswith(_BEARER_PREFIX):
-        return authorization[len(_BEARER_PREFIX):]
+        return authorization[len(_BEARER_PREFIX) :]
     return request.cookies.get(ACCESS_COOKIE)
 
 

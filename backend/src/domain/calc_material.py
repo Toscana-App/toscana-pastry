@@ -1,4 +1,3 @@
-
 import datetime
 import uuid
 from dataclasses import dataclass, field
@@ -41,7 +40,6 @@ def derive_status(
 
 @dataclass(frozen=True)
 class CalcMaterial:
-
     name: str
     internal_code: str | None = None
     category_id: str | None = None
@@ -103,7 +101,6 @@ class CalcMaterial:
 
 @dataclass(frozen=True)
 class CalcMaterialCostHistory:
-
     material_id: str
     previous_unit_cost: Decimal | None = None
     new_unit_cost: Decimal | None = None

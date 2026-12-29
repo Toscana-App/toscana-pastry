@@ -6,7 +6,6 @@ CurrencyLiteral = Literal["ARS", "USD", "EUR", "UYU"]
 
 
 class TenantCreate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=120)
@@ -15,7 +14,6 @@ class TenantCreate(BaseModel):
 
 
 class TenantUpdate(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
@@ -24,7 +22,6 @@ class TenantUpdate(BaseModel):
 
 
 class TenantOut(BaseModel):
-
     id: str
     user_id: str
     name: str
@@ -33,5 +30,4 @@ class TenantOut(BaseModel):
 
 
 class TenantResponse(BaseModel):
-
     tenant: TenantOut

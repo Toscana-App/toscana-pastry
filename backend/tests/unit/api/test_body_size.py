@@ -187,7 +187,9 @@ async def test_route_limit_lets_a_bigger_body_through_on_that_route():
 @pytest.mark.asyncio
 async def test_route_limit_still_cuts_over_its_own_cap_with_its_detail():
     async with _client(_app_with_route_limit()) as client:
-        declared = await client.post("/items/a1/image", content=b"x" * (ROUTE_LIMIT + 1))
+        declared = await client.post(
+            "/items/a1/image", content=b"x" * (ROUTE_LIMIT + 1)
+        )
         chunked = await client.post("/items/a1/image", content=_chunks(ROUTE_LIMIT + 1))
 
     for response in (declared, chunked):

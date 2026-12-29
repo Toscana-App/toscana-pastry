@@ -25,7 +25,6 @@ from domain.auth.reset_tokens import (
     reset_token_expires_at,
 )
 
-
 # --- policy de longitud 8..72 (RF-P1-19) ---------------------------------
 
 
@@ -82,7 +81,10 @@ def test_strength_floor_is_2():
         ("12345678", []),  # score 0: secuencia
         ("password1", []),  # score 0: común
         ("qwerty123", []),  # score 0: patrón de teclado
-        ("gaspar@toscana.pa2026", ["gaspar@toscana.pa"]),  # score 1: derivada de identidad
+        (
+            "gaspar@toscana.pa2026",
+            ["gaspar@toscana.pa"],
+        ),  # score 1: derivada de identidad
     ],
     ids=["word", "sequence", "common", "keyboard", "identity-derived"],
 )

@@ -8,20 +8,18 @@ from fastapi.responses import JSONResponse
 
 from api.v1.admin.router import router as admin_router
 from api.v1.arca.router import router as arca_router
-from api.v1.media import mount_local_media
+from api.v1.auth.google import router as auth_google_router
+from api.v1.auth.router import router as auth_router
 from api.v1.body_size import (
     ARCA_UPLOAD_LIMIT,
     MAX_REQUEST_BYTES,
     PRODUCT_IMAGE_UPLOAD_LIMIT,
     MaxBodySizeMiddleware,
 )
-from api.v1.unhandled_errors import UnhandledErrorMiddleware
-from api.v1.auth.router import router as auth_router
-from api.v1.auth.google import router as auth_google_router
+from api.v1.budgets.router import router as budgets_router
 from api.v1.business_applications.router import (
     router as business_applications_router,
 )
-from api.v1.budgets.router import router as budgets_router
 from api.v1.calc.router import router as calc_router
 from api.v1.cart.router import router as cart_router
 from api.v1.coupons.router import router as coupons_router
@@ -29,20 +27,31 @@ from api.v1.customers.router import router as customers_router
 from api.v1.dashboard.router import router as dashboard_router
 from api.v1.delivery.router import public_router as delivery_public_router
 from api.v1.delivery.router import router as delivery_router
-from api.v1.ingredients.router import router as ingredients_router
 from api.v1.imports.router import router as imports_router
+from api.v1.ingredients.router import router as ingredients_router
 from api.v1.invoicing.router import router as invoicing_router
 from api.v1.leads.router import router as leads_router
-from api.v1.orders.router import router as orders_router
+from api.v1.media import mount_local_media
 from api.v1.order_window.router import router as order_window_router
+from api.v1.orders.router import router as orders_router
+from api.v1.pdf.dependencies import close_pdf_http_client
 from api.v1.pdf.router import router as pdf_router
 from api.v1.pricing.router import router as pricing_router
-from api.v1.profile.router import router as profile_router
 from api.v1.products.router import router as products_router
+from api.v1.profile.router import router as profile_router
 from api.v1.settings.router import router as settings_router
 from api.v1.tenant.router import router as tenant_router
+from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.webhooks.router import router as webhooks_router
 from api.v1.whatsapp.router import router as whatsapp_router
+from core.config import (
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
+    CORS_EXPOSED_HEADERS,
+    CORS_MAX_AGE_SECONDS,
+)
+from core.config import settings as app_settings
+from data.accent import SearchQueryError
 from data.db import (
     DatabaseQueryTimeoutError,
     assert_restricted_role,
@@ -50,19 +59,10 @@ from data.db import (
     engine,
     init_db,
 )
-from data.accent import SearchQueryError
-from data.payment_expiry_sweep import start_payment_expiry_sweep
-from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
-from data.pdf.client import PdfServiceError
-from api.v1.pdf.dependencies import close_pdf_http_client
-from core.config import (
-    CORS_ALLOWED_HEADERS,
-    CORS_ALLOWED_METHODS,
-    CORS_EXPOSED_HEADERS,
-    CORS_MAX_AGE_SECONDS,
-    settings as app_settings,
-)
 from data.models import Base
+from data.payment_expiry_sweep import start_payment_expiry_sweep
+from data.pdf.client import PdfServiceError
+from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
 
 
 @asynccontextmanager

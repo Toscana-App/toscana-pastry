@@ -36,9 +36,7 @@ async def client(db_session):
         yield SQLBusinessApplicationRepository(db_session)
 
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_user_repository] = (
-        override_get_user_repository
-    )
+    app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_business_application_repository] = (
         override_get_business_application_repository
     )
@@ -76,9 +74,7 @@ def _payload(**overrides):
 
 
 async def _create_application(client, headers, **overrides) -> dict:
-    response = await client.post(
-        BA_PATH, json=_payload(**overrides), headers=headers
-    )
+    response = await client.post(BA_PATH, json=_payload(**overrides), headers=headers)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -155,9 +151,7 @@ async def test_d3b_repost_after_reject_reuses_id(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_d6_list_pending_returns_only_pending_with_email(
-    client, db_session
-):
+async def test_d6_list_pending_returns_only_pending_with_email(client, db_session):
     await _make_user(db_session, "ba-admin-d6@example.com", UserRole.ADMIN)
     admin_headers = await _auth(client, "ba-admin-d6@example.com")
 

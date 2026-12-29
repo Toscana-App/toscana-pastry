@@ -1,9 +1,8 @@
-from domain.models import BusinessSettings, DEFAULT_BUSINESS_SETTINGS
+from domain.models import DEFAULT_BUSINESS_SETTINGS, BusinessSettings
 from domain.repositories import SettingsRepository
 
 
 class GetSettings:
-
     def __init__(self, repository: SettingsRepository):
         self._repository = repository
 

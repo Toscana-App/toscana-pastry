@@ -20,7 +20,9 @@ def media_app(tmp_path):
 
 
 async def _get(app, path):
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
         return await client.get(path)
 
 
@@ -43,5 +45,7 @@ async def test_missing_file_is_404_without_cache_header(media_app):
 
 
 def test_main_app_serves_media_with_media_static_files():
-    [mount] = [route for route in main_app.routes if getattr(route, "path", None) == "/media"]
+    [mount] = [
+        route for route in main_app.routes if getattr(route, "path", None) == "/media"
+    ]
     assert isinstance(mount.app, MediaStaticFiles)

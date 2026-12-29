@@ -35,7 +35,9 @@ async def db_session():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _register_functions(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -71,12 +73,20 @@ def _product(product_id: str, name: str) -> ProductORM:
 
 def _variant(variant_id: str, name: str, position: int, *, available=True, extra=None):
     variant = ProductVariantORM(
-        id=variant_id, product_id="budin", name=name, available=available, position=position
+        id=variant_id,
+        product_id="budin",
+        name=name,
+        available=available,
+        position=position,
     )
     if extra:
         variant.extras = [
             VariantRecipeItemORM(
-                id=str(uuid.uuid4()), ingredient_id=extra, qty="1", unit="unidad", position=0
+                id=str(uuid.uuid4()),
+                ingredient_id=extra,
+                qty="1",
+                unit="unidad",
+                position=0,
             )
         ]
     return variant
@@ -87,10 +97,18 @@ async def client(db_session):
     db_session.add_all(
         [
             IngredientORM(
-                id="flour", name="Harina", unit="kg", price_per_unit="10.00", stock_qty="100"
+                id="flour",
+                name="Harina",
+                unit="kg",
+                price_per_unit="10.00",
+                stock_qty="100",
             ),
             IngredientORM(
-                id="cocoa", name="Cacao", unit="unidad", price_per_unit="3.00", stock_qty="100"
+                id="cocoa",
+                name="Cacao",
+                unit="unidad",
+                price_per_unit="3.00",
+                stock_qty="100",
             ),
             CustomerORM(
                 id="c1",
@@ -136,7 +154,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[require_admin] = lambda: ADMIN
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             yield ac
     finally:
         app.dependency_overrides.clear()
@@ -150,7 +170,9 @@ def _item(product_id: str, variant_id: str | None, qty: int, **extra) -> dict:
 
 
 async def _create(client, *items: dict) -> dict:
-    response = await client.post(BUDGETS, json={"customer_id": "c1", "items": list(items)})
+    response = await client.post(
+        BUDGETS, json={"customer_id": "c1", "items": list(items)}
+    )
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -174,7 +196,10 @@ class TestCreateAndEdit:
         assert (choco["product_name"], choco["variant_name"]) == ("Budín", "Chocolate")
         assert choco["display_name"] == "Budín · Chocolate"
         assert (choco["unit_cost"], choco["unit_selling"]) == (1300, 2600)
-        assert (items["v-vainilla"]["unit_cost"], items["v-vainilla"]["unit_selling"]) == (
+        assert (
+            items["v-vainilla"]["unit_cost"],
+            items["v-vainilla"]["unit_selling"],
+        ) == (
             1000,
             2000,
         )
@@ -209,7 +234,11 @@ class TestCreateAndEdit:
         )
         assert response.status_code == 200, response.text
         item = response.json()["items"][0]
-        assert (item["variant_name"], item["qty"], item["unit_selling"]) == ("Vainilla", 3, 2000)
+        assert (item["variant_name"], item["qty"], item["unit_selling"]) == (
+            "Vainilla",
+            3,
+            2000,
+        )
         detail = (await client.get(f"{BUDGETS}/{budget['id']}")).json()
         assert detail["items"][0]["display_name"] == "Budín · Vainilla"
 
@@ -221,7 +250,9 @@ class TestCreateAndEdit:
             (_item("budin", "v-off", 1), "El sabor Limón de Budín no está disponible"),
         ]
         for item, detail in cases:
-            response = await client.post(BUDGETS, json={"customer_id": "c1", "items": [item]})
+            response = await client.post(
+                BUDGETS, json={"customer_id": "c1", "items": [item]}
+            )
             assert response.status_code == 422, (item, response.text)
             assert response.json()["detail"] == detail
 
@@ -243,7 +274,9 @@ class TestConvert:
             2,
         )
         assert {line["ingredient_id"] for line in choco["lines"]} == {"flour", "cocoa"}
-        assert {line["ingredient_id"] for line in items["v-vainilla"]["lines"]} == {"flour"}
+        assert {line["ingredient_id"] for line in items["v-vainilla"]["lines"]} == {
+            "flour"
+        }
 
     async def test_deleted_flavor_blocks_the_conversion(self, client, db_session):
         budget = await _create(client, _item("budin", "v-choco", 1))
@@ -272,7 +305,9 @@ class TestRecomputeKeepsFlavor:
         budget = await _create(
             client, _item("budin", "v-choco", 2), _item("budin", "v-vainilla", 1)
         )
-        response = await client.put(f"{BUDGETS}/{budget['id']}", json={"margin_pct": 50})
+        response = await client.put(
+            f"{BUDGETS}/{budget['id']}", json={"margin_pct": 50}
+        )
         assert response.status_code == 200, response.text
         items = _by_variant(response.json())
         assert set(items) == {"v-choco", "v-vainilla"}

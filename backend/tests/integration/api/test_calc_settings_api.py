@@ -1,24 +1,21 @@
+from decimal import Decimal
+
 import pytest
 import pytest_asyncio
-from decimal import Decimal
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.calc.dependencies import get_calc_settings_repository
-from data.repositories.calc.sql_calc_settings_repository import SQLCalcSettingsRepository
 from data.db import get_db
+from data.repositories.calc.sql_calc_settings_repository import (
+    SQLCalcSettingsRepository,
+)
+from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from main import app
 from session_support import login_as
 
 SETTINGS_PATH = "/api/v1/calc/settings"
-
 
 
 @pytest_asyncio.fixture
@@ -34,7 +31,9 @@ async def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
-    app.dependency_overrides[get_calc_settings_repository] = override_get_calc_settings_repository
+    app.dependency_overrides[get_calc_settings_repository] = (
+        override_get_calc_settings_repository
+    )
 
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
@@ -50,7 +49,6 @@ async def client(db_session):
             yield ac
     finally:
         app.dependency_overrides = {}
-
 
 
 async def _token_for(client: AsyncClient, email: str) -> str:
@@ -80,7 +78,6 @@ def _valid_payload(**overrides) -> dict:
     return payload
 
 
-
 @pytest.mark.asyncio
 async def test_get_settings_requires_authentication(client):
     response = await client.get(SETTINGS_PATH)
@@ -102,7 +99,6 @@ async def test_put_settings_forbidden_for_customer(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
-
 
 
 @pytest.mark.asyncio
@@ -131,15 +127,12 @@ async def test_get_settings_forbidden_for_customer(client):
     assert response.status_code == 403
 
 
-
 @pytest.mark.asyncio
 async def test_put_settings_updates_and_persists(client):
     token = await _admin_token(client)
     headers = {"Authorization": f"Bearer {token}"}
 
-    response = await client.put(
-        SETTINGS_PATH, json=_valid_payload(), headers=headers
-    )
+    response = await client.put(SETTINGS_PATH, json=_valid_payload(), headers=headers)
     assert response.status_code == 200
     body = response.json()
     assert body["business_name"] == "Mi Panaderia"

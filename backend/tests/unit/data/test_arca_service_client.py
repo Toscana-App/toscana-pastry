@@ -264,6 +264,7 @@ async def test_14_503_afip_indeterminate_es_unavailable():
     """503 afip_indeterminate (SDK outcome indeterminate) must surface as
     AfipUnavailableError so issue_invoice reconciles via consult instead of
     reporting a rejection for a voucher ARCA may have authorized."""
+
     def handler(request):
         return httpx.Response(
             503,
@@ -272,9 +273,7 @@ async def test_14_503_afip_indeterminate_es_unavailable():
 
     client = _client(handler)
     with pytest.raises(AfipUnavailableError):
-        await client.request_cae(
-            cuit=CUIT, request={"FeCabReq": {}, "FeDetReq": []}
-        )
+        await client.request_cae(cuit=CUIT, request={"FeCabReq": {}, "FeDetReq": []})
 
 
 @pytest.mark.parametrize(
@@ -285,10 +284,13 @@ async def test_14_503_afip_indeterminate_es_unavailable():
         (409, {"error": "cuit_mismatch"}),
     ],
 )
-async def test_15_errores_de_contrato_son_unavailable_no_rechazo_fiscal(status, payload):
+async def test_15_errores_de_contrato_son_unavailable_no_rechazo_fiscal(
+    status, payload
+):
     """400/404/409 son fallas de configuración o de contrato entre backend y
     arca-service (p. ej. ARCA_TAX_ID vacío o distinto del CUIT de settings),
     no un rechazo de ARCA: deben degradar a 503 (RNF-P13-05), no a 422."""
+
     def handler(request):
         return httpx.Response(status, json=payload)
 
@@ -308,6 +310,7 @@ async def test_16_502_afip_unavailable_se_propaga():
     client = _client(handler)
     with pytest.raises(AfipUnavailableError):
         await client.last_authorized(cuit=CUIT, punto_venta=1, tipo_cbte=11)
+
 
 async def test_17_request_cae_read_timeout_no_reintenta_y_es_unavailable():
     """request-cae no es idempotente: si ARCA autorizó N y la respuesta llegó

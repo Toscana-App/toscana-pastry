@@ -311,9 +311,7 @@ class TestRlsRolePolicies:
         finally:
             await conn.close()
 
-    async def test_customer_update_foreign_application_affects_no_rows(
-        self, rls_seed
-    ):
+    async def test_customer_update_foreign_application_affects_no_rows(self, rls_seed):
         conn = await _app_connect()
         try:
             await _set_ctx(conn, role="customer", user_id=rls_seed["user_a"])

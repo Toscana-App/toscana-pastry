@@ -1,4 +1,3 @@
-
 import datetime
 from decimal import Decimal
 
@@ -6,8 +5,6 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
 )
 
 from api.v1.auth.dependencies import get_user_repository
@@ -16,8 +13,8 @@ from api.v1.orders.dependencies import get_checkout_provider
 from data.db import get_db as get_db_orig
 from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_user_repository import SQLUserRepository
-from domain.models import User, UserRole
 from domain.checkout_provider import PaymentResult
+from domain.models import User, UserRole
 from domain.order import Order, OrderItem, PaymentMethod
 from main import app
 
@@ -37,7 +34,6 @@ async def stranger(db_session):
 
 
 class _FakeProvider:
-
     async def create_payment(self, order_id, amount, currency):
         return PaymentResult(
             reference=f"mock_{order_id}", checkout_url=f"https://pay.test/{order_id}"

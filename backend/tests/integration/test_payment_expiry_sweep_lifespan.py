@@ -22,8 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import core.config as config_module
 import main as main_module
-from data import payment_expiry_sweep as sweep_module
 from core.config import settings as app_settings
+from data import payment_expiry_sweep as sweep_module
 from data.accent import accent_fold
 from data.models import Base, OrderORM
 from data.payment_expiry_sweep import run_payment_expiry_sweep
@@ -126,7 +126,9 @@ async def factory():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fns(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

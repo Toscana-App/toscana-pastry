@@ -209,9 +209,7 @@ async def test_q7_public_view_of_active_order(client, db_session):
 async def test_q8_public_view_says_delivered(client, db_session):
     order = await _add_order(db_session)
     token = (await _issue(client, order.id)).json()["token"]
-    await db_session.execute(
-        select(OrderORM).where(OrderORM.id == order.id)
-    )
+    await db_session.execute(select(OrderORM).where(OrderORM.id == order.id))
     order.status = "delivered"
     await db_session.commit()
 
@@ -230,9 +228,7 @@ async def test_q10_unknown_and_malformed_tokens_are_404(client):
     assert unknown.json()["detail"] == "Link inválido o expirado"
 
 
-async def test_q11_stale_active_link_never_exposes_in_progress_data(
-    client, db_session
-):
+async def test_q11_stale_active_link_never_exposes_in_progress_data(client, db_session):
     order = await _add_order(db_session, status="delivered")
     token = str(uuid.uuid4())
     db_session.add(
@@ -284,9 +280,7 @@ async def test_q14_public_view_includes_item_descriptions(client, db_session):
 
 
 async def test_q15_expired_link_hides_item_descriptions(client, db_session):
-    order = await _add_order(
-        db_session, status="confirmed", items=[("Cheesecake", 2)]
-    )
+    order = await _add_order(db_session, status="confirmed", items=[("Cheesecake", 2)])
     token = str(uuid.uuid4())
     db_session.add(
         OrderDeliveryLinkORM(
@@ -306,9 +300,7 @@ async def test_q15_expired_link_hides_item_descriptions(client, db_session):
 
 
 async def test_public_payload_has_no_pii_and_is_not_cacheable(client, db_session):
-    order = await _add_order(
-        db_session, items=[("Cheesecake", 2)]
-    )
+    order = await _add_order(db_session, items=[("Cheesecake", 2)])
     token = (await _issue(client, order.id)).json()["token"]
 
     response = await client.get(f"/api/v1/public/orders/{token}")

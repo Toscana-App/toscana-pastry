@@ -56,9 +56,7 @@ async def list_coupons(
     )
 
 
-@router.post(
-    "", response_model=CouponEnvelope, status_code=status.HTTP_201_CREATED
-)
+@router.post("", response_model=CouponEnvelope, status_code=status.HTTP_201_CREATED)
 async def create_coupon(
     payload: CouponCreate,
     repo: SQLCouponRepository = Depends(get_coupon_repository),

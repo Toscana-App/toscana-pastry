@@ -42,18 +42,15 @@ class State(ABC, Generic[S]):
 
     @property
     @abstractmethod
-    def status(self) -> S:
-        ...
+    def status(self) -> S: ...
 
     @property
     @abstractmethod
-    def label(self) -> str:
-        ...
+    def label(self) -> str: ...
 
     @property
     @abstractmethod
-    def transitions(self) -> Mapping[S, S] | Tuple[S, ...]:
-        ...
+    def transitions(self) -> Mapping[S, S] | Tuple[S, ...]: ...
 
     def can_transition_to(self, target: S) -> bool:
         return target in self.transitions

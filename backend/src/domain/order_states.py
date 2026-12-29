@@ -166,9 +166,7 @@ def is_known_status(status: str | OrderStatus) -> bool:
     return order_state_machine.is_known_status(status)
 
 
-def transition(
-    current: str | OrderStatus, target: str | OrderStatus
-) -> OrderStatus:
+def transition(current: str | OrderStatus, target: str | OrderStatus) -> OrderStatus:
     """Transicion validada. Mantiene el contrato de error historico.
 
     Levanta InvalidStatusTransitionError si el estado origen o destino no

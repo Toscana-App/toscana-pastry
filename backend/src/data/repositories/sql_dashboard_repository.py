@@ -69,7 +69,6 @@ def _order_totals(period: DashboardPeriod):
 
 
 class SQLDashboardRepository(DashboardRepository):
-
     def __init__(self, session: AsyncSession):
         self.session = session
 

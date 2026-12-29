@@ -4,12 +4,12 @@ import asyncio
 import datetime
 
 import pytest_asyncio
-from pg_support import make_test_engine
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from data.models import Base, BudgetEventORM, BudgetORM, CustomerORM
 from data.repositories.sql_budget_repository import SQLBudgetRepository
+from pg_support import make_test_engine
 
 BUDGET_ID = "budget-1"
 CONCURRENT_SENDS = 8
@@ -30,16 +30,25 @@ async def _seed_budget(factory) -> None:
     async with factory() as session:
         session.add(
             CustomerORM(
-                id="customer-1", name="Maria", phone="351000",
-                name_norm="maria", phone_norm="351000", created_at=now,
+                id="customer-1",
+                name="Maria",
+                phone="351000",
+                name_norm="maria",
+                phone_norm="351000",
+                created_at=now,
             )
         )
         await session.flush()
         session.add(
             BudgetORM(
-                id=BUDGET_ID, seq="P-0001", customer_id="customer-1",
-                customer_name="Maria", customer_phone="351000",
-                status="enviado", created_at=now, updated_at=now,
+                id=BUDGET_ID,
+                seq="P-0001",
+                customer_id="customer-1",
+                customer_name="Maria",
+                customer_phone="351000",
+                status="enviado",
+                created_at=now,
+                updated_at=now,
             )
         )
         await session.commit()

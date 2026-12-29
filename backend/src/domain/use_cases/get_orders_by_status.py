@@ -7,7 +7,6 @@ from domain.repositories import DashboardRepository
 
 
 class GetOrdersByStatus:
-
     def __init__(
         self,
         repository: DashboardRepository,

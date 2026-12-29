@@ -5,26 +5,6 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from core.config import settings as app_settings
-from domain.auth.google import (
-    GoogleSignInNotConfiguredError,
-    InvalidGoogleTokenError,
-    google_json_flow_csrf_trusted,
-    verify_google_id_token,
-)
-from domain.models import User
-from domain.repositories import (
-    GoogleNonceRepository,
-    RefreshTokenRepository,
-    UserRepository,
-)
-from domain.use_cases import (
-    GoogleLink,
-    GoogleLinkAlreadyLinkedError,
-    GoogleLinkEmailMismatchError,
-    GoogleSignIn,
-)
-from domain.auth.sessions import start_session
 from api.v1.auth.cookies import (
     GOOGLE_PREAUTH_COOKIE,
     set_google_preauth_cookie,
@@ -47,6 +27,26 @@ from api.v1.rate_limit import (
     client_ip_key,
     user_or_ip_key,
 )
+from core.config import settings as app_settings
+from domain.auth.google import (
+    GoogleSignInNotConfiguredError,
+    InvalidGoogleTokenError,
+    google_json_flow_csrf_trusted,
+    verify_google_id_token,
+)
+from domain.auth.sessions import start_session
+from domain.models import User
+from domain.repositories import (
+    GoogleNonceRepository,
+    RefreshTokenRepository,
+    UserRepository,
+)
+from domain.use_cases import (
+    GoogleLink,
+    GoogleLinkAlreadyLinkedError,
+    GoogleLinkEmailMismatchError,
+    GoogleSignIn,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,9 @@ NO_ACCOUNT_DETAIL = "Revisá tu email de compra para crear tu cuenta."
 LINK_PENDING_DETAIL = "Confirmá tu cuenta para enlazar Google."
 # One answer for every failed Google check (bad token, nonce, identity); the
 # reason, including google-auth's text, only goes to the log (security.md §6).
-GOOGLE_SIGNIN_FAILED_DETAIL = "No pudimos verificar tu cuenta de Google. Probá de nuevo."
+GOOGLE_SIGNIN_FAILED_DETAIL = (
+    "No pudimos verificar tu cuenta de Google. Probá de nuevo."
+)
 CSRF_ORIGIN_DETAIL = "No pudimos verificar el origen del pedido."
 
 ONE_HOUR_SECONDS = 3600
@@ -225,9 +227,7 @@ async def google_link(
             current_user, payload["sub"], payload.get("email")
         )
     except GoogleLinkEmailMismatchError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except GoogleLinkAlreadyLinkedError as exc:
         raise _conflict("already_linked", str(exc))
     logger.info("google link success user_id=%s", user.id)

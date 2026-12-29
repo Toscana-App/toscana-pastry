@@ -2,8 +2,8 @@ import datetime
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional, Tuple
 from enum import Enum
+from typing import Optional, Tuple
 
 from domain.pricing import PricingSettings
 
@@ -28,7 +28,6 @@ TENANT_CURRENCIES = ("ARS", "USD", "EUR", "UYU")
 
 @dataclass
 class Tenant:
-
     user_id: str
     name: str
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -48,7 +47,6 @@ class Tenant:
 
 @dataclass(frozen=True)
 class User:
-
     email: str
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     role: UserRole = UserRole.CUSTOMER
@@ -62,7 +60,6 @@ class User:
 
 @dataclass
 class BusinessSettings:
-
     hourly_rate: Decimal
     margin_pct: Decimal
     round_step: Decimal
@@ -113,9 +110,13 @@ class BusinessSettings:
                 f"default_prep_minutes fuera de rango 0-1440: {self.default_prep_minutes}"
             )
         if not 1 <= self.default_servings <= 999:
-            raise ValueError(f"default_servings fuera de rango 1-999: {self.default_servings}")
+            raise ValueError(
+                f"default_servings fuera de rango 1-999: {self.default_servings}"
+            )
         if self.default_difficulty not in DIFFICULTIES:
-            raise ValueError(f"default_difficulty invalido: {self.default_difficulty!r}")
+            raise ValueError(
+                f"default_difficulty invalido: {self.default_difficulty!r}"
+            )
 
     def to_pricing(self) -> PricingSettings:
         return PricingSettings(
@@ -154,7 +155,6 @@ class IngredientInUseError(Exception):
 
 @dataclass(frozen=True)
 class Ingredient:
-
     name: str
     unit: str
     price_per_unit: Decimal
@@ -183,7 +183,6 @@ class Ingredient:
 
 @dataclass(frozen=True)
 class StockMovement:
-
     qty_delta: Decimal
     reason: str
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -196,7 +195,6 @@ class StockMovement:
 
 @dataclass(frozen=True)
 class RecipeItem:
-
     ingredient_id: str
     qty: Decimal
     unit: str
@@ -234,7 +232,9 @@ class Variant:
                 f"y {VARIANT_NAME_MAX_LENGTH} caracteres"
             )
         if name != self.name:
-            raise ValueError("el nombre del sabor no puede tener espacios al principio o al final")
+            raise ValueError(
+                "el nombre del sabor no puede tener espacios al principio o al final"
+            )
         seen = set()
         for item in self.extras:
             if item.ingredient_id in seen:
@@ -251,7 +251,6 @@ MAX_PRODUCT_TAG_LENGTH = 30
 
 @dataclass(frozen=True)
 class Product:
-
     name: str
     category: str
     recipe: Tuple[RecipeItem, ...]
@@ -289,7 +288,9 @@ class Product:
         if len(self.description) > 500:
             raise ValueError("descripcion demasiado larga (max 500)")
         if not 0 <= self.prep_time_min <= 1440:
-            raise ValueError(f"prep_time_min fuera de rango 0-1440: {self.prep_time_min}")
+            raise ValueError(
+                f"prep_time_min fuera de rango 0-1440: {self.prep_time_min}"
+            )
         if not 1 <= self.servings <= 999:
             raise ValueError(f"servings fuera de rango 1-999: {self.servings}")
         if self.difficulty not in DIFFICULTIES:

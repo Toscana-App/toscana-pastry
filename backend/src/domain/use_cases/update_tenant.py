@@ -25,7 +25,6 @@ UNSET = _Unset()
 
 
 class UpdateTenant:
-
     def __init__(self, repository: TenantRepository):
         self._repository = repository
 

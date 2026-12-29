@@ -110,7 +110,6 @@ async def _column_names(engine) -> set[str]:
 
 
 class TestMigration0021:
-
     async def test_adds_receipt_columns(self, migration_engine):
         await _apply_upgrade(migration_engine)
         assert EXPECTED_COLUMNS <= await _column_names(migration_engine)

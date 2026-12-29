@@ -99,7 +99,10 @@ async def test_delete_of_missing_key_is_noop(storage):
     await storage.delete(KEY)
 
 
-@pytest.mark.parametrize("key", ["../escape.png", "/abs/x.png", "products\\x.png", "products/../../x.png", ""])
+@pytest.mark.parametrize(
+    "key",
+    ["../escape.png", "/abs/x.png", "products\\x.png", "products/../../x.png", ""],
+)
 async def test_unsafe_key_is_rejected_without_touching_disk(storage, key, tmp_path):
     before = sorted(p for p in tmp_path.rglob("*"))
     with pytest.raises(ValueError):
@@ -128,7 +131,9 @@ def test_public_url_tolerates_trailing_slash_in_base(tmp_path):
 async def test_local_put_creates_missing_directories(tmp_path):
     storage = LocalImageStorage(tmp_path / "media", BASE_URL)
     await storage.put("products/new/aaaaaaaaaaaaaaaa.webp", b"x", "image/webp")
-    assert (tmp_path / "media" / "products" / "new" / "aaaaaaaaaaaaaaaa.webp").read_bytes() == b"x"
+    assert (
+        tmp_path / "media" / "products" / "new" / "aaaaaaaaaaaaaaaa.webp"
+    ).read_bytes() == b"x"
 
 
 async def test_local_failed_replace_leaves_no_partial_file(tmp_path, monkeypatch):

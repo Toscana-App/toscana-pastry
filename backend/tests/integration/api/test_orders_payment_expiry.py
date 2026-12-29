@@ -1,4 +1,3 @@
-
 import datetime
 import uuid
 from decimal import Decimal
@@ -31,7 +30,9 @@ async def db_session():
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fns(dbapi_connection, connection_record):
-        dbapi_connection.create_function("accent_fold", 1, accent_fold, deterministic=True)
+        dbapi_connection.create_function(
+            "accent_fold", 1, accent_fold, deterministic=True
+        )
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -45,7 +46,9 @@ def _provider():
         return httpx.Response(201, json={"id": "pref", "init_point": "https://mp/x"})
 
     return MercadoPagoCheckoutProvider(
-        access_token="APP_USR-t", webhook_secret="s", transport=httpx.MockTransport(handler)
+        access_token="APP_USR-t",
+        webhook_secret="s",
+        transport=httpx.MockTransport(handler),
     )
 
 
@@ -66,7 +69,9 @@ async def client(db_session):
     app.dependency_overrides[get_checkout_provider] = _provider
     app.dependency_overrides[get_now] = lambda: _CLOCK["now"]
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ax:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ax:
             yield ax
     finally:
         app.dependency_overrides.clear()
@@ -88,7 +93,16 @@ async def _pending_order(db_session, coupon_code: str | None = None) -> Order:
 
 
 async def _coupon(db_session, uses: int) -> None:
-    db_session.add(CouponORM(id="c1", code="PROMO", code_key="promo", type="percent", value="10", uses=uses))
+    db_session.add(
+        CouponORM(
+            id="c1",
+            code="PROMO",
+            code_key="promo",
+            type="percent",
+            value="10",
+            uses=uses,
+        )
+    )
     await db_session.commit()
 
 
@@ -99,7 +113,9 @@ async def _coupon_row(db_session) -> CouponORM:
 
 async def _row(db_session, order_id: str) -> OrderORM:
     db_session.expire_all()
-    return (await db_session.execute(select(OrderORM).where(OrderORM.id == order_id))).scalar_one()
+    return (
+        await db_session.execute(select(OrderORM).where(OrderORM.id == order_id))
+    ).scalar_one()
 
 
 async def test_repo_expire_cancels_order_and_releases_coupon_use(db_session):
@@ -143,7 +159,9 @@ async def test_get_payment_before_24h_keeps_order(client, db_session):
     assert (await _row(db_session, order.id)).status == OrderStatus.NEW
 
 
-async def test_get_payment_after_24h_cancels_order_and_releases_coupon(client, db_session):
+async def test_get_payment_after_24h_cancels_order_and_releases_coupon(
+    client, db_session
+):
     await _coupon(db_session, uses=1)
     order = await _pending_order(db_session, "PROMO")
     _CLOCK["now"] = T0 + datetime.timedelta(hours=24)

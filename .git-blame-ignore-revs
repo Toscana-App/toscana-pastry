@@ -1,0 +1,4 @@
+# Mechanical commits skipped by git blame (docs/adr/0004).
+# Local setup, once per clone: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# style(backend): apply ruff format and safe fixes
+810831894e84b334ebb9113b312dab31ad30d29a

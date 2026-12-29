@@ -95,7 +95,12 @@ def make_user(role=UserRole.CUSTOMER, user_id="u1", email="ana@test.com") -> Use
 def make_apply_use_case(
     app_repo, user_repo, tenant=None, total_orders=0
 ) -> ApplyForBusiness:
-    return ApplyForBusiness(app_repo, user_repo, FakeTenantRepository(tenant), FakeOrderRepository(total_orders))
+    return ApplyForBusiness(
+        app_repo,
+        user_repo,
+        FakeTenantRepository(tenant),
+        FakeOrderRepository(total_orders),
+    )
 
 
 # --- clean_dni ---

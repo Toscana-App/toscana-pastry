@@ -1,13 +1,14 @@
 import logging
 
-from fastapi import Cookie, Depends, HTTPException, Query, status, Header
-from domain.models import User, UserRole
-from data.repositories.sql_user_repository import SQLUserRepository
+from fastapi import Cookie, Depends, Header, HTTPException, Query, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from data.db import get_db
-from domain.auth.logic import decode_access_token
+
 from api.v1.auth.cookies import ACCESS_COOKIE
+from data.db import get_db
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.auth.logic import decode_access_token
+from domain.models import User, UserRole
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ def _invalid_session(reason: str) -> HTTPException:
 def _forbidden() -> HTTPException:
     return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_DETAIL)
 
+
 async def set_rls_context(db: AsyncSession, user: User) -> None:
     bind = getattr(db, "bind", None)
     if bind is None or bind.dialect.name != "postgresql":
@@ -39,6 +41,7 @@ async def set_rls_context(db: AsyncSession, user: User) -> None:
         ),
         {"user_id": user.id, "role": user.role.value},
     )
+
 
 async def set_rls_webhook_order(db: AsyncSession, order_id: str) -> None:
     bind = getattr(db, "bind", None)
@@ -53,7 +56,7 @@ async def set_rls_webhook_order(db: AsyncSession, order_id: str) -> None:
 async def get_current_user(
     authorization: str = Header(None),
     access_cookie: str | None = Cookie(None, alias=ACCESS_COOKIE),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]

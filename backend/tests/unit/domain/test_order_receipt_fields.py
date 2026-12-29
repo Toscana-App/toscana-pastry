@@ -24,7 +24,6 @@ def _order(payment_method=PaymentMethod.TRANSFER, **kwargs) -> Order:
 
 
 class TestReceiptFields:
-
     def test_transfer_order_accepts_receipt_fields(self):
         now = datetime.datetime.now(datetime.UTC)
         order = _order(

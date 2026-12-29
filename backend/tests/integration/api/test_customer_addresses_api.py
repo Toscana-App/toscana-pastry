@@ -1,12 +1,6 @@
-
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from httpx import ASGITransport, AsyncClient
 
 from api.v1.auth.dependencies import get_user_repository
 from api.v1.customers.dependencies import get_customer_address_repository
@@ -16,10 +10,8 @@ from data.repositories.sql_customer_address_repository import (
 )
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
-
 from main import app
 from session_support import login_as
-
 
 
 @pytest_asyncio.fixture
@@ -61,7 +53,6 @@ async def client(db_session):
         app.dependency_overrides = {}
 
 
-
 PATH = "/api/v1/customers/me/addresses"
 
 
@@ -78,16 +69,13 @@ async def _other_token(client: AsyncClient) -> str:
     return await _token_for(client, "other@example.com")
 
 
-async def _create(
-    client: AsyncClient, token: str, **fields
-) -> dict:
+async def _create(client: AsyncClient, token: str, **fields) -> dict:
     payload = {"street_line_1": "Calle Falsa 123", **fields}
     response = await client.post(
         PATH, json=payload, headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 201, response.text
     return response.json()["address"]
-
 
 
 @pytest.mark.asyncio
@@ -98,9 +86,7 @@ async def test_list_requires_auth(client):
 
 @pytest.mark.asyncio
 async def test_create_requires_auth(client):
-    response = await client.post(
-        PATH, json={"street_line_1": "Calle Falsa 123"}
-    )
+    response = await client.post(PATH, json={"street_line_1": "Calle Falsa 123"})
     assert response.status_code == 401
 
 
@@ -116,13 +102,10 @@ async def test_admin_forbidden(client):
     ).status_code == 403
 
 
-
 @pytest.mark.asyncio
 async def test_list_empty(client):
     token = await _customer_token(client)
-    response = await client.get(
-        PATH, headers={"Authorization": f"Bearer {token}"}
-    )
+    response = await client.get(PATH, headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200
     assert response.json()["items"] == []
 
@@ -137,7 +120,6 @@ async def test_list_includes_is_default(client):
     body = (await client.get(PATH, headers=headers)).json()
     assert len(body["items"]) == 1
     assert body["items"][0]["is_default"] is True
-
 
 
 @pytest.mark.asyncio
@@ -235,7 +217,6 @@ async def test_create_street_line_1_too_long_rejected(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
-
 
 
 @pytest.mark.asyncio
@@ -356,7 +337,6 @@ async def test_patch_not_found(client):
     assert response.status_code == 404
 
 
-
 @pytest.mark.asyncio
 async def test_delete_only_address_rejected(client):
     token = await _customer_token(client)
@@ -438,7 +418,6 @@ async def test_delete_not_found(client):
     assert response.status_code == 404
 
 
-
 @pytest.mark.asyncio
 async def test_other_customer_list_is_empty(client):
     token = await _customer_token(client)
@@ -446,9 +425,7 @@ async def test_other_customer_list_is_empty(client):
 
     await _create(client, token)
 
-    body = (
-        await client.get(PATH, headers={"Authorization": f"Bearer {other}"})
-    ).json()
+    body = (await client.get(PATH, headers={"Authorization": f"Bearer {other}"})).json()
     assert body["items"] == []
 
 
@@ -481,12 +458,9 @@ async def test_other_customer_delete_returns_404(client):
     assert response.status_code == 404
 
     items = (
-        await client.get(
-            PATH, headers={"Authorization": f"Bearer {token}"}
-        )
+        await client.get(PATH, headers={"Authorization": f"Bearer {token}"})
     ).json()["items"]
     assert len(items) == 1
-
 
 
 @pytest.mark.asyncio
@@ -505,7 +479,6 @@ async def test_business_role_can_use_address_book(client):
 
     listed = await client.get(PATH, headers=headers)
     assert len(listed.json()["items"]) == 1
-
 
 
 async def test_db_rejects_second_default_for_same_user(client, db_session):

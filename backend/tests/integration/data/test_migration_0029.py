@@ -10,6 +10,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 import pytest_asyncio
+
 from pg_support import URL
 
 MIGRATIONS = Path(__file__).resolve().parents[3] / "migrations"
@@ -111,7 +112,11 @@ async def _columns(conn, table: str) -> dict[str, tuple[str, str, int | None]]:
         table,
     )
     return {
-        r["column_name"]: (r["data_type"], r["is_nullable"], r["character_maximum_length"])
+        r["column_name"]: (
+            r["data_type"],
+            r["is_nullable"],
+            r["character_maximum_length"],
+        )
         for r in rows
     }
 

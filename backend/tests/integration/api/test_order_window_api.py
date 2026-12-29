@@ -1,17 +1,16 @@
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from main import app
-from data.repositories.sql_user_repository import SQLUserRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
-from data.db import get_db
 from api.v1.auth.dependencies import get_user_repository
-from api.v1.order_window.router import get_order_repository
-from domain.models import User, UserRole
-from session_support import login_as
 from api.v1.dependencies import FORBIDDEN_DETAIL
+from api.v1.order_window.router import get_order_repository
+from data.db import get_db
+from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_user_repository import SQLUserRepository
+from domain.models import User, UserRole
+from main import app
+from session_support import login_as
 
 WINDOW_PATH = "/api/v1/tenant/order-window"
 
@@ -92,7 +91,11 @@ async def test_patch_order_window_closes_with_reopens_at(client):
 
     response = await client.patch(
         WINDOW_PATH,
-        json={"open": False, "reopens_at": reopens, "message": "Cerrado por mantenimiento"},
+        json={
+            "open": False,
+            "reopens_at": reopens,
+            "message": "Cerrado por mantenimiento",
+        },
         headers=headers,
     )
     assert response.status_code == 200

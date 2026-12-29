@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from api.v1.request_limits import MAX_ID_LENGTH

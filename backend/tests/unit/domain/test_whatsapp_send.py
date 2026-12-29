@@ -1,4 +1,3 @@
-
 import datetime
 
 import pytest
@@ -26,8 +25,6 @@ def make_send(**overrides) -> WhatsAppSend:
     }
     base.update(overrides)
     return WhatsAppSend(**base)
-
-
 
 
 def test_defaults_to_sent():
@@ -61,8 +58,6 @@ def test_blank_message_rejected():
 def test_blank_reference_id_rejected():
     with pytest.raises(ValueError):
         make_send(reference_id="  ")
-
-
 
 
 def test_sent_to_delivered_sets_delivered_at():
@@ -127,8 +122,6 @@ def test_failed_to_failed_keeps_original_reason():
     assert updated is send
 
 
-
-
 @pytest.mark.parametrize(
     ("provider", "status", "expected"),
     [
@@ -168,8 +161,6 @@ def test_reset_for_resend_requires_retriable():
     send = make_send(status="sent")
     with pytest.raises(ValueError):
         reset_for_resend(send, new_message_id="x", now=NOW)
-
-
 
 
 def test_read_rate_normal():

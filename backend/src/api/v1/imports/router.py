@@ -2,11 +2,19 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, status, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.v1.uploads import read_upload_capped
 from api.v1.dependencies import require_admin
 from api.v1.imports.adapters.base import ImportAdapter
 from api.v1.imports.dependencies import resolve_adapter
@@ -24,6 +32,7 @@ from api.v1.imports.schemas import (
     ImportSessionOut,
     ImportUploadResponse,
 )
+from api.v1.uploads import read_upload_capped
 from data.db import get_db
 from data.repositories.sql_import_repository import SQLImportRepository
 from domain.imports import (
@@ -122,9 +131,7 @@ async def upload(
             )
         )
 
-    valid_rows = sum(
-        1 for row in parsed if row.status == ImportRowStatus.VALID
-    )
+    valid_rows = sum(1 for row in parsed if row.status == ImportRowStatus.VALID)
     owner = current_user.id
     session = ImportSession.create(
         tenant_id=owner,
@@ -143,9 +150,7 @@ async def upload(
     await repo.bulk_insert_rows(session.id, owner, parsed)
 
     first_errors = [
-        list(row.errors)
-        for row in parsed
-        if row.status == ImportRowStatus.INVALID
+        list(row.errors) for row in parsed if row.status == ImportRowStatus.INVALID
     ][:FIRST_ERRORS_LIMIT]
     return ImportUploadResponse(
         import_id=session.id,
@@ -301,6 +306,4 @@ async def discard(
         )
     await repo.delete_staging_rows(import_id)
     await db.commit()
-    return DiscardResponse(
-        import_id=import_id, status=ImportStatus.DISCARDED.value
-    )
+    return DiscardResponse(import_id=import_id, status=ImportStatus.DISCARDED.value)

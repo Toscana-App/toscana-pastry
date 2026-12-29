@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -112,7 +111,6 @@ def _listed(published_only: bool) -> list:
 
 
 class SQLProductRepository(ProductRepository):
-
     def __init__(self, session: AsyncSession):
         self.session = session
 
@@ -138,20 +136,22 @@ class SQLProductRepository(ProductRepository):
                 filters.append(_tag_match(tag))
         total = (
             await self.session.execute(
-                select(func.count())
-                .select_from(ProductORM)
-                .where(*filters)
+                select(func.count()).select_from(ProductORM).where(*filters)
             )
         ).scalar_one()
         rows = (
-            await self.session.execute(
-                select(ProductORM)
-                .where(*filters)
-                .order_by(func.lower(ProductORM.name))
-                .offset((page - 1) * page_size)
-                .limit(page_size)
+            (
+                await self.session.execute(
+                    select(ProductORM)
+                    .where(*filters)
+                    .order_by(func.lower(ProductORM.name))
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return [_to_domain(orm) for orm in rows], total
 
     async def get(self, product_id: str) -> Product | None:
@@ -274,9 +274,7 @@ class SQLProductRepository(ProductRepository):
             if orm.id not in wanted:
                 orm.deleted_at = now
         renamed = [
-            orm
-            for orm in live
-            if orm.id in wanted and orm.name != wanted[orm.id].name
+            orm for orm in live if orm.id in wanted and orm.name != wanted[orm.id].name
         ]
         for orm in renamed:
             orm.name = f"~{orm.id}"[:40]
@@ -343,9 +341,7 @@ class SQLProductRepository(ProductRepository):
         )
         return [(row[0], row[1]) for row in result.all()]
 
-    async def tag_counts(
-        self, published_only: bool = False
-    ) -> list[tuple[str, int]]:
+    async def tag_counts(self, published_only: bool = False) -> list[tuple[str, int]]:
         # The tag filter ignores case (_tag_match), so "Vegano" and "vegano"
         # are one tag: one row for all its spellings, counting each product once.
         column = _tags_from()

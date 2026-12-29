@@ -3,7 +3,9 @@
 import sqlite3
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "migrations" / "0031_products_image_key.sql"
+SCRIPT = (
+    Path(__file__).resolve().parents[3] / "migrations" / "0031_products_image_key.sql"
+)
 
 
 def _portable_section() -> str:
@@ -53,17 +55,23 @@ def test_upgrade_renames_column_and_strips_media_prefix():
 def test_upgrade_is_safe_to_rerun_on_the_data_step():
     conn = sqlite3.connect(":memory:")
     _create_products_prev_state(conn)
-    conn.execute("INSERT INTO products (id, name, image_url) VALUES ('p1', 'B', '/media/products/p1.png')")
+    conn.execute(
+        "INSERT INTO products (id, name, image_url) VALUES ('p1', 'B', '/media/products/p1.png')"
+    )
     conn.executescript(_portable_section())
-    data_step = [line for line in _portable_section().splitlines() if line.startswith("UPDATE")]
+    data_step = [
+        line for line in _portable_section().splitlines() if line.startswith("UPDATE")
+    ]
     conn.executescript("\n".join(data_step))
-    assert conn.execute("SELECT image_key FROM products").fetchone() == ("products/p1.png",)
+    assert conn.execute("SELECT image_key FROM products").fetchone() == (
+        "products/p1.png",
+    )
 
 
 def test_script_has_sections_and_commented_downgrade():
     text = SCRIPT.read_text(encoding="utf-8")
     assert "-- === upgrade (portable) ===" in text
     assert "-- === upgrade (postgres only) ===" in text
-    downgrade = text[text.index("-- === downgrade"):]
+    downgrade = text[text.index("-- === downgrade") :]
     assert all(line.startswith("--") for line in downgrade.splitlines() if line.strip())
     assert "image_url" in downgrade

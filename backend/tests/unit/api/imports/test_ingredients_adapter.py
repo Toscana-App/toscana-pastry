@@ -1,7 +1,6 @@
-from domain.imports import ColumnMismatchError, check_columns
-
 from api.v1.imports.adapters.ingredients_adapter import IngredientsAdapter
 from api.v1.imports.parsers import detect_delimiter, parse_csv, rows_to_dicts
+from domain.imports import ColumnMismatchError, check_columns
 
 
 def _adapter() -> IngredientsAdapter:
@@ -88,7 +87,6 @@ class TestValidacion:
             {"nombre": "A", "cantidad": "-1", "unidad": "kg", "precio": "10"}
         )
         assert errors
-
 
     def test_cantidad_infinita(self):
         _, errors = _adapter().validate_row(

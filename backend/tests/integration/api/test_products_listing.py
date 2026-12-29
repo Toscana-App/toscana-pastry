@@ -1,6 +1,4 @@
 import uuid
-
-import uuid
 from decimal import Decimal
 
 import pytest
@@ -75,7 +73,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_settings_repository] = override_get_settings_repository
-    app.dependency_overrides[get_ingredient_repository] = override_get_ingredient_repository
+    app.dependency_overrides[get_ingredient_repository] = (
+        override_get_ingredient_repository
+    )
     app.dependency_overrides[get_product_repository] = override_get_product_repository
 
     user_repo = SQLUserRepository(db_session)
@@ -102,13 +102,31 @@ async def client(db_session):
         )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Harina 0000", unit="kg", price_per_unit="10.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Harina 0000",
+            unit="kg",
+            price_per_unit="10.00",
+            stock_qty="10",
+        )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Azúcar refinada", unit="kg", price_per_unit="20.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Azúcar refinada",
+            unit="kg",
+            price_per_unit="20.00",
+            stock_qty="10",
+        )
     )
     db_session.add(
-        IngredientORM(id=str(uuid.uuid4()), name="Manteca sin sal", unit="kg", price_per_unit="15.00", stock_qty="10")
+        IngredientORM(
+            id=str(uuid.uuid4()),
+            name="Manteca sin sal",
+            unit="kg",
+            price_per_unit="15.00",
+            stock_qty="10",
+        )
     )
     await db_session.commit()
 
@@ -117,21 +135,56 @@ async def client(db_session):
         for orm in (await db_session.execute(select(IngredientORM))).scalars().all()
     }
 
-    await _add_product(db_session, "Pan de campo", "Pan", 4, True, [
-        (ingredient_ids["Harina 0000"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Muffin de chocolate", "Muffins", 6, True, [
-        (ingredient_ids["Manteca sin sal"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Café con leche", "Bebidas", 2, True, [
-        (ingredient_ids["Azúcar refinada"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Torta oculta", "Tortas", 4, False, [
-        (ingredient_ids["Harina 0000"], "1", "kg"),
-    ])
-    await _add_product(db_session, "Torta incompleta", "Tortas", 4, True, [
-        (str(uuid.uuid4()), "1", "kg"),
-    ])
+    await _add_product(
+        db_session,
+        "Pan de campo",
+        "Pan",
+        4,
+        True,
+        [
+            (ingredient_ids["Harina 0000"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Muffin de chocolate",
+        "Muffins",
+        6,
+        True,
+        [
+            (ingredient_ids["Manteca sin sal"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Café con leche",
+        "Bebidas",
+        2,
+        True,
+        [
+            (ingredient_ids["Azúcar refinada"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Torta oculta",
+        "Tortas",
+        4,
+        False,
+        [
+            (ingredient_ids["Harina 0000"], "1", "kg"),
+        ],
+    )
+    await _add_product(
+        db_session,
+        "Torta incompleta",
+        "Tortas",
+        4,
+        True,
+        [
+            (str(uuid.uuid4()), "1", "kg"),
+        ],
+    )
 
     try:
         async with AsyncClient(
@@ -192,9 +245,7 @@ async def _list(
     headers = {}
     if token is not None:
         headers = {"Authorization": f"Bearer {token}"}
-    response = await client.get(
-        "/api/v1/products", params=query, headers=headers
-    )
+    response = await client.get("/api/v1/products", params=query, headers=headers)
     return response
 
 
@@ -459,8 +510,10 @@ _STORE_DETAIL_KEYS = {
 
 async def _product_id(db_session, name: str) -> str:
     return (
-        await db_session.execute(select(ProductORM).where(ProductORM.name == name))
-    ).scalar_one().id
+        (await db_session.execute(select(ProductORM).where(ProductORM.name == name)))
+        .scalar_one()
+        .id
+    )
 
 
 async def _detail(
@@ -477,7 +530,9 @@ async def _detail(
 
 
 @pytest.mark.asyncio
-async def test_store_detail_cliente_consumidor_final_shape_and_price(client, db_session):
+async def test_store_detail_cliente_consumidor_final_shape_and_price(
+    client, db_session
+):
     product_id = await _product_id(db_session, "Pan de campo")
     token = await _token_for(client, "cliente@example.com")
     r = await _detail(client, product_id, token, "consumidor_final")
@@ -569,7 +624,9 @@ async def test_store_detail_admin_with_audience_gets_store_shape(client, db_sess
 
 
 @pytest.mark.asyncio
-async def test_store_detail_admin_without_audience_keeps_admin_contract(client, db_session):
+async def test_store_detail_admin_without_audience_keeps_admin_contract(
+    client, db_session
+):
     product_id = await _product_id(db_session, "Pan de campo")
     token = await _token_for(client, "admin@example.com")
     r = await _detail(client, product_id, token, None)
