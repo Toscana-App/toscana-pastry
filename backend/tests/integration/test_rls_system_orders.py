@@ -15,7 +15,9 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
-from pg_support import URL
+from pg_support import CLUSTER_GROUP, URL
+
+pytestmark = pytest.mark.xdist_group(CLUSTER_GROUP)
 
 RLS_ROLE = "toscana_app"
 RLS_PASSWORD = "***"

@@ -7,7 +7,9 @@ import pytest
 import pytest_asyncio
 
 from api.v1.dependencies import set_rls_context, set_rls_webhook_order
-from pg_support import URL
+from pg_support import CLUSTER_GROUP, URL
+
+pytestmark = pytest.mark.xdist_group(CLUSTER_GROUP)
 
 RLS_ROLE = "toscana_app"
 RLS_PASSWORD = "toscana_app_password"
