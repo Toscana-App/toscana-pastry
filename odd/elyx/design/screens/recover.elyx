@@ -7,10 +7,10 @@ import "../components/forms.elyx" as forms
 recover = frame {
   doc: "Recuperar contraseña sin token. Estados no dibujados: error, envío y confirmación (título Verificá tu email, link Volver a entrar).",
   meta: {
-    code: "frontend/src/app/recuperar/page.tsx#RecuperarPage",
+    code: "frontend/src/routes/recuperar.tsx#RecuperarPage",
     component: "frontend/src/components/auth/PasswordRecoveryForm.tsx#PasswordRecoveryForm",
     route: "/recuperar",
-    syncedCommit: "58365d8ae1e4"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 1440px,
   height: 900px,

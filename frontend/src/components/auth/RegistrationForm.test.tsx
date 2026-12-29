@@ -23,7 +23,7 @@ vi.mock("goey-toast", () => ({
   },
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: () => ({ replace: h.routerReplace }),
   useSearchParams: () => new URLSearchParams(),
 }));

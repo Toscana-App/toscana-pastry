@@ -7,9 +7,9 @@ import "./onboarding-business-status.elyx" as Status
 onboardingBusiness = frame {
   doc: "Onboarding de negocio (/onboarding/business): StepHeader eyebrow 'Local comercial', título 'Datos del representante' y 5 FieldStep (FieldStep de @/modules/onboarding): Nombre, Apellido, DNI (7-8 dígitos), Calle y número, Ciudad. Estado inicial sin errores; Enviar solicitud deshabilitado hasta validar todo (lib/business: NAME_ERROR etc.). Envío OK -> /onboarding/business/status.",
   meta: {
-    code: "frontend/src/app/onboarding/business/page.tsx#BusinessOnboardingPage",
+    code: "frontend/src/routes/onboarding/business/index.tsx#BusinessOnboardingPage",
     route: "/onboarding/business",
-    syncedCommit: "5769aafbeb7d"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 480px,
   height: 1040px,

@@ -205,7 +205,7 @@ The logo itself is drawn in a single ink, #373435, and rendered in cream #f7f1ee
 
 ## Typography
 
-**Body Font:** SN Pro (variable, 200–900), with the system sans as fallback. Loaded by `next/font/google` in `app/layout.tsx` as `--font-sn-pro` and wired into Chakra's `fonts.body` and `fonts.heading` tokens in `theme.ts`.
+**Body Font:** SN Pro (variable, 200–900), with the system sans as fallback. Self-hosted from `frontend/src/assets/fonts/`, declared in `src/styles/globals.css`, and wired into Chakra's `fonts.body` and `fonts.heading` tokens in `theme.ts`.
 **Mono Font:** Chakra default mono stack.
 
 **Character:** Soft, rounded geometric sans; friendly without losing legibility in dense tables. Fits the warm-and-approachable component direction.

@@ -16,8 +16,8 @@ vi.mock("@/lib/api", async (importActual) => {
   };
 });
 
-vi.mock("next/link", () => ({
-  default: ({
+vi.mock("@/router/navigation", () => ({
+  Link: ({
     href,
     children,
     ...rest

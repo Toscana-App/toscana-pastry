@@ -26,7 +26,7 @@ vi.mock("@/lib/toaster", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { role: "customer", email: "cliente@test.com" } }),
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 

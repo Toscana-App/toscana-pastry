@@ -16,7 +16,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatPct, centsToPesos } from "@/lib/format";
 import { ApiError } from "@/lib/api";

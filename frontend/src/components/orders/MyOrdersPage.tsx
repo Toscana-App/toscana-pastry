@@ -21,7 +21,7 @@ import { OrderListSkeleton } from "@/components/ui/skeleton";
 import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import { gooeyToast } from "goey-toast";
 import {
   fetchMyOrderByCode,

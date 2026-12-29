@@ -4,7 +4,7 @@ import { renderWithProviders as render } from "../../test-utils";
 import CartPage from "./CartPage";
 import type { CartResponse } from "@/types/orders";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: vi.fn(() => ({
     push: vi.fn(),
     replace: vi.fn(),

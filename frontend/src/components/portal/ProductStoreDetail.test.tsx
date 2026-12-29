@@ -29,8 +29,12 @@ vi.mock("@/lib/analytics", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { role: "customer" } }),
 }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD";
@@ -211,9 +215,7 @@ describe("ProductStoreDetail (portal)", () => {
     expect(img).toHaveAttribute("fetchpriority", "high");
     expect(img).toHaveAttribute("width", "352");
     expect(img).toHaveAttribute("height", "352");
-    expect(img.getAttribute("src")).toContain(
-      `/_next/image?url=${encodeURIComponent(url)}`,
-    );
+    expect(img.getAttribute("src")).toBe(url);
     expect(img.getAttribute("style")).toContain(BLUR.split(",")[1]);
   });
 

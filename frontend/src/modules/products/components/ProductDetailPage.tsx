@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import {
   Alert,
   Badge,
@@ -19,7 +19,7 @@ import {
 import { ProductImage } from "@/components/media/ProductImage";
 import { DetailPageSkeleton } from "@/components/ui/skeleton";
 
-import NextLink from "next/link";
+import { Link as NextLink } from "@/router/navigation";
 import { formatCents, formatQty, centsToPesos } from "@/lib/format";
 import { toaster } from "@/lib/toaster";
 import { useAuth } from "@/contexts/AuthContext";

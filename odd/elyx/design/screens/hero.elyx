@@ -10,7 +10,7 @@ hero = frame {
     code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
     route: "/",
     search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch",
-    syncedCommit: "9e818131b93f"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 1280px,
   height: 900px,
@@ -107,7 +107,7 @@ hero = frame {
 
         orders = frame : buttons.buttonOutline {
           min-height: 48px,
-          border: tokens.colors.fg-muted,
+          border[0].color: tokens.colors.fg-muted,
 
           label {
             contents: "Mis pedidos"
@@ -136,7 +136,7 @@ hero = frame {
   benefits = frame {
     doc: "ul role=list aria-label=\"Etiquetas del catálogo\": un panel bg.panel, borde 1px, rounded xl. Desde md, columnas iguales (una por HERO_ATTRIBUTES) con divideX 1px y texto centrado; en base, filas de 64px con ícono a la izquierda y divideY. Ícono de 20px (sprite leaf / cake-slice) en círculo de 40px brand.subtle, aria-hidden.",
     width: 1152px,
-    layout: {stack: {item-gap: 0px}},
+    layout: {stack: {}},
     fill: tokens.colors.panel,
     border: tokens.colors.border,
     corner-radius: scale.lengths.radius-lg,
@@ -144,7 +144,9 @@ hero = frame {
 
     benefit1 = frame {
       width: 576px,
-      layout: {stack: {direction: .column, align-items: .center, item-gap: 10px}},
+      layout: {
+        stack: {direction: .column, align-items: .center, item-gap: 10px}
+      },
       padding: [20px, 16px],
       children: [benefit1Icon, benefit1Label, benefit1Status],
 
@@ -173,7 +175,9 @@ hero = frame {
 
     benefit2 = frame {
       width: 576px,
-      layout: {stack: {direction: .column, align-items: .center, item-gap: 10px}},
+      layout: {
+        stack: {direction: .column, align-items: .center, item-gap: 10px}
+      },
       border: tokens.colors.border,
       padding: [20px, 16px],
       children: [benefit2Icon, benefit2Label, benefit2Status],

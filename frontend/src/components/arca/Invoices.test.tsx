@@ -5,6 +5,15 @@ import { Invoices } from "./Invoices";
 import { ArcaApiError } from "@/modules/arca/errors";
 import type { ArcaInvoice } from "@/modules/arca/types";
 
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
+}))
+
+
 const h = vi.hoisted(() => ({
   list: vi.fn(),
   search: vi.fn(),

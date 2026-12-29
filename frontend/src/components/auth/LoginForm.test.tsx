@@ -66,7 +66,7 @@ vi.mock("@/contexts/AuthContext", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: () => ({ replace: h.routerReplace }),
   useSearchParams: () => new URLSearchParams(),
 }));

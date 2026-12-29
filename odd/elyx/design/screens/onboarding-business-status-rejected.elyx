@@ -6,9 +6,9 @@ import "./onboarding-business.elyx" as Business
 onboardingBusinessStatusRejected = frame {
   doc: "Estado de solicitud de negocio (/onboarding/business/status), variante rejected: 'Tu solicitud fue rechazada' + 'Podés revisar tus datos y volver a enviar tu solicitud.' Botones: Volver a intentar (-> /onboarding/business) y Salir (clearSession -> /login). La variante pending está en onboarding-business-status.elyx.",
   meta: {
-    code: "frontend/src/app/onboarding/business/status/page.tsx#BusinessStatusPage",
+    code: "frontend/src/routes/onboarding/business/status.tsx#BusinessStatusPage",
     route: "/onboarding/business/status",
-    syncedCommit: "5769aafbeb7d"
+    syncedCommit: "bb6bf8ed0396"
   },
   width: 480px,
   height: 700px,

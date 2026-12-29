@@ -20,26 +20,13 @@ vi.mock("@/services/pricingService", () => ({
 }))
 vi.mock("@/services/cartService", () => ({ addCartItem: vi.fn() }))
 vi.mock("goey-toast", () => ({ gooeyToast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock("next/navigation", () => ({
-  useRouter: vi.fn(() => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    refresh: vi.fn(),
-    prefetch: vi.fn(),
-  })),
-  useSearchParams: vi.fn(() => new URLSearchParams()),
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
 }))
-vi.mock("next/link", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("next/link")>()
-  return {
-    ...actual,
-    default: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => (
-      <a href={href} {...rest}>{children}</a>
-    ),
-  }
-})
 
 const BLUR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD"
 
@@ -278,7 +265,7 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     const img = await screen.findByRole("img", { name: "Imagen de Torta de chocolate" })
     expect(img).toHaveAttribute("sizes", "40px")
     expect(img).toHaveAttribute("loading", "lazy")
-    expect(img.getAttribute("src")).toContain(`/_next/image?url=${encodeURIComponent(url)}`)
+    expect(img.getAttribute("src")).toBe(url)
     expect(img.getAttribute("style")).toContain(BLUR.split(",")[1])
   })
 

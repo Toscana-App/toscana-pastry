@@ -1,24 +1,56 @@
 "use client"
 
 import { IconButton } from "@chakra-ui/react"
-import { ThemeProvider, useTheme } from "next-themes"
-import { useEffect, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react"
+
+type ColorMode = "light" | "dark"
+type Theme = ColorMode | "system"
+
+// Same key next-themes used, so saved preferences survive the migration.
+const STORAGE_KEY = "theme"
+const DARK_QUERY = "(prefers-color-scheme: dark)"
+
+const ColorModeContext = createContext<{ colorMode: ColorMode; setColorMode: (mode: Theme) => void }>({
+  colorMode: "light",
+  setColorMode: () => {},
+})
+
+function readStoredTheme(): Theme {
+  const stored = window.localStorage.getItem(STORAGE_KEY)
+  return stored === "light" || stored === "dark" ? stored : "system"
+}
+
+function subscribeToSystemMode(onChange: () => void) {
+  const media = window.matchMedia(DARK_QUERY)
+  media.addEventListener("change", onChange)
+  return () => media.removeEventListener("change", onChange)
+}
+
+function systemPrefersDark() {
+  return window.matchMedia(DARK_QUERY).matches
+}
 
 export function ColorModeProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      {children}
-    </ThemeProvider>
-  )
+  const [theme, setTheme] = useState<Theme>(readStoredTheme)
+  const prefersDark = useSyncExternalStore(subscribeToSystemMode, systemPrefersDark)
+  const colorMode: ColorMode = theme === "system" ? (prefersDark ? "dark" : "light") : theme
+
+  const setColorMode = useCallback((next: Theme) => {
+    window.localStorage.setItem(STORAGE_KEY, next)
+    setTheme(next)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", colorMode === "dark")
+    document.documentElement.classList.toggle("light", colorMode === "light")
+    document.documentElement.style.colorScheme = colorMode
+  }, [colorMode])
+
+  return <ColorModeContext.Provider value={{ colorMode, setColorMode }}>{children}</ColorModeContext.Provider>
 }
 
 export function useColorMode() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setMounted(true), [])
-  const colorMode = mounted ? (resolvedTheme as "light" | "dark" | undefined) : undefined
-  return { colorMode, setColorMode: setTheme }
+  return useContext(ColorModeContext)
 }
 
 export function ColorModeButton() {

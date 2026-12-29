@@ -19,7 +19,7 @@ import {
   Text,
   Textarea,
 } from "@chakra-ui/react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/router/navigation";
 import { toaster } from "@/lib/toaster";
 import { arcaService } from "@/modules/arca/service";
 import { ArcaApiError } from "@/modules/arca/errors";

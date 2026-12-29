@@ -1,9 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test-utils";
 import { ProductImage } from "./ProductImage";
+
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
+}))
+
 
 const SRC = "https://img.example.com/media/products/p1/0123456789abcdef.webp";
 
@@ -23,9 +32,7 @@ describe("ProductImage", () => {
     const img = screen.getByRole("img", { name: "Imagen de Alfajor" });
     expect(img).toHaveAttribute("sizes", "40px");
     expect(img).toHaveAttribute("loading", "lazy");
-    expect(img.getAttribute("src")).toMatch(/^\/_next\/image\?url=/);
-    expect(img.getAttribute("src")).toContain(encodeURIComponent(SRC));
-    expect(img.getAttribute("srcset")).toContain("/_next/image?url=");
+    expect(img.getAttribute("src")).toBe(SRC);
     expect(screen.queryByText("sin foto")).not.toBeInTheDocument();
   });
 
@@ -68,7 +75,9 @@ describe("ProductImage", () => {
     );
 
     const img = screen.getByRole("img", { name: "Imagen de Alfajor" });
-    expect(img).toHaveAttribute("data-nimg", "fill");
+    expect(img.getAttribute("style")).toContain("width: 100%");
+    expect(img.getAttribute("style")).toContain("height: 100%");
+    expect(img.getAttribute("style")).toContain("object-fit: cover");
   });
 
   it("shows the blur placeholder while loading when one is given", () => {
@@ -86,7 +95,7 @@ describe("ProductImage", () => {
     );
 
     const style = screen.getByRole("img", { name: "Imagen de Alfajor" }).getAttribute("style") ?? "";
-    expect(style).toContain("data:image/svg+xml");
+    expect(style).toContain("background-image");
     expect(style).toContain("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD");
   });
 

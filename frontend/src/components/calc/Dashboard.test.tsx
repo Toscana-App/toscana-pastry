@@ -4,7 +4,7 @@ import { renderWithProviders as render } from "../../test-utils";
 import Dashboard from "./Dashboard";
 import type { DashboardResponse } from "@/types/calc";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/router/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/services/calcProductsService", () => ({

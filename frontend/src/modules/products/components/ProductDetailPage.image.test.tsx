@@ -9,8 +9,12 @@ const mocks = vi.hoisted(() => ({
   product: null as ProductDetail | null,
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+vi.mock("@/router/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({}),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode; [key: string]: unknown }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
@@ -77,9 +81,7 @@ describe("ProductDetailPage product image (US-IMG-03)", () => {
     expect(img).toHaveAttribute("sizes", "160px");
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveAttribute("width", "160");
-    expect(img.getAttribute("src")).toContain(
-      `/_next/image?url=${encodeURIComponent(URL_ABS)}`,
-    );
+    expect(img.getAttribute("src")).toBe(URL_ABS);
     expect(img.getAttribute("style")).toContain(BLUR.split(",")[1]);
   });
 

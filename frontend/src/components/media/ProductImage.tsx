@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Image as ChakraImage, type ImageProps as ChakraImageProps } from "@chakra-ui/react";
-import NextImage from "next/image";
 
 type StyleProps = Omit<
   ChakraImageProps,
@@ -49,9 +48,8 @@ export type ProductImageProps = BaseProps & SizeProps;
 const BLUR_DATA_URL = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /**
- * Product photo served through the Next.js image optimizer (lazy loading
- * unless `eager`, srcset from `sizes`, WebP/AVIF, blur placeholder when the
- * API sends a valid one). Chakra style props style the rendered img.
+ * Product photo (native img, lazy loading unless `eager`, blur placeholder
+ * as background when the API sends a valid one). Chakra style props style it.
  */
 export function ProductImage({
   src,
@@ -67,23 +65,21 @@ export function ProductImage({
 }: ProductImageProps) {
   if (!src) return <>{fallback}</>;
 
-  const blur =
-    placeholder && BLUR_DATA_URL.test(placeholder)
-      ? { placeholder: "blur" as const, blurDataURL: placeholder }
-      : {};
-
   return (
     <ChakraImage asChild {...styleProps}>
-      <NextImage
+      <img
         src={src}
         alt={alt}
         sizes={sizes}
         width={width}
         height={height}
-        fill={fill}
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : undefined}
-        {...blur}
+        style={{
+          ...(fill ? { width: "100%", height: "100%", objectFit: "cover" as const } : {}),
+          backgroundImage: placeholder && BLUR_DATA_URL.test(placeholder) ? `url(${placeholder})` : undefined,
+          backgroundSize: "cover",
+        }}
       />
     </ChakraImage>
   );
