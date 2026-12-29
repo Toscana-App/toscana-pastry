@@ -10,7 +10,6 @@ from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.orders.dependencies import (
     get_customer_repository,
     get_order_repository,
-    get_product_repository,
 )
 from api.v1.products.dependencies import get_product_repository
 from api.v1.settings.dependencies import get_settings_repository
@@ -856,9 +855,7 @@ class TestOrderFilters:
         token, _, torta_id, customer_id = await _setup(client)
         jorge = await _make_customer(client, token, "Jorge", "3575557777")
 
-        o1 = await _create_order(
-            client, token, customer_id, torta_id, date="2026-10-01"
-        )
+        await _create_order(client, token, customer_id, torta_id, date="2026-10-01")
         o2 = await _create_order(client, token, jorge, torta_id, date="2026-10-15")
         await client.patch(
             f"/api/v1/orders/{o2['id']}/status",

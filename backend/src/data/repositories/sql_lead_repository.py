@@ -104,7 +104,7 @@ class SQLLeadRepository:
 
     async def mark_all_read(self) -> int:
         result = await self.session.execute(
-            select(LeadORM).where(LeadORM.read == False)
+            select(LeadORM).where(LeadORM.read.is_(False))
         )
         rows = result.scalars().all()
         count = len(rows)

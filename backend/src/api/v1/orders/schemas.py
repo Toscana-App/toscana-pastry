@@ -6,6 +6,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.v1.money import Money, Pct, Qty
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 
@@ -132,8 +133,6 @@ class OrderWindowResponse(BaseModel):
     reopens_at: dt.datetime | None = None
     message: str = ""
 
-
-from api.v1.money import Money, Pct, Qty
 
 OrderStatus = Literal[
     "new", "confirmed", "preparing", "pending_delivery", "delivered", "cancelled"

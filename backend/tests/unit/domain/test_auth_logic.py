@@ -1,6 +1,14 @@
+import jwt as pyjwt
 import pytest
 
-from domain.auth.logic import validate_google_id_token
+from core.config import settings
+from domain.auth.logic import (
+    create_access_token,
+    create_refresh_token,
+    decode_access_token,
+    decode_refresh_token,
+    validate_google_id_token,
+)
 
 
 def test_validate_google_id_token_success():
@@ -32,17 +40,6 @@ def test_validate_google_id_token_missing_sub():
 
     with pytest.raises(ValueError, match="Missing 'sub' in payload"):
         validate_google_id_token(invalid_payload)
-
-
-import jwt as pyjwt
-
-from core.config import settings
-from domain.auth.logic import (
-    create_access_token,
-    create_refresh_token,
-    decode_access_token,
-    decode_refresh_token,
-)
 
 
 def test_refresh_token_carries_jti_and_family():

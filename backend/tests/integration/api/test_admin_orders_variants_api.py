@@ -329,7 +329,7 @@ class TestCsvPerItem:
             "subtotal",
             "total_pedido",
         ]
-        by_product = {row[6]: dict(zip(header, row)) for row in body}
+        by_product = {row[6]: dict(zip(header, row, strict=True)) for row in body}
         assert set(by_product) == {"Budín", "Torta"}
         choco = by_product["Budín"]
         assert (choco["id"], choco["sabor"], choco["cantidad"]) == (
@@ -349,4 +349,4 @@ class TestCsvPerItem:
         await _create(client, _item("budin", "v-vainilla", 1))
         response = await client.get(f"{ORDERS}/export")
         header, row = list(csv.reader(io.StringIO(response.text)))[:2]
-        assert dict(zip(header, row))["sabor"] == "'=SUMA(A1)"
+        assert dict(zip(header, row, strict=True))["sabor"] == "'=SUMA(A1)"

@@ -289,7 +289,7 @@ async def test_patch_unset_default_rejected(client):
     headers = {"Authorization": f"Bearer {token}"}
 
     first = await _create(client, token)
-    second = await _create(client, token, street_line_1="Casa 2")
+    await _create(client, token, street_line_1="Casa 2")
     first_id = first["id"]
 
     response = await client.patch(

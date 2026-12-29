@@ -147,5 +147,5 @@ def test_exemptions_point_at_existing_bodies_and_give_a_reason():
 def test_checker_flags_what_it_should(schema, expected):
     problems: list[str] = []
     _collect_problems(schema, {}, "body", problems, frozenset())
-    assert [p[: len(e)] for p, e in zip(problems, expected)] == expected
+    assert [p[: len(e)] for p, e in zip(problems, expected, strict=False)] == expected
     assert len(problems) == len(expected)

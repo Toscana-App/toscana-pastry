@@ -149,7 +149,6 @@ async def _seed_budget(
     unit_selling_cents: int,
     qty: int = 1,
 ):
-    now = datetime.datetime.now(datetime.UTC)
     await _seed_customer(session, customer, name, phone)
     session.add(
         BudgetORM(
@@ -716,7 +715,7 @@ async def test_orders_export_csv_neutralizes_formulas(client, db_session):
     )
     assert response.status_code == 200
     header, row = _csv_rows(response.text)
-    by_column = dict(zip(header, row))
+    by_column = dict(zip(header, row, strict=True))
     assert by_column["cliente"] == "'" + _EVIL_NAME
     assert by_column["metodo"] == "'@cash"
     assert by_column["total_pedido"] == "-$500,00"
@@ -745,7 +744,7 @@ async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
     )
     assert response.status_code == 200
     header, row = _csv_rows(response.text)
-    by_column = dict(zip(header, row))
+    by_column = dict(zip(header, row, strict=True))
     assert by_column["cliente"] == "'" + _EVIL_NAME
     assert by_column["telefono"] == "'+5491155550100"
     assert by_column["seq"] == "#00042"
