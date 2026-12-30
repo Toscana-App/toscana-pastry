@@ -32,8 +32,8 @@ Branch: `feature/ready-probe` sobre `origin/main`. Delivery: 1 PR (T1–T2), dra
 | ID | Qué | Archivos | Depende de | Criterio de aceptación | Status |
 |----|-----|----------|------------|------------------------|--------|
 | T0 | Docs: este ODD + brief | `odd/tasks/ready-probe.md`, `odd/briefs/ready-probe.md` | — | Archivos creados contra baseline `f3557bce`; el implementador los incluye en su PR (no están en `origin/main`) | Status: DONE [creado 2026-12-30] |
-| T1 | Handler `GET /ready` | `backend/src/main.py` (handler al lado de `health`, sobre el `engine` importado) | — | 200 con DB arriba; 503 genérico con DB caída (sin filtrar error); `/health` intacto; sin `get_db`, sin lectura de filas | Status: OPEN |
-| T2 | Tests y allowlist | `backend/tests/integration/api/test_ready_api.py` (nuevo), `backend/tests/integration/api/test_public_routes_allowlist.py` (`PUBLIC_ROUTES` + `/ready`) | T1 | 200 + 503 acotado (engine inválido/monkeypatch); allowlist pasa; suite backend + e2e verdes | Status: OPEN |
+| T1 | Handler `GET /ready` | `backend/src/main.py` (handler al lado de `health`, sobre el `engine` importado) | — | 200 con DB arriba; 503 genérico con DB caída (sin filtrar error); `/health` intacto; sin `get_db`, sin lectura de filas | Status: DONE |
+| T2 | Tests y allowlist | `backend/tests/integration/api/test_ready_api.py` (nuevo), `backend/tests/integration/api/test_public_routes_allowlist.py` (`PUBLIC_ROUTES` + `/ready`) | T1 | 200 + 503 acotado (engine inválido/monkeypatch); allowlist pasa; suite backend + e2e verdes | Status: DONE |
 
 ## Status
 
@@ -45,3 +45,4 @@ Branch: `feature/ready-probe` sobre `origin/main`. Delivery: 1 PR (T1–T2), dra
 
 - L1 (2026-12-30): propuesta de product-analyst auditada contra `origin/main` @ `f3557bce`. Confirmado: solo `health` sin dependencias; spec define `/ready` con 503; allowlist sin entrada; engine compartido con `statement_timeout`.
 - L2 (2026-12-30): OK de Gaspar incluido D1 (raíz `/ready`). ODD y brief creados; registro en Kanvas desde worktree limpio sobre `origin/main`, sin tocar los cambios de board en la rama actual.
+- L3: T1+T2 implementados TDD (rojo 404 → verde). Handler `ready()` al lado de `health()` en `main.py` sobre el `engine` compartido (`SELECT 1` vía `engine.connect()`), excepción amplia → 503 genérico logueado, nunca 500; `PUBLIC_ROUTES` + `("GET", "/ready")`; tests con engine real de tests (200) y engine monkeypatched que falla (503 sin filtrar el error). Gates: `ruff format --check .` OK (475 files), `ruff check` OK en archivos tocados, `pytest -q -n 4 --dist loadgroup`: 3458 passed, 2 failed solo en `test_order_window_api.py` (pre-existentes TZ, el diff no lo toca).

@@ -1,10 +1,12 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from api.v1.admin.router import router as admin_router
 from api.v1.arca.router import router as arca_router
@@ -218,3 +220,17 @@ async def invalid_top_products_limit_handler(
 @app.get("/health")
 async def health():
     return {"status": "healthy"}
+
+
+@app.get("/ready")
+async def ready():
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 - any probe failure means not ready
+        logging.getLogger(__name__).exception("readiness probe failed")
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "not_ready", "db": False},
+        )
+    return {"status": "ready", "db": True}
