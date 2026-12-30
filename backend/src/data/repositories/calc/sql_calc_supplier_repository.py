@@ -57,7 +57,7 @@ class SQLCalcSupplierRepository:
                 await self.session.execute(
                     select(CalcSupplierORM)
                     .where(*filters)
-                    .order_by(func.lower(CalcSupplierORM.name))
+                    .order_by(func.lower(CalcSupplierORM.name), CalcSupplierORM.id)
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )

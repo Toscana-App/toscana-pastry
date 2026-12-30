@@ -114,7 +114,7 @@ class SQLCalcMaterialRepository:
                 await self.session.execute(
                     select(CalcMaterialORM)
                     .where(*filters)
-                    .order_by(func.lower(CalcMaterialORM.name))
+                    .order_by(func.lower(CalcMaterialORM.name), CalcMaterialORM.id)
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )

@@ -53,7 +53,10 @@ class SQLCalcProductCategoryRepository:
                 await self.session.execute(
                     select(CalcProductCategoryORM)
                     .where(*filters)
-                    .order_by(func.lower(CalcProductCategoryORM.name))
+                    .order_by(
+                        func.lower(CalcProductCategoryORM.name),
+                        CalcProductCategoryORM.id,
+                    )
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )
