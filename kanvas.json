@@ -1612,11 +1612,29 @@
     {
       "id": "GS-23",
       "title": "Correccion de verdad: AGENTS.md (Retry-After e infra/afrelay)",
-      "state": "proposed",
+      "state": "review",
+      "started": {"at": "2026-12-31T18:32:15Z", "by": "hermesito"},
       "group": "GS",
       "at": "2026-12-29T23:36:34Z",
       "by": "scrum-master",
-      "desc": "Problema: AGENTS.md dice que el 429 no manda Retry-After y cita infra/afrelay/. Evidencia: backend/src/api/v1/rate_limit.py:8-9 y l.169-174 si mandan Retry-After (y auth/router.py:123); infra/afrelay ya no existe en origin/main. Resultado esperado: corregir ambas afirmaciones en AGENTS.md. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 4. Estado: proposed."
+      "desc": "Problema: AGENTS.md dice que el 429 no manda Retry-After y cita infra/afrelay/. Evidencia: backend/src/api/v1/rate_limit.py:8-9 y l.169-174 si mandan Retry-After (y auth/router.py:123); infra/afrelay ya no existe en origin/main. Resultado esperado: corregir ambas afirmaciones en AGENTS.md. Tamanio: S. Asignado: docs. Origen: informe RSK seccion 4. Estado: proposed.",
+      "notes": [
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "proposed -> todo: Entra en el pedido de docs de Gaspar del 2026-12-31"
+        },
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "todo -> doing: Se corrige junto con GS-28"
+        },
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "doing -> review: AGENTS.md corregido: Retry-After, arca-service/arca-processor, create_all solo en dev. https://github.com/Toscana-App/toscana-pastry/pull/259"
+        }
+      ]
     },
     {
       "id": "GS-24",
@@ -1744,7 +1762,14 @@
       "group": "CAL",
       "at": "2026-12-29T23:36:34Z",
       "by": "scrum-master",
-      "desc": "Problema: docs con rutas inexistentes y ADRs duplicados no se detectan; cada agente arma su propia receta de feature. Resultado esperado: chequeo automatico de rutas citadas que no existen y numeros de ADR repetidos, y una receta unica agregar una feature (de tabla a pantalla). Tamanio: S. Asignado: docs. Origen: informe RSK seccion 6, items 6-7. Estado: proposed."
+      "desc": "Problema: docs con rutas inexistentes y ADRs duplicados no se detectan; cada agente arma su propia receta de feature. Resultado esperado: chequeo automatico de rutas citadas que no existen y numeros de ADR repetidos, y una receta unica agregar una feature (de tabla a pantalla). Tamanio: S. Asignado: docs. Origen: informe RSK seccion 6, items 6-7. Estado: proposed.",
+      "notes": [
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "Parcial: la receta unica (docs/recipes/new_feature.md) va en https://github.com/Toscana-App/toscana-pastry/pull/259. Queda el chequeo automatico de rutas y numeros de ADR."
+        }
+      ]
     },
     {
       "id": "CI-04",
@@ -1793,6 +1818,33 @@
       "by": "scrum-master",
       "desc": "Test flaky: backend/tests/unit/domain/test_user_profile.py:96-97 calcula 'ayer' con datetime.date.today() (UTC en CI) y el dominio (backend/src/domain/profile.py:54) compara con local_today() (America/Argentina/Buenos_Aires). Entre las 00:00 y las 03:00 UTC, 'ayer' en UTC es hoy en ART y clean_birthdate lo rechaza como futuro (>= local_today()). Lo mismo afecta a test_clean_birthdate_rejects_future (l. 106). Resultado esperado: los tests usan local_today() (domain.dates) en vez de date.today(), sin cambiar el dominio. Tamanio: XS. Asignado: backend.",
       "notes": []
+    },
+    {
+      "id": "GS-28",
+      "title": "Mapa del proyecto y lineamientos por area en docs/",
+      "state": "review",
+      "started": {"at": "2026-12-31T18:32:15Z", "by": "hermesito"},
+      "group": "GS",
+      "at": "2026-12-31T18:32:04Z",
+      "by": "hermesito",
+      "desc": "Pedido de Gaspar (31/12/2026): docs/README.md como mapa, un README por area con lineamientos propios de Toscana, mapa de modulos y receta unica de feature. Sin cambios de codigo.",
+      "notes": [
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "proposed -> todo: Pedido de Gaspar en el chat el 2026-12-31"
+        },
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "todo -> doing: Rama docs/project-map"
+        },
+        {
+          "at": "2026-12-31T18:32:15Z",
+          "by": "hermesito",
+          "text": "doing -> review: Mapa, 15 README por area y receta de feature; enlaces y rutas verificados. https://github.com/Toscana-App/toscana-pastry/pull/259"
+        }
+      ]
     }
   ]
 }

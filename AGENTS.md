@@ -24,10 +24,12 @@ Philosophy: TDD, Clean Code, Security-first, Async-first.
 | `frontend/src/modules/<feature>/` | Feature code: `service.ts`, `schema.ts`, `types.ts`, `components/`, `hooks/` |
 | `frontend/src/lib/api.ts` | HTTP client (`API_BASE_URL`, `ApiError`, session refresh) |
 | `pdfgenerator/` | PDF rendering package |
-| `infra/afrelay/` | AFRelay (ARCA invoicing relay) container |
+| `arca-service/` | Node service that issues ARCA invoices (WSFEv1); called only by the backend |
+| `arca-processor/` | ARCA documents service (OCR, reconciliation; Bun, own compose), proxied by the backend |
 
 ## Sources of truth and workflow
 
+- **Documentation map:** `docs/README.md`. Start there: it says what to read for each kind of task and links the guideline of each area (`docs/<area>/README.md`), the module map (`docs/features/README.md`) and the feature recipe (`docs/recipes/new_feature.md`).
 - **Product:** `docs/PRD-toscana-pastry.md` and `PRODUCT.md` (users, roles, constraints). Screen specs: `docs/specs/pNN_*.md`; endpoints: `docs/specs/api_endpoints.md`; security: `docs/specs/security.md`; brand and UI tokens: `DESIGN.md` (root).
 - **Architecture decisions:** `docs/adr/`.
 - **Work plans (ODD):** `odd/tasks/<topic>.md`, one per body of work, with Specs, Tasks and a dated Log. Read the Log before resuming a task and append to it when you finish a step.
@@ -78,7 +80,7 @@ Known traps:
 - `.githooks/pre-commit` blocks a commit that leaves a backend file unformatted or adds Ruff violations to it. It needs `git config core.hooksPath .githooks` (once per clone) and `uv sync --frozen` in `backend/`.
 - Integration tests need a running Postgres. `TEST_DATABASE_URL` defaults to `postgresql+asyncpg://postgres:password@localhost:5432/toscana_test`, and `backend/tests/pg_support.py` refuses any database whose name does not end in `_test`. Integration tests truncate every table before each test, so each `-n` worker uses its own database (`toscana_gw0_test`, ...). A test that creates or alters a role or a fixed-name database must carry `pytest.mark.xdist_group(CLUSTER_GROUP)` (`pg_support.py`), and `-n` always goes with `--dist loadgroup`.
 - Older briefs write the gate as `python -m pytest -q`; CI uses `uv run pytest -q -n 4 --dist loadgroup`. Both run the same suite; prefer `uv run`.
-- There is no migration runner and no table that records applied migrations. On startup the API runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
+- There is no migration runner and no table that records applied migrations. With `ENVIRONMENT=dev`, startup runs `init_db`, which calls `Base.metadata.create_all`: it creates missing tables but never alters existing ones. In `prod` the API creates nothing and refuses to start if a table is missing; a new database is built once with `backend/scripts/init_schema.py`. Apply each new SQL script to every existing database by hand, once (command above); RLS policies (`0018`, `0026`, `0034`) exist only in the scripts. Tests build tables with `Base.metadata.create_all`, not with the migrations. Migration numbers have collided between parallel branches: update from `main` and check `backend/migrations/` before taking the next number.
 - A route file with children (`pedidos/$id.tsx` next to `pedidos/$id/editar.tsx`) is a layout: without `<Outlet />` it hides them. Put the page in `$id/index.tsx`; `src/router/routes.integration.test.tsx` checks it.
 - On a pull request CI runs only the areas it touches (`.github/scripts/changed_areas.py`); a path without a rule runs everything, and so does every push to `main`. A new top-level folder with tests needs its area there and its job in `ci.yml`.
 - CI also runs a Lighthouse job on `/` and `/contact` (performance 0.8; accessibility, best practices and SEO 0.9).
@@ -162,7 +164,7 @@ A change that touches a source listed in `odd/elyx/design/sync.json` ships with 
 
 ### Standards
 - **Pagination:** `?page` (1-based) and `?page_size`. Max 100; default 50 (20 in orders, budgets, customers and invoicing). `GET /products` and import rows allow up to 500. `docs/specs/api_endpoints.md` says max 200: the code is the reference.
-- **Rate Limiting:** In-process sliding window per client IP (`backend/src/api/v1/rate_limit.py`), added as a route dependency. Over the limit it returns 429 without `X-RateLimit-*` or `Retry-After` headers; the spec lists those headers, but they are not implemented.
+- **Rate Limiting:** In-process sliding window per signed-in user, or per client IP without a session (`backend/src/api/v1/rate_limit.py`), added as a route dependency. Over the limit it returns 429 with `Retry-After`, which the frontend uses for its countdown. The `X-RateLimit-*` headers in the spec are not implemented.
 - **Authentication:** JWT in `HttpOnly`, `Secure`, `SameSite=Strict` cookies.
 - **Concurrency:** All endpoints must be `async`.
 
