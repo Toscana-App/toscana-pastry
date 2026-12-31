@@ -46,8 +46,7 @@ data/               repositorios SQL y adaptadores externos: implementan los pue
 | `api/` | `domain`, `data`, `core` | Consultas SQL, cálculo de precios, transiciones de estado |
 
 Ruff controla la regla de `domain` con `TID251` ([ADR 0004](../adr/0004-ruff-as-only-linter-and-formatter.md)).
-Hay deuda conocida: tres archivos de `domain/auth/` leen `core.config` y `request_password_recovery.py` importa las
-plantillas de mail. No es un patrón para copiar.
+Hay deuda conocida: tres archivos de `domain/auth/` leen `core.config`. No es un patrón para copiar.
 
 ### Dónde va cada decisión
 
@@ -86,3 +85,7 @@ Romper uno de estos es un error crítico, aunque los tests pasen:
 No hay cola ni Redis. El único proceso periódico es el vencimiento de pagos pendientes
 (`backend/src/data/payment_expiry_sweep.py`), apagado salvo que se active por configuración. Los límites de uso y el
 bloqueo de login viven en la memoria del proceso: con más de una instancia de la API no se comparten.
+
+El envío del email de recuperación de contraseña también corre en segundo plano: el endpoint responde 202 y
+`backend/src/data/password_recovery_delivery.py` (FastAPI `BackgroundTasks`, sesión propia) ejecuta el use case
+después de responder, para que el tiempo no distinga cuentas conocidas de desconocidas.

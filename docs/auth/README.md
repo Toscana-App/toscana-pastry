@@ -9,7 +9,7 @@ Requerimientos en [p01](../specs/p01_auth.md). Código en `backend/src/api/v1/au
 |---|---|
 | Google | ID token con nonce de un solo uso. La identidad es el `google_id`, no el email |
 | Email y contraseña | Argon2, fuerza mínima con zxcvbn y bloqueo temporal por intentos fallidos |
-| Recuperar contraseña | Enlace por mail con token de un solo uso, guardado como hash. Sin mail configurado responde 503 |
+| Recuperar contraseña | Enlace por mail con token de un solo uso, guardado como hash. La respuesta 202 sale antes del envío (background, sesión propia); sin mail configurado responde 503 |
 
 El enlace mágico figura en las specs, pero no está implementado.
 

@@ -35,9 +35,10 @@ Brief: `odd/briefs/rsk-f4-password-recovery-resilience.md`.
 | ID | Qué | Archivos | Depende de | Criterio de aceptación | Status |
 |----|-----|----------|------------|------------------------|--------|
 | T0 | Docs: ODD + brief | `odd/tasks/rsk-f4-password-recovery-resilience.md`, `odd/briefs/rsk-f4-password-recovery-resilience.md` | — | Archivos contra baseline `1580bf7a`; Kanvas `GS-14` en `doing` | Status: DONE [creado 2026-12-29] |
-| T1 | Tests rojos (primero) | `backend/tests/unit/data/` (adaptador), integración de recuperación | — | Sin tocar producción: `ConnectTimeout` → `MailDeliveryError`; email conocido con Resend caído → 202, no 500 | Status: OPEN |
-| T2 | Adaptador + use case | `backend/src/data/mail/resend.py`, `backend/src/domain/use_cases/request_password_recovery.py`, endpoint de recuperación si hace falta (orquestación) | T1 | T1 verde; la respuesta no distingue cuenta conocida/desconocida; suite backend verde | Status: OPEN |
-| T3 | Import de capa | `backend/src/domain/` (plantillas o puerto), `backend/src/domain/use_cases/request_password_recovery.py` | T2 | Sin import `data` desde `domain` (Ruff TID251 limpio en el archivo); salida de la plantilla idéntica | Status: OPEN |
+| T1 | Tests rojos (primero) | `backend/tests/unit/data/` (adaptador), integración de recuperación | — | Sin tocar producción: `ConnectTimeout` → `MailDeliveryError`; email conocido con Resend caído → 202, no 500 | Status: DONE |
+| T2 | Adaptador + use case | `backend/src/data/mail/resend.py`, `backend/src/domain/use_cases/request_password_recovery.py`, endpoint de recuperación si hace falta (orquestación) | T1 | T1 verde; la respuesta no distingue cuenta conocida/desconocida; suite backend verde | Status: DONE (S1/S2/S6/S7 en PR #261) |
+| T3 | Import de capa | `backend/src/domain/` (plantillas o puerto), `backend/src/domain/use_cases/request_password_recovery.py` | T2 | Sin import `data` desde `domain` (Ruff TID251 limpio en el archivo); salida de la plantilla idéntica | Status: DONE (builder inyectado por constructor) |
+| T4 | Docs | `docs/specs/p01_auth.md`, `docs/auth/README.md`, `docs/architecture/README.md`, este Log | T2 | RF-P1-16/17 actualizados; deuda de import de capas retirada | Status: DONE |
 
 ## Status
 
@@ -50,3 +51,4 @@ Brief: `odd/briefs/rsk-f4-password-recovery-resilience.md`.
 - L1 (2026-12-29): hallazgo auditado: sin traducción de `httpx` en `resend.py:54-61`, revocación previa al envío y captura solo de `MailDeliveryError` en `request_password_recovery.py:44-52`, import `data` en l. 10. US-MAIL-01 no mergeada. ODD y brief creados; Kanvas `GS-14` en `doing`.
 - L2 (2026-12-29, revisión de Hermesito): D2 cerrada. Agregado: 503 solo para cuentas conocidas cuando no hay proveedor (otra vía de enumeración) y la limpieza del email en el log de Resend, que pasa de F5 a F4 para que no choquen.
 - L3 (2026-12-31, Hermesito): baseline actualizado a `origin/main` @ `81444a2f`. El email del destinatario ya salió del log de `resend.py` (PR #260). Agregados S6 y S7, consecuencias de S2. Gaspar aprobó el despacho en el chat.
+- L4 (2026-12-31, backend-developer): S1 (httpx → MailDeliveryError, 20480008), S4 (builder inyectado), S2 (BackgroundTasks + sesión propia, crear→enviar→revocar), S6 (reset anula otros links) y S7 (corte `created_before`) implementados con tests rojos primero; 11 tests nuevos verdes, 74 en el conjunto de auth/mail. PR #261 draft. Sin migración: `password_reset_tokens.created_at` ya existía.
