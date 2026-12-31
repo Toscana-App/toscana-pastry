@@ -225,8 +225,12 @@ async def health():
 @app.get("/ready")
 async def ready():
     try:
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
+        # statement_timeout only bounds statements on an established
+        # connection, not connecting or waiting on the pool: bound the
+        # whole probe so a hung DB still answers 503 in bounded time.
+        async with asyncio.timeout(3):
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
     except Exception:  # noqa: BLE001 - any probe failure means not ready
         logging.getLogger(__name__).exception("readiness probe failed")
         return JSONResponse(

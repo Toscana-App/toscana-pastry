@@ -1,3 +1,6 @@
+import asyncio
+import time
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -41,6 +44,32 @@ async def test_ready_returns_generic_503_when_probe_fails(client, monkeypatch):
     assert response.json() == {"status": "not_ready", "db": False}
     assert "hunter2" not in response.text
     assert "secret connection detail" not in response.text
+
+
+class _HangingConnection:
+    async def __aenter__(self):
+        await asyncio.sleep(5)
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _HangingEngine:
+    def connect(self):
+        return _HangingConnection()
+
+
+@pytest.mark.asyncio
+async def test_ready_returns_503_within_bound_when_connect_hangs(client, monkeypatch):
+    monkeypatch.setattr(main, "engine", _HangingEngine())
+
+    started = time.monotonic()
+    response = await client.get("/ready")
+    elapsed = time.monotonic() - started
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "not_ready", "db": False}
+    assert elapsed < 4.0
 
 
 @pytest.mark.asyncio
