@@ -11,6 +11,7 @@ from fastapi import (
     Response,
     status,
 )
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from api.v1.auth.cookies import (
     LOGIN_DEVICE_COOKIE,
@@ -72,6 +73,7 @@ from domain.use_cases import (
     RegisterUser,
     ResetPassword,
 )
+from domain.use_cases.request_password_recovery import EmailBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -281,11 +283,12 @@ async def register(
 )
 async def password_recovery(
     payload: PasswordRecoveryRequest,
-    request: Request,
     background_tasks: BackgroundTasks,
     mail_sender: EmailSender = Depends(get_email_sender),
-    session_factory=Depends(get_password_recovery_session_factory),
-    build_email=Depends(get_password_reset_email_builder),
+    session_factory: async_sessionmaker = Depends(
+        get_password_recovery_session_factory
+    ),
+    build_email: EmailBuilder = Depends(get_password_reset_email_builder),
 ):
     # El 503 es idéntico para cualquier email y se decide antes de tocar la
     # BD; todo lo que depende del usuario corre tras responder (F4/S2).

@@ -22,6 +22,7 @@ from domain.repositories import (
     RefreshTokenRepository,
     UserRepository,
 )
+from domain.use_cases.request_password_recovery import EmailBuilder
 
 
 async def get_user_repository(db: AsyncSession = Depends(get_db)) -> UserRepository:
@@ -65,5 +66,5 @@ def get_password_recovery_session_factory() -> async_sessionmaker:
     return AsyncSessionLocal
 
 
-def get_password_reset_email_builder():
+def get_password_reset_email_builder() -> EmailBuilder:
     return build_password_reset_email

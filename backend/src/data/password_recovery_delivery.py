@@ -47,8 +47,8 @@ async def deliver_password_recovery(
         )
     )
     builder = build_email if build_email is not None else build_password_reset_email
-    async with factory() as session:
-        try:
+    try:
+        async with factory() as session:
             use_case = RequestPasswordRecovery(
                 SQLUserRepository(session),
                 SQLPasswordResetTokenRepository(session),
@@ -57,6 +57,5 @@ async def deliver_password_recovery(
                 builder,
             )
             await use_case.execute(email)
-        except Exception as exc:  # noqa: BLE001 - background: never raise
-            await session.rollback()
-            logger.error("Password recovery delivery failed: %s", type(exc).__name__)
+    except Exception as exc:  # noqa: BLE001 - background: never raise
+        logger.error("Password recovery delivery failed: %s", type(exc).__name__)

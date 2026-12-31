@@ -1,17 +1,13 @@
 """Puerto de envío de email (transversal).
 
 El dominio define el contrato; el adapter SMTP/HTTP vive en `data/mail`.
-Los use cases lanzan `MailNotConfiguredError` (degrada a 503 explícita) o
-dejan que `MailDeliveryError` se loguee sin fallar la operación principal
-(RF-P1-16: sin proveedor → 503, nunca 500 genérico).
+La configuración del proveedor se chequea en la API antes de responder
+(503 explícita, RF-P1-16); los fallos de envío se loguean sin fallar la
+operación principal.
 """
 
 from dataclasses import dataclass, field
 from typing import Tuple
-
-
-class MailNotConfiguredError(Exception):
-    """El proveedor de email no está configurado en este entorno."""
 
 
 class MailDeliveryError(Exception):
