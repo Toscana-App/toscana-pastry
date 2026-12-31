@@ -21,6 +21,8 @@ TDD obligatorio. Comandos en [`AGENTS.md`](../../AGENTS.md#commands).
 - **Aislamiento con prueba inversa**: crear datos de dos usuarios y comprobar que cada uno ve solo lo suyo. Con un solo
   usuario, un filtro ausente pasa inadvertido.
 - **Carreras con Postgres real** y `asyncio.gather`. Nunca suponer quién gana: exactamente uno tiene éxito.
+- **Parte de la suite usa SQLite en memoria.** Ahí no hay RLS, bloqueos ni `statement_timeout`: eso se prueba en Postgres.
+  Un tipo exclusivo de Postgres en el modelo rompe esos tests; usar `JSON().with_variant(JSONB(), "postgresql")`.
 - **El reloj se inyecta.** Un test que usa la fecha de hoy falla cerca de la medianoche por la diferencia entre UTC y Argentina.
 - **Servicios externos simulados**; la base, no.
 - **Sesión de prueba** con `login_as`, de `backend/tests/session_support.py`.
