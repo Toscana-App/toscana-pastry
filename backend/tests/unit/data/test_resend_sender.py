@@ -5,6 +5,7 @@ Mismo patrón que test_arca_service_client.py: el transport se inyecta.
 
 import base64
 import json
+import logging
 
 import httpx
 import pytest
@@ -87,6 +88,32 @@ def test_rechazo_lanza_mail_delivery_error():
     msg = EmailMessage(to="a@example.com", subject="s", html="<p>x</p>")
     with pytest.raises(MailDeliveryError):
         _run(cap, msg)
+
+
+def test_rechazo_log_sin_destinatario_asunto_ni_cuerpo_respuesta(caplog):
+    cap = _Capture(
+        status=403,
+        body='{"message": "destinatario@example.com rechazado: motivo-resend-secreto"}',
+    )
+    msg = EmailMessage(
+        to="destinatario@example.com",
+        subject="AsuntoSecreto123",
+        html="<p>secreto</p>",
+    )
+    with caplog.at_level(logging.ERROR, logger="data.mail.resend"):
+        with pytest.raises(MailDeliveryError):
+            _run(cap, msg)
+    records = [
+        record
+        for record in caplog.records
+        if record.name == "data.mail.resend" and record.levelno == logging.ERROR
+    ]
+    assert records, "se esperaba un log ERROR de data.mail.resend"
+    log_text = "\n".join(record.getMessage() for record in records)
+    assert "403" in log_text
+    assert "destinatario@example.com" not in log_text
+    assert "AsuntoSecreto123" not in log_text
+    assert "motivo-resend-secreto" not in log_text
 
 
 def test_sin_configuracion_no_es_configurado():
