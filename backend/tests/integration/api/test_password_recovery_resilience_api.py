@@ -250,6 +250,36 @@ async def test_respuesta_antes_del_envio_a_nivel_asgi(recovery_app):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("email", ["orden@example.com", "nadie@example.com"])
+async def test_la_busqueda_del_usuario_ocurre_despues_de_responder(
+    recovery_app, monkeypatch, email
+):
+    """Looking the user up before answering would let timing reveal accounts."""
+    app_, _, _ = recovery_app
+    await _register(app_, "orden@example.com")
+    responded = False
+    responded_at_lookup: list[bool] = []
+    original = SQLUserRepository.get_by_email
+
+    async def spy(self, address):
+        responded_at_lookup.append(responded)
+        return await original(self, address)
+
+    async def observed_app(scope, receive, send):
+        async def observed_send(message):
+            nonlocal responded
+            responded = responded or message["type"] == "http.response.body"
+            await send(message)
+
+        await app_(scope, receive, observed_send)
+
+    monkeypatch.setattr(SQLUserRepository, "get_by_email", spy)
+    assert (await _recover(observed_app, email)).status_code == 202
+
+    assert responded_at_lookup == [True]
+
+
+@pytest.mark.asyncio
 async def test_envio_lento_no_revoca_un_link_mas_nuevo(recovery_app, db_session):
     """S7: el envío 1 termina después del 2; su revocación no mata el token 2."""
     app_, _, factory = recovery_app

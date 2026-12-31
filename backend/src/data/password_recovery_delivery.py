@@ -11,10 +11,6 @@ import logging
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from core.config import settings as app_settings
-from data.db import AsyncSessionLocal
-from data.mail import ResendEmailSender
-from data.mail.templates import build_password_reset_email
 from data.repositories.sql_password_reset_token_repository import (
     SQLPasswordResetTokenRepository,
 )
@@ -31,30 +27,19 @@ logger = logging.getLogger(__name__)
 async def deliver_password_recovery(
     email: str,
     *,
-    session_factory: async_sessionmaker | None = None,
-    mail_sender: EmailSender | None = None,
-    public_app_url: str | None = None,
-    build_email: EmailBuilder | None = None,
+    session_factory: async_sessionmaker,
+    mail_sender: EmailSender,
+    public_app_url: str,
+    build_email: EmailBuilder,
 ) -> None:
-    factory = session_factory if session_factory is not None else AsyncSessionLocal
-    sender = (
-        mail_sender
-        if mail_sender is not None
-        else ResendEmailSender(
-            api_key=app_settings.RESEND_API_KEY,
-            api_base=app_settings.RESEND_API_BASE,
-            from_email=app_settings.EMAILS_FROM_EMAIL,
-        )
-    )
-    builder = build_email if build_email is not None else build_password_reset_email
     try:
-        async with factory() as session:
+        async with session_factory() as session:
             use_case = RequestPasswordRecovery(
                 SQLUserRepository(session),
                 SQLPasswordResetTokenRepository(session),
-                sender,
-                public_app_url or app_settings.PUBLIC_APP_URL,
-                builder,
+                mail_sender,
+                public_app_url,
+                build_email,
             )
             await use_case.execute(email)
     except Exception as exc:  # noqa: BLE001 - background: never raise
