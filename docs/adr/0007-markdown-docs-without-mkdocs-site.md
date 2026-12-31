@@ -23,8 +23,9 @@ lo que ya existe:
 
 | Propósito | Dónde vive |
 |---|---|
-| Empezar (tutorial) | `README.md` |
-| Cómo hacer algo (guía) | `AGENTS.md` (comandos y trampas) y `.claude/rules/` |
+| Orientarse (mapa) | `docs/README.md` y un `README.md` por área en `docs/` |
+| Empezar (tutorial) | `README.md`, `docs/getting_started/` |
+| Cómo hacer algo (guía) | `AGENTS.md` (comandos y trampas), `.claude/rules/` y `docs/recipes/` |
 | Referencia | OpenAPI en `/docs`, `docs/specs/api_endpoints.md` |
 | Por qué (explicación) | `docs/adr/`, `docs/PRD-toscana-pastry.md` |
 

@@ -1,6 +1,8 @@
 # Toscana Pastry
 
-SaaS para reposteras. Proyecto estructurado con arquitectura de paquetes independientes.
+Herramienta de gestión de una pastelería: panel de administración y portal para revendedores y clientes.
+
+Documentación: [mapa del proyecto](docs/README.md). Los agentes empiezan por [`AGENTS.md`](AGENTS.md).
 
 ## Tech Stack
 - **Backend:** FastAPI (Python)

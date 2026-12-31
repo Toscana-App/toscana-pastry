@@ -1,4 +1,8 @@
-# Toscana Pastry — Spec de reimplementación (P1–P10)
+# Toscana Pastry — Specs por pantalla
+
+> [!IMPORTANT]
+> Estas specs son el plan original y los requerimientos por pantalla. El stack de abajo es histórico: el frontend hoy es
+> una SPA de Vite con TanStack Router. Para la estructura actual, ver el [mapa de la documentación](../README.md).
 
 > Generado a partir de la exploración (`REPORTE_toscana-pastry.md`) + `~/.hermes/DESIGN.md` + docs Chakra UI v3 + guía de Chat SDK de Vercel.
 > Stack: **Next.js 15 (App Router) + FastAPI + Postgres + Chakra UI v3**. Capas: `data` / `domain` / `presentation`. Cada pantalla = módulo independiente.
@@ -18,6 +22,11 @@
 | `p08_budget_summary.md` | Presupuesto pasos 2–3: ítems, resumen, secuencia, conversión a pedido |
 | `p09_pdf.md` | PDF server-side: branding, sin costos internos, link temporal |
 | `p10_whatsapp.md` | WhatsApp: wa.me outbound + bot inbound con Chat SDK |
+| `p11_portal_checkout.md` | Portal self-service, carrito, checkout y pago |
+| `p12_product_media.md` | Fotos de producto |
+| `p13_invoicing.md` | Facturación electrónica ARCA |
+| `csv-import.md` | Importación de datos por CSV |
+| `phase4_frontend.md`, `phase5-backend.md`, `phase5-frontend.md` | Planes de entrega de esas fases (históricos) |
 | `api_endpoints.md` | Endpoints FastAPI por fases (método, ruta, payload, códigos, rate limits por endpoint) |
 | `security.md` | Seguridad: 20 ítems obligatorios (control, implementación, verificación, matriz de trazabilidad) |
 | `legal_privacy_policy.md` | Política de privacidad (lenguaje plano) |
