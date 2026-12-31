@@ -51,14 +51,18 @@ class ResendEmailSender(EmailSender):
                 }
                 for att in message.attachments
             ]
-        async with httpx.AsyncClient(
-            timeout=self.timeout_seconds, transport=self.transport
-        ) as client:
-            response = await client.post(
-                f"{self.api_base}/emails",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                json=payload,
-            )
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds, transport=self.transport
+            ) as client:
+                response = await client.post(
+                    f"{self.api_base}/emails",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            logger.error("Resend no respondió al envío: %s", type(exc).__name__)
+            raise MailDeliveryError("Resend no respondió") from exc
         if response.status_code >= 300:
             # No exponer el body de Resend en logs de producción en detalle.
             logger.error(
