@@ -1,7 +1,17 @@
 import logging
 import math
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from api.v1.auth.cookies import (
     LOGIN_DEVICE_COOKIE,
@@ -13,6 +23,8 @@ from api.v1.auth.cookies import (
 from api.v1.auth.dependencies import (
     get_business_application_repository,
     get_email_sender,
+    get_password_recovery_session_factory,
+    get_password_reset_email_builder,
     get_password_reset_token_repository,
     get_refresh_token_repository,
     get_user_repository,
@@ -30,6 +42,7 @@ from api.v1.auth.schemas import (
 from api.v1.dependencies import get_current_user
 from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from core.config import settings as app_settings
+from data.password_recovery_delivery import deliver_password_recovery
 from domain.auth.device_trust import (
     create_device_token,
     device_trust_seconds,
@@ -45,7 +58,7 @@ from domain.auth.sessions import (
     start_session,
 )
 from domain.business_application import BusinessApplicationRepository
-from domain.email import EmailSender, MailNotConfiguredError
+from domain.email import EmailSender
 from domain.models import User
 from domain.repositories import (
     PasswordResetTokenRepository,
@@ -58,9 +71,9 @@ from domain.use_cases import (
     InvalidCredentialsError,
     InvalidResetTokenError,
     RegisterUser,
-    RequestPasswordRecovery,
     ResetPassword,
 )
+from domain.use_cases.request_password_recovery import EmailBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -270,27 +283,31 @@ async def register(
 )
 async def password_recovery(
     payload: PasswordRecoveryRequest,
-    user_repo: UserRepository = Depends(get_user_repository),
-    reset_repo: PasswordResetTokenRepository = Depends(
-        get_password_reset_token_repository
-    ),
+    background_tasks: BackgroundTasks,
     mail_sender: EmailSender = Depends(get_email_sender),
+    session_factory: async_sessionmaker = Depends(
+        get_password_recovery_session_factory
+    ),
+    build_email: EmailBuilder = Depends(get_password_reset_email_builder),
 ):
-    # 202 siempre (202 también para email inexistente): anti-enumeración.
-    use_case = RequestPasswordRecovery(
-        user_repo, reset_repo, mail_sender, app_settings.PUBLIC_APP_URL
-    )
-    try:
-        await use_case.execute(email=payload.email)
-    except MailNotConfiguredError as exc:
-        # Sin proveedor configurado: 503 explícita (RF-P1-16), nunca 500.
+    # El 503 es idéntico para cualquier email y se decide antes de tocar la
+    # BD; todo lo que depende del usuario corre tras responder (F4/S2).
+    if not mail_sender.is_configured:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "code": "mail_not_configured",
                 "message": "No podemos enviar el correo ahora. Probá de nuevo más tarde.",
             },
-        ) from exc
+        )
+    background_tasks.add_task(
+        deliver_password_recovery,
+        payload.email,
+        session_factory=session_factory,
+        mail_sender=mail_sender,
+        public_app_url=app_settings.PUBLIC_APP_URL,
+        build_email=build_email,
+    )
     return RecoveryAcceptedResponse(sent=True)
 
 

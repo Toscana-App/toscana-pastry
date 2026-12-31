@@ -1505,7 +1505,7 @@
     {
       "id": "GS-14",
       "title": "F4: recuperacion de contrasena robusta a timeout de Resend",
-      "state": "doing",
+      "state": "review",
       "started": {"at": "2026-12-29T23:39:35Z", "by": "scrum-master"},
       "group": "GS",
       "at": "2026-12-29T23:36:34Z",
@@ -1526,6 +1526,11 @@
           "at": "2026-12-31T19:56:39Z",
           "by": "hermesito",
           "text": "El email del destinatario en el log de resend.py se saca aparte, en la rama bugfix/mail-log-recipient (pedido de Gaspar en el chat). El resto de F4 sigue pendiente."
+        },
+        {
+          "at": "2026-12-31T21:41:41Z",
+          "by": "hermesito",
+          "text": "doing -> review: Implementado y revisado por code-reviewer; espera OK de Gaspar"
         }
       ]
     },

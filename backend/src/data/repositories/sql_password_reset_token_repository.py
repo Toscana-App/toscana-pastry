@@ -43,13 +43,24 @@ class SQLPasswordResetTokenRepository(PasswordResetTokenRepository):
         await self.session.commit()
         return user_id
 
-    async def revoke_for_user(self, user_id: str) -> None:
+    async def revoke_others(
+        self,
+        user_id: str,
+        *,
+        except_token_hash: str | None = None,
+        created_before: datetime.datetime | None = None,
+    ) -> None:
+        conditions = [
+            PasswordResetTokenORM.user_id == user_id,
+            PasswordResetTokenORM.consumed_at.is_(None),
+        ]
+        if except_token_hash is not None:
+            conditions.append(PasswordResetTokenORM.token_hash != except_token_hash)
+        if created_before is not None:
+            conditions.append(PasswordResetTokenORM.created_at < created_before)
         await self.session.execute(
             update(PasswordResetTokenORM)
-            .where(
-                PasswordResetTokenORM.user_id == user_id,
-                PasswordResetTokenORM.consumed_at.is_(None),
-            )
+            .where(*conditions)
             .values(consumed_at=datetime.datetime.now(datetime.UTC))
         )
         await self.session.commit()

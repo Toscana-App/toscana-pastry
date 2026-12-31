@@ -116,6 +116,41 @@ def test_rechazo_log_sin_destinatario_asunto_ni_cuerpo_respuesta(caplog):
     assert "motivo-resend-secreto" not in log_text
 
 
+@pytest.mark.parametrize(
+    "exc",
+    [
+        httpx.ConnectTimeout("timeout conectando", request=httpx.Request("POST", BASE)),
+        httpx.ReadTimeout("timeout leyendo", request=httpx.Request("POST", BASE)),
+        httpx.ConnectError("red caída", request=httpx.Request("POST", BASE)),
+        httpx.HTTPError("fallo de transporte"),
+    ],
+)
+def test_error_de_red_se_traduce_a_mail_delivery_error(exc: httpx.HTTPError):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise exc
+
+    sender = ResendEmailSender(
+        api_key=KEY,
+        api_base=BASE,
+        from_email=FROM,
+        transport=httpx.MockTransport(handler),
+    )
+    msg = EmailMessage(
+        to="secreto@example.com", subject="AsuntoSecreto", html="<p>x</p>"
+    )
+    with pytest.raises(MailDeliveryError) as raised:
+        _run_async(sender, msg)
+    assert raised.value.__cause__ is exc
+    assert "secreto@example.com" not in str(raised.value)
+    assert "AsuntoSecreto" not in str(raised.value)
+
+
+def _run_async(sender: ResendEmailSender, message: EmailMessage) -> None:
+    import asyncio
+
+    asyncio.run(sender.send(message))
+
+
 def test_sin_configuracion_no_es_configurado():
     sender = ResendEmailSender(api_key="", from_email=FROM)
     assert sender.is_configured is False
