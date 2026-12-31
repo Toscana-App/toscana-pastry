@@ -1,9 +1,10 @@
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from core.config import settings as app_settings
-from data.db import get_db
+from data.db import AsyncSessionLocal, get_db
 from data.mail import ResendEmailSender
+from data.mail.templates import build_password_reset_email
 from data.repositories.sql_business_application_repository import (
     SQLBusinessApplicationRepository,
 )
@@ -57,3 +58,12 @@ async def get_email_sender() -> EmailSender:
         api_base=app_settings.RESEND_API_BASE,
         from_email=app_settings.EMAILS_FROM_EMAIL,
     )
+
+
+def get_password_recovery_session_factory() -> async_sessionmaker:
+    """Session factory for the background recovery delivery (own session)."""
+    return AsyncSessionLocal
+
+
+def get_password_reset_email_builder():
+    return build_password_reset_email

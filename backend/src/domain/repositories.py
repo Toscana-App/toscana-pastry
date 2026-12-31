@@ -128,8 +128,16 @@ class PasswordResetTokenRepository(ABC):
         pass
 
     @abstractmethod
-    async def revoke_for_user(self, user_id: str) -> None:
-        """Invalida los tokens pendientes del usuario (un solo link vigente)."""
+    async def revoke_others(
+        self,
+        user_id: str,
+        *,
+        except_token_hash: str | None = None,
+        created_before: datetime | None = None,
+    ) -> None:
+        """Invalida los tokens pendientes del usuario, salvo el exceptuado y
+        los creados en `created_before` o después (corte decidido por el
+        use case: un envío lento no revoca un link más nuevo)."""
         pass
 
     @abstractmethod

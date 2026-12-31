@@ -55,6 +55,10 @@ class ResetPassword:
         consumed = await self.reset_token_repo.consume(token_hash)
         if consumed is None:
             raise InvalidResetTokenError(token)
+        # Un reset anula los demás links vigentes del usuario (S6).
+        await self.reset_token_repo.revoke_others(
+            consumed, except_token_hash=token_hash
+        )
         await self.user_repo.set_password_hash(consumed, hash_password(new_password))
         await self.refresh_token_repo.revoke_all_for_user(consumed)
         return consumed
