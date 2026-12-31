@@ -24,6 +24,7 @@ from domain.purchase_orders import (
     is_open_status,
     receive_purchase_order,
     send_purchase_order,
+    update_purchase_order,
 )
 
 
@@ -379,6 +380,88 @@ def test_close_sent_without_any_receipt_needs_void_flag():
     closed = close_purchase_order(sent, void_remaining=True)
     assert closed.status is PurchaseOrderStatus.CLOSED
     assert all(line.qty_received == Decimal("0") for line in closed.lines)
+
+
+def test_update_purchase_order_only_from_draft():
+    # Nuevo: BE-PO-11
+    order = _order()
+    # Desde draft, update debería funcionar
+    updated = update_purchase_order(
+        order,
+        [{"ingredient_id": "ing-h", "qty_ordered": Decimal("30"), "unit_price": 1500}],
+    )
+    assert updated.status is PurchaseOrderStatus.DRAFT
+    assert updated.lines[0].qty_ordered == Decimal("30")
+    assert updated.lines[0].unit_price == 1500
+
+
+def test_update_purchase_order_rejects_from_sent():
+    # BE-PO-11: solo draft
+    sent = _sent()
+    with pytest.raises(InvalidPurchaseOrderTransitionError):
+        update_purchase_order(
+            sent,
+            [{"ingredient_id": "ing-h", "qty_ordered": Decimal("1"), "unit_price": 1}],
+        )
+
+
+def test_update_purchase_order_rejects_from_partially_received():
+    # BE-PO-11: solo draft
+    sent = _sent()
+    received = receive_purchase_order(
+        sent,
+        [{"ingredient_id": "ing-h", "qty_received": Decimal("8"), "unit_price": None}],
+    )
+    with pytest.raises(InvalidPurchaseOrderTransitionError):
+        update_purchase_order(
+            received.order,
+            [{"ingredient_id": "ing-h", "qty_ordered": Decimal("1"), "unit_price": 1}],
+        )
+
+
+def test_update_purchase_order_rejects_from_closed():
+    # BE-PO-11: solo draft
+    # Primero crear y send, luego close, luego intentar update
+    sent = _sent()
+    closed = close_purchase_order(sent, void_remaining=True)
+    with pytest.raises(InvalidPurchaseOrderTransitionError):
+        update_purchase_order(
+            closed,
+            [{"ingredient_id": "ing-h", "qty_ordered": Decimal("1"), "unit_price": 1}],
+        )
+
+
+def test_update_purchase_order_rejects_empty_lines():
+    with pytest.raises(PurchaseOrderValidationError):
+        update_purchase_order(_order(), [])
+
+
+def test_update_purchase_order_rejects_duplicate_ingredient():
+    with pytest.raises(PurchaseOrderValidationError):
+        update_purchase_order(
+            _order(),
+            [
+                {
+                    "ingredient_id": "ing-h",
+                    "qty_ordered": Decimal("1"),
+                    "unit_price": 1,
+                },
+                {
+                    "ingredient_id": "ing-h",
+                    "qty_ordered": Decimal("2"),
+                    "unit_price": 1,
+                },
+            ],
+        )
+
+
+def test_update_purchase_order_rejects_more_than_100_lines():
+    lines = [
+        {"ingredient_id": f"ing-{i}", "qty_ordered": Decimal("1"), "unit_price": 1}
+        for i in range(101)
+    ]
+    with pytest.raises(PurchaseOrderValidationError):
+        update_purchase_order(_order(), lines)
 
 
 def test_close_fully_received_order_needs_no_flag():

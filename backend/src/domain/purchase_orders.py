@@ -328,3 +328,43 @@ def close_purchase_order(
             "la orden tiene remanente: cerrar requiere void_remaining=True"
         )
     return replace(order, status=PurchaseOrderStatus.CLOSED)
+
+
+def update_purchase_order(
+    order: PurchaseOrder, lines: Sequence[Mapping[str, object]]
+) -> PurchaseOrder:
+    """Actualizar una orden solo desde estado ``draft``.
+
+    - BE-PO-11: PATCH /purchase-orders/{id} con campo ``lines`` presente
+      indica reemplazo completo; solo ``draft`` lo permite.
+    - Valida lines: 1..100, ingredient_ids únicos, qty_ordered > 0, unit_price en rango,
+      sin ingredientes repetidos.
+    - En cualquier otro estado levanta ``InvalidPurchaseOrderTransitionError``.
+    """
+    if order.status is not PurchaseOrderStatus.DRAFT:
+        raise InvalidPurchaseOrderTransitionError(
+            f"update_purchase_order solo desde draft (estado actual: {order.status.value})"
+        )
+    if not 1 <= len(lines) <= 100:
+        raise PurchaseOrderValidationError("lines debe tener 1..100 elementos")
+    built = tuple(_line_from_mapping(line) for line in lines)
+    _require_unique_ingredients([line.ingredient_id for line in built], "lines")
+    return replace(order, lines=built)
+
+
+def _line_from_mapping(raw: Mapping[str, object]) -> PurchaseOrderLine:
+    try:
+        ingredient_id = raw["ingredient_id"]
+        qty_ordered = raw["qty_ordered"]
+        unit_price = raw["unit_price"]
+    except KeyError as exc:
+        raise PurchaseOrderValidationError(
+            f"linea sin campo requerido: {exc.args[0]}"
+        ) from None
+    if not isinstance(ingredient_id, str) or not ingredient_id.strip():
+        raise PurchaseOrderValidationError("ingredient_id requerido")
+    return PurchaseOrderLine(
+        ingredient_id=ingredient_id,
+        qty_ordered=_as_qty(qty_ordered, "qty_ordered"),
+        unit_price=_as_cents(unit_price, "unit_price"),
+    )
