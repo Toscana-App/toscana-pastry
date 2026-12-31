@@ -10,7 +10,7 @@ El repo es **público**: ni secretos, ni datos personales, ni capturas con datos
 | Control | Dónde se aplica |
 |---|---|
 | Todo cerrado por defecto | `test_public_routes_allowlist.py` |
-| Aislamiento de clientes en la base | Migraciones `0018`, `0026`, `0034`; `test_rls_policies.py` |
+| Aislamiento de clientes en la base | [Políticas RLS](../database/README.md#rls); `test_rls_policies.py` |
 | Rol de base sin privilegios | `assert_restricted_role` en `backend/src/data/db.py` |
 | Configuración insegura no arranca | `validate_for_startup` en `backend/src/core/config.py` |
 | Secretos fuera del navegador | `frontend/src/public-env.test.ts` y búsqueda en el build |

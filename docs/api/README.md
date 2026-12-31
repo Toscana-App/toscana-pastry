@@ -38,7 +38,9 @@ Definidos en `backend/src/api/v1/money.py`.
 
 `401` sin sesión · `403` rol equivocado · `404` no existe · `409` conflicto o carrera perdida · `413` cuerpo muy grande ·
 `422` dato inválido o regla de negocio · `429` límite de uso, con `Retry-After` · `503` servicio externo caído o consulta
-demasiado lenta. No usamos `400`.
+demasiado lenta. El código nuevo no usa `400`: un dato
+inválido es `422`. Quedan casos anteriores en el router de sesión (email ya registrado y token de recuperación inválido);
+el frontend puede depender de ellos, así que no se cambian de paso.
 
 Un error no controlado responde 500 con un `error_id`; la traza queda en el log con ese mismo código.
 

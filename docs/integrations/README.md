@@ -1,6 +1,7 @@
 # Integraciones
 
-Cada servicio externo entra por un puerto en `backend/src/domain/` y un adaptador en `backend/src/data/`.
+Un servicio externo entra por un puerto en `backend/src/domain/` y un adaptador en `backend/src/data/`. Las excepciones
+están marcadas en la tabla.
 Cobros y facturas están en [payments](../payments/README.md).
 
 | Servicio | Puerto | Adaptador | Si falta o falla |
@@ -9,7 +10,7 @@ Cobros y facturas están en [payments](../payments/README.md).
 | `pdfgenerator` | `domain/pdf.py` | `data/pdf/client.py` | 503 en la descarga |
 | WhatsApp | `domain/whatsapp_provider.py` | Enlace `wa.me`; no llama a ninguna API | |
 | Imágenes de producto | `domain/image_storage.py` | `data/storage/`: disco o S3 | 503 al subir |
-| `arca-processor` | Sin puerto: es un proxy | `data/arca/processor_client.py` | 503 solo en documentos ARCA |
+| `arca-processor` | Sin puerto de dominio: el backend reenvía cada llamada y agrega el token | `data/arca/processor_client.py` | 503 solo en documentos ARCA |
 | Mercado Pago | `domain/checkout_provider.py` | `data/payments/mercadopago.py` | 502 al iniciar el pago; se puede reintentar |
 | `arca-service` | `AfipClient` en `domain/invoicing.py` | `data/invoicing/arca_service_client.py` | 503 al facturar |
 | Google Identity | `domain/auth/google.py` | `google-auth` | Queda el acceso con contraseña |

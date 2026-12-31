@@ -18,8 +18,8 @@ PostgreSQL 16 con SQLAlchemy async. Reglas de transacciones, carreras, SQL y mig
 - Tablas en plural y `snake_case`; fechas con zona horaria y sufijo `_at`; dinero en columnas numéricas exactas.
 - Los modelos nuevos usan `Mapped[...]` ([ADR 0005](../adr/0005-mypy-strict-in-domain-first.md)).
 - **Cero reglas de negocio en SQL.** El repositorio lee, bloquea y guarda lo que el dominio ya decidió.
-- Una operación de negocio es una transacción con un solo `commit`. No hay Unit of Work general
-  ([ADR 0003](../adr/0003-atomic-writes-without-unit-of-work.md)).
+- Una operación de negocio es una transacción con un solo `commit`. Hoy no hay Unit of Work general y
+  sumar uno es una decisión abierta ([ADR 0003](../adr/0003-atomic-writes-without-unit-of-work.md), propuesta): no introducirlo por tu cuenta.
 - Leer, decidir y escribir sin protección es una carrera: `FOR UPDATE`, o una guarda sobre el estado esperado y 409 si no afectó filas.
 - Ningún bloqueo se mantiene durante una llamada HTTP. Cada consulta tiene un tiempo máximo.
 
@@ -42,6 +42,7 @@ con `backend/scripts/init_schema.py`. Una migración aplicada no se edita: se co
 
 - La API de producción usa el rol `toscana_app`, sin superusuario ni permiso para crear objetos. Si el rol puede
   saltear RLS, no arranca.
-- Las políticas están solo en las migraciones `0018`, `0026` y `0034`, no en los modelos.
+- Las políticas están solo en las migraciones, no en los modelos. La lista está en [`AGENTS.md`](../../AGENTS.md); para
+  verificarla, buscar `CREATE POLICY` en `backend/migrations/`.
 - Una tabla nueva con datos de un cliente necesita su política y un test que conecte como `toscana_app`
   (`backend/tests/integration/test_rls_policies.py`). En local, conectado como `postgres`, RLS no filtra nada.
