@@ -62,8 +62,7 @@ class ResendEmailSender(EmailSender):
         if response.status_code >= 300:
             # No exponer el body de Resend en logs de producción en detalle.
             logger.error(
-                "Resend rejectó el envío (status %s, to=%s)",
+                "Resend rejectó el envío (status %s)",
                 response.status_code,
-                message.to,
             )
             raise MailDeliveryError(f"status {response.status_code}")

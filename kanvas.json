@@ -1521,6 +1521,11 @@
           "at": "2026-12-29T23:39:35Z",
           "by": "scrum-master",
           "text": "todo -> doing: Pedido de Gaspar en el chat el 2026-12-29; ODD y brief en docs/odd-rsk-f1-f6 (draft PR)."
+        },
+        {
+          "at": "2026-12-31T19:56:39Z",
+          "by": "hermesito",
+          "text": "El email del destinatario en el log de resend.py se saca aparte, en la rama bugfix/mail-log-recipient (pedido de Gaspar en el chat). El resto de F4 sigue pendiente."
         }
       ]
     },
@@ -1612,7 +1617,7 @@
     {
       "id": "GS-23",
       "title": "Correccion de verdad: AGENTS.md (Retry-After e infra/afrelay)",
-      "state": "review",
+      "state": "done",
       "started": {"at": "2026-12-31T18:32:15Z", "by": "hermesito"},
       "group": "GS",
       "at": "2026-12-29T23:36:34Z",
@@ -1633,6 +1638,11 @@
           "at": "2026-12-31T18:32:15Z",
           "by": "hermesito",
           "text": "doing -> review: AGENTS.md corregido: Retry-After, arca-service/arca-processor, create_all solo en dev. https://github.com/Toscana-App/toscana-pastry/pull/259"
+        },
+        {
+          "at": "2026-12-31T19:56:39Z",
+          "by": "hermesito",
+          "text": "review -> done: PR #259 mergeado a main (99a5ce93) con CI en verde"
         }
       ]
     },
@@ -1822,7 +1832,7 @@
     {
       "id": "GS-28",
       "title": "Mapa del proyecto y lineamientos por area en docs/",
-      "state": "review",
+      "state": "done",
       "started": {"at": "2026-12-31T18:32:15Z", "by": "hermesito"},
       "group": "GS",
       "at": "2026-12-31T18:32:04Z",
@@ -1843,6 +1853,11 @@
           "at": "2026-12-31T18:32:15Z",
           "by": "hermesito",
           "text": "doing -> review: Mapa, 15 README por area y receta de feature; enlaces y rutas verificados. https://github.com/Toscana-App/toscana-pastry/pull/259"
+        },
+        {
+          "at": "2026-12-31T19:56:38Z",
+          "by": "hermesito",
+          "text": "review -> done: PR #259 mergeado a main (99a5ce93) con CI en verde"
         }
       ]
     }
