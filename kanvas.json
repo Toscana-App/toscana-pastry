@@ -1710,7 +1710,14 @@
       "group": "CAL",
       "at": "2026-12-29T23:36:34Z",
       "by": "scrum-master",
-      "desc": "Problema: X-Request-Id solo en errores 500; /ready esta en la spec pero no existe y /health no toca la base. Evidencia: docs/specs/api_endpoints.md:86 define GET /api/v1/ready; backend/src/main.py:218 solo /health. Resultado esperado: request ID en toda respuesta, una linea de log por request sin datos personales y /ready que chequea la DB. Tamanio: S/M. Asignado: backend. Origen: informe RSK seccion 3 (API, errores y observabilidad). Separado de F5 (CAL-08): F5 es solo configuracion de logging. Estado: proposed."
+      "desc": "Problema: X-Request-Id solo en errores 500; /ready esta en la spec pero no existe y /health no toca la base. Evidencia: docs/specs/api_endpoints.md:86 define GET /api/v1/ready; backend/src/main.py:218 solo /health. Resultado esperado: request ID en toda respuesta, una linea de log por request sin datos personales y /ready que chequea la DB. Tamanio: S/M. Asignado: backend. Origen: informe RSK seccion 3 (API, errores y observabilidad). Separado de F5 (CAL-08): F5 es solo configuracion de logging. Estado: proposed.",
+      "notes": [
+        {
+          "at": "2026-12-31T04:00:20Z",
+          "by": "scrum-master",
+          "text": "Parcialmente hecho: GET /ready merged en main (PR #250, merge commit f084aa99, 2026-12-31 03:50 UTC). Quedan request ID en toda respuesta y una linea de log por request sin datos personales. CI-07 (PR #249) cerrada como duplicada de este alcance."
+        }
+      ]
     },
     {
       "id": "CAL-13",
@@ -1774,6 +1781,18 @@
       "at": "2026-12-29T23:36:34Z",
       "by": "scrum-master",
       "desc": "Problema: todos los worktrees usan por defecto la misma base de tests (que se vacia antes de cada test) y el mismo puerto/base de e2e; dos agentes a la vez se pisan. Evidencia: TEST_DATABASE_URL por defecto y puerto e2e 8100 en AGENTS.md. Resultado esperado: comandos que derivan base y puerto del worktree y rechazan usar los de otro worktree. Tamanio: S/M. Asignado: backend / tooling. Origen: informe RSK seccion 3 (Worktrees y agentes en paralelo). Incluye ADR 0013. Estado: proposed."
+    },
+
+    {
+      "id": "CAL-16",
+      "title": "Fix flaky test_clean_birthdate_accepts_valid_iso (UTC vs ART)",
+      "state": "proposed",
+      "group": "CAL",
+      "deps": [],
+      "at": "2026-12-31T04:00:20Z",
+      "by": "scrum-master",
+      "desc": "Test flaky: backend/tests/unit/domain/test_user_profile.py:96-97 calcula 'ayer' con datetime.date.today() (UTC en CI) y el dominio (backend/src/domain/profile.py:54) compara con local_today() (America/Argentina/Buenos_Aires). Entre las 00:00 y las 03:00 UTC, 'ayer' en UTC es hoy en ART y clean_birthdate lo rechaza como futuro (>= local_today()). Lo mismo afecta a test_clean_birthdate_rejects_future (l. 106). Resultado esperado: los tests usan local_today() (domain.dates) en vez de date.today(), sin cambiar el dominio. Tamanio: XS. Asignado: backend.",
+      "notes": []
     }
   ]
 }
