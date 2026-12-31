@@ -17,7 +17,7 @@ Instrucciones, inventarios y configuración van en los README, las specs o el c�
 ## Escribir uno
 
 - Archivo `NNNN-tema-corto.md`, en español, con el número siguiente al mayor. Mirar también los PRs abiertos.
-- Contexto, decisión, alternativas descartadas con su motivo y consecuencias.
+- Contexto, decisión, alternativas descartadas con su motivo y consecuencias, incluido qué tiene que seguir siendo cierto.
 - Nace como "Propuesta". Pasa a "Aceptada" cuando la confirma el product owner.
 - Agregar la fila en esta tabla.
 

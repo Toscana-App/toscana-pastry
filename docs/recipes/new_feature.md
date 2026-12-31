@@ -7,7 +7,7 @@ Para copiar patrones, `ingredients` es el ejemplo completo: API, dominio, reposi
 
 - Buscarla en el [mapa de módulos](../features/README.md), en `odd/tasks/` y en los PRs abiertos.
 - Leer su spec. Si no hay requerimiento, pedirlo.
-- Definir qué roles la usan y qué no puede ver cada uno.
+- Definir de quién es cada dato (del negocio o de un usuario), qué roles lo usan y qué no puede ver cada uno.
 
 ## 1. Dominio
 

@@ -28,8 +28,11 @@ Las `VITE_*` quedan fijas al compilar: cambiar una exige volver a construir el s
 
 ## Orden
 
-Migración compatible con la versión actual → backend → frontend. Un cambio que rompe el contrato se hace en dos entregas.
-Volver el código atrás no deshace una migración.
+Migración compatible con la versión actual → backend → frontend. Volver el código atrás no deshace una migración.
+
+Nada de esto es atómico: la versión anterior sigue atendiendo mientras se publica, y quien tenía el sitio abierto sigue
+usando el frontend viejo contra la API nueva. Por eso se agrega primero y se quita en una entrega posterior, tanto en
+columnas como en campos de la API.
 
 ## Después
 

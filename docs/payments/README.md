@@ -33,6 +33,9 @@ stateDiagram-v2
 Un pedido con pago pendiente vence a las 24 horas. El cálculo está en `is_payment_expired` y lo usan tanto el regreso del
 cliente como la tarea periódica.
 
+El código de respuesta del webhook decide si Mercado Pago vuelve a avisar: un fallo nuestro o del proveedor responde error
+para que reintente; un aviso ajeno o ya aplicado responde 200.
+
 ## Transferencia y efectivo
 
 - **Transferencia**: el cliente sube un comprobante y el admin lo confirma o rechaza. El archivo se valida por contenido,

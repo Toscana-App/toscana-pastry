@@ -20,6 +20,12 @@ El enlace mágico figura en las specs, pero no está implementado.
 - El frontend no lee ni guarda tokens. `lib/api.ts` renueva una vez ante un 401 y, si falla, avisa que la sesión terminó.
 - `get_current_user` también acepta `Authorization: Bearer`; el frontend no lo usa y el código nuevo no debe depender de eso.
 
+## Límites de uso
+
+Toda ruta que **sin sesión** envía mails, crea cuentas, comprueba una credencial o escribe en la base lleva su propio
+limitador. Excepciones actuales: el webhook de Mercado Pago, protegido por firma, y el cierre de sesión. El límite por IP no
+alcanza contra quien usa muchas: el login suma un bloqueo por email.
+
 ## Elegir el permiso de un endpoint
 
 | Dependencia | Deja pasar | Usarla para |

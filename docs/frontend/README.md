@@ -30,6 +30,8 @@ El portal, la calculadora y las pantallas de sesión tienen una estructura anter
 - **Precios**: se muestran, no se calculan. Para previsualizar se llama a `/pricing/preview`.
 - **Formularios**: `react-hook-form` con el esquema zod del módulo y los mismos límites que el backend. Se escribe en
   pesos y se envía en centavos con los helpers de `format.ts`.
+- **Escrituras**: no se reintentan solas. Una respuesta perdida se ve igual que un fallo, y repetirla puede duplicar la
+  operación. Solo se repite lo que lleva `Idempotency-Key`, con la misma clave.
 - **Tres estados siempre**: cargando, error y vacío. Un error de red nunca se muestra como lista vacía.
 - **Navegación**: `Link` y `useRouter` de `@/router/navigation`. Un `<a href="/…">` recarga la página y ESLint lo rechaza.
 - **Rutas con hijas**: el archivo padre es un layout y necesita `<Outlet />`; la página va en `index.tsx`.

@@ -22,6 +22,7 @@ Cobros y facturas están en [payments](../payments/README.md).
 3. **Reusar el cliente** `httpx.AsyncClient` y cerrarlo al apagar la API.
 4. **Falta de configuración**: la función se degrada con un 503 claro, no con un 500. Si es indispensable en producción, se
    valida en `validate_for_startup()`.
+   Un grupo de credenciales se define completo o vacío: a medias es un error de configuración.
 5. **Reintentar solo lo que es seguro repetir.**
 6. **Nada de secretos ni datos personales** en logs o mensajes de error.
 7. **Contrato entre servicios propios**: se prueba con el payload exacto que envía el backend contra el modelo del receptor.
