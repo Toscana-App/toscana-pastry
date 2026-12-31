@@ -53,6 +53,19 @@ from domain.repositories import PaymentExpiryStore
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
 
+def _unit_price(item_orm: OrderItemORM) -> Decimal:
+    """Unit price of a stored line.
+
+    Portal orders store unit_price; admin orders leave it NULL and keep the
+    line total in the snapshot, so derive the unit price from it.
+    """
+    if item_orm.unit_price is not None:
+        return Decimal(item_orm.unit_price)
+    if item_orm.snapshot and item_orm.quantity:
+        return _json_to_snapshot(item_orm.snapshot).rounded / item_orm.quantity
+    return Decimal("0")
+
+
 def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -> Order:
     if item_orms is None:
         item_orms = []
@@ -63,7 +76,7 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
                 product_id=item_orm.product_id,
                 product_name=item_orm.product_name,
                 quantity=item_orm.quantity,
-                unit_price=Decimal(item_orm.unit_price),
+                unit_price=_unit_price(item_orm),
                 portion_note=item_orm.portion_note,
                 variant_id=item_orm.variant_id,
                 variant_name=item_orm.variant_name,
