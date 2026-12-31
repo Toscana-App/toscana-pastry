@@ -1793,6 +1793,18 @@
       "by": "scrum-master",
       "desc": "Test flaky: backend/tests/unit/domain/test_user_profile.py:96-97 calcula 'ayer' con datetime.date.today() (UTC en CI) y el dominio (backend/src/domain/profile.py:54) compara con local_today() (America/Argentina/Buenos_Aires). Entre las 00:00 y las 03:00 UTC, 'ayer' en UTC es hoy en ART y clean_birthdate lo rechaza como futuro (>= local_today()). Lo mismo afecta a test_clean_birthdate_rejects_future (l. 106). Resultado esperado: los tests usan local_today() (domain.dates) en vez de date.today(), sin cambiar el dominio. Tamanio: XS. Asignado: backend.",
       "notes": []
+    },
+
+    {
+      "id": "CAL-17",
+      "title": "Single source of truth for StockStatus: sin re-derivar EMPTY/LOW/OK en SQL",
+      "state": "proposed",
+      "group": "CAL",
+      "deps": [],
+      "at": "2026-12-31T12:07:27Z",
+      "by": "scrum-master",
+      "desc": "Problema: la clasificacion EMPTY/LOW/OK esta dos veces: domain/stock.py (qty<=0 -> EMPTY) y _status_filter en sql_ingredient_repository.py (qty==0, cast REAL sobre String decimales). Divergen en el borde qty negativo. Evidencia: stock.py:13-18 vs sql_ingredient_repository.py:87-95. Resultado esperado: el dominio expresa el intervalo numerico por status y el repo lo traduce a predicado sin re-declarar la regla ni usar REAL; test guardián de bordes (0, umbral, bajo/sobre, negativo si construible). Sin cambio de contrato API ni migracion. ODD: odd/tasks/stock-status-single-source.md. Estado: proposed.",
+      "notes": []
     }
   ]
 }
