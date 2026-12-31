@@ -17,6 +17,7 @@ from main import app
 PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("GET", "/health"),
+        ("GET", "/ready"),
         # Google sign-in: nonce (login CSRF) and the ID token exchange.
         ("GET", "/api/v1/auth/google/nonce"),
         ("POST", "/api/v1/auth/google/signin"),
