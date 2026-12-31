@@ -3,8 +3,13 @@ from decimal import Decimal
 
 import pytest
 
-from domain.models import Ingredient
-from domain.stock import InsufficientStockError, apply_movement, stock_status
+from domain.models import Ingredient, StockStatus
+from domain.stock import (
+    InsufficientStockError,
+    apply_movement,
+    stock_status,
+    stock_status_interval,
+)
 
 
 def _ingredient(qty="0", threshold="0"):
@@ -39,6 +44,48 @@ def test_status_ok_above_threshold():
 
 def test_status_ok_with_zero_threshold():
     assert stock_status(Decimal("1"), Decimal("0")) is _ok()
+
+
+def test_status_empty_for_negative_qty():
+    assert stock_status(Decimal("-1"), Decimal("5")) is StockStatus.EMPTY
+
+
+def test_interval_empty_is_qty_up_to_zero_inclusive():
+    interval = stock_status_interval(StockStatus.EMPTY)
+    assert interval.lower.value is None
+    assert interval.upper.value == Decimal("0")
+    assert interval.upper.inclusive is True
+    assert interval.upper.is_threshold is False
+
+
+def test_interval_low_is_zero_exclusive_to_threshold_inclusive():
+    interval = stock_status_interval(StockStatus.LOW)
+    assert interval.lower.value == Decimal("0")
+    assert interval.lower.inclusive is False
+    assert interval.upper.is_threshold is True
+    assert interval.upper.inclusive is True
+
+
+def test_interval_ok_is_above_threshold_exclusive():
+    interval = stock_status_interval(StockStatus.OK)
+    assert interval.lower.is_threshold is True
+    assert interval.lower.inclusive is False
+    assert interval.upper.value is None
+
+
+def test_stock_status_agrees_with_interval_at_boundaries():
+    # The interval definition is the single authority: stock_status must
+    # classify every boundary qty exactly as its interval says.
+    cases = [
+        (Decimal("-1"), Decimal("5"), StockStatus.EMPTY),
+        (Decimal("0"), Decimal("5"), StockStatus.EMPTY),
+        (Decimal("4.99"), Decimal("5"), StockStatus.LOW),
+        (Decimal("5"), Decimal("5"), StockStatus.LOW),
+        (Decimal("5.01"), Decimal("5"), StockStatus.OK),
+        (Decimal("1"), Decimal("0"), StockStatus.OK),
+    ]
+    for qty, threshold, expected in cases:
+        assert stock_status(qty, threshold) is expected
 
 
 def _empty():

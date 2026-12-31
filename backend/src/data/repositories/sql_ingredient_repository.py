@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional, Sequence, Tuple
 
-from sqlalchemy import REAL, func, or_, select, update
+from sqlalchemy import Numeric, and_, func, literal, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.accent import build_search_pattern
@@ -20,6 +20,7 @@ from domain.models import (
     StockMovement,
     StockStatus,
 )
+from domain.stock import IntervalBound, stock_status_interval
 
 
 def _to_domain(orm: IngredientORM) -> Ingredient:
@@ -84,14 +85,37 @@ def _active_recipe_exists(ingredient_id: str):
     )
 
 
+_NUMERIC = Numeric(38, 18)
+
+
+def _bound_expression(bound: IntervalBound):
+    """Translate a domain interval bound into a SQL expression.
+
+    Threshold bounds read the row's low_stock_threshold column; literal
+    bounds become exact Numeric literals. Unbounded ends return None.
+    """
+    if bound.is_threshold:
+        return func.cast(IngredientORM.low_stock_threshold, _NUMERIC)
+    if bound.value is None:
+        return None
+    return literal(bound.value, _NUMERIC)
+
+
 def _status_filter(status: StockStatus):
-    qty = func.cast(IngredientORM.stock_qty, REAL)
-    threshold = func.cast(IngredientORM.low_stock_threshold, REAL)
-    if status is StockStatus.EMPTY:
-        return qty == 0
-    if status is StockStatus.LOW:
-        return (qty > 0) & (qty <= threshold)
-    return qty > threshold
+    """Persistence predicate for a StockStatus, translated from the domain
+    interval (domain.stock.stock_status_interval) -- the rule is never
+    re-declared here. Decimal strings are compared as Numeric, never float.
+    """
+    interval = stock_status_interval(status)
+    qty = func.cast(IngredientORM.stock_qty, _NUMERIC)
+    conditions = []
+    lower = _bound_expression(interval.lower)
+    if lower is not None:
+        conditions.append(qty >= lower if interval.lower.inclusive else qty > lower)
+    upper = _bound_expression(interval.upper)
+    if upper is not None:
+        conditions.append(qty <= upper if interval.upper.inclusive else qty < upper)
+    return conditions[0] if len(conditions) == 1 else and_(*conditions)
 
 
 class SQLIngredientRepository:

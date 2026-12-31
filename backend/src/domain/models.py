@@ -175,8 +175,9 @@ class Ingredient:
             )
         if self.price_per_unit < 0:
             raise ValueError("price_per_unit no puede ser negativo")
-        if self.stock_qty < 0:
-            raise ValueError("stock_qty no puede ser negativo")
+        # stock_qty may be negative on the read path: persisted rows can hold
+        # it (legacy/manual data) and stock_status classifies qty <= 0 as
+        # EMPTY. Write paths reject negatives (schemas, apply_movement).
         if self.low_stock_threshold < 0:
             raise ValueError("low_stock_threshold no puede ser negativo")
 
