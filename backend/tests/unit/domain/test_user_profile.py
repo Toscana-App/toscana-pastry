@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import pytest
 
+from domain.dates import local_today
 from domain.models import User, UserRole
 from domain.profile import (
     ProfileValidationError,
@@ -93,7 +94,10 @@ def test_clean_phone_rejects_invalid():
 def test_clean_birthdate_accepts_valid_iso():
     assert clean_birthdate("1990-05-14") == datetime.date(1990, 5, 14)
     assert clean_birthdate("1900-01-01") == datetime.date(1900, 1, 1)
-    yesterday = datetime.date.today() - datetime.timedelta(days=1)
+    # Relative to local_today() (ART), the date clean_birthdate rejects
+    # against: date.today() is UTC in CI, so between 00:00-03:00 UTC
+    # "yesterday" in UTC equals local_today() and was wrongly rejected.
+    yesterday = local_today() - datetime.timedelta(days=1)
     assert clean_birthdate(yesterday.isoformat()) == yesterday
 
 
@@ -103,7 +107,7 @@ def test_clean_birthdate_rejects_invalid_calendar_date():
 
 
 def test_clean_birthdate_rejects_future():
-    tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+    tomorrow = local_today() + datetime.timedelta(days=1)
     with pytest.raises(ProfileValidationError):
         clean_birthdate(tomorrow.isoformat())
     with pytest.raises(ProfileValidationError):
@@ -239,7 +243,7 @@ async def test_update_user_profile_invalid_values_raise():
     with pytest.raises(ProfileValidationError):
         await UpdateUserProfile(repo).execute(
             user.id,
-            birthdate=(datetime.date.today() + datetime.timedelta(days=1)).isoformat(),
+            birthdate=(local_today() + datetime.timedelta(days=1)).isoformat(),
         )
     with pytest.raises(ProfileValidationError):
         await UpdateUserProfile(repo).execute(user.id, birthdate="1899-12-31")
