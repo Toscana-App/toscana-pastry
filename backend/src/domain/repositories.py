@@ -498,6 +498,20 @@ class OrderTransitionStore(ABC):
         pass
 
     @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
     async def commit(self) -> None:
         pass
 
@@ -509,6 +523,57 @@ class OrderTransitionStore(ABC):
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
+        pass
+
+
+class OrderCancellationStore(ABC):
+    """US-CAN-01: writes of a cancellation or its request, in one commit.
+
+    The use case decides; the store persists under the lock it took.
+    """
+
+    @abstractmethod
+    async def lock_order(self, order_id: str) -> Optional[PortalOrder]:
+        pass
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """Status cancelled, who and why, coupon use back and an order event."""
+
+    @abstractmethod
+    async def mark_cancel_requested(
+        self,
+        order_id: str,
+        *,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: str,
+        at: datetime,
+    ) -> None:
+        pass
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: str, at: datetime
+    ) -> bool:
+        """Drop a pending request of a `new` order; False if there was none."""
+
+    @abstractmethod
+    async def commit(self) -> None:
+        pass
+
+    @abstractmethod
+    async def rollback(self) -> None:
         pass
 
 
@@ -608,6 +673,20 @@ class ReceiptVerificationStore(ABC):
     lock_order devuelve el Order del portal (domain/order.py), que
     lleva el estado de pago (O2) y los campos de comprobante (O5/S2).
     """
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
 
     @abstractmethod
     async def lock_order(self, order_id: str) -> Any:

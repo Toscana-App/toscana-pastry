@@ -1,5 +1,7 @@
+import datetime
 import uuid
 
+from domain.cancellation import CancelledBy
 from domain.delivery import DeliveryLinkState
 from domain.order import Order
 from domain.order_states import OrderStatus, transition
@@ -55,6 +57,16 @@ class RejectReceipt:
                 await restore_order_stock(order, store)
 
             await store.set_status(order.id, order.status)
+            # US-CAN-01: Toscana cancelled it; the coupon use comes back.
+            await store.mark_cancelled(
+                order.id,
+                by=CancelledBy.ADMIN,
+                previous_status=previous_status,
+                reason=None,
+                note=None,
+                actor_id=None,
+                at=datetime.datetime.now(datetime.UTC),
+            )
             await store.set_payment(
                 order.id,
                 reference=None,

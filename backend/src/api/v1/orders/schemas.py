@@ -55,6 +55,22 @@ class OrderItemSchema(BaseModel):
     total: Decimal
 
 
+# Same values as domain.cancellation.CancelledBy.
+CancelledByName = Literal["customer", "admin", "system"]
+# Same values as domain.cancellation.CANCEL_REASONS.
+CancelReason = Literal["Me equivoqué al pedir", "Cambié la fecha", "Otro motivo"]
+MAX_CANCEL_NOTE_LENGTH = 200
+
+
+class CancelOwnOrderRequest(BaseModel):
+    """US-CAN-01 S1: both optional; a note only with "Otro motivo"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: CancelReason | None = None
+    note: str | None = Field(default=None, max_length=MAX_CANCEL_NOTE_LENGTH)
+
+
 class TransferInstructions(BaseModel):
     """US-TRA-01 S6: where and how much to transfer, computed on the server."""
 
@@ -85,6 +101,9 @@ class OrderDetailSchema(BaseModel):
     receipt_uploaded_at: dt.datetime | None = None
     receipt_viewed_at: dt.datetime | None = None
     transfer_instructions: TransferInstructions | None = None
+    # US-CAN-01 T7: the customer sees their request and who cancelled.
+    cancel_requested: bool = False
+    cancelled_by: CancelledByName | None = None
 
 
 class OrderListSchema(BaseModel):
@@ -252,6 +271,11 @@ class OrderListItem(BaseModel):
     receipt_content_type: Optional[str] = None
     receipt_uploaded_at: Optional[str] = None
     receipt_viewed_at: Optional[str] = None
+    # US-CAN-01: a pending customer request, and money after a cancel.
+    cancel_requested: bool = False
+    cancelled_by: CancelledByName | None = None
+    cancel_reason: str | None = None
+    paid_after_cancel: bool = False
 
 
 class OrderListResponse(BaseModel):
@@ -286,6 +310,12 @@ class OrderDetailResponse(BaseModel):
     receipt_content_type: Optional[str] = None
     receipt_uploaded_at: Optional[str] = None
     receipt_viewed_at: Optional[str] = None
+    # US-CAN-01 T7: the admin sees the whole request, note included.
+    cancel_requested_at: Optional[str] = None
+    cancelled_by: CancelledByName | None = None
+    cancel_reason: str | None = None
+    cancel_note: str | None = None
+    paid_after_cancel: bool = False
 
 
 class OrderPreviewItemResponse(BaseModel):

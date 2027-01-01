@@ -1249,6 +1249,52 @@ async def case_t1(ctx: Ctx) -> None:
     check(mine.json()["transfer_instructions"] == instructions, "T1: Mis pedidos difiere")
 
 
+# --------------------------------------------------------------------------
+# X — cancelacion del cliente (US-CAN-01)
+# --------------------------------------------------------------------------
+
+
+async def case_x1(ctx: Ctx) -> None:
+    # GIVEN un pedido cash nuevo del cliente A
+    created = await create_order(ctx.cust_a, ctx.product_id)
+    check(created.status_code == 200, f"X1: creacion {created.status_code}")
+    code, order_id = created.json()["code"], created.json()["id"]
+    # WHEN el cliente B intenta cancelarlo y despues lo cancela A
+    foreign = await ctx.cust_b.post(f"/api/v1/orders/mine/{code}/cancel", json={})
+    check(foreign.status_code == 404, f"X1: ajeno {foreign.status_code} != 404")
+    resp = await ctx.cust_a.post(
+        f"/api/v1/orders/mine/{code}/cancel", json={"reason": "Cambié la fecha"}
+    )
+    # THEN queda cancelado por el cliente y Toscana ya no lo confirma
+    check(resp.status_code == 200, f"X1: cancelar {resp.status_code} {resp.text[:200]}")
+    check(resp.json()["status"] == "cancelled", "X1: status != cancelled")
+    check(resp.json()["cancelled_by"] == "customer", "X1: cancelled_by != customer")
+    await _expect_invalid(ctx, order_id, "cancelled", "confirmed", "X1")
+
+
+async def case_x2(ctx: Ctx) -> None:
+    # GIVEN un pedido de Mercado Pago con el pago en curso
+    order_id = await _new_order(ctx, payment_method=MP)
+    total = str(await order_total_pesos(ctx.admin, order_id))
+    payment_id = f"mp-{uuid.uuid4().hex[:8]}"
+    await register_payment(ctx.mock_base, payment_id, order_id, "pending", total)
+    check((await send_webhook(ctx.public, payment_id=payment_id)).status_code == 200, "X2: webhook pending")
+    mine = await ctx.cust_a.get("/api/v1/orders/mine")
+    code = next(o["code"] for o in mine.json()["orders"] if o["id"] == order_id)
+    # WHEN el cliente cancela: queda como solicitud
+    resp = await ctx.cust_a.post(f"/api/v1/orders/mine/{code}/cancel", json={})
+    check(resp.status_code == 200, f"X2: cancelar {resp.status_code}")
+    check(resp.json()["status"] == "new" and resp.json()["cancel_requested"], "X2: no quedo como solicitud")
+    # THEN Toscana no puede confirmar hasta descartarla
+    blocked = await patch_status(ctx.admin, order_id, "confirmed")
+    check(blocked.status_code == 409, f"X2: confirmar {blocked.status_code} != 409")
+    check(blocked.json()["code"] == "cancel_request_pending", "X2: code")
+    dismissed = await ctx.admin.post(f"/api/v1/orders/{order_id}/cancel-request/dismiss")
+    check(dismissed.status_code == 200, f"X2: descartar {dismissed.status_code}")
+    confirmed = await patch_status(ctx.admin, order_id, "confirmed")
+    check(confirmed.status_code == 200, f"X2: confirmar tras descartar {confirmed.status_code}")
+
+
 CASES: list[tuple[str, str, CaseFn]] = [
     ("A1", "creacion cash con precio derivado", case_a1),
     ("A2", "order window cerrado", case_a2),
@@ -1299,6 +1345,8 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
     ("T1", "datos para transferir: metodos, monto y concepto", case_t1),
+    ("X1", "cliente cancela su pedido cash; ajeno 404", case_x1),
+    ("X2", "cancelar con Mercado Pago en curso: solicitud, 409 y descartar", case_x2),
     ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
     ("S2", "pedido de admin con sabor en el resumen semanal", case_s2),
     ("S3", "presupuesto con sabor convertido en pedido", case_s3),

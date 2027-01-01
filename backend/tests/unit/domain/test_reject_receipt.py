@@ -95,6 +95,10 @@ class FakeReceiptStore:
     async def set_status(self, order_id, status):
         self.status_set = status
 
+    async def mark_cancelled(self, order_id, **kwargs):
+        self.calls.append("mark_cancelled") if hasattr(self, "calls") else None
+        self.cancellations = [*getattr(self, "cancellations", []), kwargs]
+
     async def set_payment(self, order_id, *, reference, status, paid_at):
         self.payment_set = (reference, status, paid_at)
 
@@ -236,3 +240,12 @@ async def test_reject_never_pays():
     assert result.paid_at is None
     assert not result.paid
     assert result.payment_reference is None
+
+
+async def test_reject_records_an_admin_cancellation():
+    """US-CAN-01: a rejected receipt cancels as Toscana, coupon use back."""
+    store = FakeReceiptStore(_order(), [_ing("flour", "1000")])
+    await RejectReceipt(store, FakeDeliveryLinks()).execute("o1")
+    [cancellation] = store.cancellations
+    assert cancellation["by"] == "admin"
+    assert cancellation["previous_status"] == "new"

@@ -169,6 +169,11 @@ class Order:
     receipt_content_type: str | None = None
     receipt_uploaded_at: datetime.datetime | None = None
     receipt_viewed_at: datetime.datetime | None = None
+    # US-CAN-01: cancellation data (see domain/cancellation.py).
+    cancel_requested_at: datetime.datetime | None = None
+    cancelled_by: str | None = None
+    cancel_reason: str | None = None
+    cancel_note: str | None = None
 
     items: tuple[OrderItem, ...] = field(default=(), compare=False)
     snapshots: dict[str, OrderItemSnapshot] = field(default_factory=dict, compare=False)
@@ -191,6 +196,11 @@ class Order:
             raise ValueError(
                 "El comprobante solo existe para pedidos con pago por transferencia"
             )
+
+    @property
+    def paid_after_cancel(self) -> bool:
+        """US-CAN-01 S8: money came in for an order already cancelled."""
+        return self.status == "cancelled" and self.paid
 
     @property
     def total(self) -> Decimal:

@@ -392,3 +392,49 @@ class TestRlsContextPlumbing:
         await set_rls_context(db, _FakeUser("user-1", UserRole.ADMIN))
         await set_rls_webhook_order(db, "order-9")
         assert db.calls == []
+
+
+class TestRlsCustomerCancellation:
+    """US-CAN-01: the customer's cancel writes pass RLS only on their own order."""
+
+    async def test_owner_cancels_and_logs_but_not_on_another_order(self, rls_seed):
+        conn = await _app_connect()
+        try:
+            await _set_ctx(conn, role="customer", user_id=rls_seed["user_a"])
+            now = datetime.datetime.now(datetime.UTC)
+            for order_id, allowed in (
+                (rls_seed["order_a"], True),
+                (rls_seed["order_b"], False),
+            ):
+                async with conn.transaction():
+                    locked = await conn.fetchval(
+                        "SELECT id FROM orders WHERE id = $1 FOR UPDATE", order_id
+                    )
+                    updated = await conn.execute(
+                        "UPDATE orders SET status = 'cancelled',"
+                        " cancelled_by = 'customer' WHERE id = $1",
+                        order_id,
+                    )
+                    assert (locked is not None) is allowed
+                    assert updated == ("UPDATE 1" if allowed else "UPDATE 0")
+                    if allowed:
+                        await conn.execute(
+                            "INSERT INTO order_events (id, order_id, type, payload,"
+                            " created_at) VALUES ($1, $2, 'cancelled', '{}', $3)",
+                            f"cancel-{order_id}",
+                            order_id,
+                            now,
+                        )
+                    else:
+                        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                            async with conn.transaction():
+                                await conn.execute(
+                                    "INSERT INTO order_events (id, order_id, type,"
+                                    " payload, created_at)"
+                                    " VALUES ($1, $2, 'cancelled', '{}', $3)",
+                                    f"cancel-{order_id}",
+                                    order_id,
+                                    now,
+                                )
+        finally:
+            await conn.close()

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
+from domain.cancellation import CancelledBy
 from domain.order_states import OrderStatus, is_known_status
 from domain.payment_states import (
     PaymentStatus,
@@ -100,6 +101,12 @@ class Order:
     receipt_uploaded_at: datetime.datetime | None = None
     receipt_viewed_at: datetime.datetime | None = None
     receipt_deleted_at: datetime.datetime | None = None
+    # US-CAN-01: a pending request keeps the order `new`; `cancelled_by` says
+    # who cancelled it.
+    cancel_requested_at: datetime.datetime | None = None
+    cancelled_by: CancelledBy | None = None
+    cancel_reason: str | None = None
+    cancel_note: str | None = None
     created_at: datetime.datetime = field(
         default_factory=lambda: datetime.datetime.now(datetime.UTC)
     )
@@ -145,6 +152,23 @@ class Order:
 
     def has_current_receipt(self) -> bool:
         return self.receipt_file is not None and self.receipt_deleted_at is None
+
+    def counts_as_paid_for_cancellation(self) -> bool:
+        """US-CAN-01 S4: money may have moved, so a cancel becomes a request.
+
+        Approved payment, Mercado Pago in progress (decision 5) or a current
+        transfer receipt not rejected (PC1). Cash never counts.
+        """
+        if self.paid_at is not None:
+            return True
+        if self.payment_method is PaymentMethod.MERCADOPAGO:
+            return self.payment_status == PaymentStatus.PENDING
+        if self.payment_method is PaymentMethod.TRANSFER:
+            return (
+                self.has_current_receipt()
+                and self.payment_status != PaymentStatus.REJECTED
+            )
+        return False
 
     def awaits_transfer(self) -> bool:
         """US-TRA-01: a transfer order still new and without a current receipt."""

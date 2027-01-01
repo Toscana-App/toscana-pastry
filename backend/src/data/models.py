@@ -816,11 +816,22 @@ class OrderORM(Base):
     receipt_uploaded_at = Column(DateTime(timezone=True), nullable=True)
     receipt_viewed_at = Column(DateTime(timezone=True), nullable=True)
     receipt_deleted_at = Column(DateTime(timezone=True), nullable=True)
+    # US-CAN-01 (0038): a pending request keeps the order `new`.
+    cancel_requested_at = Column(DateTime(timezone=True), nullable=True)
+    cancelled_by = Column(String(10), nullable=True)
+    cancel_reason = Column(String(40), nullable=True)
+    cancel_note = Column(String(200), nullable=True)
     order_items = relationship(
         "OrderItemORM", back_populates="order", cascade="all, delete-orphan"
     )
 
-    __table_args__ = (Index("ix_orders_date_status", "date", "status"),)
+    __table_args__ = (
+        Index("ix_orders_date_status", "date", "status"),
+        CheckConstraint(
+            "cancelled_by IN ('customer', 'admin', 'system')",
+            name="ck_orders_cancelled_by",
+        ),
+    )
 
 
 class OrderWindowORM(Base):

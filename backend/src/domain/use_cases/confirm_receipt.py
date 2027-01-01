@@ -1,5 +1,6 @@
 import uuid
 
+from domain.cancellation import CancelRequestPendingError
 from domain.order import Order
 from domain.order_states import OrderStatus, transition
 from domain.payment_states import PaymentStatus
@@ -35,6 +36,9 @@ class ConfirmReceipt:
                 raise ReceiptPaymentNotPendingError()
             if order.status not in (OrderStatus.NEW, OrderStatus.CONFIRMED):
                 raise ReceiptOrderNotReceivableError()
+            if order.cancel_requested_at is not None:
+                # US-CAN-01 decision 6: accept or dismiss the request first.
+                raise CancelRequestPendingError()
 
             order.mark_manual_payment(reference)
 
