@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from domain.budgets import IVA_PCT, Budget
 from domain.pdf import format_money_peso
+from domain.tags import visible_tags
 
 WHATSAPP_DAILY_LIMIT = 30
 
@@ -46,11 +47,9 @@ def budget_whatsapp_message(budget: Budget, business_name: str, share_url: str) 
     lines.append(share_url)
     lines.append("")
     for item in budget.items:
-        name = (
-            f"{item.display_name} ({', '.join(item.tags)})"
-            if item.tags
-            else item.display_name
-        )
+        # An older budget may still carry "Sin TACC" in its copy.
+        tags = visible_tags(item.tags)
+        name = f"{item.display_name} ({', '.join(tags)})" if tags else item.display_name
         lines.append(f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}")
     lines.append("")
     lines.append(f"Total: {format_money_peso(totals.total_venta)}")

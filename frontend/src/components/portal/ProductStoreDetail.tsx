@@ -22,6 +22,7 @@ import type { Ga4Item, VariantQty } from "@/lib/ga4-ecommerce";
 import { addCartItem, addCartItems } from "@/services/cartService";
 import { fetchStoreDetail } from "@/services/storeService";
 import type { StoreProductDetail, StoreVariant } from "@/types/pricing";
+import { visibleTags } from "@/modules/shared/forbidden-tags";
 import { VariantQtyPicker } from "./VariantQtyPicker";
 
 /**
@@ -220,7 +221,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
             <Badge colorPalette="brand" variant="subtle">
               {detail.category}
             </Badge>
-            {(detail.tags ?? []).map((tag) => (
+            {visibleTags(detail.tags).map((tag) => (
               <Badge key={tag} colorPalette="gray" variant="outline">
                 {tag}
               </Badge>

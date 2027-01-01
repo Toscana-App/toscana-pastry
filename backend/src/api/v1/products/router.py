@@ -87,6 +87,7 @@ from domain.repositories import (
     SettingsRepository,
 )
 from domain.store_variants import StoreVariant, cheapest, price_store_variants
+from domain.tags import is_forbidden_tag, visible_tags
 from domain.use_cases import (
     CreateProduct,
     GetSettings,
@@ -500,7 +501,7 @@ async def list_products(
                     "description": row.product.description,
                     "image_url": _image_url(storage, row.product.image_key),
                     "image_placeholder": row.product.image_placeholder,
-                    "tags": list(row.product.tags),
+                    "tags": visible_tags(row.product.tags),
                     "price": money_str(row.price),
                     "price_per_serving": money_str(row.product_price.per_serving),
                     "complete": True,
@@ -560,6 +561,8 @@ async def list_product_tags(
     current_user: User = Depends(require_admin_or_audience),
 ):
     rows = await repo.tag_counts(published_only=current_user.role != UserRole.ADMIN)
+    # A leftover "Sin TACC" never becomes a filter chip.
+    rows = [row for row in rows if not is_forbidden_tag(row[0])]
     ordered = sorted(rows, key=lambda row: (row[0].lower(), row[0]))
     return ProductTagsResponse(
         tags=[ProductTagCount(name=name, count=count) for name, count in ordered]
@@ -611,7 +614,7 @@ async def get_product(
             "description": product.description,
             "image_url": _image_url(storage, product.image_key),
             "image_placeholder": product.image_placeholder,
-            "tags": list(product.tags),
+            "tags": visible_tags(product.tags),
             "price": money_str(row.price),
             "servings": product.servings,
             "prep_time_min": product.prep_time_min,

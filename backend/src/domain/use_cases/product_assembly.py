@@ -2,6 +2,7 @@ from typing import Dict, List, Optional, Sequence
 
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Variant
 from domain.pricing import calculate_price
+from domain.tags import ForbiddenTagError, new_forbidden_tags
 from domain.variants import VariantDraft
 
 
@@ -31,6 +32,13 @@ def assemble_product(
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
+    # Toscana has no "Sin TACC" certification: no new tag may promise it.
+    # One saved before this rule stays (hidden in the store), so the product
+    # can still be edited.
+    if tags is not None and new_forbidden_tags(
+        tags, existing.tags if existing is not None else ()
+    ):
+        raise ProductValidationError(str(ForbiddenTagError()))
     if existing is None:
         name = name or ""
         category = category or ""

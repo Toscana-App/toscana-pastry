@@ -113,7 +113,7 @@ class TestBudgetWhatsAppMessage:
                     2,
                     Decimal("775"),
                     None,
-                    ("sin gluten", "sin lactosa"),
+                    ("keto", "sin lactosa"),
                 ),
             ),
             Decimal("100"),
@@ -129,7 +129,26 @@ class TestBudgetWhatsAppMessage:
             status="enviado",
         )
         msg = budget_whatsapp_message(budget, "Toscana Pastry", "http://x/api/v1/pdf/t")
-        assert "2 x Torta de Limón (sin gluten, sin lactosa) — $3.100,00" in msg
+        assert "2 x Torta de Limón (keto, sin lactosa) — $3.100,00" in msg
+
+    def test_un_tag_sin_tacc_viejo_no_se_muestra(self):
+        items, _totals = derive_budget_items(
+            (("p1", "Torta de Limón", 2, Decimal("775"), None, ("Sin TACC", "keto")),),
+            Decimal("100"),
+        )
+        budget = Budget(
+            customer_id="c1",
+            customer_name="María Fernanda",
+            customer_phone="5491155556789",
+            items=items,
+            margin_pct=Decimal("100"),
+            seq="#00001",
+            version=1,
+            status="enviado",
+        )
+        msg = budget_whatsapp_message(budget, "Toscana Pastry", "http://x/api/v1/pdf/t")
+        assert "2 x Torta de Limón (keto) — $3.100,00" in msg
+        assert "TACC" not in msg
 
     def test_item_sin_tags_no_muestra_parentesis(self):
         budget = _budget()

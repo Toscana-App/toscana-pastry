@@ -767,14 +767,14 @@ async def test_create_product_with_tags_persists_and_returns_them(client):
         client,
         headers,
         "Torta Sin TACC",
-        ["sin gluten", "vegano"],
+        ["keto", "vegano"],
         flour_id=flour["id"],
     )
-    assert product["tags"] == ["sin gluten", "vegano"]
+    assert product["tags"] == ["keto", "vegano"]
     detail = (
         await client.get(f"/api/v1/products/{product['id']}", headers=headers)
     ).json()
-    assert detail["tags"] == ["sin gluten", "vegano"]
+    assert detail["tags"] == ["keto", "vegano"]
 
 
 @pytest.mark.asyncio
@@ -850,9 +850,9 @@ async def test_create_product_normalizes_tag_whitespace(client):
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     product = await _create_tagged_product(
-        client, headers, "Torta", ["  sin gluten  "], flour_id=flour["id"]
+        client, headers, "Torta", ["  keto  "], flour_id=flour["id"]
     )
-    assert product["tags"] == ["sin gluten"]
+    assert product["tags"] == ["keto"]
 
 
 @pytest.mark.asyncio
@@ -865,11 +865,11 @@ async def test_patch_product_replaces_tags(client):
     )
     response = await client.patch(
         f"/api/v1/products/{product['id']}",
-        json={"tags": ["sin gluten", "sin lactosa"]},
+        json={"tags": ["keto", "sin lactosa"]},
         headers=headers,
     )
     assert response.status_code == 200
-    assert response.json()["tags"] == ["sin gluten", "sin lactosa"]
+    assert response.json()["tags"] == ["keto", "sin lactosa"]
 
 
 @pytest.mark.asyncio
@@ -915,7 +915,7 @@ async def test_list_filter_by_single_tag(client):
         client, headers, "Prod A", ["vegano"], flour_id=flour["id"]
     )
     await _create_tagged_product(
-        client, headers, "Prod B", ["sin gluten"], flour_id=flour["id"]
+        client, headers, "Prod B", ["keto"], flour_id=flour["id"]
     )
     await _create_tagged_product(client, headers, "Prod C", [], flour_id=flour["id"])
 
@@ -933,14 +933,14 @@ async def test_list_filter_by_two_tags_uses_and_semantics(client):
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     await _create_tagged_product(
-        client, headers, "Ambas", ["vegano", "sin gluten"], flour_id=flour["id"]
+        client, headers, "Ambas", ["vegano", "keto"], flour_id=flour["id"]
     )
     await _create_tagged_product(
         client, headers, "Una", ["vegano"], flour_id=flour["id"]
     )
 
     response = await client.get(
-        "/api/v1/products?tags=vegano&tags=sin%20gluten", headers=headers
+        "/api/v1/products?tags=vegano&tags=keto", headers=headers
     )
     assert response.status_code == 200
     body = response.json()
@@ -998,7 +998,7 @@ async def test_tags_endpoint_returns_counts_sorted(client):
     await _set_settings(client, headers)
     flour = await _create_ingredient(client, headers, "Harina")
     await _create_tagged_product(
-        client, headers, "Prod A", ["vegano", "sin gluten"], flour_id=flour["id"]
+        client, headers, "Prod A", ["vegano", "keto"], flour_id=flour["id"]
     )
     await _create_tagged_product(
         client, headers, "Prod B", ["vegano"], flour_id=flour["id"]
@@ -1009,7 +1009,7 @@ async def test_tags_endpoint_returns_counts_sorted(client):
     assert response.status_code == 200
     assert response.json() == {
         "tags": [
-            {"name": "sin gluten", "count": 1},
+            {"name": "keto", "count": 1},
             {"name": "vegano", "count": 2},
         ]
     }

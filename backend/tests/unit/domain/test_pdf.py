@@ -52,7 +52,7 @@ class TestBudgetPdfPayload:
                     2,
                     Decimal("775"),
                     None,
-                    ("sin gluten", "vegano"),
+                    ("keto", "vegano"),
                 ),
             ),
             Decimal("100"),
@@ -68,7 +68,25 @@ class TestBudgetPdfPayload:
             status="enviado",
         )
         payload = budget_pdf_payload(budget, "Toscana Pastry", "")
-        assert payload["items"][0]["tags"] == ["sin gluten", "vegano"]
+        assert payload["items"][0]["tags"] == ["keto", "vegano"]
+
+    def test_payload_no_lleva_un_tag_sin_gluten_viejo(self):
+        items, _totals = derive_budget_items(
+            (("p1", "Torta", 1, Decimal("775"), None, ("sin gluten", "vegano")),),
+            Decimal("100"),
+        )
+        budget = Budget(
+            customer_id="c1",
+            customer_name="Ana",
+            customer_phone="5491155556789",
+            items=items,
+            margin_pct=Decimal("100"),
+            seq="#00001",
+            version=1,
+            status="enviado",
+        )
+        payload = budget_pdf_payload(budget, "Toscana Pastry", "")
+        assert payload["items"][0]["tags"] == ["vegano"]
 
     def test_payload_sin_tags_da_lista_vacia(self):
         payload = budget_pdf_payload(_budget(), "T", "")

@@ -4,6 +4,7 @@ import httpx
 
 from domain.budgets import IVA_PCT, Budget
 from domain.pdf import InvoicePdfRenderer, PdfRenderer
+from domain.tags import visible_tags
 
 PDF_REQUEST_TIMEOUT_SECONDS = 30.0
 # Upper bound on a rendered PDF held in memory (US-SEC-10, P12). The largest
@@ -35,7 +36,8 @@ def budget_pdf_payload(budget: Budget, business_name: str, footer_text: str) -> 
             {
                 "product_name": it.display_name,
                 "qty": it.qty,
-                "tags": list(it.tags),
+                # An older budget may still carry "Sin TACC" in its copy.
+                "tags": visible_tags(it.tags),
                 "unit_selling": str(it.unit_selling),
                 "line_selling": str(it.line_selling),
             }

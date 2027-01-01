@@ -276,3 +276,23 @@ describe("ProductsCatalog (contrato de tienda T3)", () => {
     expect(screen.queryByRole("img", { name: /Imagen de/ })).not.toBeInTheDocument()
   })
 });
+
+describe("ProductsCatalog (no Sin TACC tags)", () => {
+  beforeEach(() => {
+    auth.role = "customer"
+    store.list.mockReset()
+    store.list.mockResolvedValue({
+      audience: "consumidor_final",
+      products: [{ ...ROW, tags: ["Sin TACC", "vegano"] }],
+      total: 1,
+      categories: [],
+    })
+  })
+
+  it("offers no Sin TACC or Sin gluten chip or badge", async () => {
+    renderWithProviders(<ProductsCatalog />)
+
+    expect(await screen.findByRole("button", { name: "vegano" })).toBeInTheDocument()
+    expect(screen.queryByText(/sin tacc|sin gluten/i)).not.toBeInTheDocument()
+  })
+})

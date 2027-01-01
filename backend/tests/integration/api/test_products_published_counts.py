@@ -137,8 +137,8 @@ async def test_tags_group_spellings_case_insensitively(client, db_session):
     """The tag filter ignores case, so its chips and counts must too."""
     for name, tags in (
         ("Muffin", ["Vegano"]),
-        ("Brownie", ["Sin TACC", "sin tacc"]),
-        ("Alfajor", ["sin TACC"]),
+        ("Brownie", ["Keto", "keto"]),
+        ("Alfajor", ["KETO"]),
     ):
         db_session.add(
             ProductORM(
@@ -162,4 +162,4 @@ async def test_tags_group_spellings_case_insensitively(client, db_session):
     tags = response.json()["tags"]
     counts = {tag["name"].lower(): tag["count"] for tag in tags}
     assert len(tags) == len(counts)
-    assert counts == {"oculto": 1, "sin tacc": 2, "vegano": 3}
+    assert counts == {"oculto": 1, "keto": 2, "vegano": 3}

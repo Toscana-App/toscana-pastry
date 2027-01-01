@@ -29,6 +29,7 @@ import { addCartItem } from "@/services/cartService";
 import { fetchStoreList } from "@/services/storeService";
 import { downloadPricelistCSV, downloadPricelistPDF } from "@/services/pricingService";
 import type { Audience, Product } from "@/types/pricing";
+import { visibleTags } from "@/modules/shared/forbidden-tags";
 
 function audienceLabel(audience: Audience): string {
   return audience === "revendedores" ? "Revendedores" : "Consumidor final";
@@ -122,7 +123,7 @@ export function ProductsCatalog() {
           setTagOptions((previous) => {
             const merged = new Set(previous);
             for (const product of visible) {
-              for (const tag of product.tags ?? []) merged.add(tag);
+              for (const tag of visibleTags(product.tags)) merged.add(tag);
             }
             return Array.from(merged).sort((a, b) =>
               a.toLowerCase().localeCompare(b.toLowerCase()),
@@ -386,7 +387,7 @@ export function ProductsCatalog() {
                           <Text fontSize="sm" color="fg.muted">
                             {product.category}
                           </Text>
-                          {(product.tags ?? []).map((tag) => (
+                          {visibleTags(product.tags).map((tag) => (
                             <Badge key={tag} size="xs" variant="outline" colorPalette="gray">
                               {tag}
                             </Badge>
