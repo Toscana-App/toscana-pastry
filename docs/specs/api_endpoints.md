@@ -333,6 +333,15 @@ api/presentation/routers/
 
 `POST /api/v1/orders/` con `payment_method=transfer` sin cuenta cargada → 422 `{code: "transfer_not_available", detail: "La transferencia no está disponible. Elegí otro medio de pago."}`.
 
+### Datos del local (US-ENT-01, `odd/tasks/us-ent-01-envio-o-retiro.md`)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| GET | `/api/v1/storefront` | Dirección y horario de retiro para el checkout. | — → `{pickup_address, pickup_hours}` | 200 / 401 | Con sesión (cualquier rol; no es ruta pública). Campos en `null` hasta que el admin los carga: el checkout muestra "Te pasamos la dirección por WhatsApp." |
+| GET | `/api/v1/admin/storefront-settings` | Datos del local (admin). | — → `{pickup_address, pickup_hours, updated_at, updated_by}` o `null` | 200 / 401 / 403 / 429 | `updated_by` es el email. 30 pedidos por minuto por usuario. |
+| PUT | `/api/v1/admin/storefront-settings` | Guarda los datos del local (admin). | `{pickup_address, pickup_hours}` → lo guardado | 200 / 401 / 403 / 422 / 429 | `extra="forbid"`. Los dos obligatorios, sin espacios alrededor, hasta 200 caracteres cada uno. 422 con `loc` en el campo y mensaje en castellano. |
+
+`POST /api/v1/orders/`: `delivery_mode` es obligatorio (sin él → 422); con `pickup` el pedido se guarda sin dirección aunque se mande una.
+
 ### Pagos (Mercado Pago, contratos safe mode)
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|

@@ -549,3 +549,36 @@ class TestTransferNeedsAnAccount:
             ORDERS, json=_body(product_id, payment_method="transfer"), headers=_h()
         )
         assert response.status_code == 200, response.text
+
+
+class TestDeliveryModeIsRequired:
+    """US-ENT-01 T4: nothing preselects the delivery mode, so the API asks for it."""
+
+    async def test_missing_delivery_mode_is_a_422(self, client, product_id):
+        body = _body(product_id)
+        del body["delivery_mode"]
+
+        response = await client.post(ORDERS, json=body, headers=_h())
+
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", "delivery_mode"]
+
+    async def test_pickup_with_an_address_is_stored_without_it(
+        self, client, product_id
+    ):
+        response = await client.post(
+            ORDERS,
+            json=_body(
+                product_id,
+                delivery_mode="pickup",
+                delivery_address="Calle Falsa 123",
+            ),
+            headers=_h(),
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["delivery_mode"] == "pickup"
+        assert body["delivery_address"] is None
+        mine = await client.get(f"/api/v1/orders/mine/{body['code']}")
+        assert mine.json()["delivery_address"] is None

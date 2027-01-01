@@ -30,6 +30,7 @@ from domain.models import (
 )
 from domain.order import Order as PortalOrder
 from domain.orders import Customer, Order, WeeklyProductTotal
+from domain.storefront import StoredStorefrontSettings, StorefrontSettings
 
 
 class UserRepository(ABC):
@@ -183,6 +184,20 @@ class TransferAccountRepository(ABC):
 
         Saving the same values writes nothing.
         """
+
+
+class StorefrontSettingsRepository(ABC):
+    """Port of the storefront settings (US-ENT-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredStorefrontSettings]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self, settings: StorefrontSettings, *, user_id: str, now: datetime
+    ) -> StoredStorefrontSettings:
+        pass
 
 
 class TenantRepository(ABC):

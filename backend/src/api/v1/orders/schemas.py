@@ -131,7 +131,8 @@ class PortalOrderCreateRequest(BaseModel):
     )
     date: dt.datetime
     phone: str = Field(..., min_length=1, max_length=30, pattern=r"^\+?\d{10,15}$")
-    delivery_mode: PortalDeliveryMode = "delivery"
+    # US-ENT-01 S6: required; checkout preselects nothing (D-D3).
+    delivery_mode: PortalDeliveryMode
     delivery_address: str | None = Field(
         default=None, max_length=MAX_DELIVERY_ADDRESS_LENGTH
     )

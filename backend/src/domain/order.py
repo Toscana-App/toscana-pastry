@@ -25,6 +25,17 @@ class DeliveryMode(StrEnum):
     DELIVERY = "delivery"
     PICKUP = "pickup"
 
+    @property
+    def label(self) -> str:
+        """US-ENT-01 S3: the one name checkout, WhatsApp, PDF and mails use."""
+        return _DELIVERY_MODE_LABELS[self]
+
+
+_DELIVERY_MODE_LABELS: dict[DeliveryMode, str] = {
+    DeliveryMode.DELIVERY: "Envío a domicilio",
+    DeliveryMode.PICKUP: "Retiro en el local",
+}
+
 
 PAYMENT_EXPIRY = datetime.timedelta(hours=24)
 _CENT = Decimal("0.01")

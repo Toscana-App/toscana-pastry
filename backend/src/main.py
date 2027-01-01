@@ -43,6 +43,7 @@ from api.v1.pricing.router import router as pricing_router
 from api.v1.products.router import router as products_router
 from api.v1.profile.router import router as profile_router
 from api.v1.settings.router import router as settings_router
+from api.v1.storefront.router import router as storefront_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.webhooks.router import router as webhooks_router
@@ -155,6 +156,7 @@ app.include_router(calc_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(delivery_router, prefix="/api/v1")
 app.include_router(delivery_public_router, prefix="/api/v1")
+app.include_router(storefront_router, prefix="/api/v1")
 
 mount_local_media(app, app_settings)
 

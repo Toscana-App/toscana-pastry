@@ -1008,6 +1008,23 @@ class ImportRowORM(Base):
     )
 
 
+class StorefrontSettingsORM(Base):
+    """US-ENT-01 — shop data the storefront shows (one row, id='singleton')."""
+
+    __tablename__ = "storefront_settings"
+    __table_args__ = (
+        CheckConstraint("id = 'singleton'", name="ck_storefront_settings_singleton"),
+    )
+
+    id = Column(String, primary_key=True, default="singleton")
+    pickup_address = Column(String(200), nullable=False)
+    pickup_hours = Column(String(200), nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    updated_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
 class InvoicingSettingsORM(Base):
     """P13 — settings de facturación ARCA (una sola fila, id='singleton')."""
 
