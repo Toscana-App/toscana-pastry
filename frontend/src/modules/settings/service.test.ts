@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { orderWindowService } from "./service";
+import { orderWindowService, storefrontSettingsService, transferAccountService } from "./service";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
@@ -76,5 +76,57 @@ describe("orderWindowService.update (RF-P5-07)", () => {
       reopens_at: null,
       message: "",
     });
+  });
+});
+
+describe("transferAccountService", () => {
+  beforeEach(() => {
+    lastCall.url = "";
+    lastCall.init = undefined;
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads GET /admin/transfer-account", async () => {
+    mockFetch(200, null);
+    await expect(transferAccountService.get()).resolves.toBeNull();
+    expect(lastCall.url).toBe(`${API_BASE}/admin/transfer-account`);
+  });
+
+  it("sends only the five fields with PUT", async () => {
+    mockFetch(200, {});
+    await transferAccountService.update({
+      alias: "toscana.ejemplo",
+      cbu: "0000003110000000000120",
+      holder_name: "Nombre del titular",
+      bank_name: "Banco de ejemplo",
+      holder_cuit: "20123456786",
+    });
+    expect(lastCall.url).toBe(`${API_BASE}/admin/transfer-account`);
+    expect(lastCall.init?.method).toBe("PUT");
+    expect(JSON.parse(String(lastCall.init?.body))).toEqual({
+      alias: "toscana.ejemplo",
+      cbu: "0000003110000000000120",
+      holder_name: "Nombre del titular",
+      bank_name: "Banco de ejemplo",
+      holder_cuit: "20123456786",
+    });
+  });
+});
+
+describe("storefrontSettingsService", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads and writes /admin/storefront-settings", async () => {
+    mockFetch(200, { pickup_address: "Calle 1", pickup_hours: "9 a 18" });
+    await storefrontSettingsService.update({ pickup_address: "Calle 1", pickup_hours: "9 a 18" });
+    expect(lastCall.url).toBe(`${API_BASE}/admin/storefront-settings`);
+    expect(lastCall.init?.method).toBe("PUT");
+    expect(JSON.parse(String(lastCall.init?.body))).toEqual({
+      pickup_address: "Calle 1",
+      pickup_hours: "9 a 18",
+    });
+
+    mockFetch(200, null);
+    await expect(storefrontSettingsService.get()).resolves.toBeNull();
   });
 });

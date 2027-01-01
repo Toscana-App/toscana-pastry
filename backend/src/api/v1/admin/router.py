@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
 
@@ -15,6 +17,18 @@ from api.v1.auth.dependencies import (
     get_user_repository,
 )
 from api.v1.dependencies import require_admin
+from api.v1.payment_methods.dependencies import get_transfer_account_repository
+from api.v1.payment_methods.schemas import (
+    TransferAccountAdmin,
+    TransferAccountInput,
+    transfer_account_schema,
+)
+from api.v1.rate_limit import SlidingWindowRateLimiter
+from domain.bank_account import (
+    StoredTransferAccount,
+    TransferAccount,
+    TransferAccountConflictError,
+)
 from domain.business_application import (
     ApplicationAlreadyDecided,
     ApplicationNotFoundError,
@@ -22,7 +36,7 @@ from domain.business_application import (
     BusinessApplicationStatus,
 )
 from domain.models import User
-from domain.repositories import UserRepository
+from domain.repositories import TransferAccountRepository, UserRepository
 from domain.use_cases import (
     BusinessApplicationItem,
     DecideBusinessApplication,
@@ -31,6 +45,14 @@ from domain.use_cases import (
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+# Per admin (user key): the form saves once per click; this only caps abuse.
+TRANSFER_ACCOUNT_MAX_REQUESTS = 30
+TRANSFER_ACCOUNT_WINDOW_SECONDS = 60
+transfer_account_limiter = SlidingWindowRateLimiter(
+    max_requests=TRANSFER_ACCOUNT_MAX_REQUESTS,
+    window_seconds=TRANSFER_ACCOUNT_WINDOW_SECONDS,
+)
 
 
 @router.get("/users", response_model=UserListResponse)
@@ -144,3 +166,49 @@ async def reject_business_application(
     user_repo: UserRepository = Depends(get_user_repository),
 ):
     return await _decide(application_id, "reject", application_repo, user_repo)
+
+
+def _transfer_account_admin(stored: StoredTransferAccount) -> TransferAccountAdmin:
+    return TransferAccountAdmin(
+        **transfer_account_schema(stored.account).model_dump(),
+        updated_at=stored.updated_at,
+        updated_by=stored.updated_by_email,
+    )
+
+
+@router.get(
+    "/transfer-account",
+    response_model=TransferAccountAdmin | None,
+    dependencies=[Depends(transfer_account_limiter.dependency())],
+)
+async def get_transfer_account(
+    _admin: User = Depends(require_admin),
+    repo: TransferAccountRepository = Depends(get_transfer_account_repository),
+) -> TransferAccountAdmin | None:
+    stored = await repo.get()
+    return _transfer_account_admin(stored) if stored is not None else None
+
+
+@router.put(
+    "/transfer-account",
+    response_model=TransferAccountAdmin,
+    dependencies=[Depends(transfer_account_limiter.dependency())],
+)
+async def put_transfer_account(
+    payload: TransferAccountInput,
+    admin: User = Depends(require_admin),
+    repo: TransferAccountRepository = Depends(get_transfer_account_repository),
+) -> TransferAccountAdmin:
+    # The schema already validated each field with the same domain rules.
+    account = TransferAccount.create(**payload.model_dump())
+    try:
+        stored = await repo.save(
+            account, user_id=admin.id, now=datetime.datetime.now(datetime.UTC)
+        )
+    except TransferAccountConflictError as exc:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail="Otra persona guardó los datos al mismo tiempo. Recargá la "
+            "página y revisalos.",
+        ) from exc
+    return _transfer_account_admin(stored)

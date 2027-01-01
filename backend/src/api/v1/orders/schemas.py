@@ -7,6 +7,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.money import Money, Pct, Qty
+from api.v1.payment_methods.schemas import TransferAccountPublic
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 
@@ -54,6 +55,31 @@ class OrderItemSchema(BaseModel):
     total: Decimal
 
 
+# Same values as domain.cancellation.CancelledBy.
+CancelledByName = Literal["customer", "admin", "system"]
+# Same values as domain.cancellation.CANCEL_REASONS.
+CancelReason = Literal["Me equivoqué al pedir", "Cambié la fecha", "Otro motivo"]
+MAX_CANCEL_NOTE_LENGTH = 200
+
+
+class CancelOwnOrderRequest(BaseModel):
+    """US-CAN-01 S1: both optional; a note only with "Otro motivo"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: CancelReason | None = None
+    note: str | None = Field(default=None, max_length=MAX_CANCEL_NOTE_LENGTH)
+
+
+class TransferInstructions(BaseModel):
+    """US-TRA-01 S6: where and how much to transfer, computed on the server."""
+
+    account: TransferAccountPublic
+    # Two decimals as a string ("12500.00"): the frontend copies it as is.
+    amount: str
+    concept: str
+
+
 class OrderDetailSchema(BaseModel):
     id: str
     code: str
@@ -74,6 +100,10 @@ class OrderDetailSchema(BaseModel):
     receipt_content_type: str | None = None
     receipt_uploaded_at: dt.datetime | None = None
     receipt_viewed_at: dt.datetime | None = None
+    transfer_instructions: TransferInstructions | None = None
+    # US-CAN-01 T7: the customer sees their request and who cancelled.
+    cancel_requested: bool = False
+    cancelled_by: CancelledByName | None = None
 
 
 class OrderListSchema(BaseModel):
@@ -120,7 +150,8 @@ class PortalOrderCreateRequest(BaseModel):
     )
     date: dt.datetime
     phone: str = Field(..., min_length=1, max_length=30, pattern=r"^\+?\d{10,15}$")
-    delivery_mode: PortalDeliveryMode = "delivery"
+    # US-ENT-01 S6: required; checkout preselects nothing (D-D3).
+    delivery_mode: PortalDeliveryMode
     delivery_address: str | None = Field(
         default=None, max_length=MAX_DELIVERY_ADDRESS_LENGTH
     )
@@ -240,6 +271,11 @@ class OrderListItem(BaseModel):
     receipt_content_type: Optional[str] = None
     receipt_uploaded_at: Optional[str] = None
     receipt_viewed_at: Optional[str] = None
+    # US-CAN-01: a pending customer request, and money after a cancel.
+    cancel_requested: bool = False
+    cancelled_by: CancelledByName | None = None
+    cancel_reason: str | None = None
+    paid_after_cancel: bool = False
 
 
 class OrderListResponse(BaseModel):
@@ -274,6 +310,13 @@ class OrderDetailResponse(BaseModel):
     receipt_content_type: Optional[str] = None
     receipt_uploaded_at: Optional[str] = None
     receipt_viewed_at: Optional[str] = None
+    # US-CAN-01 T7: the admin sees the whole request, note included.
+    cancel_requested: bool = False
+    cancel_requested_at: Optional[str] = None
+    cancelled_by: CancelledByName | None = None
+    cancel_reason: str | None = None
+    cancel_note: str | None = None
+    paid_after_cancel: bool = False
 
 
 class OrderPreviewItemResponse(BaseModel):

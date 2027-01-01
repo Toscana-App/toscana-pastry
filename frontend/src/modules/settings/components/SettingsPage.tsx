@@ -27,6 +27,8 @@ import {
   type SettingsFormValues,
 } from "../types";
 import { OrderWindowSection } from "./OrderWindowSection";
+import { StorefrontSection } from "./StorefrontSection";
+import { TransferAccountSection } from "./TransferAccountSection";
 
 function NumberField({
   label,
@@ -380,6 +382,10 @@ export function SettingsPage() {
           </Flex>
         </Flex>
       </form>
+
+      {/* Own form and endpoint: saving prices never touches the bank data. */}
+      <StorefrontSection />
+      <TransferAccountSection />
     </Flex>
   );
 }

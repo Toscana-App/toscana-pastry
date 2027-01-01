@@ -5,6 +5,7 @@ import { renderWithProviders } from "@/test-utils";
 import { StepReview, CheckoutSuccess } from "./StepReview";
 import { ApiError } from "@/lib/api";
 import type { CartResponse, OrderDetail } from "@/types/orders";
+import type { StorefrontInfo } from "@/modules/storefront/types";
 
 const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
 const orders = vi.hoisted(() => ({
@@ -91,7 +92,10 @@ const CART_WITH_VARIANTS: CartResponse = {
   ],
 };
 
-function renderReview(cart: CartResponse = CART) {
+function renderReview(
+  cart: CartResponse = CART,
+  storefront: StorefrontInfo | null = null,
+) {
   const onBack = vi.fn();
   const onConfirmed = vi.fn();
   renderWithProviders(
@@ -99,6 +103,7 @@ function renderReview(cart: CartResponse = CART) {
       contact={{ name: "Ana", phone: "+5491155550000", email: "ana@test.com" }}
       address={null}
       delivery={{ date: "2026-11-25", delivery_mode: "pickup" }}
+      storefront={storefront}
       payment={{ payment_method: "cash" }}
       cart={cart}
       onBack={onBack}
@@ -109,6 +114,19 @@ function renderReview(cart: CartResponse = CART) {
 }
 
 describe("StepReview (GA4)", () => {
+  it("names the mode and shows the shop's address for pickup", () => {
+    renderReview(CART, {
+      pickup_address: "Calle de ejemplo 123",
+      pickup_hours: "de lunes a viernes de 9 a 18",
+    });
+
+    expect(screen.getByText("Retiro en el local")).toBeInTheDocument();
+    expect(
+      screen.getByText("Retirá tu pedido en Calle de ejemplo 123, de lunes a viernes de 9 a 18."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Retiro en tienda")).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     analytics.trackEvent.mockClear();
     orders.createPortalOrder.mockReset();
@@ -189,12 +207,39 @@ describe("CheckoutSuccess (comprobante de transferencia)", () => {
     renderSuccess(TRANSFER_ORDER);
     expect(
       screen.getByText(
-        "Para confirmar su pedido, por favor suba el comprobante de la transferencia.",
+        "Para confirmar tu pedido, subí el comprobante de la transferencia.",
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Subir comprobante" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the transfer card with the concept and not the old notice", () => {
+    renderSuccess({
+      ...TRANSFER_ORDER,
+      transfer_instructions: {
+        account: {
+          alias: "toscana.ejemplo",
+          cbu: "0000003110000000000120",
+          holder_name: "Nombre del titular",
+          bank_name: "Banco de ejemplo",
+          holder_cuit: "20123456786",
+        },
+        amount: "12500.00",
+        concept: TRANSFER_ORDER.code,
+      },
+    });
+
+    expect(
+      screen.getByRole("heading", { name: /Transferí .* a esta cuenta/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`En el concepto, poné ${TRANSFER_ORDER.code}.`),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Subir comprobante" })).toBeInTheDocument();
+    expect(screen.queryByText("Pagar por transferencia")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Te compartimos los datos bancarios/)).not.toBeInTheDocument();
   });
 
   it("no muestra la card de comprobante para otros métodos", () => {

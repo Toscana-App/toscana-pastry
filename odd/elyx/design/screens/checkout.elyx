@@ -3,12 +3,16 @@ import "../components/buttons.elyx" as buttons
 import "../components/forms.elyx" as forms
 
 checkout = frame {
-  doc: "Finalizar pedido: Steps 1 Contacto · 2 Dirección · 3 Entrega · 4 Pago · 5 Confirmar. Paso 1 con Nombre, Teléfono (WhatsApp) y Email. Estados alternativos en el código (carrito vacío, sin stock): no están en esta pantalla, son variantes a agregar.",
+  doc: "Finalizar pedido: Steps 1 Contacto · 2 Entrega · 3 Dirección (solo con envío) · 4 Pago · 5 Confirmar; con retiro son 4 pasos (stepsFor). En mobile, indicador compacto Paso N de M · título con Progress; en md el Steps completo. Al cambiar de paso el foco va al título del paso (h2). Paso Entrega: dos RadioCard 'Envío a domicilio' / 'Retiro en el local' sin preselección; Continuar nunca deshabilitado, sin elegir muestra 'Elegí cómo recibís tu pedido.' en fg.error y enfoca el grupo; retiro muestra 'Retirá tu pedido en {dirección}, {horario}.' o 'Te pasamos la dirección por WhatsApp.'; la fecha se llama Fecha de entrega o Fecha de retiro. Paso Dirección: la predeterminada viene elegida, elegir no avanza, Volver y Continuar; sin direcciones abre el formulario. Paso 1 con Nombre, Teléfono (WhatsApp) y Email. Paso 4 Pago: opciones de la API (GET /payment-methods; Transferencia solo con cuenta cargada, con RadioGroup.ItemHiddenInput) y, al elegir Transferencia, components/transfer-details.elyx debajo de las opciones con el total del carrito y sin Concepto. Pedido recibido con transferencia: la misma tarjeta con Concepto + Subir comprobante (ReceiptUploadSection), sin el aviso de PaymentCard. Estados alternativos en el código (carrito vacío, sin stock, medios de pago cargando o con error y Reintentar): no están en esta pantalla, son variantes a agregar.",
   meta: {
+    address: "frontend/src/components/checkout/StepAddress.tsx#StepAddress",
     code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
+    delivery: "frontend/src/components/checkout/StepDelivery.tsx#StepDelivery",
+    payment: "frontend/src/components/checkout/StepPayment.tsx#StepPayment",
     route: "/checkout",
-    steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES",
-    syncedCommit: "bf765e815939"
+    steps: "frontend/src/components/checkout/checkoutTypes.ts#stepsFor",
+    success: "frontend/src/components/checkout/StepReview.tsx#CheckoutSuccess",
+    syncedCommit: "7e6a46d155b1"
   },
   width: 1280px,
   height: 720px,
@@ -39,14 +43,14 @@ checkout = frame {
 
     step2 = text {
       fill: tokens.colors.fg-muted,
-      contents: "2 · Dirección",
+      contents: "2 · Entrega",
       font-size: 16,
       font-family: "DejaVu Sans"
     }
 
     step3 = text {
       fill: tokens.colors.fg-muted,
-      contents: "3 · Entrega",
+      contents: "3 · Dirección",
       font-size: 16,
       font-family: "DejaVu Sans"
     }

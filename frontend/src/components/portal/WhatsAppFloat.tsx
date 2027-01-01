@@ -1,7 +1,12 @@
 import { Link } from "@chakra-ui/react";
+import { usePathname } from "@/router/navigation";
 import { PORTAL_CONTACT } from "./PortalFooter";
 
+/** Checkout paths where the button must not cover the step's "Continuar". */
+const RAISED_ON = "/checkout";
+
 export function WhatsAppFloat() {
+  const raised = usePathname() === RAISED_ON;
   return (
     <Link
       href={PORTAL_CONTACT.whatsappUrl}
@@ -9,7 +14,7 @@ export function WhatsAppFloat() {
       rel="noopener noreferrer"
       aria-label="Contactar por WhatsApp"
       position="fixed"
-      bottom={6}
+      bottom={raised ? { base: 24, md: 6 } : 6}
       right={6}
       zIndex={40}
       touchAction="manipulation"

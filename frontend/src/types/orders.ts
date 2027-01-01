@@ -1,5 +1,15 @@
+import type { TransferInstructions } from "@/modules/payments/types";
 
 export type DeliveryMode = "delivery" | "pickup";
+
+/**
+ * The one name of each delivery mode in checkout, summary, My orders and
+ * messages. The backend's domain keeps the same labels.
+ */
+export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
+  delivery: "Envío a domicilio",
+  pickup: "Retiro en el local",
+};
 
 export type PaymentMethod = "mercadopago" | "cash" | "transfer";
 
@@ -113,6 +123,51 @@ export interface OrderDetail {
   receipt_content_type: string | null;
   receipt_uploaded_at: string | null;
   receipt_viewed_at: string | null;
+  /**
+   * Where and how much to transfer. The server sends it only for a transfer
+   * order in `new` with no current receipt; `null` (or absent on older
+   * responses) otherwise.
+   */
+  transfer_instructions?: TransferInstructions | null;
+  /** True while the customer's cancellation request waits on Toscana. */
+  cancel_requested?: boolean;
+  /** Who cancelled the order; `null` while it is not cancelled. */
+  cancelled_by?: CancelledBy | null;
+}
+
+export type CancelledBy = "customer" | "admin" | "system";
+
+/** Reasons the customer can give, as the backend's `Literal` accepts them. */
+export const CANCEL_REASONS = [
+  "Me equivoqué al pedir",
+  "Cambié la fecha",
+  "Otro motivo",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+export const CANCEL_NOTE_MAX = 200;
+
+/** Body of `POST /orders/mine/{code}/cancel`. */
+export interface CancelOrderPayload {
+  reason?: CancelReason;
+  /** Only with "Otro motivo", up to `CANCEL_NOTE_MAX` characters. */
+  note?: string;
+}
+
+/**
+ * Whether cancelling is only a request Toscana reviews: an approved payment,
+ * a Mercado Pago payment in progress, or a transfer receipt that was uploaded
+ * and not rejected (PC1). Cash never counts. The backend decides; this only
+ * picks the dialog's wording.
+ */
+export function cancelNeedsReview(
+  order: Pick<OrderDetail, "paid" | "payment_method" | "payment_status" | "receipt_uploaded">,
+): boolean {
+  if (order.paid) return true;
+  if (order.payment_method === "mercadopago") return order.payment_status === "pending";
+  if (order.payment_method === "transfer") {
+    return order.receipt_uploaded && order.payment_status !== "rejected";
+  }
+  return false;
 }
 
 export interface PortalOrderPayload {

@@ -3,6 +3,7 @@ import { apiFetch, apiPath } from "@/lib/api";
 import {
   AddressEnvelope,
   AddressListResponse,
+  CancelOrderPayload,
   OrderDetail,
   PortalOrderPayload,
 } from "@/types/orders";
@@ -61,6 +62,21 @@ export async function fetchMyOrders(
 
 export async function fetchMyOrderByCode(code: string): Promise<OrderDetail> {
   return apiFetch<OrderDetail>(apiPath`/orders/mine/${code}`);
+}
+
+/**
+ * Cancels the customer's own order in `new`, or files the cancellation
+ * request when there is a payment. 409 `order_not_cancellable` once Toscana
+ * confirmed it; 404 for someone else's order.
+ */
+export async function cancelMyOrder(
+  code: string,
+  payload: CancelOrderPayload,
+): Promise<OrderDetail> {
+  return apiFetch<OrderDetail>(apiPath`/orders/mine/${code}/cancel`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function uploadOrderReceipt(

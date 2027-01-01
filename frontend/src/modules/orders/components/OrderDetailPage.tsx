@@ -38,6 +38,9 @@ import {
   type OrderDetail,
   type OrderStatus,
   type WhatsAppLink,
+  adminStatusLabel,
+  hasPendingCancelRequest,
+  paidAfterCancel,
 } from "../types";
 
 const STATUS_COLORS: Record<OrderStatus, "blue" | "green" | "gray" | "red" | "orange"> = {
@@ -61,6 +64,21 @@ function invoiceErrorMessage(e: unknown): string {
 
 interface OrderDetailPageProps {
   orderId: string;
+}
+
+
+/**
+ * Message for a failed admin action. A pending cancellation request blocks
+ * confirming (409 `cancel_request_pending`): say what to do instead.
+ */
+export function orderActionErrorMessage(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && e.status === 409) {
+    const detail = (e.payload as { detail?: unknown } | null)?.detail;
+    if (detail === "cancel_request_pending" || e.message === "cancel_request_pending") {
+      return "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.";
+    }
+  }
+  return e instanceof Error ? e.message : fallback;
 }
 
 export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
@@ -113,7 +131,7 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
         const updated = await ordersService.changeStatus(order.id, status);
         setOrder(updated);
       } catch (e) {
-        setActionError(e instanceof Error ? e.message : "La transición falló");
+        setActionError(orderActionErrorMessage(e, "La transición falló"));
       } finally {
         setActionLoading(false);
         setPendingTransition(null);
@@ -161,11 +179,20 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
     try {
       setOrder(await ordersService.confirmReceipt(order.id));
     } catch (e) {
-      setActionError(
-        e instanceof Error
-          ? e.message
-          : "No se pudo confirmar el comprobante",
-      );
+      setActionError(orderActionErrorMessage(e, "No se pudo confirmar el comprobante"));
+    } finally {
+      setActionLoading(false);
+    }
+  }, [order]);
+
+  const dismissCancelRequest = useCallback(async () => {
+    if (!order) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      setOrder(await ordersService.dismissCancelRequest(order.id));
+    } catch (e) {
+      setActionError(orderActionErrorMessage(e, "No se pudo descartar la solicitud"));
     } finally {
       setActionLoading(false);
     }
@@ -309,7 +336,7 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
         <HStack gap={3} align="center">
           <Heading as="h1" fontSize="2xl" textWrap="balance">Pedido {order.id.slice(0, 8)}</Heading>
           <Badge colorPalette={STATUS_COLORS[order.status]} variant="subtle">
-            {ORDER_STATUS_LABELS[order.status]}
+            {adminStatusLabel(order)}
           </Badge>
           <Badge
             colorPalette={order.paid ? "green" : "orange"}
@@ -317,13 +344,64 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
           >
             {order.paid ? "Pagado" : "Sin pagar"}
           </Badge>
+          {hasPendingCancelRequest(order) ? (
+            <Badge colorPalette="orange" variant="solid">Cancelación pedida</Badge>
+          ) : null}
+          {paidAfterCancel(order) ? (
+            <Badge colorPalette="red" variant="solid">Pagado después de cancelar</Badge>
+          ) : null}
         </HStack>
         <Button variant="ghost" asChild>
           <NextLink href="/pedidos">Volver al listado</NextLink>
         </Button>
       </Flex>
 
-      {}
+      {isAdmin && hasPendingCancelRequest(order) ? (
+        <Alert.Root status="warning">
+          <Alert.Indicator />
+          <Alert.Content gap={2}>
+            <Alert.Title>El cliente pidió cancelar este pedido</Alert.Title>
+            <Alert.Description>
+              {order.cancel_reason ? `Motivo: ${order.cancel_reason}` : "No dio motivo."}
+              {order.cancel_note ? ` (${order.cancel_note})` : ""} No se puede
+              confirmar hasta aceptar o descartar la solicitud. Si ya pagó, la
+              devolución se coordina a mano.
+            </Alert.Description>
+            <Flex gap={2} flexWrap="wrap" mt={1}>
+              <Button
+                size="sm"
+                colorPalette="red"
+                loading={actionLoading}
+                onClick={() => setPendingTransition("cancelled")}
+              >
+                Cancelar pedido
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={actionLoading}
+                onClick={() => void dismissCancelRequest()}
+              >
+                Descartar solicitud
+              </Button>
+            </Flex>
+          </Alert.Content>
+        </Alert.Root>
+      ) : null}
+
+      {isAdmin && paidAfterCancel(order) ? (
+        <Alert.Root status="error">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Pagado después de cancelar</Alert.Title>
+            <Alert.Description>
+              Mercado Pago aprobó un pago de este pedido cuando ya estaba
+              cancelado. El pedido sigue cancelado: coordiná la devolución.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
+      ) : null}
+
       <Box borderWidth="1px" borderColor="border" rounded="md" p={4}>
         <VStack align="start" gap={2}>
           <Text fontWeight="600" overflowWrap="anywhere">{order.customer.name}</Text>

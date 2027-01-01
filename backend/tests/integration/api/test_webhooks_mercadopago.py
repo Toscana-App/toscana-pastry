@@ -524,3 +524,66 @@ class TestWebhookAntiReplayAndAmount:
         _set_payment("1002", "approved", order.id, amount=900)
         await _notify(client, "1002")
         assert (await repo.get(order.id)).paid is True
+
+
+class TestPaidAfterCancel:
+    """US-CAN-01 T6: an approved payment for a cancelled order is kept and flagged."""
+
+    async def test_approved_on_cancelled_is_stored_and_logged(
+        self, client, db_session, mercadopago_order
+    ):
+        from sqlalchemy import select, update
+
+        from data.models import OrderEventORM, OrderItemORM, OrderORM
+
+        orm = await db_session.get(OrderORM, mercadopago_order.id)
+        orm.status = "cancelled"
+        orm.cancelled_by = "customer"
+        await db_session.commit()
+        await db_session.execute(
+            update(OrderItemORM)
+            .where(OrderItemORM.order_id == mercadopago_order.id)
+            .values(portions=1)
+        )
+        await db_session.commit()
+
+        _set_payment("2001", "approved", mercadopago_order.id)
+        await _notify(client, "2001")
+
+        refreshed = await mercadopago_order._refresh()
+        assert refreshed.paid is True
+        assert refreshed.status == "cancelled"
+        events = (
+            await db_session.execute(
+                select(OrderEventORM.type).where(
+                    OrderEventORM.order_id == mercadopago_order.id
+                )
+            )
+        ).scalars()
+        assert list(events) == ["paid_after_cancel"]
+
+        full = await SQLOrderRepository(db_session).get_full(mercadopago_order.id)
+        assert full.paid_after_cancel is True
+
+        # Replay of the same event: idempotent, no second event.
+        await _notify(client, "2001")
+        events = (
+            await db_session.execute(
+                select(OrderEventORM.type).where(
+                    OrderEventORM.order_id == mercadopago_order.id
+                )
+            )
+        ).scalars()
+        assert list(events) == ["paid_after_cancel"]
+
+    async def test_approved_on_new_writes_no_event(
+        self, client, db_session, mercadopago_order
+    ):
+        from sqlalchemy import func, select
+
+        from data.models import OrderEventORM
+
+        _set_payment("2002", "approved", mercadopago_order.id)
+        await _notify(client, "2002")
+        count = await db_session.scalar(select(func.count()).select_from(OrderEventORM))
+        assert count == 0

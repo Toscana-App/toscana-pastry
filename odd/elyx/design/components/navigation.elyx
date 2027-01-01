@@ -6,7 +6,7 @@ export navbarRow = frame {
     chakra: "Box",
     code: "frontend/src/components/layout/Navbar.tsx#Navbar",
     props: "sticky bg padding=16x12",
-    syncedCommit: "bf765e815939"
+    syncedCommit: "7e6a46d155b1"
   },
   left: 0px,
   top: 0px,
@@ -62,7 +62,7 @@ export tabActive = frame {
   meta: {
     chakra: "Tabs",
     props: "variant=line colorPalette=brand",
-    syncedCommit: "bf765e815939"
+    syncedCommit: "7e6a46d155b1"
   },
   left: 0px,
   top: 64px,
@@ -86,7 +86,7 @@ export tabActive = frame {
 
 export tabIdle = frame {
   doc: "Chakra Tabs.Root variant=\"line\" > TabTrigger inactivo: fg.muted, subrayado transparente. Altura mínima 44px en portal.",
-  meta: {chakra: "Tabs", props: "variant=line", syncedCommit: "bf765e815939"},
+  meta: {chakra: "Tabs", props: "variant=line", syncedCommit: "7e6a46d155b1"},
   left: 0px,
   top: 144px,
   min-height: 44px,
@@ -108,12 +108,12 @@ export tabIdle = frame {
 }
 
 export stepsRow = frame {
-  doc: "Chakra Steps.Root (step, count=5) > Steps.List > Steps.Item > Indicator + Title + Separator. Checkout: Contacto, Dirección, Entrega, Pago, Confirmar.",
+  doc: "Chakra Steps.Root (step, count=stepsFor(modalidad).length) > Steps.List > Steps.Item > Indicator + Title + Separator, solo desde md (hideBelow=md). Checkout: Contacto, Entrega, Dirección, Pago, Confirmar; con retiro no hay Dirección (4 pasos). En mobile lo reemplaza un indicador compacto 'Paso 2 de 4 · Entrega' (16px) con Progress size=xs colorPalette=brand.",
   meta: {
     chakra: "Steps",
     code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
     props: "step=1 count=5 orientation=horizontal",
-    syncedCommit: "bf765e815939"
+    syncedCommit: "7e6a46d155b1"
   },
   left: 0px,
   top: 232px,
@@ -130,14 +130,14 @@ export stepsRow = frame {
 
   stepNext = text {
     fill: tokens.colors.fg-muted,
-    contents: "2 · Dirección",
+    contents: "2 · Entrega",
     font-size: 16,
     font-family: "DejaVu Sans"
   }
 
   stepFuture = text {
     fill: tokens.colors.fg-muted,
-    contents: "3 · Entrega",
+    contents: "3 · Dirección",
     font-size: 16,
     font-family: "DejaVu Sans"
   }

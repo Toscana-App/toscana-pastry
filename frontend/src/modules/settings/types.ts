@@ -1,4 +1,6 @@
 import { centsToPesos } from "@/lib/format";
+import type { TransferAccount } from "@/modules/payments/types";
+import type { StorefrontInfo } from "@/modules/storefront/types";
 
 export const DIFFICULTIES = ["simple", "intermedio", "complejo"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -80,3 +82,24 @@ export interface OrderWindowUpdate {
   reopens_at?: string | null;
   message?: string;
 }
+
+/** `GET /admin/transfer-account`: the shop's transfer account and its last change. */
+export interface TransferAccountSettings extends TransferAccount {
+  updated_at: string;
+  /** Who made the last change, as the backend names them. */
+  updated_by: string | null;
+}
+
+/** Body of `PUT /admin/transfer-account`: the five fields, nothing computed. */
+export type TransferAccountUpdate = TransferAccount;
+
+export const TRANSFER_ACCOUNT_FIELDS = [
+  "alias",
+  "cbu",
+  "holder_name",
+  "bank_name",
+  "holder_cuit",
+] as const satisfies readonly (keyof TransferAccount)[];
+
+/** `GET /admin/storefront-settings`: pickup address and hours of the shop. */
+export type StorefrontSettings = StorefrontInfo;

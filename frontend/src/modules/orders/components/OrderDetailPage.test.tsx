@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { ApiError } from "@/lib/api";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders as render } from "@/test-utils";
 import { ordersService } from "../service";
@@ -17,6 +18,7 @@ vi.mock("../service", () => ({
     confirmReceipt: vi.fn(),
     rejectReceipt: vi.fn(),
     deleteReceipt: vi.fn(),
+    dismissCancelRequest: vi.fn(),
   },
   receiptUrl: (orderId: string) => `/api/v1/orders/${orderId}/receipt`,
 }));
@@ -51,6 +53,10 @@ function makeOrder(
     receipt_content_type: null,
     receipt_uploaded_at: null,
     receipt_viewed_at: null,
+    cancel_requested: false,
+    cancelled_by: null,
+    cancel_reason: null,
+    cancel_note: null,
     ...overrides,
   };
 }
@@ -263,5 +269,71 @@ describe("OrderDetailPage — sabor por ítem (US-SAB-05)", () => {
     await waitFor(() =>
       expect(screen.getAllByText("Budín mediano · Chocolate").length).toBeGreaterThan(1),
     );
+  });
+});
+
+describe("OrderDetailPage — solicitud de cancelación (US-CAN-01)", () => {
+  function renderDetail(detail: OrderDetail) {
+    vi.mocked(ordersService.getDetail).mockResolvedValue(detail);
+    render(<OrderDetailPage orderId="o1" />);
+  }
+
+  const requested = () =>
+    makeOrder("new", {
+      cancel_requested: true,
+      cancel_reason: "Otro motivo",
+      cancel_note: "Cambio de planes",
+    });
+
+  it("shows the request with its reason and both answers", async () => {
+    renderDetail(requested());
+
+    expect(await screen.findByText("El cliente pidió cancelar este pedido")).toBeInTheDocument();
+    expect(screen.getByText(/Motivo: Otro motivo \(Cambio de planes\)/)).toBeInTheDocument();
+    expect(screen.getByText("Cancelación pedida")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar pedido" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Descartar solicitud" })).toBeInTheDocument();
+  });
+
+  it("dismisses the request", async () => {
+    vi.mocked(ordersService.dismissCancelRequest).mockResolvedValue(makeOrder("new"));
+    renderDetail(requested());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Descartar solicitud" }));
+
+    await waitFor(() => expect(ordersService.dismissCancelRequest).toHaveBeenCalledWith("o1"));
+    await waitFor(() =>
+      expect(screen.queryByText("El cliente pidió cancelar este pedido")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("explains the 409 when confirming with a pending request", async () => {
+    vi.mocked(ordersService.changeStatus).mockRejectedValue(
+      new ApiError(409, "cancel_request_pending", { detail: "cancel_request_pending" }),
+    );
+    renderDetail(requested());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pasar a confirmado" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+
+    expect(
+      await screen.findByText(
+        "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a payment that came in after cancelling", async () => {
+    renderDetail(makeOrder("cancelled", { paid: true, cancelled_by: "customer" }));
+
+    expect(await screen.findAllByText("Pagado después de cancelar")).not.toHaveLength(0);
+    expect(screen.getByText("Cancelado por el cliente")).toBeInTheDocument();
+  });
+
+  it("names an accepted request as cancelled at the customer's request", async () => {
+    renderDetail(makeOrder("cancelled", { cancelled_by: "admin", cancel_requested: true }));
+
+    expect(await screen.findByText("Cancelado a pedido del cliente")).toBeInTheDocument();
   });
 });

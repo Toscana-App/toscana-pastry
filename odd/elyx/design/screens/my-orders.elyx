@@ -3,11 +3,13 @@ import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 
 myOrders = frame {
-  doc: "Mis pedidos: tarjetas con código, fecha · modalidad (A domicilio / Retiro), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
+  doc: "Mis pedidos: tarjetas con código, fecha · modalidad (Envío a domicilio / Retiro en el local, DELIVERY_MODE_LABELS), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow, nunca en un pedido cancelado o con solicitud) con botones de 44px. Pedido Nuevo: “Cancelar pedido” (Button ghost colorPalette=red, 44px) separado de las acciones frecuentes (Separator en mobile, a la izquierda en md); abre CancelOrderDialog (alertdialog, foco inicial en Volver, Escape no cierra mientras envía) en dos variantes: “¿Cancelás el pedido {código}?” / “Sí, cancelar” sin pago, y “¿Pedís cancelar el pedido {código}?” / “Pedir cancelación” con pago, con motivo opcional (Me equivoqué al pedir, Cambié la fecha, Otro motivo + nota 0/200). Después: “Cancelaste el pedido.” o “Cancelación pedida” (naranja) con el aviso de devolución por WhatsApp, en la tarjeta con aria-live. Confirmado, En preparación o Listo: “Para cambios, escribinos por WhatsApp.” con el link “Escribir por WhatsApp” (44px). Estados: Nuevo, Confirmado, En preparación, Listo para enviar / Listo para retirar, Entregado, Cancelado. Badges de pago en gris. Un pedido por transferencia en Nuevo y sin comprobante muestra components/transfer-details.elyx (transfer_instructions del backend) arriba de Subir comprobante (ReceiptUploadSection, size lg, ancho completo en mobile). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
   meta: {
+    cancel: "frontend/src/components/orders/CancelOrderDialog.tsx#CancelOrderDialog",
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
+    receipt: "frontend/src/components/orders/ReceiptUploadSection.tsx#ReceiptUploadSection",
     route: "/my-orders",
-    syncedCommit: "bf765e815939"
+    syncedCommit: "21c59675130d"
   },
   width: 1280px,
   height: 720px,
@@ -39,7 +41,8 @@ myOrders = frame {
         order1Meta,
         order1Status,
         order1Total,
-        order1Detail
+        order1Detail,
+        order1Changes
       ],
 
       order1Code = text {
@@ -52,7 +55,7 @@ myOrders = frame {
 
       order1Meta = text {
         fill: tokens.colors.fg-muted,
-        contents: "22/12/2026 · A domicilio",
+        contents: "22/12/2026 · Envío a domicilio",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
@@ -74,9 +77,17 @@ myOrders = frame {
       }
 
       order1Detail = frame : buttons.buttonOutline {
+        min-height: 44px,
         label {
           contents: "Ver detalle"
         }
+      }
+
+      order1Changes = text {
+        fill: tokens.colors.fg-muted,
+        contents: "Para cambios, escribinos por WhatsApp.",
+        font-size: 14,
+        font-family: "DejaVu Sans"
       }
     }
 
@@ -86,7 +97,14 @@ myOrders = frame {
       border: tokens.colors.border,
       corner-radius: scale.lengths.radius-lg,
       padding: 24px,
-      children: [order2Code, order2Meta, order2Status, order2Total, order2Pay],
+      children: [
+        order2Code,
+        order2Meta,
+        order2Status,
+        order2Total,
+        order2Pay,
+        order2Cancel
+      ],
 
       order2Code = text {
         fill: tokens.colors.fg,
@@ -98,7 +116,7 @@ myOrders = frame {
 
       order2Meta = text {
         fill: tokens.colors.fg-muted,
-        contents: "21/12/2026 · Retiro",
+        contents: "21/12/2026 · Retiro en el local",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
@@ -120,9 +138,17 @@ myOrders = frame {
       }
 
       order2Pay = frame : buttons.buttonPrimary {
+        min-height: 44px,
         label {
           contents: "Pagar con Mercado Pago"
         }
+      }
+
+      order2Cancel = text {
+        fill: tokens.colors.fg-error,
+        contents: "Cancelar pedido",
+        font-size: 16,
+        font-family: "DejaVu Sans"
       }
     }
   }

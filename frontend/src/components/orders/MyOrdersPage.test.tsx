@@ -9,6 +9,7 @@ vi.mock("@/services/ordersService", () => ({
   fetchMyOrderByCode: vi.fn(),
   initOrderPayment: vi.fn(),
   uploadOrderReceipt: vi.fn(),
+  cancelMyOrder: vi.fn(),
 }));
 vi.mock("goey-toast", () => ({
   gooeyToast: { success: vi.fn(), error: vi.fn() },
@@ -21,7 +22,9 @@ vi.mock("@/router/navigation", () => ({
   useRouter: vi.fn(() => ({ push: vi.fn() })),
 }));
 
-import { fetchMyOrderByCode, fetchMyOrders } from "@/services/ordersService";
+import { cancelMyOrder, fetchMyOrderByCode, fetchMyOrders } from "@/services/ordersService";
+import userEvent from "@testing-library/user-event";
+import { axe } from "jest-axe";
 
 function makeOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
   return {
@@ -219,6 +222,37 @@ describe("MyOrdersPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the transfer card only when the order carries transfer_instructions", async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue({
+      orders: [
+        makeOrder({
+          code: "PED-001",
+          payment_method: "transfer",
+          transfer_instructions: {
+            account: {
+              alias: "toscana.ejemplo",
+              cbu: "0000003110000000000120",
+              holder_name: "Nombre del titular",
+              bank_name: "Banco de ejemplo",
+              holder_cuit: "20123456786",
+            },
+            amount: "12500.00",
+            concept: "PED-001",
+          },
+        }),
+        makeOrder({ id: "o2", code: "PED-002", payment_method: "transfer" }),
+      ],
+      total: 2,
+      page: 1,
+      page_size: 10,
+    });
+    render(<MyOrdersPage />);
+
+    expect(await screen.findByText("En el concepto, poné PED-001.")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /Transferí .* a esta cuenta/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Subir comprobante" })).toHaveLength(2);
+  });
+
   it("muestra el indicador de verificación para transfer con comprobante pendiente", async () => {
     vi.mocked(fetchMyOrders).mockResolvedValue({
       orders: [
@@ -251,5 +285,92 @@ describe("MyOrdersPage", () => {
     expect(
       screen.queryByText("Comprobante en verificación"),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers Cancelar pedido only on a new order", async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue({
+      orders: [
+        makeOrder({ id: "o1", code: "PED-001", status: "new" }),
+        makeOrder({ id: "o2", code: "PED-002", status: "confirmed" }),
+      ],
+      total: 2,
+      page: 1,
+      page_size: 10,
+    });
+    render(<MyOrdersPage />);
+
+    expect(await screen.findAllByRole("button", { name: "Cancelar pedido" })).toHaveLength(1);
+    expect(screen.getByText("Para cambios, escribinos por WhatsApp.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Escribir por WhatsApp" })).toBeInTheDocument();
+  });
+
+  it("shows the result in the card and drops the payment button after cancelling", async () => {
+    const order = makeOrder({
+      id: "o1",
+      code: "PED-001",
+      status: "new",
+      payment_method: "mercadopago",
+      payment_status: null,
+    });
+    vi.mocked(fetchMyOrders).mockResolvedValue({ orders: [order], total: 1, page: 1, page_size: 10 });
+    vi.mocked(cancelMyOrder).mockResolvedValue({ ...order, status: "cancelled", cancelled_by: "customer" });
+    const user = userEvent.setup();
+    render(<MyOrdersPage />);
+
+    expect(await screen.findByRole("button", { name: "Pagar con Mercado Pago" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancelar pedido" }));
+    await user.click(await screen.findByRole("button", { name: "Sí, cancelar" }));
+
+    expect(await screen.findByText("Cancelaste el pedido.")).toBeInTheDocument();
+    expect(screen.getByText("Cancelado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pagar con Mercado Pago" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  });
+
+  it("shows Cancelación pedida after a request on a paid order", async () => {
+    const order = makeOrder({ id: "o1", code: "PED-001", status: "new", paid: true });
+    vi.mocked(fetchMyOrders).mockResolvedValue({ orders: [order], total: 1, page: 1, page_size: 10 });
+    vi.mocked(cancelMyOrder).mockResolvedValue({ ...order, cancel_requested: true });
+    const user = userEvent.setup();
+    render(<MyOrdersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Cancelar pedido" }));
+    await user.click(await screen.findByRole("button", { name: "Pedir cancelación" }));
+
+    expect(await screen.findByText("Cancelación pedida")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Recibimos tu solicitud de cancelación. Como ya pagaste, te escribimos por WhatsApp para coordinar la devolución.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the ready status after the delivery mode", async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue({
+      orders: [
+        makeOrder({ id: "o1", code: "PED-001", status: "pending_delivery", delivery_mode: "pickup" }),
+        makeOrder({ id: "o2", code: "PED-002", status: "pending_delivery", delivery_mode: "delivery" }),
+        makeOrder({ id: "o3", code: "PED-003", status: "preparing" }),
+      ],
+      total: 3,
+      page: 1,
+      page_size: 10,
+    });
+    render(<MyOrdersPage />);
+
+    expect(await screen.findByText("Listo para retirar")).toBeInTheDocument();
+    expect(screen.getByText("Listo para enviar")).toBeInTheDocument();
+    expect(screen.getByText("En preparación")).toBeInTheDocument();
+    expect(screen.queryByText(/Pendiente (preparación|entrega)/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a single main landmark in the empty state", async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue({ orders: [], total: 0, page: 1, page_size: 10 });
+    const { container } = render(<MyOrdersPage />);
+
+    await screen.findByText("Todavía no tenés pedidos");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    const results = await axe(container);
+    expect(results.violations).toHaveLength(0);
   });
 });
