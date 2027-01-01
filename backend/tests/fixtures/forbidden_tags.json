@@ -1,0 +1,43 @@
+{
+  "_comment": "Tags that promise absence of gluten. Shared by backend/tests/unit/domain/test_tags.py and frontend/src/modules/shared/forbidden-tags.test.ts, so both rules match.",
+  "forbidden": [
+    "Sin TACC",
+    "sin tacc",
+    "SIN-TACC",
+    "sin_tacc",
+    "Sin TACC.",
+    "Sin T.A.C.C",
+    "sin t.a.c.c.",
+    "SinTACC",
+    "sintacc",
+    "sin\u2011tacc",
+    "sin tacc \u2713",
+    "Sin gluten",
+    "sin-gluten",
+    "SIN GLUTEN!",
+    "  Sin   GLUTEN ",
+    "S\u00edn glut\u00e9n",
+    "sin\u2013gluten",
+    "sin gluten*",
+    "libre de gluten",
+    "Libre de TACC",
+    "gluten free",
+    "Gluten-Free",
+    "TACC free",
+    "apto cel\u00edacos",
+    "Apto para cel\u00edacos",
+    "apto celiaco",
+    "0% gluten",
+    "0 TACC"
+  ],
+  "allowed": [
+    "Vegano",
+    "Con gluten",
+    "Sin az\u00facar",
+    "Sin lactosa",
+    "Keto",
+    "sin",
+    "cumplea\u00f1os",
+    "Tortas"
+  ]
+}

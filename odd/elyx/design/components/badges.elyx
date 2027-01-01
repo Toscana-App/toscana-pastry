@@ -64,7 +64,7 @@ export badgeTagOutline = frame {
 
   label = text {
     fill: tokens.colors.fg-muted,
-    contents: "sin gluten",
+    contents: "vegano",
     font-size: 12,
     font-family: "DejaVu Sans"
   }

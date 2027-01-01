@@ -6,7 +6,7 @@ import { isForbiddenTag } from "@/modules/shared/forbidden-tags";
 
 /** Toscana has no gluten-free certification, so these tags are refused. */
 export const FORBIDDEN_TAG_MESSAGE =
-  "No se puede usar «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
+  "No se puede usar una etiqueta como «Sin TACC» o «Sin gluten»: Toscana no tiene la certificación.";
 
 const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 30;
@@ -107,7 +107,7 @@ export function TagsInput({
         </Flex>
       ) : (
         <Text fontSize="sm" color="fg.muted">
-          Sin tags. Sirven para filtrar el catálogo (ej: sin gluten, vegano).
+          Sin tags. Sirven para filtrar el catálogo (ej: vegano, cumpleaños).
         </Text>
       )}
 

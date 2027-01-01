@@ -1,17 +1,35 @@
 /**
- * "Sin TACC" and "Sin gluten" in any case, accent or hyphen form. Toscana has
- * no certification, so these tags are never shown in the store and cannot be
- * added (the backend also hides and refuses them; this keeps an older
- * response from showing one).
+ * Tags that promise absence of gluten ("Sin TACC", "Sin gluten", "Libre de
+ * gluten", "Apto celíacos"...). Toscana has no certification, so these tags
+ * are never shown in the store and cannot be added. Same rule and list as the
+ * backend's `domain/tags.py`; both test against
+ * `backend/tests/fixtures/forbidden_tags.json`.
  */
-export function isForbiddenTag(tag: string): boolean {
-  const normalized = tag
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+const FORBIDDEN_FRAGMENTS = [
+  "sintacc",
+  "singluten",
+  "libredetacc",
+  "libredegluten",
+  "taccfree",
+  "glutenfree",
+  "aptoceliac",
+  "aptoparaceliac",
+  "0tacc",
+  "0gluten",
+] as const;
+
+/** No accents, no case, letters and digits only: "Sin T.A.C.C." → "sintacc". */
+function compactTag(tag: string): string {
+  return tag
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[\s_-]+/g, " ")
-    .trim();
-  return normalized === "sin tacc" || normalized === "sin gluten";
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+export function isForbiddenTag(tag: string): boolean {
+  const compact = compactTag(tag);
+  return FORBIDDEN_FRAGMENTS.some((fragment) => compact.includes(fragment));
 }
 
 /** Tags that can be shown: the forbidden ones left out. */
