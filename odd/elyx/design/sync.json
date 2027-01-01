@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "21c59675130dcd7419aec9b6db70d41e06067550"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -34,7 +34,7 @@
         "frontend/src/components/ui/GoeyToasterClient.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "21c59675130dcd7419aec9b6db70d41e06067550"
     },
     "components/forms.elyx": {
       "sources": [
@@ -132,9 +132,10 @@
     "screens/my-orders.elyx": {
       "sources": [
         "frontend/src/components/orders/MyOrdersPage.tsx",
-        "frontend/src/components/orders/ReceiptUploadSection.tsx"
+        "frontend/src/components/orders/ReceiptUploadSection.tsx",
+        "frontend/src/components/orders/CancelOrderDialog.tsx"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "21c59675130dcd7419aec9b6db70d41e06067550"
     },
     "screens/onboarding-business-status-rejected.elyx": {
       "sources": [

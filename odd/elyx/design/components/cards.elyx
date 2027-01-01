@@ -7,7 +7,7 @@ export cardPanel = frame {
     chakra: "Card",
     code: "frontend/src/components/auth/LoginForm.tsx#LoginForm",
     props: "variant=outline size=md",
-    syncedCommit: "7e6a46d155b1"
+    syncedCommit: "21c59675130d"
   },
   left: 0px,
   top: 0px,
@@ -36,12 +36,12 @@ export cardPanel = frame {
 }
 
 export orderCard = frame {
-  doc: "Chakra Card.Root (h=full) con Header (código + fecha · modalidad), Body (Status, total) y Footer (Ver detalle / Pagar con Mercado Pago). MyOrdersPage > OrderCard.",
+  doc: "Chakra Card.Root (h=full) con Header (código + fecha · modalidad), Body (Status, total) y Footer (Ver detalle / Pagar con Mercado Pago, 44px; en Nuevo “Cancelar pedido” ghost red separado; desde Confirmado “Para cambios, escribinos por WhatsApp.” con su link). MyOrdersPage > OrderCard.",
   meta: {
     chakra: "Card",
     code: "frontend/src/components/orders/MyOrdersPage.tsx#OrderCard",
     props: "variant=outline h=full",
-    syncedCommit: "7e6a46d155b1"
+    syncedCommit: "21c59675130d"
   },
   left: 0px,
   top: 280px,

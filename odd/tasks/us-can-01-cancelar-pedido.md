@@ -97,3 +97,4 @@ PARA corregir un error o un cambio de planes sin depender de que me contesten.
 ## Log
 
 - L1 (2026-12-26): backlog creado por el Scrum Master desde la arquitectura de principal-engineer, el diseño de product-designer y la US del 25/12, contra `main` @ 5abf71b. Verificado en código que el pago aprobado no mira el estado del pedido y que la cancelación del admin no devuelve el cupón.
+- L2 (2027-01-01): frontend T8 a T11 hechos en `feat/us-can-01-cancelar-pedido`, apilada sobre `feat/us-ent-01-envio-o-retiro` (#266). PC1 aplicada en el texto del diálogo (comprobante subido y no rechazado → solicitud); el backend decide. PR borrador; el backend T1 a T7 y T12 se suma a la misma rama. Contrato en el cuerpo del PR.
