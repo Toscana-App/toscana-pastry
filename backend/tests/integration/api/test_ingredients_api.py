@@ -243,6 +243,67 @@ async def test_list_status_filter(client):
 
 
 @pytest.mark.asyncio
+async def test_list_status_filter_boundaries_pin_filter_and_response(client):
+    # Guardian: the SQL filter must agree with the status computed in the
+    # response body at every boundary (qty 0, at threshold, just below/above).
+    token = await _token_for(client)
+    await _create_ingredient(client, token, name="Zero", stock="0", threshold="5")
+    await _create_ingredient(
+        client, token, name="AtThreshold", stock="5", threshold="5"
+    )
+    await _create_ingredient(
+        client, token, name="JustBelow", stock="4.99", threshold="5"
+    )
+    await _create_ingredient(
+        client, token, name="JustAbove", stock="5.01", threshold="5"
+    )
+    expected = {
+        "EMPTY": {"Zero"},
+        "LOW": {"AtThreshold", "JustBelow"},
+        "OK": {"JustAbove"},
+    }
+    for status_value, names in expected.items():
+        response = await client.get(
+            f"/api/v1/ingredients?status={status_value}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        body = response.json()
+        assert body["total"] == len(names), status_value
+        assert {item["name"] for item in body["items"]} == names, status_value
+        for item in body["items"]:
+            assert item["status"] == status_value, item
+
+
+@pytest.mark.asyncio
+async def test_list_status_filter_negative_qty_is_empty_not_low(client, db_session):
+    # Guardian: negative stock is EMPTY (domain: qty <= 0), never LOW. The API
+    # rejects negative creation, so seed the row directly.
+    from data.models import IngredientORM
+
+    token = await _token_for(client)
+    db_session.add(
+        IngredientORM(
+            id="00000000-0000-4000-8000-000000000001",
+            name="Negative",
+            unit="kg",
+            price_per_unit="100",
+            stock_qty="-1",
+            low_stock_threshold="5",
+        )
+    )
+    await db_session.commit()
+    for status_value, expected_names in (("EMPTY", {"Negative"}), ("LOW", set())):
+        response = await client.get(
+            f"/api/v1/ingredients?status={status_value}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        body = response.json()
+        assert {item["name"] for item in body["items"]} == expected_names, status_value
+        for item in body["items"]:
+            assert item["status"] == status_value, item
+
+
+@pytest.mark.asyncio
 async def test_get_ingredient(client):
     token = await _token_for(client)
     created = await _create_ingredient(client, token)
