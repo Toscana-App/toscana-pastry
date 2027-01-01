@@ -125,8 +125,11 @@ describe("Reconciliation", () => {
   it("recarga al cambiar el período", async () => {
     renderWithProviders(<Reconciliation />);
     await screen.findByText("Coca");
-    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "2026" } });
-    await waitFor(() => expect(h.list).toHaveBeenCalledWith("2026"));
+    // The options are built from today's date: use the current year's option,
+    // not a fixed year that stops being offered on January 1.
+    const yearOption = String(new Date().getFullYear());
+    fireEvent.change(screen.getByLabelText("Período"), { target: { value: yearOption } });
+    await waitFor(() => expect(h.list).toHaveBeenCalledWith(yearOption));
   });
 
   it("completa en lote los comprobantes completables desde ARCA", async () => {
