@@ -89,3 +89,4 @@ PARA terminar el pedido más rápido y sin volver atrás.
 ## Log
 
 - L1 (2026-12-26): backlog creado por el Scrum Master desde la arquitectura de principal-engineer, el diseño de product-designer y la US del 25/12, contra `main` @ 5abf71b.
+- L2 (2027-01-01): frontend T5 a T10 hechos en `feat/us-ent-01-envio-o-retiro`, apilada sobre `feat/us-tra-01-datos-transferencia` (#264). PR borrador; el backend T1 a T4 y T11 se suma a la misma rama. Contrato que asume el frontend, en el cuerpo del PR.

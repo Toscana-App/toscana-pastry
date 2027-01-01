@@ -23,7 +23,7 @@
         "frontend/src/components/auth/LoginForm.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "components/feedback.elyx": {
       "sources": [
@@ -34,7 +34,7 @@
         "frontend/src/components/ui/GoeyToasterClient.tsx",
         "frontend/src/components/orders/MyOrdersPage.tsx"
       ],
-      "commit": "bf765e8159399b0a6f6212a208405f22d9185652"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "components/forms.elyx": {
       "sources": [
@@ -51,7 +51,7 @@
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/components/checkout/CheckoutFlow.tsx"
       ],
-      "commit": "034a4f05caa4943f6d7a48d102b8484949c5b00f"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "components/tables.elyx": {
       "sources": [
@@ -67,7 +67,7 @@
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "034a4f05caa4943f6d7a48d102b8484949c5b00f"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "screens/admin-business-applications.elyx": {
       "sources": [
@@ -106,9 +106,11 @@
         "frontend/src/components/checkout/checkoutTypes.ts",
         "frontend/src/components/checkout/StepContact.tsx",
         "frontend/src/components/checkout/StepPayment.tsx",
-        "frontend/src/components/checkout/StepReview.tsx"
+        "frontend/src/components/checkout/StepReview.tsx",
+        "frontend/src/components/checkout/StepDelivery.tsx",
+        "frontend/src/components/checkout/StepAddress.tsx"
       ],
-      "commit": "034a4f05caa4943f6d7a48d102b8484949c5b00f"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "screens/hero.elyx": {
       "sources": [
@@ -132,7 +134,7 @@
         "frontend/src/components/orders/MyOrdersPage.tsx",
         "frontend/src/components/orders/ReceiptUploadSection.tsx"
       ],
-      "commit": "034a4f05caa4943f6d7a48d102b8484949c5b00f"
+      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
     },
     "screens/onboarding-business-status-rejected.elyx": {
       "sources": [
