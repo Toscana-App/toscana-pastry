@@ -35,6 +35,18 @@ describe("StorefrontSection", () => {
     await waitFor(() => expect(service.update).toHaveBeenCalledWith(INFO));
   });
 
+  it("saves again after loading data that carries updated_at and updated_by", async () => {
+    service.get.mockResolvedValue({ ...INFO, updated_at: "2027-01-01T12:00:00Z", updated_by: "admin" } as typeof INFO);
+    service.update.mockResolvedValue(INFO);
+    const user = userEvent.setup();
+    renderWithProviders(<StorefrontSection />);
+
+    await screen.findByDisplayValue(INFO.pickup_address);
+    await user.click(screen.getByRole("button", SAVE));
+
+    await waitFor(() => expect(service.update).toHaveBeenCalledWith(INFO));
+  });
+
   it("requires both fields", async () => {
     service.get.mockResolvedValue(null);
     const user = userEvent.setup();

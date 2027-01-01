@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from domain.bank_account import StoredTransferAccount, TransferAccount
 from domain.budgets import Budget
 from domain.customer_address import CustomerAddress
 from domain.dashboard import (
@@ -29,6 +30,7 @@ from domain.models import (
 )
 from domain.order import Order as PortalOrder
 from domain.orders import Customer, Order, WeeklyProductTotal
+from domain.storefront import StoredStorefrontSettings, StorefrontSettings
 
 
 class UserRepository(ABC):
@@ -164,6 +166,37 @@ class SettingsRepository(ABC):
 
     @abstractmethod
     async def save(self, settings: BusinessSettings) -> BusinessSettings:
+        pass
+
+
+class TransferAccountRepository(ABC):
+    """Port of the transfer account (US-TRA-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredTransferAccount]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self, account: TransferAccount, *, user_id: str, now: datetime
+    ) -> StoredTransferAccount:
+        """Store the account and log each changed field in the same commit.
+
+        Saving the same values writes nothing.
+        """
+
+
+class StorefrontSettingsRepository(ABC):
+    """Port of the storefront settings (US-ENT-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredStorefrontSettings]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self, settings: StorefrontSettings, *, user_id: str, now: datetime
+    ) -> StoredStorefrontSettings:
         pass
 
 

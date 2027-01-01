@@ -36,12 +36,14 @@ from api.v1.leads.router import router as leads_router
 from api.v1.media import mount_local_media
 from api.v1.order_window.router import router as order_window_router
 from api.v1.orders.router import router as orders_router
+from api.v1.payment_methods.router import router as payment_methods_router
 from api.v1.pdf.dependencies import close_pdf_http_client
 from api.v1.pdf.router import router as pdf_router
 from api.v1.pricing.router import router as pricing_router
 from api.v1.products.router import router as products_router
 from api.v1.profile.router import router as profile_router
 from api.v1.settings.router import router as settings_router
+from api.v1.storefront.router import router as storefront_router
 from api.v1.tenant.router import router as tenant_router
 from api.v1.unhandled_errors import UnhandledErrorMiddleware
 from api.v1.webhooks.router import router as webhooks_router
@@ -141,6 +143,7 @@ app.include_router(cart_router, prefix="/api/v1")
 app.include_router(coupons_router, prefix="/api/v1")
 app.include_router(leads_router, prefix="/api/v1")
 app.include_router(orders_router, prefix="/api/v1")
+app.include_router(payment_methods_router, prefix="/api/v1")
 app.include_router(order_window_router, prefix="/api/v1")
 app.include_router(webhooks_router, prefix="/api/v1")
 app.include_router(whatsapp_router, prefix="/api/v1")
@@ -153,6 +156,7 @@ app.include_router(calc_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(delivery_router, prefix="/api/v1")
 app.include_router(delivery_public_router, prefix="/api/v1")
+app.include_router(storefront_router, prefix="/api/v1")
 
 mount_local_media(app, app_settings)
 
