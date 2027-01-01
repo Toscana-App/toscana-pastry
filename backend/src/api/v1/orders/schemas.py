@@ -7,6 +7,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.money import Money, Pct, Qty
+from api.v1.payment_methods.schemas import TransferAccountPublic
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
 
 
@@ -54,6 +55,15 @@ class OrderItemSchema(BaseModel):
     total: Decimal
 
 
+class TransferInstructions(BaseModel):
+    """US-TRA-01 S6: where and how much to transfer, computed on the server."""
+
+    account: TransferAccountPublic
+    # Two decimals as a string ("12500.00"): the frontend copies it as is.
+    amount: str
+    concept: str
+
+
 class OrderDetailSchema(BaseModel):
     id: str
     code: str
@@ -74,6 +84,7 @@ class OrderDetailSchema(BaseModel):
     receipt_content_type: str | None = None
     receipt_uploaded_at: dt.datetime | None = None
     receipt_viewed_at: dt.datetime | None = None
+    transfer_instructions: TransferInstructions | None = None
 
 
 class OrderListSchema(BaseModel):

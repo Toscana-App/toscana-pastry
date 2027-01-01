@@ -27,7 +27,7 @@ from api.v1.csv_export import csv_safe
 from api.v1.dependencies import get_current_user, require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.invoicing.dependencies import get_invoice_repository
-from api.v1.money import decimal_to_cents, format_money_cents
+from api.v1.money import decimal_to_cents, format_money_cents, money_str
 from api.v1.orders.dependencies import (
     get_checkout_provider,
     get_customer_repository,
@@ -67,6 +67,7 @@ from api.v1.orders.schemas import (
     PaymentStatusResponse,
     PortalOrderCreateRequest,
     SnapshotLineResponse,
+    TransferInstructions,
     WeeklyItem,
     WeeklyProductRow,
     WeeklyRange,
@@ -75,6 +76,8 @@ from api.v1.orders.schemas import (
     WhatsAppLinkResponse,
 )
 from api.v1.orders.schemas import OrderStatus as P6OrderStatus
+from api.v1.payment_methods.dependencies import get_transfer_account_repository
+from api.v1.payment_methods.schemas import transfer_account_schema
 from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.uploads import read_upload_capped
@@ -86,6 +89,7 @@ from data.repositories.sql_order_repository import (
     SQLOrderRepository,
     SQLReceiptVerificationStore,
 )
+from domain.bank_account import TransferAccount
 from domain.cart import Coupon, compute_discount, validate_coupon_for_cart
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
 from domain.dates import local_today
@@ -123,6 +127,7 @@ from domain.repositories import (
     OrderRepository,
     ProductRepository,
     SettingsRepository,
+    TransferAccountRepository,
 )
 from domain.use_cases import GetSettings
 from domain.use_cases.confirm_receipt import ConfirmReceipt
@@ -352,7 +357,44 @@ def _variant_http_error(code: str, variant_id: str | None) -> HTTPException:
     )
 
 
-def _order_detail_schema(order: Order) -> OrderDetailSchema:
+def _transfer_instructions(
+    order: Order, account: TransferAccount | None
+) -> TransferInstructions | None:
+    if account is None or not order.awaits_transfer():
+        return None
+    return TransferInstructions(
+        account=transfer_account_schema(account),
+        amount=money_str(order.amount_due),
+        concept=order.code,
+    )
+
+
+def _transfer_unavailable(
+    payment_method: PaymentMethod, account: TransferAccount | None
+) -> JSONResponse | None:
+    """US-TRA-01 S5: checkout hides transfer without an account; a forced
+    request must not leave a customer with nowhere to pay."""
+    if payment_method is not PaymentMethod.TRANSFER or account is not None:
+        return None
+    return JSONResponse(
+        status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={
+            "code": "transfer_not_available",
+            "detail": "La transferencia no está disponible. Elegí otro medio de pago.",
+        },
+    )
+
+
+async def _current_transfer_account(
+    repo: TransferAccountRepository,
+) -> TransferAccount | None:
+    stored = await repo.get()
+    return stored.account if stored is not None else None
+
+
+def _order_detail_schema(
+    order: Order, transfer_account: TransferAccount | None = None
+) -> OrderDetailSchema:
     return OrderDetailSchema(
         id=order.id,
         code=order.code,
@@ -390,7 +432,34 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=order.receipt_uploaded_at,
         receipt_viewed_at=order.receipt_viewed_at,
+        transfer_instructions=_transfer_instructions(order, transfer_account),
     )
+
+
+async def _replay_idempotent_order(
+    repo: SQLOrderRepository, user_id: str, key: str, body_hash: str
+) -> Order | None:
+    """The order a retry with the same key and body already created, if any."""
+    saved = await repo.find_order_idempotency(user_id, key)
+    if saved is None:
+        return None
+    if SQLOrderRepository._idempotency_expired(
+        saved, datetime.datetime.now(datetime.UTC)
+    ):
+        # Clave vencida (TTL 24 h): se descarta y se crea de nuevo.
+        await repo.delete_order_idempotency(user_id, key)
+        return None
+    if saved.body_hash != body_hash:
+        raise HTTPException(
+            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="idempotency_key_mismatch",
+        )
+    existing = await repo.get(saved.order_id)
+    if existing is None:
+        # Clave huérfana (pedido eliminado): descartar y continuar.
+        await repo.delete_order_idempotency(user_id, key)
+    # Reintento con la misma clave y el mismo body: mismo pedido.
+    return existing
 
 
 @router.post("/", response_model=OrderDetailSchema)
@@ -403,27 +472,14 @@ async def create_order_portal(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     body_hash = hashlib.sha256(body.model_dump_json().encode("utf-8")).hexdigest()
-    saved = await repo.find_order_idempotency(user.id, idempotency_key)
-    if saved is not None:
-        if SQLOrderRepository._idempotency_expired(
-            saved, datetime.datetime.now(datetime.UTC)
-        ):
-            # Clave vencida (TTL 24 h): se descarta y se crea de nuevo.
-            await repo.delete_order_idempotency(user.id, idempotency_key)
-        elif saved.body_hash != body_hash:
-            raise HTTPException(
-                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="idempotency_key_mismatch",
-            )
-        else:
-            existing = await repo.get(saved.order_id)
-            if existing is not None:
-                # Reintento con la misma clave y el mismo body: mismo pedido.
-                return _order_detail_schema(existing)
-            # Clave huérfana (pedido eliminado): descartar y continuar.
-            await repo.delete_order_idempotency(user.id, idempotency_key)
+    replayed = await _replay_idempotent_order(repo, user.id, idempotency_key, body_hash)
+    if replayed is not None:
+        return _order_detail_schema(
+            replayed, await _current_transfer_account(transfer_repo)
+        )
 
     window = await repo.get_order_window()
     if not window.open:
@@ -436,6 +492,10 @@ async def create_order_portal(
     # The schema already restricts both to the enum values.
     payment_method = PaymentMethod(body.payment_method)
     delivery_mode = DeliveryMode(body.delivery_mode)
+    transfer_account = await _current_transfer_account(transfer_repo)
+    unavailable = _transfer_unavailable(payment_method, transfer_account)
+    if unavailable is not None:
+        return unavailable
 
     audience = resolve_audience(user.role, None)
     business = await GetSettings(settings_repo).execute()
@@ -589,7 +649,7 @@ async def create_order_portal(
             detail="order_creation_failed",
         )
 
-    return _order_detail_schema(result)
+    return _order_detail_schema(result, transfer_account)
 
 
 @router.get("/mine", response_model=OrderListSchema)
@@ -598,10 +658,12 @@ async def list_my_orders(
     page_size: int = 20,
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     orders, total = await repo.list_by_customer(user.id, page=page, page_size=page_size)
+    transfer_account = await _current_transfer_account(transfer_repo)
     return OrderListSchema(
-        orders=[_order_detail_schema(o) for o in orders],
+        orders=[_order_detail_schema(o, transfer_account) for o in orders],
         total=total,
         page=page,
         page_size=page_size,
@@ -613,6 +675,7 @@ async def get_my_order(
     code: str,
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     order = await repo.get_by_code(code)
     if order is None or order.customer_id != user.id:
@@ -621,7 +684,7 @@ async def get_my_order(
             detail="Order not found",
         )
 
-    return _order_detail_schema(order)
+    return _order_detail_schema(order, await _current_transfer_account(transfer_repo))
 
 
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
