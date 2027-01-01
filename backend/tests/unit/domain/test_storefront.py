@@ -58,3 +58,16 @@ def test_settings_are_immutable():
     settings = StorefrontSettings.create(pickup_address="a", pickup_hours="b")
     with pytest.raises(dataclasses.FrozenInstanceError):
         settings.pickup_hours = "c"  # type: ignore[misc]
+
+
+def test_the_notice_errors_say_aviso_de_trazas():
+    import pytest as _pytest
+
+    from domain.storefront import StorefrontValidationError, validate_allergen_notice
+
+    with _pytest.raises(StorefrontValidationError) as exc:
+        validate_allergen_notice("  ")
+    assert str(exc.value) == "Completá el aviso de trazas"
+    with _pytest.raises(StorefrontValidationError) as exc:
+        validate_allergen_notice("x" * 501)
+    assert str(exc.value) == "El aviso de trazas admite hasta 500 caracteres"

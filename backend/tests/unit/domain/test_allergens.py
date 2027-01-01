@@ -99,3 +99,20 @@ def test_default_notice():
         "Elaborado en un ambiente donde se manipulan frutos secos, huevo y leche. "
         "Puede contener trazas."
     )
+
+
+def test_error_messages_do_not_use_the_word_alergeno():
+    """Gaspar: "alérgenos" is not a word used in Argentina; the UI says "Qué contiene"."""
+    messages = []
+    for call in (
+        lambda: parse_allergen_list("lactosa"),
+        lambda: Allergen.from_slug("xyz"),
+        lambda: parse_allergen_list("egg," * 40),
+    ):
+        with pytest.raises(AllergenError) as exc:
+            call()
+        messages.append(str(exc.value))
+    assert messages[0] == "ingrediente desconocido en Qué contiene: 'lactosa'"
+    assert messages[1] == "ingrediente desconocido en Qué contiene: 'xyz'"
+    assert messages[2] == "la lista de Qué contiene es demasiado larga"
+    assert not any("alérgeno" in m.lower() for m in messages)

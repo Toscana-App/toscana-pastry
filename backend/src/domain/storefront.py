@@ -51,7 +51,7 @@ def validate_allergen_notice(value: str) -> str:
     """US-RES-01 S6: plain text; the web and the PDF escape it."""
     return validate_text(
         "allergen_notice",
-        "el aviso de alérgenos",
+        "el aviso de trazas",
         value,
         MAX_ALLERGEN_NOTICE_LENGTH,
     )

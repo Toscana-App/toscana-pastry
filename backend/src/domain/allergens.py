@@ -20,6 +20,8 @@ MAX_ALLERGEN_PARAM_LENGTH = 100
 TAG_NOT_ALLOWED = "tag_not_allowed"
 
 _FORBIDDEN_TAGS = frozenset({"sin tacc", "sin gluten"})
+# User-facing copy says "Qué contiene", never "alérgeno" (not used in Argentina).
+_UNKNOWN = "ingrediente desconocido en Qué contiene"
 
 
 class AllergenError(ValueError):
@@ -58,7 +60,7 @@ class Allergen(StrEnum):
         for allergen in cls:
             if allergen.slug == slug:
                 return allergen
-        raise AllergenError(f"alérgeno desconocido: {slug!r}")
+        raise AllergenError(f"{_UNKNOWN}: {slug!r}")
 
 
 _NOUNS = {
@@ -81,7 +83,7 @@ def parse_allergen(value: str) -> Allergen:
     try:
         return Allergen(value.strip())
     except ValueError as exc:
-        raise AllergenError(f"alérgeno desconocido: {value.strip()!r}") from exc
+        raise AllergenError(f"{_UNKNOWN}: {value.strip()!r}") from exc
 
 
 def parse_allergen_list(raw: str | None) -> tuple[Allergen, ...]:
@@ -89,7 +91,7 @@ def parse_allergen_list(raw: str | None) -> tuple[Allergen, ...]:
     if not raw or not raw.strip():
         return ()
     if len(raw) > MAX_ALLERGEN_PARAM_LENGTH:
-        raise AllergenError("lista de alérgenos demasiado larga")
+        raise AllergenError("la lista de Qué contiene es demasiado larga")
     return sorted_allergens(
         parse_allergen(part) for part in raw.split(",") if part.strip()
     )
