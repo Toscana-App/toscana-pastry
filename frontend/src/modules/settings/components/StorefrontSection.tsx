@@ -26,6 +26,12 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 const EMPTY: StorefrontSettingsValues = { pickup_address: "", pickup_hours: "" };
 
+/** Only the two form fields: the response also carries `updated_at` and `updated_by`. */
+function toValues(data: StorefrontSettingsValues | null): StorefrontSettingsValues {
+  if (!data) return EMPTY;
+  return { pickup_address: data.pickup_address, pickup_hours: data.pickup_hours };
+}
+
 const FIELD_COPY: Record<FieldName, { label: string; helper: string }> = {
   pickup_address: {
     label: "Dirección de retiro",
@@ -71,7 +77,7 @@ export function StorefrontSection() {
       .get()
       .then((data) => {
         if (cancelled) return;
-        reset(data ?? EMPTY);
+        reset(toValues(data));
         setLoadState("ready");
       })
       .catch(() => {
@@ -90,7 +96,7 @@ export function StorefrontSection() {
   const onSubmit = async (values: StorefrontSettingsValues) => {
     setServerErrors({});
     try {
-      reset(await storefrontSettingsService.update(values));
+      reset(toValues(await storefrontSettingsService.update(values)));
       toaster.create({ title: "Datos del local guardados", type: "success" });
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
