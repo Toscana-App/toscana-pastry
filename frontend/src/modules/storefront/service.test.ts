@@ -33,7 +33,9 @@ describe("pickupSentence", () => {
 });
 
 describe("fetchStorefront", () => {
-  beforeEach(() => vi.mocked(apiFetch).mockReset());
+  beforeEach(() => {
+    vi.mocked(apiFetch).mockReset();
+  });
 
   it("calls GET /storefront", async () => {
     vi.mocked(apiFetch).mockResolvedValue(INFO);

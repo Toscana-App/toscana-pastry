@@ -45,7 +45,9 @@ describe("toPaymentMethods", () => {
 });
 
 describe("fetchPaymentMethods", () => {
-  beforeEach(() => vi.mocked(apiFetch).mockReset());
+  beforeEach(() => {
+    vi.mocked(apiFetch).mockReset();
+  });
 
   it("calls GET /payment-methods", async () => {
     vi.mocked(apiFetch).mockResolvedValue({ methods: ["cash"], transfer_account: null });
