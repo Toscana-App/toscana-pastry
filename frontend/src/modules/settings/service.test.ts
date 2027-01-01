@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { orderWindowService, transferAccountService } from "./service";
+import { orderWindowService, storefrontSettingsService, transferAccountService } from "./service";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
@@ -110,5 +110,23 @@ describe("transferAccountService", () => {
       bank_name: "Banco de ejemplo",
       holder_cuit: "20123456786",
     });
+  });
+});
+
+describe("storefrontSettingsService", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads and writes /admin/storefront-settings", async () => {
+    mockFetch(200, { pickup_address: "Calle 1", pickup_hours: "9 a 18" });
+    await storefrontSettingsService.update({ pickup_address: "Calle 1", pickup_hours: "9 a 18" });
+    expect(lastCall.url).toBe(`${API_BASE}/admin/storefront-settings`);
+    expect(lastCall.init?.method).toBe("PUT");
+    expect(JSON.parse(String(lastCall.init?.body))).toEqual({
+      pickup_address: "Calle 1",
+      pickup_hours: "9 a 18",
+    });
+
+    mockFetch(200, null);
+    await expect(storefrontSettingsService.get()).resolves.toBeNull();
   });
 });

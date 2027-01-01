@@ -103,3 +103,24 @@ export const transferAccountSchema = z
 
 export type TransferAccountInput = z.input<typeof transferAccountSchema>;
 export type TransferAccountValues = z.output<typeof transferAccountSchema>;
+
+/** Limits shared with the backend's admin schema for `storefront_settings`. */
+export const PICKUP_ADDRESS_MAX = 200;
+export const PICKUP_HOURS_MAX = 200;
+
+export const storefrontSettingsSchema = z
+  .object({
+    pickup_address: z
+      .string()
+      .trim()
+      .min(1, "Ingresá la dirección del local.")
+      .max(PICKUP_ADDRESS_MAX, `Máximo ${PICKUP_ADDRESS_MAX} caracteres.`),
+    pickup_hours: z
+      .string()
+      .trim()
+      .min(1, "Ingresá el horario de retiro.")
+      .max(PICKUP_HOURS_MAX, `Máximo ${PICKUP_HOURS_MAX} caracteres.`),
+  })
+  .strict();
+
+export type StorefrontSettingsValues = z.output<typeof storefrontSettingsSchema>;

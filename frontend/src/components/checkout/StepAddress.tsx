@@ -9,7 +9,6 @@ import {
   Flex,
   Input,
   RadioGroup,
-  Separator,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -32,17 +31,30 @@ const newAddressSchema = z.object({
 
 type NewAddressForm = z.infer<typeof newAddressSchema>;
 
+/** The address picked before, else the default one, else the first saved. */
+function initialSelection(
+  addresses: Address[],
+  initial: AddressSelection | null,
+): string | "new" | null {
+  const previous = initial?.addressId;
+  if (previous && addresses.some((a) => a.id === previous)) return previous;
+  if (addresses.length === 0) return "new";
+  return (addresses.find((a) => a.is_default) ?? addresses[0]).id;
+}
+
 export function StepAddress({
   addresses,
   initial,
   onNext,
+  onBack,
 }: {
   addresses: Address[];
   initial: AddressSelection | null;
   onNext: (data: AddressSelection) => void;
+  onBack: () => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | "new" | null>(
-    initial?.addressId ?? null
+  const [selectedId, setSelectedId] = useState<string | "new" | null>(() =>
+    initialSelection(addresses, initial),
   );
   const [showNewForm, setShowNewForm] = useState(
     selectedId === "new" || addresses.length === 0
@@ -89,33 +101,22 @@ export function StepAddress({
     }
   });
 
-  const chooseSaved = (address: Address) => {
-    setSelectedId(address.id);
-    setShowNewForm(false);
-    onNext({ addressId: address.id, line: addressToLine(address) });
-  };
-
-  const skip = () => {
-    onNext({ addressId: null, line: "" });
+  // Picking an address only selects it (WCAG 3.2.2): "Continuar" moves on.
+  const continueWithSaved = () => {
+    const address = addresses.find((a) => a.id === selectedId);
+    if (address) onNext({ addressId: address.id, line: addressToLine(address) });
   };
 
   return (
     <Stack gap={4} maxW="md">
       {addresses.length > 0 ? (
         <RadioGroup.Root
-          value={selectedId === "new" ? null : selectedId}
+          value={selectedId}
           onValueChange={(details) => {
             if (details.value === null) return;
             const id = String(details.value);
-            if (id === "new") {
-              setSelectedId("new");
-              setShowNewForm(true);
-              return;
-            }
-            const address = addresses.find((a) => a.id === id);
-            if (address) {
-              chooseSaved(address);
-            }
+            setSelectedId(id);
+            setShowNewForm(id === "new");
           }}
           disabled={saving}
         >
@@ -214,35 +215,38 @@ export function StepAddress({
               <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="Opcional…" {...register("phone")} />
             </Field.Root>
 
-            <Flex gap={3} justify="flex-end" wrap="wrap">
-              <Button variant="outline" onClick={skip} disabled={saving}>
-                Omitir (retiro)
-              </Button>
-              <Button
-                colorPalette="brand"
-                loading={saving}
-                onClick={handleSaveNew}
-              >
-                Guardar y continuar
-              </Button>
-            </Flex>
           </Stack>
         </Box>
       )}
 
-      {addresses.length > 0 && !showNewForm && (
-        <Flex justify="flex-end">
-          <Button variant="ghost" onClick={skip} disabled={saving}>
-            Continuar sin dirección (retiro)
+      <Flex justify="space-between" gap={3}>
+        <Button
+          variant="outline"
+          size={{ base: "lg", md: "md" }}
+          onClick={onBack}
+          disabled={saving}
+        >
+          Volver
+        </Button>
+        {showNewForm ? (
+          <Button
+            colorPalette="brand"
+            size={{ base: "lg", md: "md" }}
+            loading={saving}
+            onClick={handleSaveNew}
+          >
+            Guardar y continuar
           </Button>
-        </Flex>
-      )}
-
-      <Separator />
-      <Text fontSize="xs" color="fg.muted">
-        Si elegís entrega a domicilio en el próximo paso, la dirección será
-        obligatoria.
-      </Text>
+        ) : (
+          <Button
+            colorPalette="brand"
+            size={{ base: "lg", md: "md" }}
+            onClick={continueWithSaved}
+          >
+            Continuar
+          </Button>
+        )}
+      </Flex>
     </Stack>
   );
 }

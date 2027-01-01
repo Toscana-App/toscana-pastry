@@ -2,6 +2,15 @@ import type { TransferInstructions } from "@/modules/payments/types";
 
 export type DeliveryMode = "delivery" | "pickup";
 
+/**
+ * The one name of each delivery mode in checkout, summary, My orders and
+ * messages. The backend's domain keeps the same labels.
+ */
+export const DELIVERY_MODE_LABELS: Record<DeliveryMode, string> = {
+  delivery: "Envío a domicilio",
+  pickup: "Retiro en el local",
+};
+
 export type PaymentMethod = "mercadopago" | "cash" | "transfer";
 
 export interface CartItemOut {

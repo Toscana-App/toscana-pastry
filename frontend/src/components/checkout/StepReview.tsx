@@ -21,16 +21,19 @@ import { cartItems } from "@/lib/ga4-ecommerce";
 import { toaster } from "@/lib/toaster";
 import { cartLineErrorOf } from "@/services/cartService";
 import { createPortalOrder } from "@/services/ordersService";
+import { pickupSentence } from "@/modules/storefront/service";
+import type { StorefrontInfo } from "@/modules/storefront/types";
 import {
   cartLineName,
   CartResponse,
+  DELIVERY_MODE_LABELS,
+  DeliveryMode,
   OrderDetail,
   PortalOrderPayload,
 } from "@/types/orders";
 import {
   AddressSelection,
   ContactData,
-  DeliveryData,
   PaymentData,
 } from "./checkoutTypes";
 
@@ -48,6 +51,7 @@ export function StepReview({
   contact,
   address,
   delivery,
+  storefront,
   payment,
   cart,
   onBack,
@@ -55,7 +59,10 @@ export function StepReview({
 }: {
   contact: ContactData;
   address: AddressSelection | null;
-  delivery: DeliveryData;
+  /** Reached only once a mode is picked, so it is never `null` here. */
+  delivery: { date: string; delivery_mode: DeliveryMode };
+  /** Pickup data of the shop, `null` while the admin has not loaded it. */
+  storefront: StorefrontInfo | null;
   payment: PaymentData;
   cart: CartResponse;
   onBack: () => void;
@@ -180,7 +187,7 @@ export function StepReview({
             <DataList.ItemValue>
               {delivery.delivery_mode === "delivery"
                 ? address?.line || "—"
-                : "Retiro en tienda"}
+                : pickupSentence(storefront)}
             </DataList.ItemValue>
           </DataList.Item>
 
@@ -189,9 +196,7 @@ export function StepReview({
             <DataList.ItemValue>
               {formatDate(delivery.date)}
               <Text fontSize="sm" color="fg.muted">
-                {delivery.delivery_mode === "delivery"
-                  ? "A domicilio"
-                  : "Retiro"}
+                {DELIVERY_MODE_LABELS[delivery.delivery_mode]}
               </Text>
             </DataList.ItemValue>
           </DataList.Item>

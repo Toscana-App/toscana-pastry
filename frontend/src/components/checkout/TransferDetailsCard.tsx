@@ -127,10 +127,13 @@ export function TransferDetailsCard({
   account,
   amount,
   concept,
+  headingAs = "h2",
 }: {
   account: TransferAccount;
   amount: string;
   concept?: string | null;
+  /** Heading level that fits the page around the card. */
+  headingAs?: "h2" | "h3";
 }) {
   const titleId = useId();
   return (
@@ -147,7 +150,7 @@ export function TransferDetailsCard({
     >
       <Stack gap={4}>
         <Stack gap={1}>
-          <Heading as="h2" size="md" id={titleId} textWrap="balance">
+          <Heading as={headingAs} size="md" id={titleId} textWrap="balance">
             Transferí <Amount value={amount} /> a esta cuenta
           </Heading>
           <Text fontSize="sm" color="fg.muted">

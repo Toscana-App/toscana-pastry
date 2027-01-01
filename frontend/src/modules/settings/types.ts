@@ -1,5 +1,6 @@
 import { centsToPesos } from "@/lib/format";
 import type { TransferAccount } from "@/modules/payments/types";
+import type { StorefrontInfo } from "@/modules/storefront/types";
 
 export const DIFFICULTIES = ["simple", "intermedio", "complejo"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -99,3 +100,6 @@ export const TRANSFER_ACCOUNT_FIELDS = [
   "bank_name",
   "holder_cuit",
 ] as const satisfies readonly (keyof TransferAccount)[];
+
+/** `GET /admin/storefront-settings`: pickup address and hours of the shop. */
+export type StorefrontSettings = StorefrontInfo;

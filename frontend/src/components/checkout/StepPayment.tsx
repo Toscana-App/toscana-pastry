@@ -128,7 +128,7 @@ export function StepPayment({
       )}
 
       {value === "transfer" && account && (
-        <TransferDetailsCard account={account} amount={amount} />
+        <TransferDetailsCard account={account} amount={amount} headingAs="h3" />
       )}
 
       <Flex justify="space-between" gap={3}>
