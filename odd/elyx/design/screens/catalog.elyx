@@ -3,11 +3,11 @@ import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 
 catalog = frame {
-  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Con sabores: precio \"desde\" y botón Elegir sabor (va a /tienda/[id]). Con todos los sabores apagados: badge gris Sin stock y sin botón. Al agregar, el carrito es server-side (services/cartService.ts).",
+  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible, sin Sin TACC ni Sin gluten: Toscana no tiene la certificación) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Con sabores: precio \"desde\" y botón Elegir sabor (va a /tienda/[id]). Con todos los sabores apagados: badge gris Sin stock y sin botón. Al agregar, el carrito es server-side (services/cartService.ts).",
   meta: {
     code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
     route: "/#catalogo",
-    syncedCommit: "e3f007b3ed8d"
+    syncedCommit: "fffcd7013cca"
   },
   width: 1280px,
   height: 860px,
@@ -85,7 +85,7 @@ catalog = frame {
 
     row1Name = text {
       fill: tokens.colors.fg,
-      contents: "Torta de almendras — Tortas · sin gluten",
+      contents: "Torta de almendras — Tortas · vegano",
       font-size: 16,
       font-family: "DejaVu Sans"
     }
