@@ -81,7 +81,7 @@
         "frontend/src/modules/products/components/ProductsPage.tsx",
         "frontend/src/modules/products/components/ProductCard.tsx"
       ],
-      "commit": "fc98c29caf9f93e55259226b3e2a1fea5e952747"
+      "commit": "9821b29a82c1b391a5e540f62b2a1052912a722e"
     },
     "screens/admin.elyx": {
       "sources": [
