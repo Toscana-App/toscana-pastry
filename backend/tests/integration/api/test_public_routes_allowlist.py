@@ -35,6 +35,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Capability links: an unguessable token in the path is the credential.
         ("GET", "/api/v1/pdf/{token}"),
         ("GET", "/api/v1/public/orders/{token}"),
+        # Stop the order emails: the signed token in the query string is the
+        # credential and it only turns that preference off (US-MAIL-01 S8).
+        ("GET", "/api/v1/public/order-emails/unsubscribe"),
+        ("POST", "/api/v1/public/order-emails/unsubscribe"),
     }
 )
 

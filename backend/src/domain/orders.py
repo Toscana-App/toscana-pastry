@@ -165,6 +165,7 @@ class Order:
     id: str | None = None
     paid: bool = False
     payment_method: str = "cash"
+    delivery_mode: str = "delivery"
     receipt_file: str | None = None
     receipt_content_type: str | None = None
     receipt_uploaded_at: datetime.datetime | None = None

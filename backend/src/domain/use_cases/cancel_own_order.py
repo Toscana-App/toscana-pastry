@@ -16,6 +16,7 @@ from domain.cancellation import (
     OrderNotCancellableError,
     validate_cancel_reason,
 )
+from domain.order_notifications import event_for_cancellation
 from domain.order_states import OrderStatus, transition
 from domain.repositories import OrderCancellationStore
 
@@ -72,6 +73,11 @@ class CancelOwnOrder:
                     reason=reason,
                     note=note,
                     actor_id=customer_id,
+                    at=now,
+                )
+                await store.enqueue_notification(
+                    order.id,
+                    event_for_cancellation(CancelledBy.CUSTOMER),
                     at=now,
                 )
                 result = CancelResult(

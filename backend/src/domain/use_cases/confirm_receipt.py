@@ -1,7 +1,9 @@
+import datetime
 import uuid
 
 from domain.cancellation import CancelRequestPendingError
 from domain.order import Order
+from domain.order_notifications import NotificationEvent
 from domain.order_states import OrderStatus, transition
 from domain.payment_states import PaymentStatus
 from domain.receipt import (
@@ -61,6 +63,13 @@ class ConfirmReceipt:
                 order_id=order.id,
                 provider_payment_id="receipt",
                 status=PaymentStatus.APPROVED.value,
+            )
+            # US-MAIL-01: one "confirmed" mail for the whole chain (a repeat
+            # after an earlier admin confirm is ignored by the store).
+            await store.enqueue_notification(
+                order.id,
+                NotificationEvent.CONFIRMED,
+                at=datetime.datetime.now(datetime.UTC),
             )
             await store.commit()
             return order

@@ -57,6 +57,9 @@ class FakeStore:
     async def mark_cancel_requested(self, order_id, **kwargs):
         self.requested.append(kwargs)
 
+    async def enqueue_notification(self, order_id, event, *, at):
+        self.notifications = [*getattr(self, "notifications", []), (order_id, event)]
+
     async def commit(self):
         self.commits += 1
 
@@ -237,3 +240,20 @@ def test_rejected_transfer_receipt_does_not_count():
         receipt_uploaded_at=NOW,
     )
     assert order.counts_as_paid_for_cancellation() is False
+
+
+async def test_customer_cancel_queues_cancelaste_mail():
+    store = FakeStore(_order())
+    await _run(store)
+    assert store.notifications == [(store.order.id, "cancelled_by_customer")]
+
+
+async def test_a_request_queues_no_mail():
+    store = FakeStore(
+        _order(
+            payment_method=PaymentMethod.MERCADOPAGO,
+            payment_status=PaymentStatus.PENDING,
+        )
+    )
+    await _run(store)
+    assert getattr(store, "notifications", []) == []

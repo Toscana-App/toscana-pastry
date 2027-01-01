@@ -3,6 +3,7 @@ import datetime
 
 from domain.cancellation import CancelledBy, CancelRequestPendingError
 from domain.delivery import revocation_reason
+from domain.order_notifications import event_for_cancellation, event_for_status
 from domain.order_states import (
     InvalidStatusTransitionError,
     OrderStatus,
@@ -45,6 +46,7 @@ class TransitionOrderStatus:
                 await restore_order_stock(order, store)
 
             await store.set_status(order.id, resolved)
+            now = datetime.datetime.now(datetime.UTC)
             if resolved == OrderStatus.CANCELLED:
                 # US-CAN-01: who cancelled, the coupon use back and an event.
                 await store.mark_cancelled(
@@ -54,8 +56,14 @@ class TransitionOrderStatus:
                     reason=None,
                     note=None,
                     actor_id=actor_id,
-                    at=datetime.datetime.now(datetime.UTC),
+                    at=now,
                 )
+                event = event_for_cancellation(CancelledBy.ADMIN)
+            else:
+                event = event_for_status(resolved, delivery_mode=order.delivery_mode)
+            if event is not None:
+                # US-MAIL-01: the mail is queued in the same commit.
+                await store.enqueue_notification(order.id, event, at=now)
             reason = revocation_reason(resolved)
             if reason is not None:
                 await self._delivery_links.revoke_active(order.id, reason)

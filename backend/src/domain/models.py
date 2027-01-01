@@ -56,6 +56,8 @@ class User:
     birthdate: Optional[datetime.date] = None
     phone: Optional[str] = None
     password_hash: Optional[str] = None
+    # US-MAIL-01: status emails of the customer's orders.
+    order_status_emails: bool = True
 
 
 @dataclass

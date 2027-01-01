@@ -64,7 +64,7 @@
 ## 6. Forzar la autenticación
 - **Control**: autenticado por defecto; lo público es la excepción explícita.
 - **Implementación**:
-  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`.
+  - API: dependencia `get_current_user` como default del router `/api/v1`. **Allow-list público (13)**: `GET /health`, `GET /ready`, `POST /auth/register`, `POST /auth/login` (email+password), `POST /auth/password-recovery`, `POST /auth/reset-password`, `POST /auth/magic-link` (planeado), `POST /auth/verify` (planeado), `POST /auth/purchase/redeem` (planeado), `GET /auth/google/nonce`, `POST /auth/google/signin` (login-CSRF + nonce), `POST /webhooks/whatsapp` (valida firma), `GET /webhooks/whatsapp/verify`. Capability links con token: `GET /pdf/{token}`, `GET /public/orders/{token}` y `GET`/`POST /public/order-emails/unsubscribe` (US-MAIL-01: token HMAC firmado con clave derivada de `SECRET_KEY` y el propósito; solo apaga los avisos de pedidos, no abre sesión). La lista vigente es `PUBLIC_ROUTES` en `tests/integration/api/test_public_routes_allowlist.py`.
   - Web: `ProtectedRoute` redirige a `/login?from=…` sin sesión; es solo experiencia de uso, la autorización real la hace la API.
   - Respuesta 401 genérica (sin revelar por qué falló): `get_current_user` responde siempre `"Sesión inválida o vencida"` (`INVALID_SESSION_DETAIL`) y deja el motivo en el log, sin el token. Los guards de rol responden 403 `FORBIDDEN_DETAIL` sin nombrar roles. El login con Google responde un único 401 (`GOOGLE_SIGNIN_FAILED_DETAIL`) para token inválido, nonce o identidad, y el texto de google-auth solo va al log (US-SEC-13).
   - Errores no controlados: `UnhandledErrorMiddleware` (`api/v1/unhandled_errors.py`, dentro de CORS) responde 500 `{"detail": "<texto genérico en español>", "error_id": "<uuid>"}`, sin tipo, mensaje ni traza; la traza va al log con el mismo `error_id`, el método y el path. El front muestra "Ocurrió un error. Código: <error_id>" (US-SEC-13).
@@ -122,6 +122,7 @@
   | `POST /auth/register` | 10/h por IP |
   | `POST /auth/password-recovery` | 5/h por IP |
   | `POST /auth/reset-password` | 10/h por IP |
+  | `GET`/`POST /public/order-emails/unsubscribe` | 20/min por IP |
   | `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout` | sin límite (corren en cada carga de página; US-SEC-04) |
   | `POST /contact` (si existe) | 5/h por IP |
   | `POST /ingredients/import` | 10/h por usuario |

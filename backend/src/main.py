@@ -34,6 +34,7 @@ from api.v1.ingredients.router import router as ingredients_router
 from api.v1.invoicing.router import router as invoicing_router
 from api.v1.leads.router import router as leads_router
 from api.v1.media import mount_local_media
+from api.v1.order_emails.router import router as order_emails_router
 from api.v1.order_window.router import router as order_window_router
 from api.v1.orders.router import router as orders_router
 from api.v1.payment_methods.router import router as payment_methods_router
@@ -64,6 +65,7 @@ from data.db import (
     init_db,
 )
 from data.models import Base
+from data.order_notification_dispatcher import start_order_notification_dispatcher
 from data.payment_expiry_sweep import start_payment_expiry_sweep
 from data.pdf.client import PdfServiceError
 from domain.dashboard import InvalidDashboardPeriodError, InvalidTopProductsLimitError
@@ -83,11 +85,14 @@ async def lifespan(app: FastAPI):
     # starts only when the config switch is on; None keeps the shutdown a
     # no-op when it is off.
     sweep_task = start_payment_expiry_sweep(app_settings)
+    # US-MAIL-01 (ADR 0009): order status emails, same on/off pattern.
+    mail_task = start_order_notification_dispatcher(app_settings)
     yield
-    if sweep_task is not None:
-        sweep_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await sweep_task
+    for task in (sweep_task, mail_task):
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
     await close_pdf_http_client()
 
 
@@ -157,6 +162,7 @@ app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(delivery_router, prefix="/api/v1")
 app.include_router(delivery_public_router, prefix="/api/v1")
 app.include_router(storefront_router, prefix="/api/v1")
+app.include_router(order_emails_router, prefix="/api/v1")
 
 mount_local_media(app, app_settings)
 

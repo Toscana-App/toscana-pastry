@@ -41,6 +41,14 @@ class ResendEmailSender(EmailSender):
             "subject": message.subject,
             "html": message.html,
         }
+        if message.text:
+            payload["text"] = message.text
+        if message.headers:
+            payload["headers"] = dict(message.headers)
+        request_headers = {"Authorization": f"Bearer {self.api_key}"}
+        if message.idempotency_key:
+            # Resend drops a second send with the same key (24 h window).
+            request_headers["Idempotency-Key"] = message.idempotency_key
         if message.attachments:
             # content_id permite embeber la imagen en el HTML vía cid:.
             payload["attachments"] = [
@@ -57,7 +65,7 @@ class ResendEmailSender(EmailSender):
             ) as client:
                 response = await client.post(
                     f"{self.api_base}/emails",
-                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    headers=request_headers,
                     json=payload,
                 )
         except httpx.HTTPError as exc:

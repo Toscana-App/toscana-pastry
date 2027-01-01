@@ -13,6 +13,7 @@ Instrucciones, inventarios y configuración van en los README, las specs o el c�
 | [0006](./0006-selective-google-style-docstrings.md) | Docstrings solo donde agregan algo | Aceptada |
 | [0007](./0007-markdown-docs-without-mkdocs-site.md) | Documentación en Markdown, sin sitio | Aceptada |
 | [0008](./0008-backend-quality-gates-in-ci.md) | El CI es el gate que decide | Aceptada |
+| [0009](./0009-order-status-email-outbox.md) | Avisos de estado del pedido con outbox y despachador | Propuesta |
 
 ## Escribir uno
 

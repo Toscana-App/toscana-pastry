@@ -21,6 +21,11 @@ def _to_domain(orm_user: UserORM) -> User:
         birthdate=orm_user.birthdate,
         phone=orm_user.phone,
         password_hash=orm_user.password_hash,
+        order_status_emails=(
+            True
+            if orm_user.order_status_emails is None
+            else bool(orm_user.order_status_emails)
+        ),
     )
 
 
@@ -35,6 +40,7 @@ def user_to_orm(user: User) -> UserORM:
         birthdate=user.birthdate,
         phone=user.phone,
         password_hash=user.password_hash,
+        order_status_emails=user.order_status_emails,
     )
 
 
@@ -75,6 +81,16 @@ class SQLUserRepository:
             .values(password_hash=password_hash)
         )
         await self.session.commit()
+
+    async def set_order_status_emails(self, user_id: str, enabled: bool) -> bool:
+        """US-MAIL-01: the unsubscribe link; False when the user is gone."""
+        result = await self.session.execute(
+            update(UserORM)
+            .where(UserORM.id == user_id)
+            .values(order_status_emails=enabled)
+        )
+        await self.session.commit()
+        return result.rowcount == 1
 
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         result = await self.session.execute(select(UserORM).where(UserORM.role == role))

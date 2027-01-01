@@ -31,6 +31,7 @@ class UpdateUserProfile:
         last_name: str | None = None,
         birthdate: str | None = None,
         phone: str | None = None,
+        order_status_emails: bool | None = None,
     ) -> UserProfile:
         user = await self._repository.get_by_id(user_id)
         if user is None:
@@ -44,6 +45,8 @@ class UpdateUserProfile:
             updates["birthdate"] = clean_birthdate(birthdate)
         if phone is not None:
             updates["phone"] = clean_phone(phone)
+        if order_status_emails is not None:
+            updates["order_status_emails"] = order_status_emails
         updated: User = replace(user, **updates)
         await self._repository.save(updated)
         return UserProfile.from_user(updated)

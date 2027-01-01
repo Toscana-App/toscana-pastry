@@ -156,3 +156,33 @@ def test_sin_configuracion_no_es_configurado():
     assert sender.is_configured is False
     sender2 = ResendEmailSender(api_key=KEY, from_email="")
     assert sender2.is_configured is False
+
+
+# ─── US-MAIL-01 T5: plain text, headers and Idempotency-Key ──────────────
+
+
+def test_text_headers_and_idempotency_key_reach_resend():
+    cap = _Capture()
+    msg = EmailMessage(
+        to="a@example.com",
+        subject="hola",
+        html="<p>hola</p>",
+        text="hola",
+        headers=(("List-Unsubscribe", "<https://x.test/u>"),),
+        idempotency_key="order-status:o1:confirmed",
+    )
+    _run(cap, msg)
+    [request] = cap.requests
+    payload = json.loads(request.content)
+    assert payload["text"] == "hola"
+    assert payload["headers"] == {"List-Unsubscribe": "<https://x.test/u>"}
+    assert request.headers["Idempotency-Key"] == "order-status:o1:confirmed"
+
+
+def test_without_the_new_fields_the_payload_is_as_before():
+    cap = _Capture()
+    _run(cap, EmailMessage(to="a@example.com", subject="hola", html="<p>hola</p>"))
+    [request] = cap.requests
+    payload = json.loads(request.content)
+    assert "text" not in payload and "headers" not in payload
+    assert "Idempotency-Key" not in request.headers

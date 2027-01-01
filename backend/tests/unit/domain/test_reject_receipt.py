@@ -107,6 +107,9 @@ class FakeReceiptStore:
     ):
         self.audit_events.append((event_id, order_id, provider_payment_id, status))
 
+    async def enqueue_notification(self, order_id, event, *, at):
+        self.notifications = [*getattr(self, "notifications", []), (order_id, event)]
+
     async def commit(self):
         self.committed = True
 
@@ -249,3 +252,9 @@ async def test_reject_records_an_admin_cancellation():
     [cancellation] = store.cancellations
     assert cancellation["by"] == "admin"
     assert cancellation["previous_status"] == "new"
+
+
+async def test_reject_queues_the_shop_cancellation_mail():
+    store = FakeReceiptStore(_order(), [_ing("flour", "1000")])
+    await RejectReceipt(store, FakeDeliveryLinks()).execute("o1")
+    assert store.notifications == [(store.order.id, "cancelled_by_shop")]

@@ -44,6 +44,13 @@ class FakeUserRepository(UserRepository):
             # User es frozen: se reconstruye con dataclasses.replace.
             self.users[user_id] = replace(user, password_hash=password_hash)
 
+    async def set_order_status_emails(self, user_id: str, enabled: bool) -> bool:
+        user = self.users.get(user_id)
+        if user is None:
+            return False
+        self.users[user_id] = replace(user, order_status_emails=enabled)
+        return True
+
     async def get_all_by_role(self, role: UserRole):
         return [u for u in self.users.values() if u.role == role]
 

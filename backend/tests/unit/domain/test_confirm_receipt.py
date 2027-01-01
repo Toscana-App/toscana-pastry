@@ -110,6 +110,9 @@ class FakeReceiptStore:
     ):
         self.audit_events.append((event_id, order_id, provider_payment_id, status))
 
+    async def enqueue_notification(self, order_id, event, *, at):
+        self.notifications = [*getattr(self, "notifications", []), (order_id, event)]
+
     async def commit(self):
         self.committed = True
 
@@ -228,3 +231,10 @@ async def test_confirm_with_a_pending_cancel_request_is_blocked():
     with pytest.raises(CancelRequestPendingError):
         await ConfirmReceipt(store).execute("o1")
     assert store.rolled_back and not store.committed
+
+
+async def test_confirm_queues_one_confirmed_mail():
+    """US-MAIL-01: new -> confirmed -> preparing sends a single mail."""
+    store = FakeReceiptStore(_order(), [_ing("flour", "1000")])
+    await ConfirmReceipt(store).execute("o1")
+    assert store.notifications == [(store.order.id, "confirmed")]

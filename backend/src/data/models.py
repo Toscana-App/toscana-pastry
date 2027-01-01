@@ -27,6 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, declarative_base, mapped_column, relationship
+from sqlalchemy.sql.expression import true
 
 Base = declarative_base()
 
@@ -62,6 +63,10 @@ class UserORM(Base):
     birthdate = Column(Date, nullable=True)
     phone = Column(String(20), nullable=True)
     password_hash = Column(String(255), nullable=True)
+    # US-MAIL-01 (0039): status emails of the customer's orders.
+    order_status_emails = Column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     created_at = Column(
         DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
     )
@@ -832,6 +837,32 @@ class OrderORM(Base):
             name="ck_orders_cancelled_by",
         ),
     )
+
+
+class OrderNotificationORM(Base):
+    """US-MAIL-01 — outbox of order status emails (0039, ADR 0009)."""
+
+    __tablename__ = "order_notifications"
+    __table_args__ = (
+        UniqueConstraint(
+            "order_id", "event", name="uq_order_notifications_order_event"
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'sent', 'failed', 'skipped')",
+            name="ck_order_notifications_status",
+        ),
+        Index("ix_order_notifications_due", "status", "next_attempt_at"),
+    )
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False)
+    event = Column(String(30), nullable=False)
+    status = Column(String(10), nullable=False, default="pending")
+    attempts = Column(Integer, nullable=False, default=0)
+    next_attempt_at = Column(DateTime(timezone=True), nullable=False)
+    last_error = Column(String(200), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class OrderWindowORM(Base):

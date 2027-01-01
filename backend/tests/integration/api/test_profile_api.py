@@ -160,3 +160,43 @@ async def test_d11_patch_birthdate_before_1900_returns_422(client):
         PROFILE_PATH, json={"birthdate": "1899-12-31"}, headers=headers
     )
     assert response.status_code == 422
+
+
+# ─── US-MAIL-01 T8: order status emails preference ───────────────────────
+
+
+async def test_order_status_emails_is_on_by_default(client):
+    headers = await _auth(client, "mails@example.com")
+    body = (await client.get("/api/v1/profile", headers=headers)).json()
+    assert body["order_status_emails"] is True
+
+
+async def test_patch_turns_order_status_emails_off_and_keeps_the_rest(client):
+    headers = await _auth(client, "mails-off@example.com")
+    await client.patch("/api/v1/profile", json={"first_name": "Ana"}, headers=headers)
+
+    response = await client.patch(
+        "/api/v1/profile", json={"order_status_emails": False}, headers=headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["order_status_emails"] is False
+    assert response.json()["first_name"] == "Ana"
+    again = (await client.get("/api/v1/profile", headers=headers)).json()
+    assert again["order_status_emails"] is False
+
+
+async def test_order_status_emails_must_be_a_boolean(client):
+    headers = await _auth(client, "mails-bad@example.com")
+    response = await client.patch(
+        "/api/v1/profile", json={"order_status_emails": "no"}, headers=headers
+    )
+    assert response.status_code == 422
+
+
+async def test_profile_patch_still_rejects_extra_fields(client):
+    headers = await _auth(client, "mails-extra@example.com")
+    response = await client.patch(
+        "/api/v1/profile", json={"order_emails": False}, headers=headers
+    )
+    assert response.status_code == 422

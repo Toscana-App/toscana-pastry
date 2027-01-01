@@ -4,6 +4,7 @@ import uuid
 from domain.cancellation import CancelledBy
 from domain.delivery import DeliveryLinkState
 from domain.order import Order
+from domain.order_notifications import event_for_cancellation
 from domain.order_states import OrderStatus, transition
 from domain.payment_states import PaymentStatus
 from domain.payment_states import transition as payment_transition
@@ -65,6 +66,11 @@ class RejectReceipt:
                 reason=None,
                 note=None,
                 actor_id=None,
+                at=datetime.datetime.now(datetime.UTC),
+            )
+            await store.enqueue_notification(
+                order.id,
+                event_for_cancellation(CancelledBy.ADMIN),
                 at=datetime.datetime.now(datetime.UTC),
             )
             await store.set_payment(

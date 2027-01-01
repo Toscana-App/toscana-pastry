@@ -24,6 +24,7 @@ def _response(profile: UserProfile) -> ProfileResponse:
         birthdate=profile.birthdate,
         phone=profile.phone,
         onboarding_complete=profile.onboarding_complete,
+        order_status_emails=profile.order_status_emails,
     )
 
 

@@ -9,6 +9,8 @@ from decimal import Decimal
 from typing import Dict, List, Optional, Tuple, cast
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +24,7 @@ from data.models import (
     OrderEventORM,
     OrderIdempotencyKeyORM,
     OrderItemORM,
+    OrderNotificationORM,
     OrderORM,
     OrderWindowORM,
     PaymentAttemptORM,
@@ -40,6 +43,7 @@ from domain.order import (
     PaymentMethod,
     _generate_code,
 )
+from domain.order_notifications import NotificationStatus, event_for_cancellation
 from domain.order_window import OrderWindow
 from domain.orders import Order as P6Order
 from domain.orders import OrderItem as P6OrderItem
@@ -205,6 +209,7 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
         id=orm.id,
         paid=orm.paid_at is not None,
         payment_method=str(orm.payment_method or "cash"),
+        delivery_mode=str(orm.delivery_mode or "delivery"),
         receipt_file=orm.receipt_file,
         receipt_content_type=orm.receipt_content_type,
         receipt_uploaded_at=orm.receipt_uploaded_at,
@@ -459,6 +464,13 @@ class SQLOrderRepository(PaymentExpiryStore):
         cancelled = result.rowcount == 1
         if cancelled and coupon_code:
             await self._release_coupon_use(coupon_code)
+        if cancelled:
+            # US-MAIL-01 decision 7: "Cancelamos tu pedido", unpaid variant.
+            await self.enqueue_notification(
+                order_id,
+                event_for_cancellation(CancelledBy.SYSTEM),
+                at=datetime.datetime.now(datetime.UTC),
+            )
         await self.session.commit()
         return cancelled
 
@@ -471,6 +483,29 @@ class SQLOrderRepository(PaymentExpiryStore):
                 CouponORM.uses > 0,
             )
             .values(uses=CouponORM.uses - 1)
+        )
+
+    # ── US-MAIL-01: status mails queued in the caller's transaction ──
+
+    async def enqueue_notification(
+        self, order_id: str, event: str, *, at: datetime.datetime
+    ) -> None:
+        values = {
+            "id": str(uuid.uuid4()),
+            "order_id": order_id,
+            "event": str(event),
+            "status": NotificationStatus.PENDING.value,
+            "attempts": 0,
+            "next_attempt_at": at,
+            "created_at": at,
+        }
+        dialect = self.session.get_bind().dialect.name
+        insert_fn = pg_insert if dialect == "postgresql" else sqlite_insert
+        # One row per (order, event): a repeat of the same change is ignored.
+        await self.session.execute(
+            insert_fn(OrderNotificationORM)
+            .values(**values)
+            .on_conflict_do_nothing(index_elements=["order_id", "event"])
         )
 
     # ── US-CAN-01: cancellation writes (no commit; the use case commits) ──
