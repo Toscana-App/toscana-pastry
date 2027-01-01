@@ -78,9 +78,10 @@
     },
     "screens/admin-products.elyx": {
       "sources": [
-        "frontend/src/modules/products/components/ProductsPage.tsx"
+        "frontend/src/modules/products/components/ProductsPage.tsx",
+        "frontend/src/modules/products/components/ProductCard.tsx"
       ],
-      "commit": "e3f007b3ed8d9d5847ac7a7e868bf2bcd8d32b9a"
+      "commit": "fc98c29caf9f93e55259226b3e2a1fea5e952747"
     },
     "screens/admin.elyx": {
       "sources": [
@@ -96,9 +97,10 @@
     },
     "screens/catalog.elyx": {
       "sources": [
-        "frontend/src/components/catalog/ProductsCatalog.tsx"
+        "frontend/src/components/catalog/ProductsCatalog.tsx",
+        "frontend/src/components/catalog/AllergenFilter.tsx"
       ],
-      "commit": "e3f007b3ed8d9d5847ac7a7e868bf2bcd8d32b9a"
+      "commit": "fc98c29caf9f93e55259226b3e2a1fea5e952747"
     },
     "screens/checkout.elyx": {
       "sources": [

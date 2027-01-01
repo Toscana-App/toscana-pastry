@@ -3,11 +3,11 @@ import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 
 catalog = frame {
-  doc: "Catálogo: H2 Catálogo, filtros por categoría (derivados del catálogo visible) y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Con sabores: precio \"desde\" y botón Elegir sabor (va a /tienda/[id]). Con todos los sabores apagados: badge gris Sin stock y sin botón. Al agregar, el carrito es server-side (services/cartService.ts).",
+  doc: "Catálogo: H2 Catálogo, fieldset 'Ocultar los que contienen' con cinco CheckboxCard de 44px rounded full (Frutos secos, Huevo, Leche, Gluten, Soja; marcado brand.muted con borde brand.solid y check) que escribe ?ocultar= en la URL con replace, fieldset 'Categorías' con chips de 44px (derivados del catálogo visible, sin Sin TACC ni Sin gluten), conteo '{n} productos' con aria-live, 'Limpiar filtros' ghost 44px, aviso de trazas en fg.muted 14px una sola vez, y tabla Producto/Precio/Agregar. Botón Agregar minH 44px, outline brand. Con sabores: precio \"desde\" y botón Elegir sabor (va a /tienda/[id]). Con todos los sabores apagados: badge gris Sin stock y sin botón. Al agregar, el carrito es server-side (services/cartService.ts).",
   meta: {
     code: "frontend/src/components/catalog/ProductsCatalog.tsx#ProductsCatalog",
     route: "/#catalogo",
-    syncedCommit: "e3f007b3ed8d"
+    syncedCommit: "fc98c29caf9f"
   },
   width: 1280px,
   height: 860px,
@@ -85,7 +85,7 @@ catalog = frame {
 
     row1Name = text {
       fill: tokens.colors.fg,
-      contents: "Torta de almendras — Tortas · sin gluten",
+      contents: "Torta de almendras — Tortas · Contiene: frutos secos, huevo",
       font-size: 16,
       font-family: "DejaVu Sans"
     }

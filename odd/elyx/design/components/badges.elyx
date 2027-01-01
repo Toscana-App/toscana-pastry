@@ -48,7 +48,7 @@ export badgeRedSubtle = frame {
 }
 
 export badgeTagOutline = frame {
-  doc: "Chakra Badge variant=\"outline\" colorPalette=\"gray\" size=\"xs\" (radio 2px). Tag de restricción bajo el nombre del producto (TagChips, máx. 2 visibles + '+n').",
+  doc: "Chakra Badge variant=\"outline\" colorPalette=\"gray\" size=\"xs\" (radio 2px). Tag de categoría bajo el nombre del producto (TagChips, máx. 2 visibles + '+n'). Nunca Sin TACC ni Sin gluten (Toscana no tiene la certificación); los alérgenos van como texto 'Contiene: …', no como badge.",
   meta: {
     chakra: "Badge",
     code: "frontend/src/modules/shared/tag-chips.tsx#TagChips",
@@ -64,7 +64,7 @@ export badgeTagOutline = frame {
 
   label = text {
     fill: tokens.colors.fg-muted,
-    contents: "sin gluten",
+    contents: "cumpleaños",
     font-size: 12,
     font-family: "DejaVu Sans"
   }

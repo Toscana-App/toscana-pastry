@@ -96,3 +96,4 @@ PARA elegir rápido lo que puedo comer o revender sin tener que preguntar por Wh
 ## Log
 
 - L1 (2026-12-26): backlog creado por el Scrum Master desde la arquitectura de principal-engineer, el diseño de product-designer y la US del 25/12, contra `main` @ 5abf71b.
+- L2 (2027-01-01): frontend T7 a T10 hechos en `feat/us-res-01-filtro-alergenos`, apilada sobre `feat/us-ent-01-envio-o-retiro` (#266) por `storefront_settings`. PR1 aplicada: sin revisar se muestra "Alérgenos sin confirmar" en el detalle y el badge en el admin. El frontend también oculta y rechaza "Sin TACC"/"Sin gluten" como tag. PR borrador; el backend T1 a T6 y T11 se suma a la misma rama.
