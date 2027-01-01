@@ -3,12 +3,14 @@ import "../components/buttons.elyx" as buttons
 import "../components/forms.elyx" as forms
 
 checkout = frame {
-  doc: "Finalizar pedido: Steps 1 Contacto · 2 Dirección · 3 Entrega · 4 Pago · 5 Confirmar. Paso 1 con Nombre, Teléfono (WhatsApp) y Email. Estados alternativos en el código (carrito vacío, sin stock): no están en esta pantalla, son variantes a agregar.",
+  doc: "Finalizar pedido: Steps 1 Contacto · 2 Dirección · 3 Entrega · 4 Pago · 5 Confirmar. Paso 1 con Nombre, Teléfono (WhatsApp) y Email. Paso 4 Pago: opciones de la API (GET /payment-methods; Transferencia solo con cuenta cargada, con RadioGroup.ItemHiddenInput) y, al elegir Transferencia, components/transfer-details.elyx debajo de las opciones con el total del carrito y sin Concepto. Pedido recibido con transferencia: la misma tarjeta con Concepto + Subir comprobante (ReceiptUploadSection), sin el aviso de PaymentCard. Estados alternativos en el código (carrito vacío, sin stock, medios de pago cargando o con error y Reintentar): no están en esta pantalla, son variantes a agregar.",
   meta: {
     code: "frontend/src/components/checkout/CheckoutFlow.tsx#CheckoutFlow",
     route: "/checkout",
+    payment: "frontend/src/components/checkout/StepPayment.tsx#StepPayment",
     steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES",
-    syncedCommit: "bf765e815939"
+    success: "frontend/src/components/checkout/StepReview.tsx#CheckoutSuccess",
+    syncedCommit: "034a4f05caa4"
   },
   width: 1280px,
   height: 720px,
