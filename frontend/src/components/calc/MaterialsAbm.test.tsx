@@ -259,6 +259,55 @@ describe("MaterialsAbm", () => {
     );
   });
 
+  it("does not reset the page on mount when the search did not change", async () => {
+    vi.mocked(calcMaterialsService.listMaterials).mockResolvedValue(
+      listResponse([harina, manteca], 120)
+    );
+    render(<MaterialsAbm />);
+    await screen.findByText("Harina 000");
+
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Anterior" })).not.toBeDisabled()
+    );
+
+    // The mount debounce fires 300 ms later; it must not reset the page.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(
+      screen.getByRole("button", { name: "Anterior" })
+    ).not.toBeDisabled();
+  });
+
+  it("keeps the current rows visible while a refetch is pending", async () => {
+    let resolvePage2: ((response: MaterialListResponse) => void) | undefined;
+    vi.mocked(calcMaterialsService.listMaterials).mockImplementation(
+      async (query) =>
+        query?.page === 2
+          ? new Promise<MaterialListResponse>((resolve) => {
+              resolvePage2 = resolve;
+            })
+          : listResponse([harina, manteca], 120)
+    );
+    render(<MaterialsAbm />);
+    await screen.findByText("Harina 000");
+
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    await waitFor(
+      () =>
+        expect(calcMaterialsService.listMaterials).toHaveBeenLastCalledWith(
+          expect.objectContaining({ page: 2 })
+        )
+    );
+
+    expect(screen.getByText("Harina 000")).toBeInTheDocument();
+
+    resolvePage2?.(listResponse([manteca], 51, 2));
+    await waitFor(() =>
+      expect(screen.queryByText("Harina 000")).not.toBeInTheDocument()
+    );
+    expect(screen.getByText("Manteca")).toBeInTheDocument();
+  });
+
   it("paginates with next and disables it on the last page", async () => {
     vi.mocked(calcMaterialsService.listMaterials).mockResolvedValue(
       listResponse([harina, manteca], 120)
@@ -269,6 +318,10 @@ describe("MaterialsAbm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
 
+    await waitFor(
+      () =>
+        expect(screen.getByRole("button", { name: "Anterior" })).not.toBeDisabled()
+    );
     await waitFor(() =>
       expect(calcMaterialsService.listMaterials).toHaveBeenLastCalledWith(
         expect.objectContaining({ page: 2 })
@@ -278,14 +331,17 @@ describe("MaterialsAbm", () => {
       listResponse([harina, manteca], 120, 3)
     );
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    await waitFor(
+      () =>
+        expect(
+          screen.getByRole("button", { name: "Siguiente" })
+        ).toBeDisabled()
+    );
     await waitFor(() =>
       expect(calcMaterialsService.listMaterials).toHaveBeenLastCalledWith(
         expect.objectContaining({ page: 3 })
       )
     );
-    expect(
-      screen.getByRole("button", { name: "Siguiente" })
-    ).toBeDisabled();
   });
 
   it("creates a material via POST without unit_cost/status and shows the new row", async () => {
@@ -412,7 +468,9 @@ describe("MaterialsAbm", () => {
     await waitFor(() =>
       expect(screen.queryByText("Harina 000")).not.toBeInTheDocument()
     );
-    expect(await screen.findByText("Manteca")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText("Manteca")).toBeInTheDocument()
+    );
     expect(calcMaterialsService.listMaterials).toHaveBeenCalledTimes(2);
     expect(toaster.create).toHaveBeenCalledWith(
       expect.objectContaining({ type: "success" })
@@ -441,12 +499,10 @@ describe("MaterialsAbm", () => {
     await openDeleteConfirm("Harina 000");
     fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 
-    await waitFor(() =>
-      expect(calcMaterialsService.listMaterials).toHaveBeenLastCalledWith(
-        expect.objectContaining({ page: 1 })
-      )
-    );
-    expect(await screen.findByText("Manteca")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("Harina 000")).not.toBeInTheDocument();
+      expect(screen.getByText("Manteca")).toBeInTheDocument();
+    });
   });
 
   it("keeps the row and shows the in-use danger toast when DELETE returns 409", async () => {

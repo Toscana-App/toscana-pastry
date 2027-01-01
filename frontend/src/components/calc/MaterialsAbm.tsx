@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Dialog,
@@ -57,6 +57,7 @@ function StatusChip({ status }: { status: MaterialStatus }) {
 
 export default function MaterialsAbm() {
   const [data, setData] = useState<MaterialListResponse | null>(null);
+  const hasLoadedData = useRef(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -88,7 +89,7 @@ export default function MaterialsAbm() {
 
     async function load() {
       if (!cancelled) {
-        setLoading(true);
+        if (!hasLoadedData.current) setLoading(true);
         setLoadError(false);
       }
       try {
@@ -100,7 +101,10 @@ export default function MaterialsAbm() {
           page,
           page_size: PAGE_SIZE,
         });
-        if (!cancelled) setData(response);
+        if (!cancelled) {
+          hasLoadedData.current = true;
+          setData(response);
+        }
       } catch (error) {
         if (cancelled) return;
         setLoadError(true);
@@ -123,8 +127,12 @@ export default function MaterialsAbm() {
     };
   }, [search, categoryFilter, supplierFilter, statusFilter, page, reloadKey]);
 
+  const appliedSearchInput = useRef(searchInput);
+
   useEffect(() => {
     const timer = setTimeout(() => {
+      if (appliedSearchInput.current === searchInput) return;
+      appliedSearchInput.current = searchInput;
       setSearch(searchInput);
       setPage(1);
     }, 300);
