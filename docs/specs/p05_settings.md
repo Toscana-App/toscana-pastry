@@ -32,6 +32,8 @@ Reglas de precio por defecto del negocio (verificado en screenshot): "Tus costos
 - **RF-P5-06**: Los toggles deshabilitan visualmente su % asociado (campo inactivo). (UC-01)
 - **RF-P5-07**: Corte de pedidos (ventana de pedidos): `order_window_open` (bool, default true), `order_window_reopens_at` (datetime, requerido si se cierra sin abrir), `order_window_message` (≤ 200 chars). Cerrada → P6 muestra banner con el mensaje y bloquea la creación. Endpoint dedicado `GET/PATCH /tenant/order-window` (autenticado; v1 no tiene catálogo público). (UC-05)
 
+- **RF-P5-TRA** (US-TRA-01): Sección "Datos para transferencias" en Configuración (solo admin): alias, CBU/CVU, titular, banco y CUIT del titular, con `GET`/`PUT /api/v1/admin/transfer-account`. Validación en el servidor (CBU/CVU de 22 dígitos con sus verificadores, alias de 6 a 20 caracteres, CUIT de 11 dígitos); cada cambio queda registrado con quién, cuándo, valor anterior y nuevo (`transfer_account_changes`). Durante 7 días después de un cambio el admin ve "Los datos para transferencias cambiaron el {fecha} ({usuario})" (`updated_at` y `updated_by` de la respuesta).
+
 ## Requerimientos no funcionales
 - **RNF-P5-01**: Recálculo global de hasta 500 productos en < 10 s (tarea en cola, con notificación de finalización).
 - **RNF-P5-02**: La página carga < 500 ms (1 solo endpoint GET).

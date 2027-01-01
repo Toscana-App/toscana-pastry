@@ -1,0 +1,150 @@
+"""Bank account the shop shows for transfer payments (US-TRA-01).
+
+Pure validation: CBU/CVU with both check digits, alias and the holder's CUIT.
+The values live only in the database (loaded by the admin); never in code or
+environment variables.
+"""
+
+import datetime
+import re
+from dataclasses import dataclass, fields
+
+from domain.invoicing import InvoiceValidationError, validate_cuit
+
+CBU_LENGTH = 22
+ALIAS_MIN_LENGTH = 6
+ALIAS_MAX_LENGTH = 20
+MAX_NAME_LENGTH = 100
+
+_CBU_RE = re.compile(rf"\d{{{CBU_LENGTH}}}")
+_ALIAS_RE = re.compile(r"[a-z0-9.\-]+")
+# Weights of the BCRA algorithm: block 1 is bank + branch (7 digits) + check,
+# block 2 is the account (13 digits) + check.
+_BLOCK1_WEIGHTS = (7, 1, 3, 9, 7, 1, 3)
+_BLOCK2_WEIGHTS = (3, 9, 7, 1, 3, 9, 7, 1, 3, 9, 7, 1, 3)
+
+
+class BankAccountValidationError(ValueError):
+    """A field of the transfer account is invalid; the message is Spanish."""
+
+    def __init__(self, field: str, message: str) -> None:
+        super().__init__(message)
+        self.field = field
+
+
+def _check_digit(digits: str, weights: tuple[int, ...]) -> str:
+    total = sum(
+        int(digit) * weight for digit, weight in zip(digits, weights, strict=True)
+    )
+    return str((10 - total % 10) % 10)
+
+
+def validate_cbu(value: str) -> str:
+    """CBU or CVU: 22 digits (spaces ignored) with both check digits."""
+    cbu = (value or "").replace(" ", "").strip()
+    if not _CBU_RE.fullmatch(cbu):
+        raise BankAccountValidationError(
+            "cbu", "El CBU o CVU tiene que tener 22 dígitos"
+        )
+    first, second = cbu[:8], cbu[8:]
+    if _check_digit(first[:7], _BLOCK1_WEIGHTS) != first[7] or (
+        _check_digit(second[:13], _BLOCK2_WEIGHTS) != second[13]
+    ):
+        raise BankAccountValidationError(
+            "cbu", "El CBU o CVU no es válido: revisá el dígito verificador"
+        )
+    return cbu
+
+
+def validate_alias(value: str) -> str:
+    """Alias: 6 to 20 characters among a-z, 0-9, '.' and '-' (lowercased)."""
+    alias = (value or "").strip().lower()
+    if not ALIAS_MIN_LENGTH <= len(alias) <= ALIAS_MAX_LENGTH or not (
+        _ALIAS_RE.fullmatch(alias)
+    ):
+        raise BankAccountValidationError(
+            "alias",
+            "El alias tiene que tener de 6 a 20 caracteres: letras, números, "
+            "punto o guion",
+        )
+    return alias
+
+
+def validate_account_name(field: str, label: str, value: str) -> str:
+    name = (value or "").strip()
+    if not name:
+        raise BankAccountValidationError(field, f"Completá {label}")
+    if len(name) > MAX_NAME_LENGTH:
+        raise BankAccountValidationError(
+            field, f"{label.capitalize()} admite hasta {MAX_NAME_LENGTH} caracteres"
+        )
+    return name
+
+
+def validate_holder_cuit(value: str) -> str:
+    try:
+        return validate_cuit(value)
+    except InvoiceValidationError as exc:
+        raise BankAccountValidationError(
+            "holder_cuit", "El CUIT del titular tiene que tener 11 dígitos"
+        ) from exc
+
+
+@dataclass(frozen=True)
+class TransferAccount:
+    """The single account customers transfer to."""
+
+    alias: str
+    cbu: str
+    holder_name: str
+    bank_name: str
+    holder_cuit: str
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        alias: str,
+        cbu: str,
+        holder_name: str,
+        bank_name: str,
+        holder_cuit: str,
+    ) -> "TransferAccount":
+        return cls(
+            alias=validate_alias(alias),
+            cbu=validate_cbu(cbu),
+            holder_name=validate_account_name("holder_name", "el titular", holder_name),
+            bank_name=validate_account_name("bank_name", "el banco", bank_name),
+            holder_cuit=validate_holder_cuit(holder_cuit),
+        )
+
+
+TRANSFER_ACCOUNT_FIELDS: tuple[str, ...] = tuple(
+    field.name for field in fields(TransferAccount)
+)
+
+
+def diff_transfer_accounts(
+    before: TransferAccount | None, after: TransferAccount
+) -> list[tuple[str, str | None, str]]:
+    """(field, old, new) for every field that changes, in declaration order."""
+    changes: list[tuple[str, str | None, str]] = []
+    for name in TRANSFER_ACCOUNT_FIELDS:
+        old = getattr(before, name) if before is not None else None
+        new = getattr(after, name)
+        if old != new:
+            changes.append((name, old, new))
+    return changes
+
+
+@dataclass(frozen=True)
+class StoredTransferAccount:
+    """The saved account with who changed it last and when."""
+
+    account: TransferAccount
+    updated_at: datetime.datetime
+    updated_by_email: str | None
+
+
+class TransferAccountConflictError(Exception):
+    """Two admins saved the first version of the account at the same time."""

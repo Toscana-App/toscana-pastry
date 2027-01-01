@@ -1030,6 +1030,41 @@ class InvoicingSettingsORM(Base):
     )
 
 
+class TransferAccountORM(Base):
+    """US-TRA-01 — bank account for transfer payments (one row, id='singleton')."""
+
+    __tablename__ = "transfer_accounts"
+    __table_args__ = (
+        CheckConstraint("id = 'singleton'", name="ck_transfer_accounts_singleton"),
+    )
+
+    id = Column(String, primary_key=True, default="singleton")
+    alias = Column(String(20), nullable=False)
+    cbu = Column(String(22), nullable=False)
+    holder_name = Column(String(100), nullable=False)
+    bank_name = Column(String(100), nullable=False)
+    holder_cuit = Column(String(11), nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    updated_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class TransferAccountChangeORM(Base):
+    """US-TRA-01 — append-only log of every changed field of the account."""
+
+    __tablename__ = "transfer_account_changes"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    changed_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    changed_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    field = Column(String(20), nullable=False)
+    old_value = Column(String(100), nullable=True)
+    new_value = Column(String(100), nullable=False)
+
+
 class InvoiceORM(Base):
     """P13 — comprobante ARCA emitido (Factura C + CAE)."""
 
