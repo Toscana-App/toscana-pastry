@@ -286,14 +286,16 @@ export function CheckoutSuccess({
             : "El pago se procesa online; podés dar seguimiento en Mis pedidos."}
         </Text>
       )}
-      {current.payment_method === "transfer" && (
+      {current.payment_method === "transfer" ? (
+        // One message for transfer: the account data and the receipt upload.
         <Box w="100%">
           <ReceiptUploadSection order={current} onUpdated={setUploaded} />
         </Box>
+      ) : (
+        <Box w="100%">
+          <PaymentCard order={order} />
+        </Box>
       )}
-      <Box w="100%">
-        <PaymentCard order={order} />
-      </Box>
     </Stack>
   );
 }

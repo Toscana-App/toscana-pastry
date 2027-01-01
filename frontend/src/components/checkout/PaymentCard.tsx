@@ -148,20 +148,8 @@ export function PaymentCard({ order }: { order: OrderDetail }) {
     setAttempt((a) => a + 1);
   }, []);
 
-  if (order.payment_method === "transfer") {
-    return (
-      <Alert.Root status="info">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>Pagar por transferencia</Alert.Title>
-          <Alert.Description>
-            Te compartimos los datos bancarios y confirmamos tu pedido al
-            recibir la transferencia.
-          </Alert.Description>
-        </Alert.Content>
-      </Alert.Root>
-    );
-  }
+  // Transfer orders show TransferDetailsCard and the receipt upload instead.
+  if (order.payment_method === "transfer") return null;
 
   if (!isMercadopago) {
     return (
@@ -235,7 +223,7 @@ export function PaymentCard({ order }: { order: OrderDetail }) {
         {reference !== null && state.kind === "pending" && (
           <Stack gap={2} width="100%">
             <Text fontSize="xs" color="fg.muted" overflowWrap="anywhere">
-              Reference: {reference}
+              Referencia: {reference}
             </Text>
             {checkoutHref !== null && (
               <Button asChild size="sm" colorPalette="brand">

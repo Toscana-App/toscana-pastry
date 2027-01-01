@@ -1,9 +1,17 @@
 import { apiFetch } from "@/lib/api";
 import { pesosToCents } from "@/lib/format";
-import type { BusinessSettings, OrderWindow, OrderWindowUpdate, SettingsFormValues } from "./types";
+import type {
+  BusinessSettings,
+  OrderWindow,
+  OrderWindowUpdate,
+  SettingsFormValues,
+  TransferAccountSettings,
+  TransferAccountUpdate,
+} from "./types";
 
 const BASE = "/tenant/settings";
 const WINDOW_BASE = "/tenant/order-window";
+const TRANSFER_ACCOUNT_BASE = "/admin/transfer-account";
 
 export const settingsService = {
   get(): Promise<BusinessSettings> {
@@ -36,6 +44,26 @@ export const orderWindowService = {
     return apiFetch<OrderWindow>(WINDOW_BASE, {
       method: "PATCH",
       body: JSON.stringify(payload),
+    });
+  },
+};
+
+export const transferAccountService = {
+  /** `null` while the admin has not loaded the account. */
+  get(): Promise<TransferAccountSettings | null> {
+    return apiFetch<TransferAccountSettings | null>(TRANSFER_ACCOUNT_BASE);
+  },
+
+  update(payload: TransferAccountUpdate): Promise<TransferAccountSettings> {
+    return apiFetch<TransferAccountSettings>(TRANSFER_ACCOUNT_BASE, {
+      method: "PUT",
+      body: JSON.stringify({
+        alias: payload.alias,
+        cbu: payload.cbu,
+        holder_name: payload.holder_name,
+        bank_name: payload.bank_name,
+        holder_cuit: payload.holder_cuit,
+      }),
     });
   },
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { settingsSchema } from "./schema";
+import { settingsSchema, transferAccountSchema } from "./schema";
 import { SETTINGS_DEFAULTS, toFormValues } from "./types";
 
 const valid = { ...SETTINGS_DEFAULTS };
@@ -78,5 +78,49 @@ describe("toFormValues", () => {
     expect(form.consumer_markup_pct).toBe(25);
     expect(form.include_waste).toBe(false);
     expect(form.default_difficulty).toBe("simple");
+  });
+});
+
+describe("transferAccountSchema", () => {
+  const account = {
+    alias: "toscana.ejemplo",
+    cbu: "0000003110000000000120",
+    holder_name: "Nombre del titular",
+    bank_name: "Banco de ejemplo",
+    holder_cuit: "20123456786",
+  };
+
+  it("accepts a valid account and lowercases the alias", () => {
+    const parsed = transferAccountSchema.parse({ ...account, alias: "Toscana.Ejemplo" });
+    expect(parsed.alias).toBe("toscana.ejemplo");
+  });
+
+  it("strips spaces from the CBU and dashes from the CUIT", () => {
+    const parsed = transferAccountSchema.parse({
+      ...account,
+      cbu: "0000 0031 1000 0000 0001 20",
+      holder_cuit: "20-12345678-6",
+    });
+    expect(parsed.cbu).toBe("0000003110000000000120");
+    expect(parsed.holder_cuit).toBe("20123456786");
+  });
+
+  it.each([
+    ["an alias of 5 characters", { alias: "abcde" }],
+    ["an alias of 21 characters", { alias: "a".repeat(21) }],
+    ["an alias with an underscore", { alias: "toscana_ejemplo" }],
+    ["a CBU of 21 digits", { cbu: "000000311000000000012" }],
+    ["a CBU with a wrong check digit", { cbu: "0000003110000000000121" }],
+    ["a CUIT of 10 digits", { holder_cuit: "2012345678" }],
+    ["an empty holder", { holder_name: "  " }],
+    ["an empty bank", { bank_name: "" }],
+  ])("rejects %s", (_label, change) => {
+    expect(transferAccountSchema.safeParse({ ...account, ...change }).success).toBe(false);
+  });
+
+  it("rejects extra fields", () => {
+    expect(
+      transferAccountSchema.safeParse({ ...account, updated_by: "x" }).success,
+    ).toBe(false);
   });
 });
