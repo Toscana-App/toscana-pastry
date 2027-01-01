@@ -1,0 +1,214 @@
+"use client";
+
+import {
+  Button,
+  Dialog,
+  Field,
+  Link,
+  RadioGroup,
+  Stack,
+  Text,
+  Textarea,
+} from "@chakra-ui/react";
+import { useId, useState } from "react";
+import { PORTAL_CONTACT } from "@/components/portal/PortalFooter";
+import { ApiError } from "@/lib/api";
+import { cancelMyOrder } from "@/services/ordersService";
+import {
+  CANCEL_NOTE_MAX,
+  CANCEL_REASONS,
+  type CancelOrderPayload,
+  type CancelReason,
+  type OrderDetail,
+} from "@/types/orders";
+
+/** From here on the counter is announced, not before (it would be noise). */
+const NOTE_ANNOUNCE_FROM = 180;
+const OTHER_REASON: CancelReason = "Otro motivo";
+
+type Failure = "confirmed" | "network" | null;
+
+export function buildCancelPayload(reason: CancelReason | null, note: string): CancelOrderPayload {
+  if (!reason) return {};
+  const trimmed = note.trim();
+  if (reason === OTHER_REASON && trimmed) return { reason, note: trimmed };
+  return { reason };
+}
+
+export function CancelOrderDialog({
+  order,
+  needsReview,
+  open,
+  onOpenChange,
+  onCancelled,
+  onConfirmedMeanwhile,
+  finalFocusEl,
+}: {
+  order: Pick<OrderDetail, "code">;
+  /** With a payment it is a request Toscana reviews (other texts). */
+  needsReview: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCancelled: (order: OrderDetail) => void;
+  /** Toscana confirmed the order while the dialog was open: refresh the list. */
+  onConfirmedMeanwhile: () => void;
+  /** Element that gets the focus back when the dialog closes. */
+  finalFocusEl?: () => HTMLElement | null;
+}) {
+  const [reason, setReason] = useState<CancelReason | null>(null);
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [failure, setFailure] = useState<Failure>(null);
+  const reasonLabelId = useId();
+  const noteCountId = useId();
+
+  const close = (next: boolean) => {
+    if (submitting) return;
+    onOpenChange(next);
+    if (!next) {
+      setReason(null);
+      setNote("");
+      setFailure(null);
+    }
+  };
+
+  const submit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setFailure(null);
+    try {
+      const updated = await cancelMyOrder(order.code, buildCancelPayload(reason, note));
+      setSubmitting(false);
+      onCancelled(updated);
+      onOpenChange(false);
+    } catch (error) {
+      setSubmitting(false);
+      if (error instanceof ApiError && error.status === 409) {
+        setFailure("confirmed");
+        onConfirmedMeanwhile();
+      } else {
+        setFailure("network");
+      }
+    }
+  };
+
+  const title = needsReview
+    ? `¿Pedís cancelar el pedido ${order.code}?`
+    : `¿Cancelás el pedido ${order.code}?`;
+  const confirmLabel = needsReview ? "Pedir cancelación" : "Sí, cancelar";
+
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(details) => close(details.open)}
+      role="alertdialog"
+      closeOnInteractOutside={false}
+      closeOnEscape={!submitting}
+      finalFocusEl={finalFocusEl}
+    >
+      <Dialog.Backdrop />
+      <Dialog.Positioner>
+        <Dialog.Content overscrollBehavior="contain" maxW="md" mx={3}>
+          <Dialog.Header>
+            <Dialog.Title translate="no">{title}</Dialog.Title>
+          </Dialog.Header>
+          <Dialog.Body>
+            <Stack gap={4}>
+              <Dialog.Description>
+                {needsReview
+                  ? "Como ya pagaste, Toscana revisa la cancelación y te escribe por WhatsApp para coordinar la devolución."
+                  : "No se puede deshacer. Si cambiás de idea, hacés uno nuevo."}
+              </Dialog.Description>
+
+              {failure !== "confirmed" && (
+                <Stack gap={3}>
+                  <Text id={reasonLabelId} fontWeight="medium">
+                    Motivo (opcional)
+                  </Text>
+                  <RadioGroup.Root
+                    aria-labelledby={reasonLabelId}
+                    value={reason}
+                    disabled={submitting}
+                    onValueChange={(details) => setReason(details.value as CancelReason)}
+                  >
+                    <Stack gap={2}>
+                      {CANCEL_REASONS.map((option) => (
+                        <RadioGroup.Item key={option} value={option} minH="44px">
+                          <RadioGroup.ItemHiddenInput />
+                          <RadioGroup.ItemIndicator />
+                          <RadioGroup.ItemText>{option}</RadioGroup.ItemText>
+                        </RadioGroup.Item>
+                      ))}
+                    </Stack>
+                  </RadioGroup.Root>
+                  {reason === OTHER_REASON && (
+                    <Field.Root disabled={submitting}>
+                      <Field.Label>Contanos el motivo</Field.Label>
+                      <Textarea
+                        value={note}
+                        maxLength={CANCEL_NOTE_MAX}
+                        aria-describedby={noteCountId}
+                        onChange={(event) => setNote(event.target.value)}
+                      />
+                      <Field.HelperText
+                        id={noteCountId}
+                        aria-live={note.length >= NOTE_ANNOUNCE_FROM ? "polite" : "off"}
+                      >
+                        {note.length}/{CANCEL_NOTE_MAX}
+                      </Field.HelperText>
+                    </Field.Root>
+                  )}
+                </Stack>
+              )}
+
+              {failure === "confirmed" && (
+                <Text color="fg.error" role="alert">
+                  Toscana ya confirmó este pedido, así que no se puede cancelar
+                  desde acá. Escribinos por WhatsApp.
+                </Text>
+              )}
+              {failure === "network" && (
+                <Text color="fg.error" role="alert">
+                  No pudimos cancelar el pedido. Probá de nuevo.
+                </Text>
+              )}
+            </Stack>
+          </Dialog.Body>
+          <Dialog.Footer
+            flexDirection={{ base: "column-reverse", md: "row" }}
+            alignItems={{ base: "stretch", md: "center" }}
+            gap={3}
+          >
+            {/* data-autofocus: the safe option gets the first focus (alertdialog). */}
+            <Button
+              data-autofocus
+              variant="outline"
+              minH="48px"
+              disabled={submitting}
+              onClick={() => close(false)}
+            >
+              Volver
+            </Button>
+            {failure === "confirmed" ? (
+              <Button asChild colorPalette="brand" minH="48px">
+                <Link href={PORTAL_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  Escribir por WhatsApp
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                colorPalette="red"
+                minH="48px"
+                loading={submitting}
+                loadingText="Cancelando…"
+                onClick={() => void submit()}
+              >
+                {confirmLabel}
+              </Button>
+            )}
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Positioner>
+    </Dialog.Root>
+  );
+}

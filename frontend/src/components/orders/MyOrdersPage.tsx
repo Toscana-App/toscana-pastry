@@ -11,6 +11,8 @@ import {
   Flex,
   FormatNumber,
   Heading,
+  Link,
+  Separator,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -19,8 +21,10 @@ import {
 } from "@chakra-ui/react";
 import { OrderListSkeleton } from "@/components/ui/skeleton";
 import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
+import { PORTAL_CONTACT } from "@/components/portal/PortalFooter";
+import { CancelOrderDialog } from "./CancelOrderDialog";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as NextLink } from "@/router/navigation";
 import { gooeyToast } from "goey-toast";
 import {
@@ -28,7 +32,12 @@ import {
   fetchMyOrders,
   initOrderPayment,
 } from "@/services/ordersService";
-import { DELIVERY_MODE_LABELS, OrderDetail, orderItemName } from "@/types/orders";
+import {
+  cancelNeedsReview,
+  DELIVERY_MODE_LABELS,
+  OrderDetail,
+  orderItemName,
+} from "@/types/orders";
 
 const PAGE_SIZE = 10;
 
@@ -42,6 +51,8 @@ function Money({ value, ...rest }: { value: string; fontWeight?: string }) {
 
 function canPayNow(order: OrderDetail): boolean {
   if (order.paid) return false;
+  // A cancelled order (or one with a pending request) is never paid online.
+  if (order.status !== "new" || order.cancel_requested) return false;
   if (order.payment_method !== "mercadopago") return false;
   return [
     null,
@@ -51,17 +62,32 @@ function canPayNow(order: OrderDetail): boolean {
   ].includes(order.payment_status);
 }
 
-const STATUS_BADGES: Record<
-  string,
-  { label: string; palette: "gray" | "brand" | "green" | "red" | "orange" }
-> = {
+type StatusPalette = "gray" | "brand" | "green" | "red" | "orange";
+
+const STATUS_BADGES: Record<string, { label: string; palette: StatusPalette }> = {
   new: { label: "Nuevo", palette: "gray" },
   confirmed: { label: "Confirmado", palette: "brand" },
-  preparing: { label: "Pendiente preparación", palette: "orange" },
-  pending_delivery: { label: "Pendiente entrega", palette: "brand" },
+  preparing: { label: "En preparación", palette: "orange" },
+  pending_delivery: { label: "Listo para enviar", palette: "brand" },
   delivered: { label: "Entregado", palette: "green" },
   cancelled: { label: "Cancelado", palette: "red" },
 };
+
+/** Status shown on the card: the pending request and the pickup wording win. */
+export function statusBadge(
+  order: Pick<OrderDetail, "status" | "delivery_mode" | "cancel_requested">,
+): { label: string; palette: StatusPalette } {
+  if (order.status === "new" && order.cancel_requested) {
+    return { label: "Cancelación pedida", palette: "orange" };
+  }
+  if (order.status === "pending_delivery" && order.delivery_mode === "pickup") {
+    return { label: "Listo para retirar", palette: "brand" };
+  }
+  return STATUS_BADGES[order.status] ?? STATUS_BADGES.new;
+}
+
+/** Statuses where changes go through WhatsApp: Toscana already confirmed. */
+const CHANGES_BY_WHATSAPP = new Set(["confirmed", "preparing", "pending_delivery"]);
 
 function PaymentBadge({ order }: { order: OrderDetail }) {
   if (order.paid) {
@@ -69,14 +95,14 @@ function PaymentBadge({ order }: { order: OrderDetail }) {
   }
   if (order.payment_method === "cash") {
     return (
-      <Badge colorPalette="yellow" variant="subtle">
+      <Badge colorPalette="gray" variant="subtle">
         Pagar en efectivo en la entrega
       </Badge>
     );
   }
   if (order.payment_method === "transfer") {
     return (
-      <Badge colorPalette="blue" variant="subtle">
+      <Badge colorPalette="gray" variant="subtle">
         Pagar por transferencia
       </Badge>
     );
@@ -119,12 +145,18 @@ function formatDate(iso: string): string {
 }
 
 function OrderCard({
-  order,
+  order: listed,
   onPaidChange,
 }: {
   order: OrderDetail;
   onPaidChange: () => void;
 }) {
+  // The cancel response replaces the listed order until the list reloads.
+  const [cancelled, setCancelled] = useState<OrderDetail | null>(null);
+  const order = cancelled?.id === listed.id ? cancelled : listed;
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const codeRef = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -151,7 +183,7 @@ function OrderCard({
         }
         if (!url || url.protocol !== "https:") {
           gooeyToast.error("¡Ups! No se pudo iniciar el pago", {
-            description: "La URL de pago no es segura. Intenta de nuevo.",
+            description: "La URL de pago no es segura. Intentá de nuevo.",
           });
           return;
         }
@@ -159,13 +191,13 @@ function OrderCard({
       }
       window.open(safeTarget, isInternal ? "_self" : "_blank", "noopener");
       gooeyToast.success("¡Pago iniciado!", {
-        description: "Completa el pago en la ventana que se abrió.",
+        description: "Completá el pago en la ventana que se abrió.",
       });
       onPaidChange();
     } catch (error) {
       gooeyToast.error("¡Ups! No se pudo iniciar el pago", {
         description:
-          error instanceof Error ? error.message : "Intenta de nuevo.",
+          error instanceof Error ? error.message : "Intentá de nuevo.",
       });
     } finally {
       setPaying(false);
@@ -195,13 +227,30 @@ function OrderCard({
     }
   }, [expanded, detail, order.code]);
 
-  const statusBadge = STATUS_BADGES[order.status] ?? STATUS_BADGES.new;
+  const badge = statusBadge(order);
+  const needsReview = cancelNeedsReview(order);
+  const canCancel = order.status === "new" && !order.cancel_requested;
+  const outcome =
+    cancelled?.id === order.id
+      ? order.status === "cancelled"
+        ? "Cancelaste el pedido."
+        : "Recibimos tu solicitud de cancelación. Como ya pagaste, te escribimos por WhatsApp para coordinar la devolución."
+      : null;
 
   return (
     <Card.Root h="full">
       <Card.Header>
         <Box minW={0}>
-          <Text fontWeight="semibold" translate="no" overflowWrap="anywhere">{order.code}</Text>
+          <Text
+            ref={codeRef}
+            tabIndex={-1}
+            outline="none"
+            fontWeight="semibold"
+            translate="no"
+            overflowWrap="anywhere"
+          >
+            {order.code}
+          </Text>
           <Text fontSize="sm" color="fg.muted">
             {formatDate(order.date)} ·{" "}
             {DELIVERY_MODE_LABELS[order.delivery_mode]}
@@ -210,10 +259,19 @@ function OrderCard({
       </Card.Header>
       <Card.Body>
         <Stack gap={3}>
-          <Status.Root colorPalette={statusBadge.palette}>
+          <Status.Root colorPalette={badge.palette}>
             <Status.Indicator />
-            {statusBadge.label}
+            {badge.label}
           </Status.Root>
+          <Box aria-live="polite">
+            {outcome ? (
+              <Alert.Root status="neutral" size="sm">
+                <Alert.Content>
+                  <Alert.Description>{outcome}</Alert.Description>
+                </Alert.Content>
+              </Alert.Root>
+            ) : null}
+          </Box>
           <Flex gap={2} align="center" flexWrap="wrap">
             <PaymentBadge order={order} />
           </Flex>
@@ -265,27 +323,81 @@ function OrderCard({
           )}
         </Stack>
       </Card.Body>
-      <Card.Footer justifyContent="space-between" flexWrap="wrap" gap={2}>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void toggleDetail()}
-          aria-expanded={expanded}
-          loading={loadingDetail}
+      <Card.Footer flexDirection="column" alignItems="stretch" gap={3}>
+        <Flex
+          direction={{ base: "column", md: "row-reverse" }}
+          justify="space-between"
+          align={{ base: "stretch", md: "center" }}
+          gap={3}
         >
-          {expanded ? "Ocultar detalle" : "Ver detalle"}
-        </Button>
-        {canPayNow(order) && (
-          <Button
-            size="sm"
-            colorPalette="brand"
-            loading={paying}
-            onClick={() => void handlePay()}
-          >
-            Pagar con Mercado Pago
-          </Button>
+          <Flex gap={2} flexWrap="wrap" justify={{ base: "flex-start", md: "flex-end" }}>
+            <Button
+              size="md"
+              minH="44px"
+              variant="outline"
+              onClick={() => void toggleDetail()}
+              aria-expanded={expanded}
+              loading={loadingDetail}
+            >
+              {expanded ? "Ocultar detalle" : "Ver detalle"}
+            </Button>
+            {canPayNow(order) && (
+              <Button
+                size="md"
+                minH="44px"
+                colorPalette="brand"
+                loading={paying}
+                onClick={() => void handlePay()}
+              >
+                Pagar con Mercado Pago
+              </Button>
+            )}
+          </Flex>
+          {canCancel && (
+            <>
+              <Separator hideFrom="md" />
+              <Button
+                ref={cancelButtonRef}
+                size="md"
+                minH="44px"
+                variant="ghost"
+                colorPalette="red"
+                alignSelf="flex-start"
+                onClick={() => setCancelOpen(true)}
+              >
+                Cancelar pedido
+              </Button>
+            </>
+          )}
+        </Flex>
+        {CHANGES_BY_WHATSAPP.has(order.status) && (
+          <Flex align="center" gap={2} flexWrap="wrap">
+            <Text fontSize="sm" color="fg.muted">
+              Para cambios, escribinos por WhatsApp.
+            </Text>
+            <Button asChild size="md" minH="44px" variant="outline">
+              <Link href={PORTAL_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                Escribir por WhatsApp
+              </Link>
+            </Button>
+          </Flex>
         )}
       </Card.Footer>
+      {canCancel && (
+        <CancelOrderDialog
+          order={order}
+          needsReview={needsReview}
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          finalFocusEl={() => cancelButtonRef.current}
+          onCancelled={(updated) => {
+            setCancelled(updated);
+            // The cancel button is gone: the code is where the card's news starts.
+            requestAnimationFrame(() => codeRef.current?.focus());
+          }}
+          onConfirmedMeanwhile={onPaidChange}
+        />
+      )}
     </Card.Root>
   );
 }
@@ -360,7 +472,8 @@ function MyOrdersPage() {
 
   if (!orders || orders.length === 0) {
     return (
-      <Card.Root as="main">
+      <main>
+      <Card.Root>
         <Card.Body>
           <Container maxW="4xl">
             <Stack align="center" gap={3} py={8} textAlign="center">
@@ -377,6 +490,7 @@ function MyOrdersPage() {
           </Container>
         </Card.Body>
       </Card.Root>
+      </main>
     );
   }
 
