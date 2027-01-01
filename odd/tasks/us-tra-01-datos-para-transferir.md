@@ -89,3 +89,4 @@ PARA pagar en el momento sin tener que escribir por WhatsApp para pedir los dato
 ## Log
 
 - L1 (2026-12-26): backlog creado por el Scrum Master desde la arquitectura de principal-engineer, el diseño de product-designer y la US del 25/12, contra `main` @ 5abf71b.
+- L2 (2027-01-01): frontend T7, T8, T9 y T10 hechos en la rama `feat/us-tra-01-datos-transferencia` (PR borrador; el backend T1 a T6 y T11 se suma a la misma rama). Contrato que asume el frontend, en el cuerpo del PR. Sin concepto en el paso Pago (el pedido todavía no existe).
