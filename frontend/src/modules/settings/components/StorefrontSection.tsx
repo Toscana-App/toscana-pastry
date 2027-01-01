@@ -12,24 +12,36 @@ import {
   Skeleton,
   Stack,
   Text,
+  Textarea,
 } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ApiError } from "@/lib/api";
 import { toaster } from "@/lib/toaster";
+import { DEFAULT_ALLERGEN_NOTICE } from "@/modules/allergens/allergens";
 import { storefrontSettingsSchema, type StorefrontSettingsValues } from "../schema";
 import { storefrontSettingsService } from "../service";
+import type { StorefrontSettings } from "../types";
 
-const FIELDS = ["pickup_address", "pickup_hours"] as const;
+const FIELDS = ["pickup_address", "pickup_hours", "allergen_notice"] as const;
+const PICKUP_FIELDS = ["pickup_address", "pickup_hours"] as const;
 type FieldName = (typeof FIELDS)[number];
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-const EMPTY: StorefrontSettingsValues = { pickup_address: "", pickup_hours: "" };
+const EMPTY: StorefrontSettingsValues = {
+  pickup_address: "",
+  pickup_hours: "",
+  allergen_notice: DEFAULT_ALLERGEN_NOTICE,
+};
 
-/** Only the two form fields: the response also carries `updated_at` and `updated_by`. */
-function toValues(data: StorefrontSettingsValues | null): StorefrontSettingsValues {
+/** Only the form fields: the response also carries `updated_at` and `updated_by`. */
+function toValues(data: StorefrontSettings | null): StorefrontSettingsValues {
   if (!data) return EMPTY;
-  return { pickup_address: data.pickup_address, pickup_hours: data.pickup_hours };
+  return {
+    pickup_address: data.pickup_address,
+    pickup_hours: data.pickup_hours,
+    allergen_notice: data.allergen_notice?.trim() ? data.allergen_notice : DEFAULT_ALLERGEN_NOTICE,
+  };
 }
 
 const FIELD_COPY: Record<FieldName, { label: string; helper: string }> = {
@@ -38,6 +50,10 @@ const FIELD_COPY: Record<FieldName, { label: string; helper: string }> = {
     helper: "Se muestra como: Retirá tu pedido en {dirección}, {horario}.",
   },
   pickup_hours: { label: "Horario de retiro", helper: "Por ejemplo: de lunes a viernes de 9 a 18" },
+  allergen_notice: {
+    label: "Aviso de alérgenos",
+    helper: "Se muestra debajo de los filtros de la tienda y en el detalle de cada producto.",
+  },
 };
 
 /** Field messages of a 422 from `PUT /admin/storefront-settings`. */
@@ -146,7 +162,7 @@ export function StorefrontSection() {
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Stack gap={4} mt={4}>
             <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={5}>
-              {FIELDS.map((field) => {
+              {PICKUP_FIELDS.map((field) => {
                 const message = serverErrors[field] ?? errors[field]?.message;
                 return (
                   <Field.Root key={field} invalid={!!message} required>
@@ -161,6 +177,22 @@ export function StorefrontSection() {
                 );
               })}
             </Grid>
+            {(() => {
+              const message = serverErrors.allergen_notice ?? errors.allergen_notice?.message;
+              return (
+                <Field.Root invalid={!!message} required>
+                  <Field.Label>
+                    {FIELD_COPY.allergen_notice.label}
+                    <Field.RequiredIndicator />
+                  </Field.Label>
+                  <Textarea autoComplete="off" rows={3} {...register("allergen_notice")} />
+                  {message ? null : (
+                    <Field.HelperText>{FIELD_COPY.allergen_notice.helper}</Field.HelperText>
+                  )}
+                  <Field.ErrorText>{message}</Field.ErrorText>
+                </Field.Root>
+              );
+            })()}
             <Flex>
               <Button type="submit" colorPalette="brand" loading={isSubmitting}>
                 Guardar datos del local

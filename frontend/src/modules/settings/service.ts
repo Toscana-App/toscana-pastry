@@ -82,6 +82,9 @@ export const storefrontSettingsService = {
       body: JSON.stringify({
         pickup_address: payload.pickup_address,
         pickup_hours: payload.pickup_hours,
+        ...(payload.allergen_notice !== undefined
+          ? { allergen_notice: payload.allergen_notice }
+          : {}),
       }),
     });
   },

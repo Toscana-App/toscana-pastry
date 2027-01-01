@@ -5,13 +5,15 @@ import {
   Badge,
   Box,
   Button,
+  Fieldset,
   Flex,
   SegmentGroup,
   Table,
   Text,
   FormatNumber,
 } from "@chakra-ui/react";
-import { useRouter, useSearchParams } from "@/router/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/router/navigation";
+import { runtimeHref } from "@/router/href";
 import { Link as NextLink } from "@/router/navigation";
 import { ProductImage } from "@/components/media/ProductImage";
 import { CatalogSkeleton } from "@/components/ui/skeleton";
@@ -29,6 +31,20 @@ import { addCartItem } from "@/services/cartService";
 import { fetchStoreList } from "@/services/storeService";
 import { downloadPricelistCSV, downloadPricelistPDF } from "@/services/pricingService";
 import type { Audience, Product } from "@/types/pricing";
+import {
+  containsLine,
+  HIDE_PARAM,
+  parseHideParam,
+  toHideParam,
+  visibleTags,
+  type Allergen,
+} from "@/modules/allergens/allergens";
+import { useAllergenNotice } from "@/modules/allergens/hooks/useAllergenNotice";
+import { AllergenFilter } from "./AllergenFilter";
+
+function productCount(n: number): string {
+  return n === 1 ? "1 producto" : `${n} productos`;
+}
 
 function audienceLabel(audience: Audience): string {
   return audience === "revendedores" ? "Revendedores" : "Consumidor final";
@@ -52,6 +68,8 @@ export function ProductsCatalog() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
+  const allergenNotice = useAllergenNotice();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +83,22 @@ export function ProductsCatalog() {
   const tagsKey = tags.join(",");
 
   const q = (searchParams.get("q") ?? "").trim().slice(0, 120);
+  // Allergens to hide live in the URL so the filtered list can be shared.
+  const hidden = parseHideParam(searchParams.get(HIDE_PARAM));
+  const hiddenKey = hidden.join(",");
+
+  const setHidden = useCallback(
+    (next: Allergen[]) => {
+      const params = new URLSearchParams(searchParams);
+      const value = toHideParam(next);
+      if (value) params.set(HIDE_PARAM, value);
+      else params.delete(HIDE_PARAM);
+      const qs = params.toString();
+      // replace, not push: filtering should not fill the history.
+      void router.replace(runtimeHref(qs ? `${pathname}?${qs}` : pathname));
+    },
+    [pathname, router, searchParams],
+  );
 
   const role = user?.role ?? "";
   // Memo: con una lista nueva por render, el efecto de carga volvería a
@@ -114,7 +148,12 @@ export function ProductsCatalog() {
 
     async function load() {
       try {
-        const response = await fetchStoreList(audience, q || undefined, tags);
+        const response = await fetchStoreList(
+          audience,
+          q || undefined,
+          tags,
+          hiddenKey ? (hiddenKey.split(",") as Allergen[]) : [],
+        );
         if (!cancelled) {
           const visible = response.products ?? [];
           setProducts(visible);
@@ -122,7 +161,7 @@ export function ProductsCatalog() {
           setTagOptions((previous) => {
             const merged = new Set(previous);
             for (const product of visible) {
-              for (const tag of product.tags ?? []) merged.add(tag);
+              for (const tag of visibleTags(product.tags)) merged.add(tag);
             }
             return Array.from(merged).sort((a, b) =>
               a.toLowerCase().localeCompare(b.toLowerCase()),
@@ -151,7 +190,13 @@ export function ProductsCatalog() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audience, allowedAudiences, q, tagsKey, retryTick]);
+  }, [audience, allowedAudiences, q, tagsKey, hiddenKey, retryTick]);
+
+  const filtersActive = hidden.length > 0 || tags.length > 0;
+  const clearFilters = () => {
+    setTags([]);
+    if (hidden.length > 0) setHidden([]);
+  };
 
   if (allowedAudiences.length === 0) {
     return (
@@ -290,38 +335,61 @@ export function ProductsCatalog() {
         </Flex>
       </Flex>
 
+      <AllergenFilter value={hidden} onChange={setHidden} />
+
       {tagOptions.length > 0 ? (
-        <Flex gap={2} wrap="wrap" role="group" aria-label="Filtrar por tags">
-          {tagOptions.map((tag) => {
-            const active = tags.some(
-              (item) => item.toLowerCase() === tag.toLowerCase(),
-            );
-            return (
-              <Button
-                key={tag}
-                size="sm"
-                rounded="full"
-                variant={active ? "solid" : "subtle"}
-                colorPalette={active ? "brand" : "gray"}
-                aria-pressed={active}
-                onClick={() =>
-                  setTags((current) =>
-                    current.some(
-                      (item) => item.toLowerCase() === tag.toLowerCase(),
+        <Fieldset.Root>
+          <Fieldset.Legend fontSize="sm" fontWeight="semibold" color="fg" mb={2}>
+            Categorías
+          </Fieldset.Legend>
+          <Flex gap={2} wrap="wrap">
+            {tagOptions.map((tag) => {
+              const active = tags.some(
+                (item) => item.toLowerCase() === tag.toLowerCase(),
+              );
+              return (
+                <Button
+                  key={tag}
+                  size="md"
+                  minH="44px"
+                  rounded="full"
+                  variant={active ? "solid" : "subtle"}
+                  colorPalette={active ? "brand" : "gray"}
+                  aria-pressed={active}
+                  onClick={() =>
+                    setTags((current) =>
+                      current.some(
+                        (item) => item.toLowerCase() === tag.toLowerCase(),
+                      )
+                        ? current.filter(
+                            (item) => item.toLowerCase() !== tag.toLowerCase(),
+                          )
+                        : [...current, tag],
                     )
-                      ? current.filter(
-                          (item) => item.toLowerCase() !== tag.toLowerCase(),
-                        )
-                      : [...current, tag],
-                  )
-                }
-              >
-                {tag}
-              </Button>
-            );
-          })}
-        </Flex>
+                  }
+                >
+                  {tag}
+                </Button>
+              );
+            })}
+          </Flex>
+        </Fieldset.Root>
       ) : null}
+
+      <Flex align="center" justify="space-between" gap={3} wrap="wrap">
+        <Text fontSize="sm" color="fg.muted" aria-live="polite">
+          {productCount(products.length)}
+        </Text>
+        {filtersActive && (
+          <Button variant="ghost" size="md" minH="44px" onClick={clearFilters}>
+            Limpiar filtros
+          </Button>
+        )}
+      </Flex>
+
+      <Text fontSize="sm" color="fg.muted">
+        {allergenNotice}
+      </Text>
 
       {products.length === 0 ? (
         <Box
@@ -332,10 +400,19 @@ export function ProductsCatalog() {
           textAlign="center"
         >
           <Text color="fg.muted">
-            {q
-              ? `No hay productos que coincidan con «${q}».`
-              : "No hay productos para esta audiencia."}
+            {hidden.includes("tree_nuts")
+              ? "Todos nuestros productos llevan harina de almendras, así que contienen frutos secos."
+              : filtersActive
+                ? "No hay productos con esos filtros"
+                : q
+                  ? `No hay productos que coincidan con «${q}».`
+                  : "No hay productos para esta audiencia."}
           </Text>
+          {filtersActive && (
+            <Button variant="outline" size="md" minH="44px" mt={4} onClick={clearFilters}>
+              Limpiar filtros
+            </Button>
+          )}
         </Box>
       ) : (
         <Table.ScrollArea rounded="md">
@@ -386,12 +463,17 @@ export function ProductsCatalog() {
                           <Text fontSize="sm" color="fg.muted">
                             {product.category}
                           </Text>
-                          {(product.tags ?? []).map((tag) => (
+                          {visibleTags(product.tags).map((tag) => (
                             <Badge key={tag} size="xs" variant="outline" colorPalette="gray">
                               {tag}
                             </Badge>
                           ))}
                         </Flex>
+                        {containsLine(product.allergens) && (
+                          <Text fontSize="sm" color="fg.muted">
+                            {containsLine(product.allergens)}
+                          </Text>
+                        )}
                       </Flex>
                     </Flex>
                   </Table.Cell>

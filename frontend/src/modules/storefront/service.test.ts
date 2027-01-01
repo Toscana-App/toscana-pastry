@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api";
-import { fetchStorefront, pickupSentence, toStorefrontInfo } from "./service";
+import {
+  fetchAllergenNotice,
+  fetchStorefront,
+  pickupSentence,
+  toAllergenNotice,
+  toStorefrontInfo,
+} from "./service";
+import { DEFAULT_ALLERGEN_NOTICE } from "@/modules/allergens/allergens";
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
 
@@ -41,5 +48,29 @@ describe("fetchStorefront", () => {
     vi.mocked(apiFetch).mockResolvedValue(INFO);
     await expect(fetchStorefront()).resolves.toEqual(INFO);
     expect(apiFetch).toHaveBeenCalledWith("/storefront");
+  });
+});
+
+describe("allergen notice", () => {
+  beforeEach(() => {
+    vi.mocked(apiFetch).mockReset();
+  });
+
+  it("uses the admin's text", () => {
+    expect(toAllergenNotice({ allergen_notice: "Puede contener trazas de maní." })).toBe(
+      "Puede contener trazas de maní.",
+    );
+  });
+
+  it("falls back to the default text when missing or blank", () => {
+    expect(toAllergenNotice({ allergen_notice: "  " })).toBe(DEFAULT_ALLERGEN_NOTICE);
+    expect(toAllergenNotice(null)).toBe(DEFAULT_ALLERGEN_NOTICE);
+  });
+
+  it("shows the default text when the request fails", async () => {
+    vi.mocked(apiFetch).mockImplementation(async () => {
+      throw new Error("offline");
+    });
+    await expect(fetchAllergenNotice()).resolves.toBe(DEFAULT_ALLERGEN_NOTICE);
   });
 });

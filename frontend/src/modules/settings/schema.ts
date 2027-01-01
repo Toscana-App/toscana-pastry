@@ -107,6 +107,8 @@ export type TransferAccountValues = z.output<typeof transferAccountSchema>;
 /** Limits shared with the backend's admin schema for `storefront_settings`. */
 export const PICKUP_ADDRESS_MAX = 200;
 export const PICKUP_HOURS_MAX = 200;
+/** US-RES-01 S6: trace notice; limit shared with the backend's schema. */
+export const ALLERGEN_NOTICE_MAX = 500;
 
 export const storefrontSettingsSchema = z
   .object({
@@ -120,6 +122,11 @@ export const storefrontSettingsSchema = z
       .trim()
       .min(1, "Ingresá el horario de retiro.")
       .max(PICKUP_HOURS_MAX, `Máximo ${PICKUP_HOURS_MAX} caracteres.`),
+    allergen_notice: z
+      .string()
+      .trim()
+      .min(1, "Ingresá el aviso de alérgenos.")
+      .max(ALLERGEN_NOTICE_MAX, `Máximo ${ALLERGEN_NOTICE_MAX} caracteres.`),
   })
   .strict();
 

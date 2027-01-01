@@ -52,7 +52,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </Badge>
           )}
         </Flex>
-        <Flex align="center" gap={2}>
+        <Flex align="center" gap={2} wrap="wrap">
           <Text fontSize="xs" color="fg.muted">
             {product.category}
           </Text>
@@ -63,6 +63,11 @@ export function ProductCard({ product }: ProductCardProps) {
           >
             {product.available ? "En tienda" : "Oculto"}
           </Badge>
+          {product.allergens_reviewed === false ? (
+            <Badge size="sm" variant="subtle" colorPalette="orange">
+              Alérgenos sin revisar
+            </Badge>
+          ) : null}
         </Flex>
         {product.tags.length > 0 ? (
           <Flex gap={1.5} wrap="wrap">

@@ -22,6 +22,9 @@ import type { Ga4Item, VariantQty } from "@/lib/ga4-ecommerce";
 import { addCartItem, addCartItems } from "@/services/cartService";
 import { fetchStoreDetail } from "@/services/storeService";
 import type { StoreProductDetail, StoreVariant } from "@/types/pricing";
+import { visibleTags } from "@/modules/allergens/allergens";
+import { useAllergenNotice } from "@/modules/allergens/hooks/useAllergenNotice";
+import { AllergenSection } from "./AllergenSection";
 import { VariantQtyPicker } from "./VariantQtyPicker";
 
 /**
@@ -76,6 +79,7 @@ function VariantList({ variants }: { variants: StoreVariant[] }) {
 }
 
 export function ProductStoreDetail({ id }: { id: string }) {
+  const allergenNotice = useAllergenNotice();
   const { user } = useAuth();
   const audience = roleDefaultDisplayAudience(user?.role ?? "");
   const canBuy = isPortalRole(user?.role);
@@ -220,7 +224,7 @@ export function ProductStoreDetail({ id }: { id: string }) {
             <Badge colorPalette="brand" variant="subtle">
               {detail.category}
             </Badge>
-            {(detail.tags ?? []).map((tag) => (
+            {visibleTags(detail.tags).map((tag) => (
               <Badge key={tag} colorPalette="gray" variant="outline">
                 {tag}
               </Badge>
@@ -248,6 +252,12 @@ export function ProductStoreDetail({ id }: { id: string }) {
             <Text fontWeight="medium" fontVariantNumeric="tabular-nums">{detail.prep_time_min} min</Text>
           </Box>
         </Flex>
+
+        <AllergenSection
+          allergens={detail.allergens ?? []}
+          reviewed={detail.allergens_reviewed ?? false}
+          notice={allergenNotice}
+        />
 
         {hasVariants &&
           (canBuy ? (

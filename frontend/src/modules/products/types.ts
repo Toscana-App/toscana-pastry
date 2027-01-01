@@ -1,3 +1,4 @@
+import type { Allergen } from "@/modules/allergens/allergens";
 
 export const PRODUCT_DIFFICULTIES = ["simple", "intermedio", "complejo"] as const;
 export type ProductDifficulty = (typeof PRODUCT_DIFFICULTIES)[number];
@@ -23,6 +24,9 @@ export interface ProductListItem {
   image_placeholder: string | null;
   tags: string[];
   variant_count?: number;
+  /** US-RES-01: what it contains and whether the admin reviewed it. */
+  allergens?: Allergen[];
+  allergens_reviewed?: boolean;
 }
 
 export interface ProductListResponse {
@@ -122,6 +126,8 @@ export interface ProductDetail {
   price_per_serving: number | null;
   recipe: RecipeItemDetail[];
   variants?: VariantDetail[];
+  allergens?: Allergen[];
+  allergens_reviewed?: boolean;
 }
 
 export interface RecipeItemInput {
@@ -154,6 +160,8 @@ export interface ProductUpdateInput
   extends Partial<Omit<ProductCreateInput, "recipe">> {
   recipe?: RecipeItemInput[];
   available?: boolean;
+  /** Saving them marks the product as reviewed (US-RES-01 S2). */
+  allergens?: Allergen[];
 }
 
 export interface ProductImageResponse {

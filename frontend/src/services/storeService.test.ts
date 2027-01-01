@@ -72,4 +72,14 @@ describe("storeService (contrato T3)", () => {
       "/products/..%2Fadmin%3Fx%3D1%23y?audience=consumidor_final",
     );
   });
+
+  it("fetchStoreList sends the allergens to hide as exclude_allergens", async () => {
+    fetchMock.mockResolvedValueOnce({ audience: "revendedores", products: [], total: 0, categories: [] });
+
+    await fetchStoreList("revendedores", "alfajor", [], ["tree_nuts", "egg"]);
+
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe(
+      "/products?audience=revendedores&q=alfajor&exclude_allergens=tree_nuts%2Cegg",
+    );
+  });
 });

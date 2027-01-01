@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { Badge, Button, CloseButton, Flex, Input, Text } from "@chakra-ui/react";
+import { isForbiddenTag } from "@/modules/allergens/allergens";
+
+/** Toscana has no gluten-free certification, so these tags are refused. */
+export const FORBIDDEN_TAG_MESSAGE =
+  "No se puede usar «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
 
 const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 30;
@@ -27,6 +32,10 @@ export function TagsInput({
   function addTag() {
     const tag = draft.trim();
     if (!tag) return;
+    if (isForbiddenTag(tag)) {
+      setLocalError(FORBIDDEN_TAG_MESSAGE);
+      return;
+    }
     if (tag.length > MAX_TAG_LENGTH) {
       setLocalError(`Máximo ${MAX_TAG_LENGTH} caracteres por tag`);
       return;
@@ -56,7 +65,7 @@ export function TagsInput({
           autoComplete="off"
           aria-label="Nuevo tag"
           value={draft}
-          placeholder={full ? "Máximo alcanzado" : "Ej: sin gluten"}
+          placeholder={full ? "Máximo alcanzado" : "Ej: cumpleaños"}
           disabled={full}
           aria-invalid={invalid || Boolean(localError)}
           onChange={(event) => {

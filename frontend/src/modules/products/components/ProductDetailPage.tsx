@@ -26,7 +26,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProductDetail } from "../hooks/useProductDetail";
 import { productsService } from "../service";
 import { prepareImageForUpload } from "../lib/downscaleImage";
-import type { ProductDetail, VariantDetail } from "../types";import { DeleteProductDialog } from "./DeleteProductDialog";
+import type { ProductDetail, VariantDetail } from "../types";
+import { containsLine } from "@/modules/allergens/allergens";
+import { AllergensEditor } from "./AllergensEditor";
+import { DeleteProductDialog } from "./DeleteProductDialog";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   simple: "Simple",
@@ -181,6 +184,9 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
             {!product.complete ? (
               <Badge colorPalette="orange">sin precio</Badge>
             ) : null}
+            {product.allergens_reviewed === false ? (
+              <Badge colorPalette="orange" variant="subtle">Alérgenos sin revisar</Badge>
+            ) : null}
             {product.tags.map((tag) => (
               <Badge key={tag} variant="outline" colorPalette="gray">
                 {tag}
@@ -226,6 +232,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
           {variants.length > 0 ? (
             <Tabs.Trigger value="variants">Sabores</Tabs.Trigger>
           ) : null}
+          <Tabs.Trigger value="allergens">Alérgenos</Tabs.Trigger>
           <Tabs.Trigger value="prep">Preparación</Tabs.Trigger>
           <Tabs.Trigger value="costs">Costos</Tabs.Trigger>
         </Tabs.List>
@@ -248,6 +255,22 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
             <VariantsTab variants={variants} />
           </Tabs.Content>
         ) : null}
+        <Tabs.Content value="allergens" pt={4}>
+          {isAdmin ? (
+            <AllergensEditor
+              key={`${product.id}:${(product.allergens ?? []).join(",")}:${String(product.allergens_reviewed)}`}
+              initial={product.allergens ?? []}
+              reviewed={product.allergens_reviewed ?? false}
+              onSave={async (allergens) => {
+                await productsService.update(product.id, { allergens });
+                toaster.create({ title: "Alérgenos guardados", type: "success" });
+                reload();
+              }}
+            />
+          ) : (
+            <Text>{containsLine(product.allergens) ?? "Sin alérgenos cargados."}</Text>
+          )}
+        </Tabs.Content>
         <Tabs.Content value="prep" pt={4}>
           <PrepTab product={product} />
         </Tabs.Content>

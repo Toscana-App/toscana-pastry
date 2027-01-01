@@ -101,5 +101,8 @@ export const TRANSFER_ACCOUNT_FIELDS = [
   "holder_cuit",
 ] as const satisfies readonly (keyof TransferAccount)[];
 
-/** `GET /admin/storefront-settings`: pickup address and hours of the shop. */
-export type StorefrontSettings = StorefrontInfo;
+/** `GET /admin/storefront-settings`: pickup data and the trace notice. */
+export interface StorefrontSettings extends StorefrontInfo {
+  /** US-RES-01 S6; absent before its backend lands. */
+  allergen_notice?: string;
+}

@@ -65,4 +65,9 @@ describe("ProductCard", () => {
     expect(screen.getByText("sin precio")).toBeInTheDocument();
     expect(screen.getByText("En tienda")).toBeInTheDocument();
   });
-});
+
+  it("marks a product whose allergens are not reviewed (US-RES-01)", () => {
+    renderCard({ ...BASE, allergens: ["tree_nuts"], allergens_reviewed: false })
+    expect(screen.getByText("Alérgenos sin revisar")).toBeInTheDocument()
+  })
+})

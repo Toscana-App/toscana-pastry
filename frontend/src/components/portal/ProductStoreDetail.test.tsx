@@ -23,6 +23,9 @@ vi.mock("@/services/cartService", () => ({
   cartLineErrorOf: () => null,
 }));
 vi.mock("goey-toast", () => ({ gooeyToast: toast }));
+vi.mock("@/modules/storefront/service", () => ({
+  fetchAllergenNotice: vi.fn(async () => "Puede contener trazas."),
+}));
 vi.mock("@/lib/analytics", () => ({
   trackEvent: analytics.trackEvent,
 }));
@@ -64,6 +67,23 @@ describe("ProductStoreDetail (portal)", () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("shows the Alérgenos section and never a Sin gluten tag", async () => {
+    store.detail.mockResolvedValueOnce({
+      ...DETAIL,
+      allergens: ["tree_nuts"],
+      allergens_reviewed: false,
+    });
+
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    expect(await screen.findByRole("region", { name: "Alérgenos" })).toBeInTheDocument();
+    expect(screen.getByText("Contiene frutos secos")).toBeInTheDocument();
+    expect(screen.getByText("Alérgenos sin confirmar. Consultanos por WhatsApp.")).toBeInTheDocument();
+    expect(await screen.findByText("Puede contener trazas.")).toBeInTheDocument();
+    expect(screen.queryByText("sin gluten")).not.toBeInTheDocument();
+    expect(screen.getByText("vegano")).toBeInTheDocument();
   });
 
   it("muestra imagen, categoría, descripción, porciones, tiempo y precio", async () => {

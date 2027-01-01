@@ -13,7 +13,13 @@ vi.mock("../service", () => ({
 vi.mock("@/lib/toaster", () => ({ toaster: { create: vi.fn() } }));
 
 const service = vi.mocked(storefrontSettingsService);
-const INFO = { pickup_address: "Calle de ejemplo 123", pickup_hours: "de lunes a viernes de 9 a 18" };
+const INFO = {
+  pickup_address: "Calle de ejemplo 123",
+  pickup_hours: "de lunes a viernes de 9 a 18",
+  allergen_notice: "Puede contener trazas de frutos secos.",
+};
+const DEFAULT_NOTICE =
+  "Elaborado en un ambiente donde se manipulan frutos secos, huevo y leche. Puede contener trazas.";
 const SAVE = { name: "Guardar datos del local" };
 
 beforeEach(() => {
@@ -32,7 +38,9 @@ describe("StorefrontSection", () => {
     await user.type(screen.getByRole("textbox", { name: /Horario de retiro/ }), INFO.pickup_hours);
     await user.click(screen.getByRole("button", SAVE));
 
-    await waitFor(() => expect(service.update).toHaveBeenCalledWith(INFO));
+    await waitFor(() =>
+      expect(service.update).toHaveBeenCalledWith({ ...INFO, allergen_notice: DEFAULT_NOTICE }),
+    );
   });
 
   it("saves again after loading data that carries updated_at and updated_by", async () => {
@@ -45,6 +53,13 @@ describe("StorefrontSection", () => {
     await user.click(screen.getByRole("button", SAVE));
 
     await waitFor(() => expect(service.update).toHaveBeenCalledWith(INFO));
+  });
+
+  it("starts the notice with the default text", async () => {
+    service.get.mockResolvedValue(null);
+    renderWithProviders(<StorefrontSection />);
+
+    expect(await screen.findByRole("textbox", { name: /Aviso de alérgenos/ })).toHaveValue(DEFAULT_NOTICE);
   });
 
   it("requires both fields", async () => {
