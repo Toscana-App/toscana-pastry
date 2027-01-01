@@ -11,6 +11,7 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import { User } from "@/types/auth";
+import { OrderEmailsSwitch } from "./OrderEmailsSwitch";
 
 interface ProfileCardProps {
   user: User;
@@ -64,6 +65,13 @@ export function ProfileCard({ user }: ProfileCardProps) {
             <Text color="fg.muted" fontWeight="bold" minW={0} overflowWrap="anywhere" textAlign="end">{user.id}</Text>
           </HStack>
         </VStack>
+        {/* Customers and businesses get order emails; the admin does not. */}
+        {user.role !== "admin" ? (
+          <>
+            <Separator />
+            <OrderEmailsSwitch />
+          </>
+        ) : null}
       </VStack>
     </Box>
   );

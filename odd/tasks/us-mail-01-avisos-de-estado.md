@@ -97,3 +97,4 @@ PARA saber cuándo está mi pedido sin tener que entrar a revisar ni preguntar.
 ## Log
 
 - L1 (2026-12-26): backlog creado por el Scrum Master desde la arquitectura de principal-engineer, el diseño de product-designer y la US del 25/12, contra `main` @ 5abf71b. Verificado en código que el vencimiento de 24 h es perezoso (solo al consultar el pago).
+- L2 (2027-01-01): frontend T10 hecho en `feat/us-mail-01-avisos-de-estado` (sobre `main`): switch en Mi cuenta para `cliente` y `negocio`. PR borrador; el backend T1 a T9, T11 y T13 (PM1 aprobada) se suma a la misma rama.

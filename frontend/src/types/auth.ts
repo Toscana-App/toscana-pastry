@@ -13,6 +13,8 @@ export interface UserProfile {
   birthdate: string | null;
   phone: string | null;
   onboarding_complete: boolean;
+  /** Emails on order status changes; on by default (absent before US-MAIL-01). */
+  order_status_emails?: boolean;
 }
 
 export interface UpdateProfileInput {
@@ -20,6 +22,7 @@ export interface UpdateProfileInput {
   last_name?: string;
   birthdate?: string;
   phone?: string;
+  order_status_emails?: boolean;
 }
 
 export interface AuthResponse {
