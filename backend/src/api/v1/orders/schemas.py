@@ -311,6 +311,7 @@ class OrderDetailResponse(BaseModel):
     receipt_uploaded_at: Optional[str] = None
     receipt_viewed_at: Optional[str] = None
     # US-CAN-01 T7: the admin sees the whole request, note included.
+    cancel_requested: bool = False
     cancel_requested_at: Optional[str] = None
     cancelled_by: CancelledByName | None = None
     cancel_reason: str | None = None

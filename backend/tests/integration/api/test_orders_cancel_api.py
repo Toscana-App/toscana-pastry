@@ -305,6 +305,7 @@ async def test_admin_accepts_by_cancelling(client, db_session):
     body = response.json()
     assert body["status"] == "cancelled"
     assert body["cancelled_by"] == "admin"
+    assert body["cancel_requested"] is True
     assert body["cancel_requested_at"] is not None
     assert body["cancel_reason"] == "Otro motivo"
     assert body["cancel_note"] == "Me mudé"
@@ -328,6 +329,7 @@ async def test_dismiss_clears_the_request(client, db_session):
 
     assert response.status_code == 200, response.text
     assert response.json()["cancel_requested_at"] is None
+    assert response.json()["cancel_requested"] is False
     row = await _row(db_session, order)
     assert row.cancel_requested_at is None and row.status == "new"
     types = (

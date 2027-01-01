@@ -868,6 +868,7 @@ def _detail_response(
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=_iso(order.receipt_uploaded_at),
         receipt_viewed_at=_iso(order.receipt_viewed_at),
+        cancel_requested=order.cancel_requested_at is not None,
         cancel_requested_at=_iso(order.cancel_requested_at),
         cancelled_by=order.cancelled_by,
         cancel_reason=order.cancel_reason,
