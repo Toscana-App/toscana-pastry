@@ -8,7 +8,9 @@ vi.mock("../service", () => ({ fetchPaymentMethods: vi.fn() }));
 const mocked = vi.mocked(fetchPaymentMethods);
 
 describe("usePaymentMethods", () => {
-  beforeEach(() => mocked.mockReset());
+  beforeEach(() => {
+    mocked.mockReset();
+  });
 
   it("starts loading and then holds the methods", async () => {
     mocked.mockResolvedValue({ methods: ["cash"], transfer_account: null });
