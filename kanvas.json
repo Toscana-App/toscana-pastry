@@ -1091,6 +1091,11 @@
           "at": "2026-12-29T00:34:02Z",
           "by": "scrum-master",
           "text": "Decisiones D1 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
+        },
+        {
+          "at": "2026-12-31T04:10:00Z",
+          "by": "scrum-master",
+          "text": "Brief de despacho creado: odd/briefs/ola1-t1-purchase-order-domain.md (baseline f084aa99). Pendiente aprobacion humana proposed->todo en el board; dispatch al developer igual por pedido de Gaspar."
         }
       ]
     },
@@ -1179,6 +1184,11 @@
           "at": "2026-12-29T00:34:02Z",
           "by": "scrum-master",
           "text": "Decisiones D3, D4, D6, D7 aprobadas por Gaspar (ver ODD, seccion Decisiones)."
+        },
+        {
+          "at": "2026-12-31T04:10:00Z",
+          "by": "scrum-master",
+          "text": "Brief de despacho creado: odd/briefs/ola1-t5-count-session-domain.md (baseline f084aa99). Pendiente aprobacion humana proposed->todo en el board; dispatch al developer igual por pedido de Gaspar."
         }
       ]
     },
