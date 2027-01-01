@@ -27,6 +27,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, declarative_base, mapped_column, relationship
+from sqlalchemy.sql.expression import false
+
+from domain.allergens import DEFAULT_ALLERGEN_NOTICE
 
 Base = declarative_base()
 
@@ -202,6 +205,17 @@ class ProductORM(Base):
         nullable=False,
         default=list,
         server_default=text("'[]'"),
+    )
+    # US-RES-01 (0040): closed list of domain.allergens.Allergen values, and
+    # whether the admin confirmed it (unreviewed products hide under a filter).
+    allergens: Mapped[list] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    allergens_reviewed = Column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     deleted_at = Column(DateTime(timezone=True), nullable=True)
     recipe_items = relationship(
@@ -1019,6 +1033,10 @@ class StorefrontSettingsORM(Base):
     id = Column(String, primary_key=True, default="singleton")
     pickup_address = Column(String(200), nullable=False)
     pickup_hours = Column(String(200), nullable=False)
+    # US-RES-01 (0040): the trace notice under the store filters.
+    allergen_notice = Column(
+        String(500), nullable=False, default=DEFAULT_ALLERGEN_NOTICE
+    )
     updated_at = Column(DateTime(timezone=True), nullable=False)
     updated_by = Column(
         String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True

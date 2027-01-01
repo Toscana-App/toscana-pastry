@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -15,6 +16,7 @@ from data.models import (
     RecipeItemORM,
     VariantRecipeItemORM,
 )
+from domain.allergens import Allergen
 from domain.models import Product, RecipeItem, Variant
 from domain.repositories import ProductRepository
 from domain.use_cases.product_assembly import ProductValidationError
@@ -80,6 +82,23 @@ def _tag_match(tag: str) -> Any:
     )
 
 
+def _allergen_exclusion(allergens: Sequence[Allergen]) -> list:
+    """Reviewed products that contain none of ``allergens`` (S3, decision 3).
+
+    An unreviewed product is hidden under any allergen filter: nobody has
+    confirmed what it lacks.
+    """
+    column = func.jsonb_array_elements_text(ProductORM.allergens).table_valued("value")
+    contains = (
+        select(1)
+        .select_from(column)
+        .where(column.c.value.in_([allergen.value for allergen in allergens]))
+        .correlate(ProductORM)
+        .exists()
+    )
+    return [ProductORM.allergens_reviewed.is_(True), ~contains]
+
+
 def _to_domain(orm: ProductORM) -> Product:
     return Product(
         name=orm.name,
@@ -93,6 +112,8 @@ def _to_domain(orm: ProductORM) -> Product:
         image_key=orm.image_key,
         image_placeholder=orm.image_placeholder,
         tags=tuple(orm.tags),
+        allergens=tuple(orm.allergens or ()),
+        allergens_reviewed=bool(orm.allergens_reviewed),
         id=orm.id,
         deleted_at=orm.deleted_at,
         variants=tuple(_variant_to_domain(variant) for variant in orm.variants),
@@ -121,6 +142,7 @@ class SQLProductRepository(ProductRepository):
         page: int,
         page_size: int,
         tags: list[str] | None = None,
+        exclude_allergens: Sequence[Allergen] = (),
     ) -> tuple[list[Product], int]:
         filters: list = _not_deleted()
         if q is not None:
@@ -134,6 +156,8 @@ class SQLProductRepository(ProductRepository):
         if tags:
             for tag in tags:
                 filters.append(_tag_match(tag))
+        if exclude_allergens:
+            filters.extend(_allergen_exclusion(exclude_allergens))
         total = (
             await self.session.execute(
                 select(func.count()).select_from(ProductORM).where(*filters)
@@ -205,6 +229,8 @@ class SQLProductRepository(ProductRepository):
             image_key=product.image_key,
             image_placeholder=product.image_placeholder,
             tags=list(product.tags),
+            allergens=[a.value for a in product.allergens],
+            allergens_reviewed=product.allergens_reviewed,
         )
         orm.recipe_items = _recipe_orm(product)
         try:
@@ -246,6 +272,8 @@ class SQLProductRepository(ProductRepository):
             orm.image_key = product.image_key
             orm.image_placeholder = product.image_placeholder
             orm.tags = list(product.tags)
+            orm.allergens = [a.value for a in product.allergens]
+            orm.allergens_reviewed = product.allergens_reviewed
             orm.recipe_items = _recipe_orm(product)
             await self._save_variants(orm, product, live=live)
             await self.session.commit()

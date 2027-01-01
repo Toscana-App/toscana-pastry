@@ -7,6 +7,8 @@ database.
 import datetime
 from dataclasses import dataclass
 
+from domain.allergens import DEFAULT_ALLERGEN_NOTICE, MAX_ALLERGEN_NOTICE_LENGTH
+
 MAX_PICKUP_ADDRESS_LENGTH = 200
 MAX_PICKUP_HOURS_LENGTH = 200
 
@@ -45,16 +47,38 @@ def validate_pickup_hours(value: str) -> str:
     )
 
 
+def validate_allergen_notice(value: str) -> str:
+    """US-RES-01 S6: plain text; the web and the PDF escape it."""
+    return validate_text(
+        "allergen_notice",
+        "el aviso de alérgenos",
+        value,
+        MAX_ALLERGEN_NOTICE_LENGTH,
+    )
+
+
 @dataclass(frozen=True)
 class StorefrontSettings:
     pickup_address: str
     pickup_hours: str
+    allergen_notice: str = DEFAULT_ALLERGEN_NOTICE
 
     @classmethod
-    def create(cls, *, pickup_address: str, pickup_hours: str) -> "StorefrontSettings":
+    def create(
+        cls,
+        *,
+        pickup_address: str,
+        pickup_hours: str,
+        allergen_notice: str | None = None,
+    ) -> "StorefrontSettings":
         return cls(
             pickup_address=validate_pickup_address(pickup_address),
             pickup_hours=validate_pickup_hours(pickup_hours),
+            allergen_notice=(
+                DEFAULT_ALLERGEN_NOTICE
+                if allergen_notice is None
+                else validate_allergen_notice(allergen_notice)
+            ),
         )
 
 

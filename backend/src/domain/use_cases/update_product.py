@@ -1,5 +1,6 @@
 from typing import Optional, Sequence
 
+from domain.allergens import Allergen
 from domain.models import Product, RecipeItem
 from domain.product_price import derive_product_price
 from domain.repositories import (
@@ -39,6 +40,7 @@ class UpdateProduct:
         available: Optional[bool] = None,
         tags: Optional[Sequence[str]] = None,
         variants: Optional[Sequence[VariantDraft]] = None,
+        allergens: Optional[Sequence[Allergen]] = None,
     ) -> Optional[Product]:
         existing = await self._products.get(product_id)
         if existing is None:
@@ -67,6 +69,7 @@ class UpdateProduct:
             available=available,
             tags=tags,
             variants=variants,
+            allergens=allergens,
         )
         if available is True:
             missing = _missing_prices(product, {i.id: i for i in ingredients}, settings)

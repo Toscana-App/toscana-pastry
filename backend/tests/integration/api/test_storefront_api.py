@@ -8,6 +8,7 @@ from api.v1.auth.dependencies import get_user_repository
 from api.v1.storefront.router import storefront_admin_limiter
 from data.db import get_db
 from data.repositories.sql_user_repository import SQLUserRepository
+from domain.allergens import DEFAULT_ALLERGEN_NOTICE, MAX_ALLERGEN_NOTICE_LENGTH
 from domain.models import User, UserRole
 from domain.storefront import MAX_PICKUP_ADDRESS_LENGTH, MAX_PICKUP_HOURS_LENGTH
 from main import app
@@ -58,7 +59,11 @@ async def test_portal_reads_nulls_before_the_admin_loads_them(client):
     await _as(client, "cliente@example.com")
     response = await client.get(PORTAL)
     assert response.status_code == 200
-    assert response.json() == {"pickup_address": None, "pickup_hours": None}
+    assert response.json() == {
+        "pickup_address": None,
+        "pickup_hours": None,
+        "allergen_notice": DEFAULT_ALLERGEN_NOTICE,
+    }
 
 
 async def test_admin_saves_and_the_portal_reads_them(client):
@@ -77,6 +82,7 @@ async def test_admin_saves_and_the_portal_reads_them(client):
         assert (await client.get(PORTAL)).json() == {
             "pickup_address": PAYLOAD["pickup_address"],
             "pickup_hours": "Lun a vie",
+            "allergen_notice": DEFAULT_ALLERGEN_NOTICE,
         }
 
 
@@ -128,3 +134,45 @@ async def test_without_session_everything_is_401(client):
     assert (await client.get(PORTAL)).status_code == 401
     assert (await client.get(ADMIN)).status_code == 401
     assert (await client.put(ADMIN, json=PAYLOAD)).status_code == 401
+
+
+# US-RES-01 T5 (S6): the trace notice.
+
+
+async def test_the_admin_saves_the_notice_and_the_portal_reads_it(client):
+    await _as(client, "admin@example.com")
+    notice = "  Puede contener <b>trazas</b> de maní.  "
+    saved = await client.put(ADMIN, json={**PAYLOAD, "allergen_notice": notice})
+    assert saved.status_code == 200, saved.text
+    # Kept as plain text: the web and the PDF escape it.
+    assert saved.json()["allergen_notice"] == "Puede contener <b>trazas</b> de maní."
+    await _as(client, "cliente@example.com")
+    portal = (await client.get(PORTAL)).json()
+    assert portal["allergen_notice"] == "Puede contener <b>trazas</b> de maní."
+
+
+async def test_a_save_without_the_notice_keeps_the_saved_one(client):
+    await _as(client, "admin@example.com")
+    await client.put(ADMIN, json={**PAYLOAD, "allergen_notice": "Aviso propio."})
+    again = await client.put(ADMIN, json=PAYLOAD)
+    assert again.json()["allergen_notice"] == "Aviso propio."
+
+
+async def test_the_first_save_without_the_notice_uses_the_default(client):
+    await _as(client, "admin@example.com")
+    saved = await client.put(ADMIN, json=PAYLOAD)
+    assert saved.json()["allergen_notice"] == DEFAULT_ALLERGEN_NOTICE
+
+
+@pytest.mark.parametrize("notice", ["   ", "x" * (MAX_ALLERGEN_NOTICE_LENGTH + 1)])
+async def test_a_blank_or_long_notice_is_a_422(client, notice):
+    await _as(client, "admin@example.com")
+    response = await client.put(ADMIN, json={**PAYLOAD, "allergen_notice": notice})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "allergen_notice"
+
+
+async def test_other_roles_cannot_change_the_notice(client):
+    await _as(client, "negocio@example.com")
+    response = await client.put(ADMIN, json={**PAYLOAD, "allergen_notice": "x"})
+    assert response.status_code == 403

@@ -7,14 +7,23 @@ from api.v1.dependencies import require_admin
 from api.v1.pdf.dependencies import get_document_repository, get_pdf_client
 from api.v1.pdf.schemas import PdfShareResponse
 from api.v1.pdf.signing import make_share_token, verify_share_token
+from api.v1.products.dependencies import get_product_repository
 from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.settings.dependencies import get_settings_repository
+from api.v1.storefront.dependencies import get_storefront_settings_repository
 from core.config import settings as app_settings
 from domain.budgets import Budget
 from domain.models import User
 from domain.pdf import PdfRenderer, budget_content_hash
-from domain.repositories import BudgetRepository, DocumentRepository, SettingsRepository
+from domain.repositories import (
+    BudgetRepository,
+    DocumentRepository,
+    ProductRepository,
+    SettingsRepository,
+    StorefrontSettingsRepository,
+)
 from domain.use_cases import GetSettings
+from domain.use_cases.budget_allergens import load_budget_allergens
 
 router = APIRouter(tags=["pdf"])
 
@@ -29,6 +38,8 @@ async def _pdf_for_budget(
     settings_repo: SettingsRepository,
     renderer: PdfRenderer,
     budget_id: str,
+    products: ProductRepository,
+    storefront: StorefrontSettingsRepository,
 ) -> tuple[bytes, str, Budget]:
     budget = await budget_repo.get(budget_id)
     if budget is None:
@@ -39,11 +50,12 @@ async def _pdf_for_budget(
     settings = await GetSettings(settings_repo).execute()
     business = settings.business_name or ""
     footer = settings.footer_text or ""
-    content_hash = budget_content_hash(budget, business, footer)
+    allergens = await load_budget_allergens(budget, products, storefront)
+    content_hash = budget_content_hash(budget, business, footer, allergens)
     cached = await document_repo.get(budget_id, content_hash)
     if cached is not None:
         return cached, content_hash, budget
-    pdf = await renderer.render(budget, business, footer)
+    pdf = await renderer.render(budget, business, footer, allergens)
     await document_repo.save(budget_id, content_hash, pdf)
     return pdf, content_hash, budget
 
@@ -72,10 +84,20 @@ async def get_budget_pdf(
     document_repo: DocumentRepository = Depends(get_document_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     renderer: PdfRenderer = Depends(get_pdf_client),
+    products: ProductRepository = Depends(get_product_repository),
+    storefront: StorefrontSettingsRepository = Depends(
+        get_storefront_settings_repository
+    ),
     current_user: User = Depends(require_admin),
 ):
     pdf, content_hash, budget = await _pdf_for_budget(
-        budget_repo, document_repo, settings_repo, renderer, budget_id
+        budget_repo,
+        document_repo,
+        settings_repo,
+        renderer,
+        budget_id,
+        products,
+        storefront,
     )
     etag = f'"{content_hash}"'
     if request.headers.get("if-none-match") == etag:
@@ -110,6 +132,10 @@ async def get_shared_pdf(
     document_repo: DocumentRepository = Depends(get_document_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     renderer: PdfRenderer = Depends(get_pdf_client),
+    products: ProductRepository = Depends(get_product_repository),
+    storefront: StorefrontSettingsRepository = Depends(
+        get_storefront_settings_repository
+    ),
 ):
     budget_id = verify_share_token(token, app_settings.SECRET_KEY)
     if budget_id is None:
@@ -118,6 +144,12 @@ async def get_shared_pdf(
             detail="Link inválido o expirado",
         )
     pdf, content_hash, budget = await _pdf_for_budget(
-        budget_repo, document_repo, settings_repo, renderer, budget_id
+        budget_repo,
+        document_repo,
+        settings_repo,
+        renderer,
+        budget_id,
+        products,
+        storefront,
     )
     return _pdf_response(pdf, content_hash, budget.seq, disposition="inline")

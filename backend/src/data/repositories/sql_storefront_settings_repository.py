@@ -30,7 +30,9 @@ class SQLStorefrontSettingsRepository(StorefrontSettingsRepository):
         orm, email = row
         return StoredStorefrontSettings(
             settings=StorefrontSettings(
-                pickup_address=orm.pickup_address, pickup_hours=orm.pickup_hours
+                pickup_address=orm.pickup_address,
+                pickup_hours=orm.pickup_hours,
+                allergen_notice=orm.allergen_notice,
             ),
             updated_at=orm.updated_at,
             updated_by_email=email,
@@ -42,6 +44,7 @@ class SQLStorefrontSettingsRepository(StorefrontSettingsRepository):
         values = {
             "pickup_address": settings.pickup_address,
             "pickup_hours": settings.pickup_hours,
+            "allergen_notice": settings.allergen_notice,
             "updated_at": now,
             "updated_by": user_id,
         }

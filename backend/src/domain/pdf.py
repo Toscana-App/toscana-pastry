@@ -3,6 +3,7 @@ import json
 from abc import ABC, abstractmethod
 from decimal import ROUND_HALF_UP, Decimal
 
+from domain.allergens import BudgetAllergens
 from domain.budgets import IVA_PCT, Budget
 from domain.invoicing import Invoice, InvoicingSettings
 
@@ -20,7 +21,12 @@ def format_money_peso(amount: Decimal) -> str:
     return f"{sign}${'.'.join(groups)},{cents}"
 
 
-def budget_content_hash(budget: Budget, business_name: str, footer_text: str) -> str:
+def budget_content_hash(
+    budget: Budget,
+    business_name: str,
+    footer_text: str,
+    allergens: BudgetAllergens | None = None,
+) -> str:
     totals = budget.totals
     payload = {
         "seq": budget.seq,
@@ -41,6 +47,9 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
         "total": str(totals.subtotal + totals.iva),
         "brand": {"business_name": business_name, "footer_text": footer_text},
     }
+    if allergens is not None:
+        # US-RES-01: a change to a product's allergens renders a new PDF.
+        payload["allergens"] = allergens.fingerprint()
     encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -48,7 +57,11 @@ def budget_content_hash(budget: Budget, business_name: str, footer_text: str) ->
 class PdfRenderer(ABC):
     @abstractmethod
     async def render(
-        self, budget: Budget, business_name: str, footer_text: str
+        self,
+        budget: Budget,
+        business_name: str,
+        footer_text: str,
+        allergens: BudgetAllergens | None = None,
     ) -> bytes:
         pass
 

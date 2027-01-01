@@ -113,7 +113,7 @@ class TestBudgetWhatsAppMessage:
                     2,
                     Decimal("775"),
                     None,
-                    ("sin gluten", "sin lactosa"),
+                    ("keto", "sin lactosa"),
                 ),
             ),
             Decimal("100"),
@@ -129,7 +129,7 @@ class TestBudgetWhatsAppMessage:
             status="enviado",
         )
         msg = budget_whatsapp_message(budget, "Toscana Pastry", "http://x/api/v1/pdf/t")
-        assert "2 x Torta de Limón (sin gluten, sin lactosa) — $3.100,00" in msg
+        assert "2 x Torta de Limón (keto, sin lactosa) — $3.100,00" in msg
 
     def test_item_sin_tags_no_muestra_parentesis(self):
         budget = _budget()

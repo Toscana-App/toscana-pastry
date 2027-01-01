@@ -583,3 +583,60 @@ class TestWhatsAppLink:
             )
         ).scalar_one()
         assert total == 30
+
+
+class TestAllergensInTheBudget:
+    """US-RES-01 T6 (S10): the product's current allergens, not a copy."""
+
+    async def _budget_with_allergens(self, client, token):
+        headers = {"Authorization": f"Bearer {token}"}
+        product_id = await _setup(client, token)
+        saved = await client.patch(
+            f"/api/v1/products/{product_id}",
+            json={"allergens": ["egg", "tree_nuts"]},
+            headers=headers,
+        )
+        assert saved.status_code == 200, saved.text
+        customer_id = await _make_customer(client, token, "María", "5493571234567")
+        budget_id = await _make_budget(client, token, customer_id, product_id)
+        return product_id, budget_id, headers
+
+    async def test_the_pdf_lists_what_the_product_contains(self, client, pdf_fake):
+        token = await _login(client)
+        _, budget_id, headers = await self._budget_with_allergens(client, token)
+
+        response = await client.get(f"/api/v1/budgets/{budget_id}/pdf", headers=headers)
+
+        assert response.status_code == 200
+        payload = pdf_fake.last_budget_payload
+        assert payload["items"][0]["contains"] == "Contiene: frutos secos, huevo"
+        assert payload["allergen_notice"].startswith("Elaborado en un ambiente")
+
+    async def test_changing_the_allergens_renders_a_new_pdf(self, client, pdf_fake):
+        token = await _login(client)
+        product_id, budget_id, headers = await self._budget_with_allergens(
+            client, token
+        )
+        first = await client.get(f"/api/v1/budgets/{budget_id}/pdf", headers=headers)
+        await client.patch(
+            f"/api/v1/products/{product_id}",
+            json={"allergens": ["tree_nuts"]},
+            headers=headers,
+        )
+        second = await client.get(f"/api/v1/budgets/{budget_id}/pdf", headers=headers)
+        assert first.headers["etag"] != second.headers["etag"]
+        assert (
+            pdf_fake.last_budget_payload["items"][0]["contains"]
+            == "Contiene: frutos secos"
+        )
+
+    async def test_the_whatsapp_message_lists_what_the_product_contains(self, client):
+        token = await _login(client)
+        _, budget_id, headers = await self._budget_with_allergens(client, token)
+
+        response = await client.post(
+            f"/api/v1/budgets/{budget_id}/whatsapp-link", headers=headers
+        )
+
+        message = unquote(response.json()["url"].split("text=", 1)[1])
+        assert "Contiene: frutos secos, huevo" in message

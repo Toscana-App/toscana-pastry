@@ -480,17 +480,17 @@ class TestBudgetItemTags:
     async def test_post_con_tags_del_producto(self, client: AsyncClient):
         token, flour_id, _torta_id, customer_id = await _setup(client)
         torta_id = await _make_torta(
-            client, token, flour_id, tags=["sin gluten", "sin lácteos"]
+            client, token, flour_id, tags=["keto", "sin lácteos"]
         )
         body = await _create_budget(client, token, customer_id, torta_id, qty=2)
-        assert body["items"][0]["tags"] == ["sin gluten", "sin lácteos"]
+        assert body["items"][0]["tags"] == ["keto", "sin lácteos"]
 
         detail = await client.get(
             f"/api/v1/budgets/{body['id']}",
             headers={"Authorization": f"Bearer {token}"},
         )
         assert detail.status_code == 200
-        assert detail.json()["items"][0]["tags"] == ["sin gluten", "sin lácteos"]
+        assert detail.json()["items"][0]["tags"] == ["keto", "sin lácteos"]
 
     async def test_patch_items_rederiva_con_tags(self, client: AsyncClient):
         token, flour_id, _torta_id, customer_id = await _setup(client)

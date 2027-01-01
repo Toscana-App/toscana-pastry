@@ -1,5 +1,6 @@
 from typing import Dict, List, Optional, Sequence
 
+from domain.allergens import Allergen, ForbiddenTagError, is_forbidden_tag
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Variant
 from domain.pricing import calculate_price
 from domain.variants import VariantDraft
@@ -30,7 +31,12 @@ def assemble_product(
     image_key: Optional[str] = None,
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
+    allergens: Optional[Sequence[Allergen]] = None,
 ) -> Product:
+    # Decision 8 (US-RES-01): new tags cannot promise absence. Only what is
+    # being saved is checked, so a product the migration missed stays editable.
+    if tags is not None and any(is_forbidden_tag(tag) for tag in tags):
+        raise ProductValidationError(str(ForbiddenTagError()))
     if existing is None:
         name = name or ""
         category = category or ""
@@ -44,6 +50,10 @@ def assemble_product(
         image_key = None
         image_placeholder = None
         resolved_tags: Sequence[str] = tags if tags is not None else ()
+        # A new product starts unreviewed (S2): only the admin's save of the
+        # allergen section marks it.
+        resolved_allergens: Sequence[Allergen] = ()
+        reviewed = False
     else:
         name = name if name is not None else existing.name
         category = category if category is not None else existing.category
@@ -57,6 +67,8 @@ def assemble_product(
         image_key = image_key if image_key is not None else existing.image_key
         image_placeholder = existing.image_placeholder
         resolved_tags = tags if tags is not None else existing.tags
+        resolved_allergens = allergens if allergens is not None else existing.allergens
+        reviewed = allergens is not None or existing.allergens_reviewed
 
     if recipe is not None:
         recipe_items: List[RecipeItem] = list(recipe)
@@ -105,6 +117,8 @@ def assemble_product(
             image_placeholder=image_placeholder,
             tags=tuple(resolved_tags),
             variants=resolved_variants,
+            allergens=tuple(resolved_allergens),
+            allergens_reviewed=reviewed,
             **(
                 {"id": existing.id, "deleted_at": existing.deleted_at}
                 if existing

@@ -98,6 +98,8 @@ class BudgetItemRequest(BaseModel):
     unit_selling: Decimal
     line_selling: Decimal
     tags: list[str] = Field(default_factory=list)
+    # US-RES-01: "Contiene: frutos secos, huevo", the product's current allergens.
+    contains: str | None = Field(default=None, max_length=200)
 
 
 class BudgetPdfRequest(BaseModel):
@@ -114,3 +116,5 @@ class BudgetPdfRequest(BaseModel):
     iva_pct: Decimal = Decimal("21")
     business_name: str = ""
     footer_text: str = ""
+    # US-RES-01: trace notice of the storefront settings.
+    allergen_notice: str | None = Field(default=None, max_length=600)

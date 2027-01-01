@@ -37,6 +37,7 @@ from api.v1.orders.dependencies import (
 from api.v1.pdf.dependencies import get_pdf_client
 from api.v1.pdf.signing import make_share_token
 from api.v1.settings.dependencies import get_settings_repository
+from api.v1.storefront.dependencies import get_storefront_settings_repository
 from core.config import settings as app_settings
 from data.pdf.client import PdfClient
 from domain.budgets import (
@@ -56,6 +57,7 @@ from domain.repositories import (
     OrderRepository,
     ProductRepository,
     SettingsRepository,
+    StorefrontSettingsRepository,
 )
 from domain.use_cases import (
     BudgetItemDraft,
@@ -66,6 +68,7 @@ from domain.use_cases import (
     GetSettings,
     UnknownProductError,
 )
+from domain.use_cases.budget_allergens import load_budget_allergens
 from domain.whatsapp import (
     WHATSAPP_DAILY_LIMIT,
     budget_whatsapp_message,
@@ -645,6 +648,10 @@ async def budget_whatsapp_link(
     budget_id: str,
     budget_repo: BudgetRepository = Depends(get_budget_repository),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
+    product_repo: ProductRepository = Depends(get_product_repository),
+    storefront_repo: StorefrontSettingsRepository = Depends(
+        get_storefront_settings_repository
+    ),
     _admin: User = Depends(require_admin),
 ):
     budget = await budget_repo.get(budget_id)
@@ -664,7 +671,10 @@ async def budget_whatsapp_link(
     settings = await GetSettings(settings_repo).execute()
     token, _expires = make_share_token(budget.id, app_settings.SECRET_KEY)
     share_url = f"{app_settings.PUBLIC_BASE_URL}/api/v1/pdf/{token}"
-    message = budget_whatsapp_message(budget, settings.business_name or "", share_url)
+    allergens = await load_budget_allergens(budget, product_repo, storefront_repo)
+    message = budget_whatsapp_message(
+        budget, settings.business_name or "", share_url, allergens
+    )
     url = f"https://wa.me/{e164}?text={quote(message)}"
     sent_at = await budget_repo.record_whatsapp_sent_within_limit(
         budget.id,

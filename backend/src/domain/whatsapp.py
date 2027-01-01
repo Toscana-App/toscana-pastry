@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from domain.allergens import BudgetAllergens, visible_tags
 from domain.budgets import IVA_PCT, Budget
 from domain.pdf import format_money_peso
 
@@ -35,8 +36,14 @@ def whatsapp_greeting(customer_name: str | None) -> str:
     return f"Hola {name}:" if name else "Hola:"
 
 
-def budget_whatsapp_message(budget: Budget, business_name: str, share_url: str) -> str:
+def budget_whatsapp_message(
+    budget: Budget,
+    business_name: str,
+    share_url: str,
+    allergens: BudgetAllergens | None = None,
+) -> str:
     business = business_name.strip() or "Toscana Pastry"
+    allergens = allergens or BudgetAllergens()
     totals = budget.totals
     lines = [whatsapp_greeting(budget.customer_name), ""]
     lines.append(f"Te enviamos el presupuesto {budget.seq} de {business}.")
@@ -46,12 +53,13 @@ def budget_whatsapp_message(budget: Budget, business_name: str, share_url: str) 
     lines.append(share_url)
     lines.append("")
     for item in budget.items:
-        name = (
-            f"{item.display_name} ({', '.join(item.tags)})"
-            if item.tags
-            else item.display_name
-        )
+        # An old budget may keep "Sin TACC" in its copy (decision 8).
+        tags = visible_tags(item.tags)
+        name = f"{item.display_name} ({', '.join(tags)})" if tags else item.display_name
         lines.append(f"- {item.qty} x {name} — {format_money_peso(item.line_selling)}")
+        contains = allergens.line_for(item.product_id)
+        if contains:
+            lines.append(f"  {contains}")
     lines.append("")
     lines.append(f"Total: {format_money_peso(totals.total_venta)}")
     lines.append(

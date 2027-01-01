@@ -35,6 +35,7 @@ Reglas de precio por defecto del negocio (verificado en screenshot): "Tus costos
 - **RF-P5-TRA** (US-TRA-01): Sección "Datos para transferencias" en Configuración (solo admin): alias, CBU/CVU, titular, banco y CUIT del titular, con `GET`/`PUT /api/v1/admin/transfer-account`. Validación en el servidor (CBU/CVU de 22 dígitos con sus verificadores, alias de 6 a 20 caracteres, CUIT de 11 dígitos); cada cambio queda registrado con quién, cuándo, valor anterior y nuevo (`transfer_account_changes`). Durante 7 días después de un cambio el admin ve "Los datos para transferencias cambiaron el {fecha} ({usuario})" (`updated_at` y `updated_by` de la respuesta).
 
 - **RF-P5-ENT** (US-ENT-01): Sección "Retiro en el local" en Configuración (solo admin): dirección y horario, los dos obligatorios y hasta 200 caracteres, con `GET`/`PUT /api/v1/admin/storefront-settings`. Los lee el checkout con `GET /api/v1/storefront`.
+- **RF-P5-RES** (US-RES-01): en la misma sección, el aviso de trazas (`allergen_notice`, obligatorio, hasta 500 caracteres, texto plano) con el texto de marketing por defecto. Omitirlo en el `PUT` conserva el guardado. La tienda y el PDF lo muestran escapado.
 
 ## Requerimientos no funcionales
 - **RNF-P5-01**: Recálculo global de hasta 500 productos en < 10 s (tarea en cola, con notificación de finalización).

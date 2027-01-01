@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from domain.allergens import Allergen
 from domain.bank_account import StoredTransferAccount, TransferAccount
 from domain.budgets import Budget
 from domain.customer_address import CustomerAddress
@@ -325,8 +326,9 @@ class ProductRepository(ABC):
         page: int,
         page_size: int,
         tags: Optional[List[str]] = None,
+        exclude_allergens: Sequence[Allergen] = (),
     ) -> tuple[List[Product], int]:
-        pass
+        """``exclude_allergens``: reviewed products containing none (US-RES-01)."""
 
     @abstractmethod
     async def tag_counts(self, published_only: bool = False) -> List[Tuple[str, int]]:

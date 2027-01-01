@@ -3,6 +3,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api.v1.money import Money, Pct, Qty
+from domain.allergens import Allergen
 from domain.models import (
     MAX_PRODUCT_VARIANTS,
     MAX_RECIPE_LINES,
@@ -79,6 +80,8 @@ class ProductUpdate(BaseModel):
     variants: Optional[List[VariantInput]] = Field(
         default=None, max_length=MAX_PRODUCT_VARIANTS
     )
+    # US-RES-01 S2: saving the list (even empty) marks the product reviewed.
+    allergens: Optional[List[Allergen]] = Field(default=None, max_length=len(Allergen))
 
 
 class ProductListItem(BaseModel):
@@ -93,6 +96,8 @@ class ProductListItem(BaseModel):
     image_placeholder: Optional[str] = None
     tags: List[str] = []
     variant_count: int = 0
+    allergens: List[Allergen] = []
+    allergens_reviewed: bool = False
 
 
 class ProductListResponse(BaseModel):
@@ -164,6 +169,8 @@ class ProductDetailResponse(BaseModel):
     image_url: Optional[str] = None
     image_placeholder: Optional[str] = None
     tags: List[str] = []
+    allergens: List[Allergen] = []
+    allergens_reviewed: bool = False
     price: Optional[PriceBreakdownResponse] = None
     price_per_serving: Optional[Money] = None
     recipe: List[RecipeItemResponse]

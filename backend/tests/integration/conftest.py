@@ -57,9 +57,11 @@ class _FakePdfClient:
         self.last_budget_payload: dict | None = None
         self.calls: list[tuple[str, object]] = []
 
-    async def render(self, budget, business_name: str, footer_text: str) -> bytes:
+    async def render(
+        self, budget, business_name: str, footer_text: str, allergens=None
+    ) -> bytes:
         self.last_budget_payload = budget_pdf_payload(
-            budget, business_name, footer_text
+            budget, business_name, footer_text, allergens
         )
         self.calls.append(("render", self.last_budget_payload))
         return b"%PDF-1.4\n%fake pdfgenerator\n%%EOF\n"

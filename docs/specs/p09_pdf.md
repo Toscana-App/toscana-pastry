@@ -29,6 +29,7 @@ El cliente final recibe un documento profesional con el branding de la repostera
 - **RF-P9-05**: Preview en modal antes de descargar (render del PDF como imagen o iframe). (UC-01)
 - **RF-P9-06**: Footer configurable por tenant (texto de agradecimiento + contacto). (UC-01)
 - **RF-P9-07**: Logo opcional del tenant (upload validado: PNG/JPG/WebP ≤ 500 KB, ratio 4:1; si no hay logo → solo nombre del negocio). (UC-01)
+- **RF-P9-08** (US-RES-01): cada ítem suma la línea "Contiene: frutos secos, huevo" con los alérgenos actuales del producto (no una copia) y el PDF lleva el aviso de trazas de `storefront_settings`, escapado. Los tags "Sin TACC"/"Sin gluten" de presupuestos viejos no se imprimen. Alérgenos y aviso entran en el hash del `ETag`: cambiarlos genera un PDF nuevo.
 
 ## Requerimientos no funcionales
 - **RNF-P9-01**: Generación < 2 s para 30 ítems; < 5 s para 100.

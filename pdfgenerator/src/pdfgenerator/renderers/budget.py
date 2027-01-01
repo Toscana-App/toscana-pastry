@@ -164,12 +164,11 @@ def build_budget_pdf(req: BudgetPdfRequest) -> bytes:
         "item_tags", parent=s["cell"], fontSize=8, leading=10, textColor=_MUTED,
     )
     for item in req.items:
-        name_cell = Paragraph(escape(item.product_name), s["cell"])
+        name_cell = [Paragraph(escape(item.product_name), s["cell"])]
         if item.tags:
-            name_cell = [
-                Paragraph(escape(item.product_name), s["cell"]),
-                Paragraph(escape(" · ".join(item.tags)), tag_style),
-            ]
+            name_cell.append(Paragraph(escape(" · ".join(item.tags)), tag_style))
+        if item.contains:
+            name_cell.append(Paragraph(escape(item.contains), tag_style))
         rows.append(
             [
                 name_cell,
@@ -225,6 +224,10 @@ def build_budget_pdf(req: BudgetPdfRequest) -> bytes:
     )
     elements.append(totals_table)
     elements.append(Spacer(1, 14 * mm))
+
+    if req.allergen_notice and req.allergen_notice.strip():
+        elements.append(Paragraph(escape(req.allergen_notice.strip()), s["footer"]))
+        elements.append(Spacer(1, 2 * mm))
 
     footer = req.footer_text.strip() or f"{business} — presupuesto {req.seq}"
     elements.append(Paragraph(escape(footer), s["footer"]))

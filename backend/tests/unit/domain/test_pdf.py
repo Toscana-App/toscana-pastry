@@ -52,7 +52,7 @@ class TestBudgetPdfPayload:
                     2,
                     Decimal("775"),
                     None,
-                    ("sin gluten", "vegano"),
+                    ("keto", "vegano"),
                 ),
             ),
             Decimal("100"),
@@ -68,7 +68,7 @@ class TestBudgetPdfPayload:
             status="enviado",
         )
         payload = budget_pdf_payload(budget, "Toscana Pastry", "")
-        assert payload["items"][0]["tags"] == ["sin gluten", "vegano"]
+        assert payload["items"][0]["tags"] == ["keto", "vegano"]
 
     def test_payload_sin_tags_da_lista_vacia(self):
         payload = budget_pdf_payload(_budget(), "T", "")

@@ -5,6 +5,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Optional, Tuple
 
+from domain.allergens import Allergen, sorted_allergens
 from domain.pricing import PricingSettings
 
 
@@ -266,6 +267,9 @@ class Product:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     deleted_at: Optional[datetime.datetime] = None
     variants: Tuple[Variant, ...] = ()
+    # US-RES-01: what it contains, and whether the admin confirmed it.
+    allergens: Tuple[Allergen, ...] = ()
+    allergens_reviewed: bool = False
 
     def ingredient_ids(self) -> set[str]:
         """Ingredients of the base recipe plus the extras of every variant."""
@@ -306,6 +310,7 @@ class Product:
             seen.add(item.ingredient_id)
         self._validate_tags()
         self._validate_variants(seen)
+        object.__setattr__(self, "allergens", sorted_allergens(self.allergens))
 
     def _validate_variants(self, base_ingredient_ids: set) -> None:
         if len(self.variants) > MAX_PRODUCT_VARIANTS:

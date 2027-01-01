@@ -37,6 +37,7 @@ Flujo verificado: "Con un toque se arma el mensaje solo, detallando cada product
 - **RF-P10-06**: Rate limiting de outbound (máx. 30 links/día por tenant) para evitar abuso. (UC-01)
 - **RF-P10-07**: Upgrade de outbound a Business API (opcional por tenant, usa la conexión de UC-03): interfaz `WhatsAppProvider` con dos implementaciones — `WaMeProvider` (actual: genera link `wa.me`, estado `sent` fijo) y `BusinessApiProvider` (envía el template directo y devuelve `message_id`). Registro de envío (`whatsapp_send`): `status ∈ {sent, delivered, read, failed}` (default `sent`), `delivered_at?`, `read_at?`, `failed_reason?`; webhook inbound actualiza el estado (dedupe por `message_id`, RNF-P10-02). Sin Business API conectada → `WaMeProvider` (sin cambios, RNF-P10-04). (UC-06)
 - **RF-P10-08**: Reintento de fallidos: `POST /whatsapp/sends/{id}/resend` (solo `status=failed` y `provider=business_api`; reenvía el mismo template → 409 si no es fallido); métricas por tenant en `GET /whatsapp/sends/stats` → `{total, sent, delivered, read, failed, read_rate}` (ventana 30 días); `GET /whatsapp/sends?status,from,to,page,page_size` (solo el owner). (UC-07)
+- **RF-P10-09** (US-RES-01): debajo de cada ítem va "Contiene: …" con los alérgenos actuales del producto; los tags "Sin TACC"/"Sin gluten" de presupuestos viejos no salen.
 
 ## Requerimientos no funcionales
 - **RNF-P10-01**: **Cero tokens de WhatsApp/Cloud API en el frontend** — todo por endpoints de la API. (crítico)

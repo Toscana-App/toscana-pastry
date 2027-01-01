@@ -1,4 +1,4 @@
-"""Storefront data: pickup address and hours (US-ENT-01, S5)."""
+"""Storefront data: pickup address and hours (US-ENT-01, S5), trace notice (US-RES-01)."""
 
 import datetime
 
@@ -32,6 +32,7 @@ def _admin_schema(stored: StoredStorefrontSettings) -> StorefrontSettingsAdmin:
     return StorefrontSettingsAdmin(
         pickup_address=stored.settings.pickup_address,
         pickup_hours=stored.settings.pickup_hours,
+        allergen_notice=stored.settings.allergen_notice,
         updated_at=stored.updated_at,
         updated_by=stored.updated_by_email,
     )
@@ -70,7 +71,12 @@ async def put_storefront_settings(
     repo: StorefrontSettingsRepository = Depends(get_storefront_settings_repository),
 ) -> StorefrontSettingsAdmin:
     # The schema already validated each field with the same domain rules.
-    settings = StorefrontSettings.create(**payload.model_dump())
+    values = payload.model_dump()
+    if values["allergen_notice"] is None:
+        current = await repo.get()
+        if current is not None:
+            values["allergen_notice"] = current.settings.allergen_notice
+    settings = StorefrontSettings.create(**values)
     stored = await repo.save(
         settings, user_id=admin.id, now=datetime.datetime.now(datetime.UTC)
     )

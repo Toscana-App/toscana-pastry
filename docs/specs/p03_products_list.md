@@ -33,6 +33,7 @@ Vitrina de los productos del negocio (tortas, cupcakes, postres) con precios cal
 - **RF-P3-07**: Filtro por tag (chips secundarios, combinables entre sí y con categoría): allow-list sugerida (`sin_gluten`, `sin_lacteos`, `sin_azucar`, `sin_lactosa`, `frutos_secos`, `vegano`, `sugar_free`, `bajo_calorias`) + tags libres; tags derivados de los productos existentes. (UC-01)
 - **RF-P3-08**: La card muestra máx. 2 tags + "+n"; el tag completo se ve en el detalle (P4). (UC-03)
 - **RF-P3-09**: Estado de publicación por producto: campo `available` (bool, default `false` — el producto nace oculto). La card lo muestra como badge ("Disponible en tienda" / "Oculto"); el toggle vive en el detalle (P4, RF-P4-09). Publicar un producto incompleto (insumo sin precio) → 409 `missing_ingredients`. Retirar de la tienda no toca pedidos ni presupuestos históricos (snapshots congelados).
+- **RF-P3-10** (US-RES-01): alérgenos como lista cerrada aparte de los tags (`tree_nuts`, `egg`, `milk`, `gluten`, `soy`, "Contiene …"), con `allergens_reviewed`. La card del admin muestra "Alérgenos sin revisar". La tienda filtra por exclusión (`exclude_allergens`, en SQL): con el filtro, los productos sin revisar no aparecen. Los tags "Sin TACC" y "Sin gluten" no se aceptan (422 `tag_not_allowed`) ni se listan en los chips; salen del allow-list sugerido de RF-P3-07.
 - **RF-P3-06**: Estado vacío: ilustración simple + CTA único "Crear tu primer producto". (UC-04)
 
 ## Requerimientos no funcionales

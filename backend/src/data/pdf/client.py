@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 
+from domain.allergens import BudgetAllergens, visible_tags
 from domain.budgets import IVA_PCT, Budget
 from domain.pdf import InvoicePdfRenderer, PdfRenderer
 
@@ -22,8 +23,14 @@ class PdfServiceError(RuntimeError):
     pass
 
 
-def budget_pdf_payload(budget: Budget, business_name: str, footer_text: str) -> dict:
+def budget_pdf_payload(
+    budget: Budget,
+    business_name: str,
+    footer_text: str,
+    allergens: BudgetAllergens | None = None,
+) -> dict:
     totals = budget.totals
+    allergens = allergens or BudgetAllergens()
     return {
         "seq": str(budget.seq),
         "version": budget.version,
@@ -35,7 +42,9 @@ def budget_pdf_payload(budget: Budget, business_name: str, footer_text: str) -> 
             {
                 "product_name": it.display_name,
                 "qty": it.qty,
-                "tags": list(it.tags),
+                # An old budget may keep "Sin TACC" in its copy (decision 8).
+                "tags": visible_tags(it.tags),
+                "contains": allergens.line_for(it.product_id),
                 "unit_selling": str(it.unit_selling),
                 "line_selling": str(it.line_selling),
             }
@@ -47,6 +56,7 @@ def budget_pdf_payload(budget: Budget, business_name: str, footer_text: str) -> 
         "iva_pct": str(IVA_PCT),
         "business_name": business_name,
         "footer_text": footer_text,
+        "allergen_notice": allergens.notice,
     }
 
 
@@ -82,10 +92,15 @@ class PdfClient(PdfRenderer, InvoicePdfRenderer):
         return bytes(body)
 
     async def render(
-        self, budget: Budget, business_name: str, footer_text: str
+        self,
+        budget: Budget,
+        business_name: str,
+        footer_text: str,
+        allergens: BudgetAllergens | None = None,
     ) -> bytes:
         return await self._post(
-            "/render/budget", budget_pdf_payload(budget, business_name, footer_text)
+            "/render/budget",
+            budget_pdf_payload(budget, business_name, footer_text, allergens),
         )
 
     async def render_weekly(self, payload: dict) -> bytes:

@@ -183,3 +183,40 @@ class TestPdfMarkupEscaping:
         assert pdf[:4] == b"%PDF"
         text = " ".join(_extract(pdf).split())
         assert " ".join(name.split()) in text
+
+
+class TestAllergens:
+    """US-RES-01 T6: "Contiene: …" per item and the trace notice, escaped."""
+
+    def _with(self, contains=None, notice=None):
+        req = _req()
+        item = req.items[0]
+        req.items[0] = BudgetItemRequest(
+            product_name=item.product_name,
+            qty=item.qty,
+            unit_selling=item.unit_selling,
+            line_selling=item.line_selling,
+            contains=contains,
+        )
+        req.allergen_notice = notice
+        return req
+
+    def test_the_contains_line_and_the_notice_appear(self):
+        text = _extract(
+            build_budget_pdf(
+                self._with(
+                    contains="Contiene: frutos secos, huevo",
+                    notice="Puede contener trazas.",
+                )
+            )
+        )
+        assert "Contiene: frutos secos, huevo" in text
+        assert "Puede contener trazas." in text
+
+    def test_without_them_nothing_is_added(self):
+        text = _extract(build_budget_pdf(self._with()))
+        assert "Contiene" not in text
+
+    def test_the_notice_is_escaped(self):
+        text = _extract(build_budget_pdf(self._with(notice="Trazas <b>de maní & nuez")))
+        assert "Trazas <b>de maní & nuez" in text

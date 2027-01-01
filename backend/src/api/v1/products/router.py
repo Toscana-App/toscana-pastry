@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from dataclasses import replace as replace_domain
 from decimal import Decimal
 from io import StringIO
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Sequence
 
 from anyio import CapacityLimiter, to_thread
 from fastapi import (
@@ -55,6 +55,14 @@ from api.v1.settings.dependencies import get_settings_repository
 from api.v1.uploads import read_upload_capped
 from data.accent import accent_fold, validate_search_term
 from data.pdf.client import PdfClient
+from domain.allergens import (
+    MAX_ALLERGEN_PARAM_LENGTH,
+    Allergen,
+    AllergenError,
+    is_forbidden_tag,
+    parse_allergen_list,
+    visible_tags,
+)
 from domain.image_normalize import make_blur_placeholder, normalize_image
 from domain.image_storage import (
     ImageStorage,
@@ -139,12 +147,29 @@ def _normalize_tags(tags: Optional[List[str]]) -> Optional[List[str]]:
     return cleaned
 
 
-async def _list_all_products(product_repo: ProductRepository) -> list:
+def _parse_exclude_allergens(raw: Optional[str]) -> tuple[Allergen, ...]:
+    """`tree_nuts,egg` of the query; an unknown value is a 422 (S3)."""
+    try:
+        return parse_allergen_list(raw)
+    except AllergenError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from e
+
+
+async def _list_all_products(
+    product_repo: ProductRepository,
+    exclude_allergens: Sequence[Allergen] = (),
+) -> list:
     products: list = []
     page = 1
     while True:
         batch, total = await product_repo.list(
-            q=None, category=None, page=page, page_size=_LIST_PAGE_SIZE
+            q=None,
+            category=None,
+            page=page,
+            page_size=_LIST_PAGE_SIZE,
+            exclude_allergens=exclude_allergens,
         )
         products.extend(batch)
         if not batch or len(products) >= total:
@@ -221,9 +246,11 @@ async def _build_store_rows(
     tags: list[str] | None = None,
     page: int | None = None,
     page_size: int | None = None,
+    exclude_allergens: Sequence[Allergen] = (),
 ) -> tuple[list[_StoreRow], int, list[str]]:
     settings = await GetSettings(settings_repo).execute()
-    products = await _list_all_products(product_repo)
+    # The allergen filter runs in SQL (S4); q and tags still filter here.
+    products = await _list_all_products(product_repo, exclude_allergens)
     ingredients_by_id = await _load_ingredients(ingredient_repo, products)
     rows = [
         row
@@ -371,6 +398,8 @@ def _list_item(
         image_placeholder=product.image_placeholder,
         tags=list(product.tags),
         variant_count=len(product.variants),
+        allergens=list(product.allergens),
+        allergens_reviewed=product.allergens_reviewed,
     )
 
 
@@ -436,6 +465,8 @@ def _detail_response(
         image_url=_image_url(storage, product.image_key),
         image_placeholder=product.image_placeholder,
         tags=list(product.tags),
+        allergens=list(product.allergens),
+        allergens_reviewed=product.allergens_reviewed,
         price=_breakdown_response(price.breakdown if price.complete else None),
         price_per_serving=price.per_serving,
         recipe=[
@@ -465,6 +496,14 @@ async def list_products(
     tags: Optional[List[str]] = Query(
         default=None, description="Filtro por tags de restriccion (AND)"
     ),
+    exclude_allergens: Optional[str] = Query(
+        default=None,
+        max_length=MAX_ALLERGEN_PARAM_LENGTH,
+        description=(
+            "Oculta los productos que contienen alguno (tree_nuts,egg,...); "
+            "con el filtro, los productos sin revisar no aparecen (US-RES-01)"
+        ),
+    ),
     page: Optional[int] = Query(default=None, ge=1, description="Pagina (opcional)"),
     page_size: Optional[int] = Query(
         default=None, ge=1, le=_MAX_PAGE_SIZE, description="Tamano de pagina (opcional)"
@@ -478,6 +517,7 @@ async def list_products(
     current_user: User = Depends(require_admin_or_audience),
     storage: ImageStorage = Depends(get_image_storage),
 ):
+    excluded = _parse_exclude_allergens(exclude_allergens)
     if audience is not None:
         resolved = _resolve_or_403(current_user, audience)
         rows, total, categories = await _build_store_rows(
@@ -489,6 +529,7 @@ async def list_products(
             tags=_normalize_tags(tags),
             page=page,
             page_size=page_size,
+            exclude_allergens=excluded,
         )
         return {
             "audience": resolved,
@@ -500,7 +541,9 @@ async def list_products(
                     "description": row.product.description,
                     "image_url": _image_url(storage, row.product.image_key),
                     "image_placeholder": row.product.image_placeholder,
-                    "tags": list(row.product.tags),
+                    "tags": visible_tags(row.product.tags),
+                    "allergens": list(row.product.allergens),
+                    "allergens_reviewed": row.product.allergens_reviewed,
                     "price": money_str(row.price),
                     "price_per_serving": money_str(row.product_price.per_serving),
                     "complete": True,
@@ -521,7 +564,12 @@ async def list_products(
         )
     settings = await GetSettings(settings_repo).execute()
     items, total = await repo.list(
-        q, category, page, page_size, tags=_normalize_tags(tags)
+        q,
+        category,
+        page,
+        page_size,
+        tags=_normalize_tags(tags),
+        exclude_allergens=excluded,
     )
     categories = await repo.distinct_categories()
     ingredients_by_id = await _load_ingredients(ingredient_repo, items)
@@ -560,6 +608,8 @@ async def list_product_tags(
     current_user: User = Depends(require_admin_or_audience),
 ):
     rows = await repo.tag_counts(published_only=current_user.role != UserRole.ADMIN)
+    # Decision 8: a leftover "Sin TACC" never becomes a filter chip.
+    rows = [row for row in rows if not is_forbidden_tag(row[0])]
     ordered = sorted(rows, key=lambda row: (row[0].lower(), row[0]))
     return ProductTagsResponse(
         tags=[ProductTagCount(name=name, count=count) for name, count in ordered]
@@ -611,7 +661,9 @@ async def get_product(
             "description": product.description,
             "image_url": _image_url(storage, product.image_key),
             "image_placeholder": product.image_placeholder,
-            "tags": list(product.tags),
+            "tags": visible_tags(product.tags),
+            "allergens": list(product.allergens),
+            "allergens_reviewed": product.allergens_reviewed,
             "price": money_str(row.price),
             "servings": product.servings,
             "prep_time_min": product.prep_time_min,
@@ -696,6 +748,7 @@ async def update_product(
                 if payload.variants is not None
                 else None
             ),
+            allergens=payload.allergens if "allergens" in provided else None,
         )
     except ProductValidationError as e:
         raise HTTPException(
