@@ -15,10 +15,10 @@ describe("AllergensEditor", () => {
       expect(screen.getByRole("checkbox", { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole("checkbox", { name: "Frutos secos" })).toBeChecked();
-    expect(screen.getByText(/Alérgenos sin revisar/)).toBeInTheDocument();
+    expect(screen.getByText(/Ingredientes sin revisar/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("checkbox", { name: "Huevo" }));
-    await user.click(screen.getByRole("button", { name: "Guardar alérgenos" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(["tree_nuts", "egg"]));
   });
@@ -30,10 +30,10 @@ describe("AllergensEditor", () => {
     const user = userEvent.setup();
     renderWithProviders(<AllergensEditor initial={[]} reviewed onSave={onSave} />);
 
-    await user.click(screen.getByRole("button", { name: "Guardar alérgenos" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(
-      await screen.findByText("No se pudieron guardar los alérgenos. Intentá de nuevo."),
+      await screen.findByText("No se pudieron guardar los cambios. Intentá de nuevo."),
     ).toBeInTheDocument();
   });
 

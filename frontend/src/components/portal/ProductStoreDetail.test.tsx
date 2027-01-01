@@ -69,7 +69,7 @@ describe("ProductStoreDetail (portal)", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the Alérgenos section and never a Sin gluten tag", async () => {
+  it('shows the "Qué contiene" section and never a Sin gluten tag', async () => {
     store.detail.mockResolvedValueOnce({
       ...DETAIL,
       allergens: ["tree_nuts"],
@@ -78,9 +78,9 @@ describe("ProductStoreDetail (portal)", () => {
 
     renderWithProviders(<ProductStoreDetail id="p1" />);
 
-    expect(await screen.findByRole("region", { name: "Alérgenos" })).toBeInTheDocument();
-    expect(screen.getByText("Contiene frutos secos")).toBeInTheDocument();
-    expect(screen.getByText("Alérgenos sin confirmar. Consultanos por WhatsApp.")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Qué contiene" })).toBeInTheDocument();
+    expect(screen.getByText("Frutos secos")).toBeInTheDocument();
+    expect(screen.getByText("Ingredientes sin confirmar. Consultanos por WhatsApp.")).toBeInTheDocument();
     expect(await screen.findByText("Puede contener trazas.")).toBeInTheDocument();
     expect(screen.queryByText("sin gluten")).not.toBeInTheDocument();
     expect(screen.getByText("vegano")).toBeInTheDocument();

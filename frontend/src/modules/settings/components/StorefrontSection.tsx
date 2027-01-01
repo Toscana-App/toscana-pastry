@@ -51,7 +51,7 @@ const FIELD_COPY: Record<FieldName, { label: string; helper: string }> = {
   },
   pickup_hours: { label: "Horario de retiro", helper: "Por ejemplo: de lunes a viernes de 9 a 18" },
   allergen_notice: {
-    label: "Aviso de alérgenos",
+    label: "Aviso de trazas",
     helper: "Se muestra debajo de los filtros de la tienda y en el detalle de cada producto.",
   },
 };

@@ -185,7 +185,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
               <Badge colorPalette="orange">sin precio</Badge>
             ) : null}
             {product.allergens_reviewed === false ? (
-              <Badge colorPalette="orange" variant="subtle">Alérgenos sin revisar</Badge>
+              <Badge colorPalette="orange" variant="subtle">Ingredientes sin revisar</Badge>
             ) : null}
             {product.tags.map((tag) => (
               <Badge key={tag} variant="outline" colorPalette="gray">
@@ -232,7 +232,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
           {variants.length > 0 ? (
             <Tabs.Trigger value="variants">Sabores</Tabs.Trigger>
           ) : null}
-          <Tabs.Trigger value="allergens">Alérgenos</Tabs.Trigger>
+          <Tabs.Trigger value="allergens">Qué contiene</Tabs.Trigger>
           <Tabs.Trigger value="prep">Preparación</Tabs.Trigger>
           <Tabs.Trigger value="costs">Costos</Tabs.Trigger>
         </Tabs.List>
@@ -263,12 +263,12 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
               reviewed={product.allergens_reviewed ?? false}
               onSave={async (allergens) => {
                 await productsService.update(product.id, { allergens });
-                toaster.create({ title: "Alérgenos guardados", type: "success" });
+                toaster.create({ title: "Cambios guardados", type: "success" });
                 reload();
               }}
             />
           ) : (
-            <Text>{containsLine(product.allergens) ?? "Sin alérgenos cargados."}</Text>
+            <Text>{containsLine(product.allergens) ?? "No se cargó nada."}</Text>
           )}
         </Tabs.Content>
         <Tabs.Content value="prep" pt={4}>

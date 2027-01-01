@@ -147,7 +147,7 @@ describe("ProductDetailPage — sabores (US-SAB-01 T10)", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Información",
       "Ingredientes",
-      "Alérgenos",
+      "Qué contiene",
       "Preparación",
       "Costos",
     ]);
@@ -155,14 +155,14 @@ describe("ProductDetailPage — sabores (US-SAB-01 T10)", () => {
 });
 
 describe("ProductDetailPage — alérgenos (US-RES-01)", () => {
-  it("shows the Alérgenos tab and the not-reviewed badge", async () => {
+  it('shows the "Qué contiene" tab and the not-reviewed badge', async () => {
     mocks.product = { ...BASE, allergens: ["tree_nuts"], allergens_reviewed: false };
     const user = userEvent.setup();
     renderWithProviders(<ProductDetailPage productId="p1" />);
 
-    expect(screen.getAllByText("Alérgenos sin revisar").length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("tab", { name: "Alérgenos" }));
-    expect(await screen.findByRole("button", { name: "Guardar alérgenos" })).toBeInTheDocument();
+    expect(screen.getAllByText("Ingredientes sin revisar").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("tab", { name: "Qué contiene" }));
+    expect(await screen.findByRole("button", { name: "Guardar" })).toBeInTheDocument();
   });
 });
 

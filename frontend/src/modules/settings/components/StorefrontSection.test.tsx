@@ -59,7 +59,7 @@ describe("StorefrontSection", () => {
     service.get.mockResolvedValue(null);
     renderWithProviders(<StorefrontSection />);
 
-    expect(await screen.findByRole("textbox", { name: /Aviso de alérgenos/ })).toHaveValue(DEFAULT_NOTICE);
+    expect(await screen.findByRole("textbox", { name: /Aviso de trazas/ })).toHaveValue(DEFAULT_NOTICE);
   });
 
   it("requires both fields", async () => {

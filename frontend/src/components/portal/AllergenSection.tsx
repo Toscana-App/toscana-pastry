@@ -5,7 +5,7 @@ import { useId } from "react";
 import { ALLERGENS, type Allergen } from "@/modules/allergens/allergens";
 
 /**
- * "Alérgenos" on the product detail, before adding to the cart (US-RES-01 S8).
+ * "Qué contiene" on the product detail, before adding to the cart (US-RES-01 S8).
  * An unreviewed product says so instead of listing what it might lack.
  */
 export function AllergenSection({
@@ -23,18 +23,18 @@ export function AllergenSection({
   return (
     <Box as="section" aria-labelledby={headingId}>
       <Heading as="h2" size="md" id={headingId} mb={2}>
-        Alérgenos
+        Qué contiene
       </Heading>
       {contained.length > 0 ? (
         <List.Root ps={5} gap={1}>
           {contained.map((allergen) => (
-            <List.Item key={allergen.value}>Contiene {allergen.noun}</List.Item>
+            <List.Item key={allergen.value}>{allergen.label}</List.Item>
           ))}
         </List.Root>
       ) : null}
       {!reviewed ? (
         <Text mt={contained.length > 0 ? 2 : 0} fontWeight="medium">
-          Alérgenos sin confirmar. Consultanos por WhatsApp.
+          Ingredientes sin confirmar. Consultanos por WhatsApp.
         </Text>
       ) : null}
       <Text fontSize="sm" color="fg.muted" mt={2}>

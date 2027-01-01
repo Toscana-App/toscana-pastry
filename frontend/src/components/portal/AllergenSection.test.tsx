@@ -10,11 +10,11 @@ describe("AllergenSection", () => {
   it("lists what the product contains and the trace notice", () => {
     renderWithProviders(<AllergenSection allergens={["egg", "tree_nuts"]} reviewed notice={NOTICE} />);
 
-    const section = screen.getByRole("region", { name: "Alérgenos" });
+    const section = screen.getByRole("region", { name: "Qué contiene" });
     expect(section).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((i) => i.textContent)).toEqual([
-      "Contiene frutos secos",
-      "Contiene huevo",
+      "Frutos secos",
+      "Huevo",
     ]);
     expect(screen.getByText(NOTICE)).toBeInTheDocument();
     expect(screen.queryByText(/sin confirmar/)).not.toBeInTheDocument();
@@ -23,8 +23,8 @@ describe("AllergenSection", () => {
   it("says when the allergens are not confirmed yet", () => {
     renderWithProviders(<AllergenSection allergens={["tree_nuts"]} reviewed={false} notice={NOTICE} />);
 
-    expect(screen.getByText("Contiene frutos secos")).toBeInTheDocument();
-    expect(screen.getByText("Alérgenos sin confirmar. Consultanos por WhatsApp.")).toBeInTheDocument();
+    expect(screen.getByText("Frutos secos")).toBeInTheDocument();
+    expect(screen.getByText("Ingredientes sin confirmar. Consultanos por WhatsApp.")).toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {

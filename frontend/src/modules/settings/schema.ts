@@ -125,7 +125,7 @@ export const storefrontSettingsSchema = z
     allergen_notice: z
       .string()
       .trim()
-      .min(1, "Ingresá el aviso de alérgenos.")
+      .min(1, "Ingresá el aviso de trazas.")
       .max(ALLERGEN_NOTICE_MAX, `Máximo ${ALLERGEN_NOTICE_MAX} caracteres.`),
   })
   .strict();

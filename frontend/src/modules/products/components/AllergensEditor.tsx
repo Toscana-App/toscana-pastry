@@ -49,14 +49,14 @@ export function AllergensEditor({
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Description>
-              Alérgenos sin revisar: mientras tanto, el producto no aparece
-              cuando el cliente oculta un alérgeno.
+              Ingredientes sin revisar: mientras tanto, el producto no aparece
+              cuando el cliente usa el filtro "Ocultar los que contienen".
             </Alert.Description>
           </Alert.Content>
         </Alert.Root>
       ) : null}
       <Fieldset.Root>
-        <Fieldset.Legend>Contiene</Fieldset.Legend>
+        <Fieldset.Legend>Qué contiene</Fieldset.Legend>
         <Stack gap={2} mt={2}>
           {ALLERGENS.map((allergen) => (
             <Checkbox.Root
@@ -75,11 +75,11 @@ export function AllergensEditor({
       </Fieldset.Root>
       {failed ? (
         <Text fontSize="sm" color="fg.error" role="alert">
-          No se pudieron guardar los alérgenos. Intentá de nuevo.
+          No se pudieron guardar los cambios. Intentá de nuevo.
         </Text>
       ) : null}
       <Button colorPalette="brand" alignSelf="flex-start" loading={saving} onClick={() => void save()}>
-        Guardar alérgenos
+        Guardar
       </Button>
     </Stack>
   );

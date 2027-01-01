@@ -65,7 +65,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </Badge>
           {product.allergens_reviewed === false ? (
             <Badge size="sm" variant="subtle" colorPalette="orange">
-              Alérgenos sin revisar
+              Ingredientes sin revisar
             </Badge>
           ) : null}
         </Flex>
