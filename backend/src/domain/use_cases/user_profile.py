@@ -1,6 +1,3 @@
-from dataclasses import replace
-
-from domain.models import User
 from domain.profile import UserProfile, clean_birthdate, clean_name, clean_phone
 from domain.repositories import UserRepository
 
@@ -47,6 +44,11 @@ class UpdateUserProfile:
             updates["phone"] = clean_phone(phone)
         if order_status_emails is not None:
             updates["order_status_emails"] = order_status_emails
-        updated: User = replace(user, **updates)
-        await self._repository.save(updated)
+        if not updates:
+            return UserProfile.from_user(user)
+        # Only the sent fields: a whole-user save would undo a concurrent
+        # unsubscribe (review of #268).
+        updated = await self._repository.update_profile(user_id, updates)
+        if updated is None:
+            raise UserNotFoundError(f"El usuario {user_id} no existe")
         return UserProfile.from_user(updated)

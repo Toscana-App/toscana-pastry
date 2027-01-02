@@ -21,6 +21,7 @@ from domain.order_notifications import (
     ClaimedNotification,
     OrderStatusMail,
     idempotency_key,
+    is_outdated,
     next_attempt_at,
     should_send,
 )
@@ -36,8 +37,9 @@ _MAX_ERROR = 200
 @dataclass(frozen=True)
 class NotificationLinks:
     orders_url: str
-    # (user id, issued at) -> link; the same inputs give the same link.
-    unsubscribe_url: Callable[[str, datetime.datetime], str]
+    # (user id, issued at, bound to) -> link; the same inputs give the same
+    # link. bound_to is when the emails were last turned on ("" if never).
+    unsubscribe_url: Callable[[str, datetime.datetime, str], str]
 
 
 @dataclass
@@ -106,8 +108,10 @@ class DispatchOrderNotifications:
         result: DispatchResult,
     ) -> None:
         recipient = await self.store.recipient(row.order_id)
-        if recipient is None or not should_send(
-            email=recipient.email, opted_in=recipient.opted_in
+        if (
+            recipient is None
+            or not should_send(email=recipient.email, opted_in=recipient.opted_in)
+            or is_outdated(row.event, order_status=recipient.order_status)
         ):
             await self.store.mark_skipped(row.id)
             result.skipped += 1
@@ -126,7 +130,11 @@ class DispatchOrderNotifications:
                 pickup_hours=hours,
                 orders_url=self.links.orders_url,
                 unsubscribe_url=self.links.unsubscribe_url(
-                    recipient.user_id, row.created_at
+                    recipient.user_id,
+                    row.created_at,
+                    recipient.emails_enabled_at.isoformat()
+                    if recipient.emails_enabled_at
+                    else "",
                 ),
                 idempotency_key=idempotency_key(row.order_id, row.event),
             )

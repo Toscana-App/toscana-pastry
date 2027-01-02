@@ -67,6 +67,9 @@ class UserORM(Base):
     order_status_emails = Column(
         Boolean, nullable=False, default=True, server_default=true()
     )
+    # When the customer last turned them on again: it binds the unsubscribe
+    # links, so a link from before stops working (review of #268).
+    order_emails_enabled_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True), default=lambda: datetime.datetime.now(datetime.UTC)
     )

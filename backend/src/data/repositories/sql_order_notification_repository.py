@@ -94,9 +94,11 @@ class SQLOrderNotificationStore(OrderNotificationStore):
                     OrderORM.code,
                     OrderORM.date,
                     OrderORM.delivery_mode,
+                    OrderORM.status,
                     UserORM.id,
                     UserORM.email,
                     UserORM.order_status_emails,
+                    UserORM.order_emails_enabled_at,
                 )
                 # Admin orders for a customer without an account point to the
                 # customers table: no user row, no mail (S6).
@@ -106,7 +108,16 @@ class SQLOrderNotificationStore(OrderNotificationStore):
         ).first()
         if row is None:
             return None
-        code, date, delivery_mode, user_id, email, opted_in = row
+        (
+            code,
+            date,
+            delivery_mode,
+            order_status,
+            user_id,
+            email,
+            opted_in,
+            enabled_at,
+        ) = row
         return NotificationRecipient(
             user_id=user_id,
             email=email or None,
@@ -114,6 +125,8 @@ class SQLOrderNotificationStore(OrderNotificationStore):
             order_code=code,
             order_date=_aware(date),
             delivery_mode=DeliveryMode(delivery_mode),
+            order_status=str(order_status),
+            emails_enabled_at=_aware(enabled_at) if enabled_at else None,
         )
 
     async def pickup_point(self) -> tuple[str, str] | None:

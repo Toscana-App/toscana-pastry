@@ -61,6 +61,12 @@ class UserRepository(ABC):
         """US-MAIL-01: the order emails switch; False when the user is gone."""
 
     @abstractmethod
+    async def update_profile(
+        self, user_id: str, values: dict[str, object]
+    ) -> Optional[User]:
+        """Write only these profile fields; None when the user is gone."""
+
+    @abstractmethod
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         pass
 

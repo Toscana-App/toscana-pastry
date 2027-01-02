@@ -58,6 +58,8 @@ class User:
     password_hash: Optional[str] = None
     # US-MAIL-01: status emails of the customer's orders.
     order_status_emails: bool = True
+    # When they were last turned on again (binds the unsubscribe links).
+    order_emails_enabled_at: Optional[datetime.datetime] = None
 
 
 @dataclass

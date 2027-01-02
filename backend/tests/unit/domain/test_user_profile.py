@@ -51,6 +51,13 @@ class FakeUserRepository(UserRepository):
         self.users[user_id] = replace(user, order_status_emails=enabled)
         return True
 
+    async def update_profile(self, user_id: str, values: dict):
+        user = self.users.get(user_id)
+        if user is None:
+            return None
+        self.users[user_id] = replace(user, **values)
+        return self.users[user_id]
+
     async def get_all_by_role(self, role: UserRole):
         return [u for u in self.users.values() if u.role == role]
 

@@ -72,7 +72,7 @@ class FakeSender(EmailSender):
 
 LINKS = NotificationLinks(
     orders_url="https://app.toscana.test/my-orders",
-    unsubscribe_url=lambda user_id, issued_at: (
+    unsubscribe_url=lambda user_id, issued_at, bound_to: (
         f"https://api.toscana.test/unsub?token=t-{user_id}-{issued_at:%Y%m%d%H%M}"
     ),
 )
@@ -266,3 +266,51 @@ async def test_an_unexpected_error_on_the_last_attempt_marks_failed():
     )
     await _run(store)
     assert store.failed == [("n1", "RuntimeError")]
+
+
+# Review of #268: a mail the order already left behind is not sent.
+
+
+@pytest.mark.parametrize(
+    ("event", "current", "sent"),
+    [
+        (NotificationEvent.CONFIRMED, "confirmed", True),
+        (NotificationEvent.CONFIRMED, "preparing", True),
+        (NotificationEvent.CONFIRMED, "pending_delivery", False),
+        (NotificationEvent.CONFIRMED, "cancelled", False),
+        (NotificationEvent.READY_FOR_PICKUP, "delivered", False),
+        (NotificationEvent.OUT_FOR_DELIVERY, "pending_delivery", True),
+        (NotificationEvent.DELIVERED, "delivered", True),
+        (NotificationEvent.CANCELLED_BY_SHOP, "cancelled", True),
+    ],
+)
+async def test_a_mail_the_order_moved_past_is_skipped(event, current, sent):
+    store = FakeStore(
+        rows=[_row(event=event)], recipients={"o1": _recipient(order_status=current)}
+    )
+
+    result, sender = await _run(store)
+
+    assert (store.sent == ["n1"]) is sent
+    assert (store.skipped == ["n1"]) is (not sent)
+    assert len(sender.messages) == (1 if sent else 0)
+
+
+async def test_the_unsubscribe_link_is_bound_to_the_last_switch_on():
+    seen = []
+    links = NotificationLinks(
+        orders_url=LINKS.orders_url,
+        unsubscribe_url=lambda user_id, issued_at, bound_to: (
+            seen.append(bound_to) or "https://api.toscana.test/unsub?token=t"
+        ),
+    )
+    switched_on = datetime.datetime(2026, 12, 30, 8, 0, tzinfo=datetime.UTC)
+    store = FakeStore(
+        rows=[_row()], recipients={"o1": _recipient(emails_enabled_at=switched_on)}
+    )
+
+    await DispatchOrderNotifications(
+        store, FakeSender(), links, build_order_status_email
+    ).execute(now=NOW)
+
+    assert seen == [switched_on.isoformat()]

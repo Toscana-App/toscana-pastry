@@ -402,3 +402,63 @@ async def test_a_key_resend_already_took_is_marked_sent(factory):
 
     assert result.sent == 1
     assert (await _rows(factory))[0].status == "sent"
+
+
+# ─── Review of #268 ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_a_mail_the_order_already_moved_past_is_skipped(factory):
+    from sqlalchemy import update
+
+    from data.models import OrderORM
+
+    user_id = await _user(factory)
+    order = await _order(factory, user_id)
+    await _queue(factory, order.id, NotificationEvent.CONFIRMED)
+    async with factory() as session:
+        await session.execute(
+            update(OrderORM).where(OrderORM.id == order.id).values(status="cancelled")
+        )
+        await session.commit()
+    sender = RecordingSender()
+
+    result = await _run(factory, sender)
+
+    assert result.skipped == 1 and result.sent == 0
+    assert sender.messages == []
+    [row] = await _rows(factory)
+    assert row.status == "skipped"
+
+
+@pytest.mark.asyncio
+async def test_the_link_is_signed_with_when_the_emails_were_turned_on(factory):
+    from sqlalchemy import update
+
+    from domain.order_email_token import InvalidUnsubscribeToken
+
+    user_id = await _user(factory)
+    switched_on = datetime.datetime(2026, 12, 30, 8, 0, tzinfo=datetime.UTC)
+    async with factory() as session:
+        await session.execute(
+            update(UserORM)
+            .where(UserORM.id == user_id)
+            .values(order_emails_enabled_at=switched_on)
+        )
+        await session.commit()
+    order = await _order(factory, user_id)
+    await _queue(factory, order.id)
+    sender = RecordingSender()
+    await _run(factory, sender)
+
+    [message] = sender.messages
+    header = dict(message.headers)["List-Unsubscribe"].strip("<>")
+    token = urllib.parse.parse_qs(urllib.parse.urlparse(header).query)["token"][0]
+    assert (
+        read_unsubscribe_token(
+            token, secret=settings.SECRET_KEY, now=NOW, bound_to=switched_on.isoformat()
+        )
+        == user_id
+    )
+    with pytest.raises(InvalidUnsubscribeToken):
+        read_unsubscribe_token(token, secret=settings.SECRET_KEY, now=NOW)

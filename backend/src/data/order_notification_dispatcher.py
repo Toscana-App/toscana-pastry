@@ -42,9 +42,11 @@ def notification_links(settings: Settings) -> NotificationLinks:
     """
     api = settings.PUBLIC_BASE_URL.rstrip("/")
 
-    def unsubscribe_url(user_id: str, issued_at: datetime.datetime) -> str:
+    def unsubscribe_url(
+        user_id: str, issued_at: datetime.datetime, bound_to: str
+    ) -> str:
         token = make_unsubscribe_token(
-            user_id, secret=settings.SECRET_KEY, now=issued_at
+            user_id, secret=settings.SECRET_KEY, now=issued_at, bound_to=bound_to
         )
         return f"{api}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
 

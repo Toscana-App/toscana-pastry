@@ -27,18 +27,36 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def _signature(secret: str, payload: str) -> str:
+def _signature(secret: str, payload: str, bound_to: str) -> str:
     key = hmac.new(secret.encode("utf-8"), _PURPOSE, hashlib.sha256).digest()
-    return _b64(hmac.new(key, payload.encode("ascii"), hashlib.sha256).digest())
+    # bound_to is signed but not sent: when the customer turns the emails on
+    # again it changes, and every older link stops working (review of #268).
+    message = f"{payload}|{bound_to}".encode("utf-8")
+    return _b64(hmac.new(key, message, hashlib.sha256).digest())
 
 
-def make_unsubscribe_token(user_id: str, *, secret: str, now: datetime.datetime) -> str:
+def make_unsubscribe_token(
+    user_id: str, *, secret: str, now: datetime.datetime, bound_to: str = ""
+) -> str:
     expires = int((now + UNSUBSCRIBE_TOKEN_TTL).timestamp())
     payload = f"{_b64(user_id.encode('utf-8'))}.{expires}"
-    return f"{payload}.{_signature(secret, payload)}"
+    return f"{payload}.{_signature(secret, payload, bound_to)}"
 
 
-def read_unsubscribe_token(token: str, *, secret: str, now: datetime.datetime) -> str:
+def unverified_user_id(token: str) -> str | None:
+    """The user id a token names, before checking it: only to look the user up."""
+    parts = (token or "").split(".")
+    if len(parts) != 3:
+        return None
+    try:
+        return _unb64(parts[0]).decode("utf-8") or None
+    except (ValueError, binascii.Error):
+        return None
+
+
+def read_unsubscribe_token(
+    token: str, *, secret: str, now: datetime.datetime, bound_to: str = ""
+) -> str:
     """The user id of a valid token; InvalidUnsubscribeToken otherwise."""
     parts = (token or "").split(".")
     if len(parts) != 3:
@@ -46,7 +64,7 @@ def read_unsubscribe_token(token: str, *, secret: str, now: datetime.datetime) -
     user_part, expires, signature = parts
     payload = f"{user_part}.{expires}"
     try:
-        expected = _signature(secret, payload)
+        expected = _signature(secret, payload, bound_to)
     except UnicodeEncodeError as exc:
         raise InvalidUnsubscribeToken() from exc
     if not hmac.compare_digest(expected, signature):

@@ -200,3 +200,34 @@ async def test_profile_patch_still_rejects_extra_fields(client):
         "/api/v1/profile", json={"order_emails": False}, headers=headers
     )
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_patch_writes_only_the_fields_it_sends(client, db_session):
+    """Review of #268: a PATCH of the name must not undo an unsubscribe that
+    landed between reading the user and saving it."""
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from domain.use_cases import UpdateUserProfile
+
+    await _auth(client, "profile-race@example.com")
+    repo = SQLUserRepository(db_session)
+    user = await repo.get_by_email("profile-race@example.com")
+    original_get = repo.get_by_id
+
+    async def read_then_unsubscribe(user_id):
+        read = await original_get(user_id)
+        # The unsubscribe link, as another request with its own session.
+        async with AsyncSession(db_session.bind) as other:
+            await SQLUserRepository(other).set_order_status_emails(user_id, False)
+        # This session no longer holds the row, as after a commit elsewhere.
+        db_session.expunge_all()
+        return read
+
+    repo.get_by_id = read_then_unsubscribe  # type: ignore[method-assign]
+    await UpdateUserProfile(repo).execute(user.id, first_name="Ana")
+
+    db_session.expunge_all()
+    stored = await SQLUserRepository(db_session).get_by_id(user.id)
+    assert stored.first_name == "Ana"
+    assert stored.order_status_emails is False

@@ -14,6 +14,9 @@
 
 -- === upgrade (portable) ===
 ALTER TABLE users ADD COLUMN order_status_emails BOOLEAN NOT NULL DEFAULT TRUE;
+-- When the customer last turned the emails on again: the unsubscribe link is
+-- signed with it, so links from before stop working.
+ALTER TABLE users ADD COLUMN order_emails_enabled_at TIMESTAMP WITH TIME ZONE NULL;
 
 CREATE TABLE IF NOT EXISTS order_notifications (
   id               VARCHAR PRIMARY KEY,
@@ -67,4 +70,5 @@ CREATE POLICY policy_owner_order_notifications ON order_notifications TO toscana
 -- === downgrade (commented) ===
 -- DROP POLICY IF EXISTS policy_owner_order_notifications ON order_notifications;
 -- DROP TABLE IF EXISTS order_notifications;
+-- ALTER TABLE users DROP COLUMN order_emails_enabled_at;
 -- ALTER TABLE users DROP COLUMN order_status_emails;

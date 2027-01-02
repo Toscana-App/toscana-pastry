@@ -112,6 +112,41 @@ class NotificationRecipient:
     order_code: str
     order_date: datetime.datetime
     delivery_mode: DeliveryMode
+    # The order's status now: a mail it already left behind is not sent.
+    order_status: str = OrderStatus.CONFIRMED.value
+    # When the customer last turned the emails on: it binds the unsubscribe
+    # link (review of #268).
+    emails_enabled_at: datetime.datetime | None = None
+
+
+# How far along the order is, as the mails see it: `preparing` sends no mail
+# and is still "confirmed" news. `cancelled` is past every other mail.
+_PROGRESS: dict[str, int] = {
+    OrderStatus.NEW.value: 0,
+    OrderStatus.CONFIRMED.value: 1,
+    OrderStatus.PREPARING.value: 1,
+    OrderStatus.PENDING_DELIVERY.value: 2,
+    OrderStatus.DELIVERED.value: 3,
+    OrderStatus.CANCELLED.value: 4,
+}
+_EVENT_PROGRESS: dict[NotificationEvent, int] = {
+    NotificationEvent.CONFIRMED: 1,
+    NotificationEvent.READY_FOR_PICKUP: 2,
+    NotificationEvent.OUT_FOR_DELIVERY: 2,
+    NotificationEvent.DELIVERED: 3,
+    NotificationEvent.CANCELLED_BY_SHOP: 4,
+    NotificationEvent.CANCELLED_BY_CUSTOMER: 4,
+    NotificationEvent.CANCELLED_UNPAID: 4,
+}
+
+
+def is_outdated(event: NotificationEvent | str, *, order_status: str) -> bool:
+    """The order already moved past this mail (a late retry): do not send it.
+
+    Without it a "Confirmamos tu pedido" that retries could arrive after
+    "Cancelamos tu pedido" (review of #268).
+    """
+    return _PROGRESS.get(order_status, 0) > _EVENT_PROGRESS[NotificationEvent(event)]
 
 
 @dataclass(frozen=True)

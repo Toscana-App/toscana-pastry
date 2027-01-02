@@ -58,3 +58,32 @@ def test_the_key_is_bound_to_its_purpose():
     naive = base64.urlsafe_b64encode(raw.digest()).rstrip(b"=").decode()
     with pytest.raises(InvalidUnsubscribeToken):
         read_unsubscribe_token(f"{user_part}.{exp}.{naive}", secret=SECRET, now=NOW)
+
+
+# Review of #268: a link stops working once the customer turns the emails on
+# again, because the token is bound to when they were last turned on.
+
+
+def test_a_token_bound_to_an_older_switch_is_rejected():
+    token = make_unsubscribe_token(
+        "user-1", secret=SECRET, now=NOW, bound_to="2027-01-01T10:00:00+00:00"
+    )
+    assert (
+        read_unsubscribe_token(
+            token, secret=SECRET, now=NOW, bound_to="2027-01-01T10:00:00+00:00"
+        )
+        == "user-1"
+    )
+    with pytest.raises(InvalidUnsubscribeToken):
+        read_unsubscribe_token(
+            token, secret=SECRET, now=NOW, bound_to="2027-01-02T09:00:00+00:00"
+        )
+
+
+def test_the_user_id_can_be_read_before_the_check():
+    from domain.order_email_token import unverified_user_id
+
+    token = make_unsubscribe_token("user-1", secret=SECRET, now=NOW)
+    assert unverified_user_id(token) == "user-1"
+    assert unverified_user_id("garbage") is None
+    assert unverified_user_id("!!.1.x") is None

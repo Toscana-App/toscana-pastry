@@ -7,22 +7,47 @@ POST applies it, which is also where RFC 8058 one-click unsubscribe lands.
 """
 
 import datetime
+import hashlib
 from html import escape
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from api.v1.profile.router import get_user_repository
 from api.v1.rate_limit import SlidingWindowRateLimiter, client_ip_key
 from core.config import settings as app_settings
-from domain.order_email_token import InvalidUnsubscribeToken, read_unsubscribe_token
+from domain.models import User
+from domain.order_email_token import (
+    InvalidUnsubscribeToken,
+    read_unsubscribe_token,
+    unverified_user_id,
+)
 from domain.repositories import UserRepository
 
 router = APIRouter(prefix="/public/order-emails", tags=["order-emails"])
 
+
+def _link_key(request: Request) -> str:
+    """Key by the link itself, so customers behind one IP (a proxy, Gmail's
+    one-click) do not share a limit; garbage falls back to the IP (review of
+    #268). Only someone holding the link can spend its quota."""
+    token = request.query_params.get("token") or ""
+    if unverified_user_id(token) is None:
+        return client_ip_key(request)
+    return "unsub:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 unsubscribe_limiter = SlidingWindowRateLimiter(
-    max_requests=20, window_seconds=60, key_func=client_ip_key
+    max_requests=20, window_seconds=60, key_func=_link_key
 )
+# A wide cap per IP on top, against a flood of made-up links.
+unsubscribe_ip_limiter = SlidingWindowRateLimiter(
+    max_requests=300, window_seconds=60, key_func=client_ip_key
+)
+_LIMITS = [
+    Depends(unsubscribe_ip_limiter.dependency()),
+    Depends(unsubscribe_limiter.dependency()),
+]
 
 _HEADERS = {
     "Cache-Control": "no-store",
@@ -74,28 +99,36 @@ def _invalid_page() -> HTMLResponse:
     )
 
 
-def _user_id(token: str | None) -> str | None:
+async def _user(token: str | None, users: UserRepository) -> User | None:
+    """The user of a valid link. The link is signed with when the emails were
+    last turned on, so it stops working after turning them on again."""
+    user_id = unverified_user_id(token or "")
+    user = await users.get_by_id(user_id) if user_id else None
+    if user is None:
+        return None
+    enabled_at = user.order_emails_enabled_at
     try:
-        return read_unsubscribe_token(
+        read_unsubscribe_token(
             token or "",
             secret=app_settings.SECRET_KEY,
             now=datetime.datetime.now(datetime.UTC),
+            bound_to=enabled_at.isoformat() if enabled_at else "",
         )
     except InvalidUnsubscribeToken:
         return None
+    return user
 
 
 @router.get(
     "/unsubscribe",
     response_class=HTMLResponse,
-    dependencies=[Depends(unsubscribe_limiter.dependency())],
+    dependencies=_LIMITS,
 )
 async def show_unsubscribe(
     token: str | None = None,
     users: UserRepository = Depends(get_user_repository),
 ):
-    user_id = _user_id(token)
-    if user_id is None or await users.get_by_id(user_id) is None:
+    if await _user(token, users) is None:
         return _invalid_page()
     return _page(
         "Avisos de pedidos",
@@ -112,7 +145,7 @@ async def show_unsubscribe(
 @router.post(
     "/unsubscribe",
     response_class=HTMLResponse,
-    dependencies=[Depends(unsubscribe_limiter.dependency())],
+    dependencies=_LIMITS,
 )
 async def apply_unsubscribe(
     token: str | None = None,
@@ -120,8 +153,8 @@ async def apply_unsubscribe(
 ):
     # The body (the browser form, or `List-Unsubscribe=One-Click`) carries
     # nothing we need: the token in the query string decides.
-    user_id = _user_id(token)
-    if user_id is None or not await users.set_order_status_emails(user_id, False):
+    user = await _user(token, users)
+    if user is None or not await users.set_order_status_emails(user.id, False):
         return _invalid_page()
     return _page(
         "Avisos desactivados",

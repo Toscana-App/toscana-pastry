@@ -153,3 +153,50 @@ async def test_too_many_requests_from_one_ip_answer_429(client):
         await client.get(PATH, params={"token": "x"})
     response = await client.get(PATH, params={"token": "x"})
     assert response.status_code == 429
+
+
+# ─── Review of #268 ─────────────────────────────────────────────────────────
+
+
+async def test_a_link_from_before_turning_the_emails_on_again_stops_working(
+    client, db_session
+):
+    user = await _user(client, db_session)
+    old_link = _token(user.id)
+    assert (await client.post(PATH, params={"token": old_link})).status_code == 200
+    # Turned on again from My account.
+    tokens = await login_as(client, email=EMAIL)
+    response = await client.patch(
+        "/api/v1/profile",
+        json={"order_status_emails": True},
+        headers={"Authorization": f"Bearer {tokens.access_token}"},
+    )
+    assert response.status_code == 200, response.text
+    client.headers.pop("Authorization", None)
+    client.cookies.clear()
+
+    response = await client.post(PATH, params={"token": old_link})
+
+    assert response.status_code == 400
+    assert await _emails_on(db_session, user.id) is True
+
+
+async def test_the_limit_is_per_link_not_per_shared_ip(client, db_session):
+    user = await _user(client, db_session)
+    client.cookies.clear()
+    busy = _token(user.id)
+    for _ in range(unsubscribe_limiter.max_requests):
+        await client.get(PATH, params={"token": busy})
+    assert (await client.get(PATH, params={"token": busy})).status_code == 429
+
+    # Another customer's link from the same IP (Gmail one-click, a proxy).
+    other = await _user_named(client, db_session, "otro-unsub@example.com")
+    client.cookies.clear()
+    response = await client.get(PATH, params={"token": _token(other.id)})
+
+    assert response.status_code == 200
+
+
+async def _user_named(client, db_session, email):
+    await login_as(client, email=email)
+    return await SQLUserRepository(db_session).get_by_email(email)
