@@ -11,8 +11,8 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useEffect, useId, useRef, useState } from "react";
-import { formatCbu, formatCuit } from "@/modules/payments/format";
-import type { TransferAccount } from "@/modules/payments/types";
+import { formatCbu, formatCuit } from "../format";
+import type { TransferAccount } from "../types";
 import { copyToClipboard } from "@/services/deliveryService";
 
 /** How long a copy button reads "Copiado" after a successful copy. */

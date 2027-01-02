@@ -63,7 +63,7 @@
     },
     "components/transfer-details.elyx": {
       "sources": [
-        "frontend/src/components/checkout/TransferDetailsCard.tsx",
+        "frontend/src/modules/payments/components/TransferDetailsCard.tsx",
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],

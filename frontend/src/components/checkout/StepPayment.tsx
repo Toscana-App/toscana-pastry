@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import type { PaymentMethodsState } from "@/modules/payments/hooks/usePaymentMethods";
 import { PaymentMethod } from "@/types/orders";
-import { TransferDetailsCard } from "./TransferDetailsCard";
+import { TransferDetailsCard } from "@/modules/payments/components/TransferDetailsCard";
 
 const METHOD_ORDER: readonly PaymentMethod[] = ["mercadopago", "cash", "transfer"];
 
