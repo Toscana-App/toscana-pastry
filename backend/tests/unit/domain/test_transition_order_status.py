@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from domain.cancellation import CancelRequestPendingError
 from domain.models import Ingredient
 from domain.order_states import InvalidStatusTransitionError
 from domain.orders import (
@@ -78,6 +79,13 @@ class FakeStore:
     async def set_status(self, order_id, status):
         self.calls.append("set_status")
         self.order = dataclasses.replace(self.order, status=status)
+
+    async def mark_cancelled(self, order_id, **kwargs):
+        self.calls.append("mark_cancelled") if hasattr(self, "calls") else None
+        self.cancellations = [*getattr(self, "cancellations", []), kwargs]
+
+    async def enqueue_notification(self, order_id, event, *, at):
+        self.notifications = [*getattr(self, "notifications", []), (order_id, event)]
 
     async def commit(self):
         self.committed = True
@@ -270,3 +278,78 @@ async def test_unexpected_error_rolls_back_and_propagates():
             "o1", "confirmed"
         )
     assert store.rolled_back and not store.committed
+
+
+# ─── US-CAN-01 T5: admin cancel and a pending customer request ───────────
+
+
+async def test_admin_cancel_records_who_cancelled():
+    store = FakeStore(_order(), [])
+    await TransitionOrderStatus(store, FakeDeliveryLinks()).execute(
+        "o1", "cancelled", actor_id="admin-1"
+    )
+    [cancellation] = store.cancellations
+    assert cancellation["by"] == "admin"
+    assert cancellation["previous_status"] == "new"
+    assert cancellation["actor_id"] == "admin-1"
+    assert cancellation["reason"] is None
+    assert store.committed
+
+
+async def test_confirm_with_a_pending_request_is_blocked():
+    order = dataclasses.replace(
+        _order(), cancel_requested_at=datetime.datetime.now(datetime.UTC)
+    )
+    store = FakeStore(order, [_ing("flour", "1000")])
+    with pytest.raises(CancelRequestPendingError):
+        await TransitionOrderStatus(store, FakeDeliveryLinks()).execute(
+            "o1", "confirmed"
+        )
+    assert store.rolled_back and not store.committed
+    assert store.ingredients["flour"].stock_qty == Decimal("1000")
+
+
+async def test_cancel_with_a_pending_request_accepts_it():
+    order = dataclasses.replace(
+        _order(), cancel_requested_at=datetime.datetime.now(datetime.UTC)
+    )
+    store = FakeStore(order, [])
+    result = await TransitionOrderStatus(store, FakeDeliveryLinks()).execute(
+        "o1", "cancelled", actor_id="admin-1"
+    )
+    assert result.status == "cancelled"
+    assert store.cancellations[0]["by"] == "admin"
+
+
+# ─── US-MAIL-01 T4: the status change queues its mail ─────────────────────
+
+
+@pytest.mark.parametrize(
+    ("start", "target", "mode", "event"),
+    [
+        ("new", "confirmed", "delivery", "confirmed"),
+        ("confirmed", "preparing", "delivery", None),
+        ("preparing", "pending_delivery", "pickup", "ready_for_pickup"),
+        ("preparing", "pending_delivery", "delivery", "out_for_delivery"),
+        ("pending_delivery", "delivered", "pickup", "delivered"),
+        ("new", "cancelled", "delivery", "cancelled_by_shop"),
+    ],
+)
+async def test_each_transition_queues_its_mail(start, target, mode, event):
+    order = dataclasses.replace(_order(), status=start, delivery_mode=mode)
+    store = FakeStore(order, [_ing("flour", "1000")])
+    await TransitionOrderStatus(store, FakeDeliveryLinks()).execute("o1", target)
+    expected = [] if event is None else [("o1", event)]
+    assert getattr(store, "notifications", []) == expected
+
+
+async def test_a_blocked_transition_queues_nothing():
+    order = dataclasses.replace(
+        _order(), cancel_requested_at=datetime.datetime.now(datetime.UTC)
+    )
+    store = FakeStore(order, [_ing("flour", "1000")])
+    with pytest.raises(CancelRequestPendingError):
+        await TransitionOrderStatus(store, FakeDeliveryLinks()).execute(
+            "o1", "confirmed"
+        )
+    assert getattr(store, "notifications", []) == []

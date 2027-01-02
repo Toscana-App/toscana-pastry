@@ -60,6 +60,7 @@ class UserProfile:
     last_name: str | None = None
     birthdate: datetime.date | None = None
     phone: str | None = None
+    order_status_emails: bool = True
 
     @property
     def onboarding_complete(self) -> bool:
@@ -77,4 +78,5 @@ class UserProfile:
             last_name=user.last_name,
             birthdate=user.birthdate,
             phone=user.phone,
+            order_status_emails=user.order_status_emails,
         )

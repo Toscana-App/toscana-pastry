@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event, update
+from sqlalchemy import delete, event, update
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -29,6 +29,7 @@ from data.models import (
     OrderIdempotencyKeyORM,
     ProductORM,
     RecipeItemORM,
+    TransferAccountORM,
 )
 from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_product_repository import SQLProductRepository
@@ -36,6 +37,7 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.order_window import OrderWindow
 from main import app
+from transfer_account_support import seed_transfer_account
 
 ORDERS = "/api/v1/orders/"
 CUSTOMER = User(email="cliente@example.com", role=UserRole.CUSTOMER)
@@ -59,6 +61,12 @@ async def db_session():
     )
     async with factory() as session:
         yield session
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def transfer_account(db_session):
+    """Most tests pay by transfer; US-TRA-01 needs a loaded account for it."""
+    return await seed_transfer_account(db_session)
 
 
 @pytest_asyncio.fixture
@@ -503,3 +511,74 @@ class TestPortalOrderFrontendContract:
             headers=_h(),
         )
         assert response.status_code == 200, response.text
+
+
+class TestTransferNeedsAnAccount:
+    """US-TRA-01 T5: transfer is only accepted when the admin loaded an account."""
+
+    async def test_transfer_without_account_is_a_422_with_its_code(
+        self, client, product_id, db_session
+    ):
+        await db_session.execute(delete(TransferAccountORM))
+        await db_session.commit()
+
+        response = await client.post(
+            ORDERS, json=_body(product_id, payment_method="transfer"), headers=_h()
+        )
+
+        assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == "transfer_not_available"
+        assert body["detail"].startswith("La transferencia no está disponible")
+
+    @pytest.mark.parametrize("payment_method", ["cash", "mercadopago"])
+    async def test_other_methods_work_without_account(
+        self, client, product_id, db_session, payment_method
+    ):
+        await db_session.execute(delete(TransferAccountORM))
+        await db_session.commit()
+
+        response = await client.post(
+            ORDERS, json=_body(product_id, payment_method=payment_method), headers=_h()
+        )
+
+        assert response.status_code == 200, response.text
+
+    async def test_transfer_with_account_is_accepted(self, client, product_id):
+        response = await client.post(
+            ORDERS, json=_body(product_id, payment_method="transfer"), headers=_h()
+        )
+        assert response.status_code == 200, response.text
+
+
+class TestDeliveryModeIsRequired:
+    """US-ENT-01 T4: nothing preselects the delivery mode, so the API asks for it."""
+
+    async def test_missing_delivery_mode_is_a_422(self, client, product_id):
+        body = _body(product_id)
+        del body["delivery_mode"]
+
+        response = await client.post(ORDERS, json=body, headers=_h())
+
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", "delivery_mode"]
+
+    async def test_pickup_with_an_address_is_stored_without_it(
+        self, client, product_id
+    ):
+        response = await client.post(
+            ORDERS,
+            json=_body(
+                product_id,
+                delivery_mode="pickup",
+                delivery_address="Calle Falsa 123",
+            ),
+            headers=_h(),
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["delivery_mode"] == "pickup"
+        assert body["delivery_address"] is None
+        mine = await client.get(f"/api/v1/orders/mine/{body['code']}")
+        assert mine.json()["delivery_address"] is None

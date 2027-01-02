@@ -2,6 +2,7 @@
 
 import { Alert, Box, Button, Stack, Status, Text } from "@chakra-ui/react";
 import { useState } from "react";
+import { TransferDetailsCard } from "@/modules/payments/components/TransferDetailsCard";
 import { deriveReceiptState } from "@/lib/receiptStatus";
 import type { OrderDetail } from "@/types/orders";
 import { ReceiptUploadDialog } from "./ReceiptUploadDialog";
@@ -9,9 +10,12 @@ import { ReceiptUploadDialog } from "./ReceiptUploadDialog";
 export function ReceiptUploadSection({
   order,
   onUpdated,
+  onOrderChanged,
 }: {
   order: OrderDetail;
   onUpdated?: (order: OrderDetail) => void;
+  /** The order changed elsewhere (for example cancelled): reload it. */
+  onOrderChanged?: () => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const state = deriveReceiptState(order);
@@ -32,19 +36,29 @@ export function ReceiptUploadSection({
     );
   }
 
+  const instructions = order.transfer_instructions ?? null;
+
   return (
     <Stack gap={3}>
+      {instructions ? (
+        <TransferDetailsCard
+          account={instructions.account}
+          amount={instructions.amount}
+          concept={instructions.concept}
+        />
+      ) : null}
       <Alert.Root status="warning">
         <Alert.Indicator />
         <Alert.Content>
           <Alert.Description>
-            Para confirmar su pedido, por favor suba el comprobante de la
-            transferencia.
+            Para confirmar tu pedido, subí el comprobante de la transferencia.
           </Alert.Description>
         </Alert.Content>
       </Alert.Root>
       <Button
         colorPalette="brand"
+        size="lg"
+        w={{ base: "full", md: "auto" }}
         onClick={() => setDialogOpen(true)}
         alignSelf="flex-start"
       >
@@ -55,6 +69,7 @@ export function ReceiptUploadSection({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onUploaded={(updated) => onUpdated?.(updated)}
+        onOrderChanged={onOrderChanged}
       />
     </Stack>
   );

@@ -9,7 +9,12 @@ import logging
 
 import httpx
 
-from domain.email import EmailMessage, EmailSender, MailDeliveryError
+from domain.email import (
+    EmailMessage,
+    EmailSender,
+    MailAlreadySentError,
+    MailDeliveryError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +46,14 @@ class ResendEmailSender(EmailSender):
             "subject": message.subject,
             "html": message.html,
         }
+        if message.text:
+            payload["text"] = message.text
+        if message.headers:
+            payload["headers"] = dict(message.headers)
+        request_headers = {"Authorization": f"Bearer {self.api_key}"}
+        if message.idempotency_key:
+            # Resend drops a second send with the same key (24 h window).
+            request_headers["Idempotency-Key"] = message.idempotency_key
         if message.attachments:
             # content_id permite embeber la imagen en el HTML vía cid:.
             payload["attachments"] = [
@@ -57,12 +70,20 @@ class ResendEmailSender(EmailSender):
             ) as client:
                 response = await client.post(
                     f"{self.api_base}/emails",
-                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    headers=request_headers,
                     json=payload,
                 )
         except httpx.HTTPError as exc:
             logger.error("Resend no respondió al envío: %s", type(exc).__name__)
             raise MailDeliveryError("Resend no respondió") from exc
+        if (
+            response.status_code == 409
+            and message.idempotency_key
+            and _error_name(response) == "invalid_idempotent_request"
+        ):
+            # Same key, another body: Resend accepted this key before.
+            logger.warning("Resend ya recibió este envío (Idempotency-Key)")
+            raise MailAlreadySentError("ya enviado")
         if response.status_code >= 300:
             # No exponer el body de Resend en logs de producción en detalle.
             logger.error(
@@ -70,3 +91,11 @@ class ResendEmailSender(EmailSender):
                 response.status_code,
             )
             raise MailDeliveryError(f"status {response.status_code}")
+
+
+def _error_name(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    return body.get("name") if isinstance(body, dict) else None

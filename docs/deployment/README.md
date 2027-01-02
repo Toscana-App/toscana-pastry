@@ -25,6 +25,11 @@ Las `VITE_*` quedan fijas al compilar: cambiar una exige volver a construir el s
 5. **Proxy**: uvicorn necesita `--proxy-headers` y `FORWARDED_ALLOW_IPS` con la IP del proxy. Sin eso, todos los usuarios
    comparten el mismo límite de uso.
 6. **Red**: la base y los tres servicios auxiliares no se exponen a internet.
+7. **Mails de estado del pedido** (US-MAIL-01, [ADR 0009](../adr/0009-order-status-email-outbox.md)): `RESEND_API_KEY`,
+   `EMAILS_FROM_EMAIL`, `PUBLIC_APP_URL` (link a Mis pedidos), `PUBLIC_BASE_URL` (link de baja) y
+   `ORDER_EMAILS_ENABLED=true`. Para que el aviso de la cancelación a 24 h sin pago salga a tiempo, también
+   `PAYMENT_EXPIRY_SWEEP_ENABLED=true`. SPF, DKIM y DMARC del dominio remitente en Resend: pendientes de la info de
+   producción (D1); sin ellos los mails pueden caer en spam.
 
 ## Orden
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANCEL_NOTE_MAX, CANCEL_REASONS } from "@/types/orders";
 
 
 export const orderItemInputSchema = z.object({
@@ -63,3 +64,11 @@ export const newCustomerSchema = z.object({
 });
 
 export type NewCustomerValue = z.infer<typeof newCustomerSchema>;
+
+/** US-CAN-01: the customer's cancel form. Reason and note are optional. */
+export const cancelOrderSchema = z.object({
+  reason: z.enum(CANCEL_REASONS).nullable(),
+  note: z.string().max(CANCEL_NOTE_MAX, `Máximo ${CANCEL_NOTE_MAX} caracteres`),
+});
+
+export type CancelOrderFormValues = z.infer<typeof cancelOrderSchema>;

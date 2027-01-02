@@ -1,6 +1,7 @@
+import datetime
 from typing import List, Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from data.models import UserORM
@@ -21,6 +22,12 @@ def _to_domain(orm_user: UserORM) -> User:
         birthdate=orm_user.birthdate,
         phone=orm_user.phone,
         password_hash=orm_user.password_hash,
+        order_status_emails=(
+            True
+            if orm_user.order_status_emails is None
+            else bool(orm_user.order_status_emails)
+        ),
+        order_emails_enabled_at=orm_user.order_emails_enabled_at,
     )
 
 
@@ -35,7 +42,23 @@ def user_to_orm(user: User) -> UserORM:
         birthdate=user.birthdate,
         phone=user.phone,
         password_hash=user.password_hash,
+        order_status_emails=user.order_status_emails,
+        order_emails_enabled_at=user.order_emails_enabled_at,
     )
+
+
+def _order_emails_values(enabled: bool) -> dict[object, object]:
+    """Turning them on again from off stamps the time; the SET reads the old value."""
+    values: dict[object, object] = {"order_status_emails": enabled}
+    if enabled:
+        values["order_emails_enabled_at"] = case(
+            (
+                UserORM.order_status_emails.is_(False),
+                datetime.datetime.now(datetime.UTC),
+            ),
+            else_=UserORM.order_emails_enabled_at,
+        )
+    return values
 
 
 class SQLUserRepository:
@@ -75,6 +98,39 @@ class SQLUserRepository:
             .values(password_hash=password_hash)
         )
         await self.session.commit()
+
+    async def set_order_status_emails(self, user_id: str, enabled: bool) -> bool:
+        """US-MAIL-01: the unsubscribe link; False when the user is gone."""
+        result = await self.session.execute(
+            update(UserORM)
+            .where(UserORM.id == user_id)
+            .values(_order_emails_values(enabled))
+        )
+        await self.session.commit()
+        return result.rowcount == 1
+
+    async def update_profile(
+        self, user_id: str, values: dict[str, object]
+    ) -> Optional[User]:
+        """Write only the columns in `values`, in one UPDATE.
+
+        A merge of the whole user would put back what it read, and undo an
+        unsubscribe that landed in between (review of #268).
+        """
+        updates: dict[object, object] = {
+            key: value for key, value in values.items() if key != "order_status_emails"
+        }
+        if "order_status_emails" in values:
+            updates.update(_order_emails_values(bool(values["order_status_emails"])))
+        if updates:
+            result = await self.session.execute(
+                update(UserORM).where(UserORM.id == user_id).values(updates)
+            )
+            await self.session.commit()
+            if result.rowcount != 1:
+                return None
+        self.session.expire_all()
+        return await self.get_by_id(user_id)
 
     async def get_all_by_role(self, role: UserRole) -> List[User]:
         result = await self.session.execute(select(UserORM).where(UserORM.role == role))

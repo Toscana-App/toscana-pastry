@@ -8,7 +8,10 @@ from core.config import settings
 from data.db import get_db
 from data.payments.mercadopago import MercadoPagoCheckoutProvider
 from data.repositories.sql_customer_repository import SQLCustomerRepository
-from data.repositories.sql_order_repository import SQLOrderRepository
+from data.repositories.sql_order_repository import (
+    SQLOrderCancellationStore,
+    SQLOrderRepository,
+)
 from data.repositories.sql_product_repository import SQLProductRepository
 from domain.checkout_provider import CheckoutProvider
 
@@ -17,6 +20,12 @@ def get_order_repository(
     db: AsyncSession = Depends(get_db),
 ) -> SQLOrderRepository:
     return SQLOrderRepository(db)
+
+
+async def get_order_cancellation_store(
+    db: AsyncSession = Depends(get_db),
+) -> SQLOrderCancellationStore:
+    return SQLOrderCancellationStore(db)
 
 
 def get_customer_repository(

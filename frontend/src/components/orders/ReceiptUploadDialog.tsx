@@ -4,6 +4,7 @@ import { Alert, Box, Button, Dialog, Flex, Input, Text } from "@chakra-ui/react"
 import { useState } from "react";
 import { toaster } from "@/lib/toaster";
 import { uploadOrderReceipt } from "@/services/ordersService";
+import { orderConflictMessage } from "@/modules/orders/conflicts";
 import type { OrderDetail } from "@/types/orders";
 
 const ACCEPTED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
@@ -19,11 +20,14 @@ export function ReceiptUploadDialog({
   open,
   onOpenChange,
   onUploaded,
+  onOrderChanged,
 }: {
   orderId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUploaded: (order: OrderDetail) => void;
+  /** The order changed elsewhere (for example cancelled): reload it. */
+  onOrderChanged?: () => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -50,9 +54,14 @@ export function ReceiptUploadDialog({
       onOpenChange(false);
       onUploaded(updated);
     } catch (error) {
+      const conflict = orderConflictMessage(error);
+      if (conflict) {
+        onOpenChange(false);
+        onOrderChanged?.();
+      }
       toaster.create({
         title: "No se pudo subir el comprobante",
-        description: error instanceof Error ? error.message : "Intentá de nuevo",
+        description: conflict ?? (error instanceof Error ? error.message : "Intentá de nuevo"),
         type: "error",
       });
     } finally {

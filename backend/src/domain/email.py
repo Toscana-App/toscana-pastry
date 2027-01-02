@@ -14,6 +14,10 @@ class MailDeliveryError(Exception):
     """El proveedor rechazó el envío."""
 
 
+class MailAlreadySentError(MailDeliveryError):
+    """The Idempotency-Key was already used: the mail went in an earlier try."""
+
+
 @dataclass(frozen=True, slots=True)
 class EmailAttachment:
     """Adjunto en base64. `content_id` lo convierte en embebible vía cid:.
@@ -34,6 +38,11 @@ class EmailMessage:
     subject: str
     html: str
     attachments: Tuple[EmailAttachment, ...] = field(default_factory=tuple)
+    # US-MAIL-01: plain-text version, extra headers (List-Unsubscribe) and a
+    # key the provider uses to drop a repeated send.
+    text: str = ""
+    headers: Tuple[Tuple[str, str], ...] = field(default_factory=tuple)
+    idempotency_key: str | None = None
 
 
 class EmailSender:

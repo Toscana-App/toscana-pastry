@@ -11,30 +11,16 @@ import asyncio
 import datetime
 import logging
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from core.config import Settings
 from data.db import AsyncSessionLocal
 from data.repositories.sql_order_repository import SQLOrderRepository
+from data.system_rls import enter_system_rls, reset_rls
 from domain.order import OrderStatus
 from domain.use_cases.expire_pending_payment import ExpirePendingPayment
 
 logger = logging.getLogger(__name__)
-
-_SYSTEM_RLS_CONTEXT = text(
-    "SELECT set_config('app.current_user_id', '', false),"
-    " set_config('app.current_role', 'system', false),"
-    " set_config('app.webhook_order_id', '', false)"
-)
-
-# Same reset the request path runs in data.db.get_db: the sweep owns its
-# session, and a pooled connection must not leak the `system` context.
-_RLS_RESET = text(
-    "SELECT set_config('app.current_user_id', '', false),"
-    " set_config('app.current_role', '', false),"
-    " set_config('app.webhook_order_id', '', false)"
-)
 
 
 async def run_payment_expiry_sweep(
@@ -47,8 +33,7 @@ async def run_payment_expiry_sweep(
     factory = session_factory if session_factory is not None else AsyncSessionLocal
     async with factory() as session:
         try:
-            if _is_postgres(session):
-                await session.execute(_SYSTEM_RLS_CONTEXT)
+            await enter_system_rls(session)
             repo = SQLOrderRepository(session)
             use_case = ExpirePendingPayment(repo)
             expired = 0
@@ -62,7 +47,7 @@ async def run_payment_expiry_sweep(
             await session.rollback()
             raise
         finally:
-            await _reset_rls(session)
+            await reset_rls(session)
 
 
 async def payment_expiry_sweep_loop(interval_seconds: int) -> None:
@@ -82,18 +67,3 @@ def start_payment_expiry_sweep(settings: Settings) -> asyncio.Task | None:
     return asyncio.create_task(
         payment_expiry_sweep_loop(settings.PAYMENT_EXPIRY_SWEEP_INTERVAL_SECONDS)
     )
-
-
-def _is_postgres(session: AsyncSession) -> bool:
-    bind = getattr(session, "bind", None)
-    return bind is not None and bind.dialect.name == "postgresql"
-
-
-async def _reset_rls(session: AsyncSession) -> None:
-    if not _is_postgres(session):
-        return
-    try:
-        await session.execute(_RLS_RESET)
-        await session.commit()
-    except Exception:  # noqa: BLE001 - cleanup must never mask the original error
-        await session.invalidate()

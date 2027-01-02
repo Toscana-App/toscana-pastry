@@ -202,6 +202,12 @@ class Settings:
     PAYMENT_EXPIRY_SWEEP_INTERVAL_SECONDS: int = int(
         os.getenv("PAYMENT_EXPIRY_SWEEP_INTERVAL_SECONDS", "300")
     )
+    # US-MAIL-01 (ADR 0009): dispatcher of the order status emails, in the
+    # lifespan. Off unless the flag is explicitly on (tests run off).
+    ORDER_EMAILS_ENABLED: bool = _parse_flag(os.getenv("ORDER_EMAILS_ENABLED"))
+    ORDER_EMAILS_INTERVAL_SECONDS: int = int(
+        os.getenv("ORDER_EMAILS_INTERVAL_SECONDS", "60")
+    )
 
     @property
     def database_url(self) -> str:

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from domain.bank_account import StoredTransferAccount, TransferAccount
 from domain.budgets import Budget
 from domain.customer_address import CustomerAddress
 from domain.dashboard import (
@@ -28,7 +29,9 @@ from domain.models import (
     UserRole,
 )
 from domain.order import Order as PortalOrder
+from domain.order_notifications import ClaimedNotification, NotificationRecipient
 from domain.orders import Customer, Order, WeeklyProductTotal
+from domain.storefront import StoredStorefrontSettings, StorefrontSettings
 
 
 class UserRepository(ABC):
@@ -52,6 +55,16 @@ class UserRepository(ABC):
     async def set_password_hash(self, user_id: str, password_hash: str) -> None:
         """Guarda el hash de contraseña (registro, rehash, reset)."""
         pass
+
+    @abstractmethod
+    async def set_order_status_emails(self, user_id: str, enabled: bool) -> bool:
+        """US-MAIL-01: the order emails switch; False when the user is gone."""
+
+    @abstractmethod
+    async def update_profile(
+        self, user_id: str, values: dict[str, object]
+    ) -> Optional[User]:
+        """Write only these profile fields; None when the user is gone."""
 
     @abstractmethod
     async def get_all_by_role(self, role: UserRole) -> List[User]:
@@ -164,6 +177,44 @@ class SettingsRepository(ABC):
 
     @abstractmethod
     async def save(self, settings: BusinessSettings) -> BusinessSettings:
+        pass
+
+
+class TransferAccountRepository(ABC):
+    """Port of the transfer account (US-TRA-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredTransferAccount]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self,
+        account: TransferAccount,
+        *,
+        user_id: str,
+        user_email: str,
+        now: datetime,
+        expected_version: int | None = None,
+    ) -> StoredTransferAccount:
+        """Store the account and log each changed field in the same commit.
+
+        Saving the same values writes nothing. With ``expected_version``, raise
+        TransferAccountConflictError when the stored version is another one.
+        """
+
+
+class StorefrontSettingsRepository(ABC):
+    """Port of the storefront settings (US-ENT-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredStorefrontSettings]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self, settings: StorefrontSettings, *, user_id: str, now: datetime
+    ) -> StoredStorefrontSettings:
         pass
 
 
@@ -445,6 +496,13 @@ class BudgetRepository(ABC):
 
 class OrderTransitionStore(ABC):
     @abstractmethod
+    async def enqueue_notification(
+        self, order_id: str, event: str, *, at: datetime
+    ) -> None:
+        """US-MAIL-01: queue the status mail in the same transaction; a
+        repeat of the same (order, event) is ignored."""
+
+    @abstractmethod
     async def lock_order(self, order_id: str) -> Optional["Order"]:
         pass
 
@@ -465,6 +523,20 @@ class OrderTransitionStore(ABC):
         pass
 
     @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
     async def commit(self) -> None:
         pass
 
@@ -476,6 +548,64 @@ class OrderTransitionStore(ABC):
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
+        pass
+
+
+class OrderCancellationStore(ABC):
+    """US-CAN-01: writes of a cancellation or its request, in one commit.
+
+    The use case decides; the store persists under the lock it took.
+    """
+
+    @abstractmethod
+    async def enqueue_notification(
+        self, order_id: str, event: str, *, at: datetime
+    ) -> None:
+        """US-MAIL-01: queue the status mail in the same transaction; a
+        repeat of the same (order, event) is ignored."""
+
+    @abstractmethod
+    async def lock_order(self, order_id: str) -> Optional[PortalOrder]:
+        pass
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """Status cancelled, who and why, coupon use back and an order event."""
+
+    @abstractmethod
+    async def mark_cancel_requested(
+        self,
+        order_id: str,
+        *,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: str,
+        at: datetime,
+    ) -> None:
+        pass
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: str, at: datetime
+    ) -> bool:
+        """Drop a pending request of a `new` order; False if there was none."""
+
+    @abstractmethod
+    async def commit(self) -> None:
+        pass
+
+    @abstractmethod
+    async def rollback(self) -> None:
         pass
 
 
@@ -575,6 +705,33 @@ class ReceiptVerificationStore(ABC):
     lock_order devuelve el Order del portal (domain/order.py), que
     lleva el estado de pago (O2) y los campos de comprobante (O5/S2).
     """
+
+    @abstractmethod
+    async def enqueue_notification(
+        self, order_id: str, event: str, *, at: datetime
+    ) -> None:
+        """US-MAIL-01: queue the status mail in the same transaction; a
+        repeat of the same (order, event) is ignored."""
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: Optional[str], at: datetime
+    ) -> bool:
+        """US-CAN-01: end a pending request of a `new` order, with its event."""
 
     @abstractmethod
     async def lock_order(self, order_id: str) -> Any:
@@ -736,3 +893,35 @@ class DashboardRepository(ABC):
     @abstractmethod
     async def payment_split(self, period: DashboardPeriod) -> List[PaymentSplit]:
         pass
+
+
+class OrderNotificationStore(ABC):
+    """US-MAIL-01 T7: the dispatcher's view of the outbox (ADR 0009)."""
+
+    @abstractmethod
+    async def claim_due(
+        self, *, now: datetime, limit: int
+    ) -> List[ClaimedNotification]:
+        """Take due rows no other dispatcher holds; counts the attempt."""
+
+    @abstractmethod
+    async def recipient(self, order_id: str) -> Optional[NotificationRecipient]:
+        """None when the order's customer is not a portal user."""
+
+    @abstractmethod
+    async def pickup_point(self) -> Optional[Tuple[str, str]]:
+        """(address, hours) of the shop, None while the admin has not set it."""
+
+    @abstractmethod
+    async def mark_sent(self, notification_id: str, *, now: datetime) -> None: ...
+
+    @abstractmethod
+    async def mark_skipped(self, notification_id: str) -> None: ...
+
+    @abstractmethod
+    async def mark_retry(
+        self, notification_id: str, *, at: datetime, error: str
+    ) -> None: ...
+
+    @abstractmethod
+    async def mark_failed(self, notification_id: str, *, error: str) -> None: ...

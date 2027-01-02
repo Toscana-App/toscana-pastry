@@ -25,7 +25,15 @@ import type { OrderWindow } from "@/modules/settings/types";
 import { useOrders } from "../hooks/useOrders";
 import { ordersService } from "../service";
 import { WeeklySummaryView } from "./WeeklySummaryView";
-import { ORDER_STATUS_LABELS, ORDER_STATUSES, type OrderListItem, type OrderStatus } from "../types";
+import {
+  adminStatusLabel,
+  hasPendingCancelRequest,
+  ORDER_STATUS_LABELS,
+  ORDER_STATUSES,
+  paidAfterCancel,
+  type OrderListItem,
+  type OrderStatus,
+} from "../types";
 
 const PAGE_SIZE = 20;
 
@@ -434,9 +442,22 @@ export function OrdersPage() {
                     </Flex>
                   </td>
                   <td style={{ padding: "10px 14px" }}>
-                    <Badge colorPalette={STATUS_COLORS[order.status]} variant="subtle">
-                      {ORDER_STATUS_LABELS[order.status]}
-                    </Badge>
+                    <Flex gap={1} flexWrap="wrap" align="center">
+                      <Badge colorPalette={STATUS_COLORS[order.status]} variant="subtle">
+                        {adminStatusLabel(order)}
+                      </Badge>
+                      {hasPendingCancelRequest(order) ? (
+                        <Badge colorPalette="orange" variant="solid">
+                          Cancelación pedida
+                          {order.cancel_reason ? `: ${order.cancel_reason}` : ""}
+                        </Badge>
+                      ) : null}
+                      {paidAfterCancel(order) ? (
+                        <Badge colorPalette="red" variant="solid">
+                          Pagado después de cancelar
+                        </Badge>
+                      ) : null}
+                    </Flex>
                   </td>
                   <td style={{ padding: "10px 14px", textAlign: "right" }}>
                     <Button size="xs" variant="outline" asChild>

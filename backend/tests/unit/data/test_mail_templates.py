@@ -22,7 +22,7 @@ def _html() -> str:
 
 def test_subject_y_destinatario():
     msg = _msg()
-    assert msg.subject == "Recuperá tu contraseña en Pastelería Toscana"
+    assert msg.subject == "Recuperá tu contraseña en Toscana"
     assert msg.to == "u@example.com"
 
 
@@ -31,7 +31,7 @@ def test_logo_por_cid_no_base64():
     # el logo viaja como adjunto con content-id y se referencia con cid:.
     html = _html()
     assert 'src="cid:toscana-logo@toscana.pa"' in html
-    assert 'alt="Pastelería Toscana"' in html
+    assert 'alt="Toscana"' in html
     assert "data:image/png;base64" not in html
 
 
@@ -92,17 +92,16 @@ def test_canvas_panel_ink():
 
 def test_footer_seguridad_texto_exacto():
     html = _html()
-    assert (
-        "Si no solicitó este correo electrónico, puede ignorarlo de manera segura."
-        in html
-    )
+    # US-MAIL-01 S10: voseo, like the rest of the copy.
+    assert "Si no lo pediste, podés ignorar este mail." in html
+    assert "Si no solicitó" not in html
     # La frase vieja duplicada fue reemplazada por el footer nuevo.
     assert "Si no solicitaste la recuperación" not in html
 
 
 def test_footer_font_chica_style_normal():
     html = _html()
-    idx = html.find("Si no solicitó este correo electrónico")
+    idx = html.find("Si no lo pediste, podés ignorar este mail.")
     assert idx != -1
     # El <p> del footer declara su propio estilo: 12px + font-style normal.
     block = html[max(0, idx - 300) : idx]
@@ -116,3 +115,14 @@ def test_vigencia_y_enlace_fallback():
     assert "una vez" in html
     # El link aparece en el botón y como texto de fallback.
     assert html.count(LINK) >= 2
+
+
+def test_brand_is_toscana_everywhere():
+    # US-MAIL-01 S10 (D-D4): "Toscana" in subject, logo alt and footer.
+    assert "Pastelería Toscana" not in _html()
+
+
+def test_password_mail_has_a_plain_text_version():
+    text = _msg().text
+    assert "Recuperá tu contraseña" in text
+    assert LINK in text

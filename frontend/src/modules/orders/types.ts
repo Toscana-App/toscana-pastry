@@ -47,6 +47,8 @@ export type OrderUpdatePayload = Partial<Omit<OrderCreatePayload, "date">> & {
   date?: string;
 };
 
+export type CancelledBy = "customer" | "admin" | "system";
+
 export interface OrderListItem {
   id: string;
   customer_name: string;
@@ -62,6 +64,12 @@ export interface OrderListItem {
   receipt_content_type: string | null;
   receipt_uploaded_at: string | null;
   receipt_viewed_at: string | null;
+  /** The customer asked to cancel (absent on responses before US-CAN-01). */
+  cancel_requested?: boolean;
+  cancelled_by?: CancelledBy | null;
+  cancel_reason?: string | null;
+  /** A payment came in after the cancellation (backend's rule). */
+  paid_after_cancel?: boolean;
 }
 
 export interface WeeklyRange {
@@ -205,6 +213,13 @@ export interface OrderDetail {
   receipt_content_type: string | null;
   receipt_uploaded_at: string | null;
   receipt_viewed_at: string | null;
+  /** The customer asked to cancel and Toscana has not resolved it yet. */
+  cancel_requested: boolean;
+  cancelled_by: CancelledBy | null;
+  cancel_reason: string | null;
+  cancel_note: string | null;
+  /** A payment came in after the cancellation (backend's rule). */
+  paid_after_cancel?: boolean;
 }
 
 export interface OrderPreviewItem {
@@ -263,4 +278,37 @@ export interface CustomerListResponse {
   total: number;
   page: number;
   page_size: number;
+}
+
+type CancelFields = {
+  status: OrderStatus;
+  paid: boolean;
+  cancel_requested?: boolean;
+  cancelled_by?: CancelledBy | null;
+  /** The backend's rule: the payment came in after the cancellation. */
+  paid_after_cancel?: boolean;
+};
+
+/** A cancellation request waits on the admin (the order is still `new`). */
+export function hasPendingCancelRequest(order: CancelFields): boolean {
+  return order.status === "new" && order.cancel_requested === true;
+}
+
+/**
+ * A Mercado Pago payment came in after the order was cancelled (S8). The
+ * backend decides: a payment made before an accepted request is not one.
+ */
+export function paidAfterCancel(order: CancelFields): boolean {
+  return order.status === "cancelled" && order.paid_after_cancel === true;
+}
+
+/** Status text for the admin: who cancelled, when the order is cancelled. */
+export function adminStatusLabel(order: CancelFields): string {
+  if (order.status === "cancelled") {
+    if (order.cancelled_by === "customer") return "Cancelado por el cliente";
+    if (order.cancelled_by === "admin" && order.cancel_requested) {
+      return "Cancelado a pedido del cliente";
+    }
+  }
+  return ORDER_STATUS_LABELS[order.status];
 }

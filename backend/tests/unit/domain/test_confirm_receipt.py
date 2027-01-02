@@ -98,6 +98,10 @@ class FakeReceiptStore:
     async def set_status(self, order_id, status):
         self.status_set = status
 
+    async def mark_cancelled(self, order_id, **kwargs):
+        self.calls.append("mark_cancelled") if hasattr(self, "calls") else None
+        self.cancellations = [*getattr(self, "cancellations", []), kwargs]
+
     async def set_payment(self, order_id, *, reference, status, paid_at):
         self.payment_set = (reference, status, paid_at)
 
@@ -105,6 +109,9 @@ class FakeReceiptStore:
         self, event_id, order_id, provider_payment_id, status
     ):
         self.audit_events.append((event_id, order_id, provider_payment_id, status))
+
+    async def enqueue_notification(self, order_id, event, *, at):
+        self.notifications = [*getattr(self, "notifications", []), (order_id, event)]
 
     async def commit(self):
         self.committed = True
@@ -212,3 +219,22 @@ async def test_confirm_insufficient_stock_rolls_back_without_partial_persist():
     assert store.status_set is None
     assert store.payment_set is None
     assert store.audit_events == []
+
+
+async def test_confirm_with_a_pending_cancel_request_is_blocked():
+    """US-CAN-01 decision 6: Toscana accepts or dismisses the request first."""
+    from domain.cancellation import CancelRequestPendingError
+
+    order = _order()
+    order.cancel_requested_at = datetime.datetime(2026, 1, 1, 13, tzinfo=datetime.UTC)
+    store = FakeReceiptStore(order, [_ing("flour", "1000")])
+    with pytest.raises(CancelRequestPendingError):
+        await ConfirmReceipt(store).execute("o1")
+    assert store.rolled_back and not store.committed
+
+
+async def test_confirm_queues_one_confirmed_mail():
+    """US-MAIL-01: new -> confirmed -> preparing sends a single mail."""
+    store = FakeReceiptStore(_order(), [_ing("flour", "1000")])
+    await ConfirmReceipt(store).execute("o1")
+    assert store.notifications == [(store.order.id, "confirmed")]

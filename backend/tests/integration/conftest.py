@@ -16,6 +16,7 @@ from api.v1.auth.router import (
 )
 from api.v1.invoicing.dependencies import get_invoice_pdf_renderer
 from api.v1.leads.router import public_lead_limiter
+from api.v1.order_emails.router import unsubscribe_ip_limiter, unsubscribe_limiter
 from api.v1.pdf.dependencies import get_pdf_client
 from data.models import Base
 from data.pdf.client import budget_pdf_payload
@@ -31,6 +32,8 @@ _PER_IP_LIMITERS = (
     password_recovery_limiter,
     password_reset_limiter,
     public_lead_limiter,
+    unsubscribe_limiter,
+    unsubscribe_ip_limiter,
 )
 
 

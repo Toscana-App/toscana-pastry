@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from api.v1.customers.schemas import MAX_PHONE
 from domain.profile import MAX_NAME_LENGTH
@@ -18,6 +18,8 @@ class ProfileUpdate(BaseModel):
     last_name: str | None = Field(default=None, max_length=MAX_NAME_LENGTH)
     birthdate: str | None = Field(default=None, max_length=MAX_BIRTHDATE_LENGTH)
     phone: str | None = Field(default=None, max_length=MAX_PHONE_INPUT_LENGTH)
+    # US-MAIL-01 S7: the switch in My account.
+    order_status_emails: StrictBool | None = None
 
 
 class ProfileResponse(BaseModel):
@@ -26,3 +28,4 @@ class ProfileResponse(BaseModel):
     birthdate: date | None
     phone: str | None
     onboarding_complete: bool
+    order_status_emails: bool = True

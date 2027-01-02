@@ -160,3 +160,74 @@ async def test_d11_patch_birthdate_before_1900_returns_422(client):
         PROFILE_PATH, json={"birthdate": "1899-12-31"}, headers=headers
     )
     assert response.status_code == 422
+
+
+# ─── US-MAIL-01 T8: order status emails preference ───────────────────────
+
+
+async def test_order_status_emails_is_on_by_default(client):
+    headers = await _auth(client, "mails@example.com")
+    body = (await client.get("/api/v1/profile", headers=headers)).json()
+    assert body["order_status_emails"] is True
+
+
+async def test_patch_turns_order_status_emails_off_and_keeps_the_rest(client):
+    headers = await _auth(client, "mails-off@example.com")
+    await client.patch("/api/v1/profile", json={"first_name": "Ana"}, headers=headers)
+
+    response = await client.patch(
+        "/api/v1/profile", json={"order_status_emails": False}, headers=headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["order_status_emails"] is False
+    assert response.json()["first_name"] == "Ana"
+    again = (await client.get("/api/v1/profile", headers=headers)).json()
+    assert again["order_status_emails"] is False
+
+
+async def test_order_status_emails_must_be_a_boolean(client):
+    headers = await _auth(client, "mails-bad@example.com")
+    response = await client.patch(
+        "/api/v1/profile", json={"order_status_emails": "no"}, headers=headers
+    )
+    assert response.status_code == 422
+
+
+async def test_profile_patch_still_rejects_extra_fields(client):
+    headers = await _auth(client, "mails-extra@example.com")
+    response = await client.patch(
+        "/api/v1/profile", json={"order_emails": False}, headers=headers
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_patch_writes_only_the_fields_it_sends(client, db_session):
+    """Review of #268: a PATCH of the name must not undo an unsubscribe that
+    landed between reading the user and saving it."""
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from domain.use_cases import UpdateUserProfile
+
+    await _auth(client, "profile-race@example.com")
+    repo = SQLUserRepository(db_session)
+    user = await repo.get_by_email("profile-race@example.com")
+    original_get = repo.get_by_id
+
+    async def read_then_unsubscribe(user_id):
+        read = await original_get(user_id)
+        # The unsubscribe link, as another request with its own session.
+        async with AsyncSession(db_session.bind) as other:
+            await SQLUserRepository(other).set_order_status_emails(user_id, False)
+        # This session no longer holds the row, as after a commit elsewhere.
+        db_session.expunge_all()
+        return read
+
+    repo.get_by_id = read_then_unsubscribe  # type: ignore[method-assign]
+    await UpdateUserProfile(repo).execute(user.id, first_name="Ana")
+
+    db_session.expunge_all()
+    stored = await SQLUserRepository(db_session).get_by_id(user.id)
+    assert stored.first_name == "Ana"
+    assert stored.order_status_emails is False
