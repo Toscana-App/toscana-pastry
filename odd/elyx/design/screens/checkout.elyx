@@ -10,7 +10,7 @@ checkout = frame {
     payment: "frontend/src/components/checkout/StepPayment.tsx#StepPayment",
     steps: "frontend/src/components/checkout/checkoutTypes.ts#STEP_TITLES",
     success: "frontend/src/components/checkout/StepReview.tsx#CheckoutSuccess",
-    syncedCommit: "19cb21582945"
+    syncedCommit: "236b81ea7fe2"
   },
   width: 1280px,
   height: 720px,
