@@ -7,11 +7,16 @@ written, so turning the emails off stops what is queued (S6).
 """
 
 import datetime
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from domain.dates import BUSINESS_TZ
-from domain.email import EmailMessage, EmailSender, MailDeliveryError
+from domain.email import (
+    EmailMessage,
+    EmailSender,
+    MailAlreadySentError,
+    MailDeliveryError,
+)
 from domain.order_notifications import (
     ClaimedNotification,
     OrderStatusMail,
@@ -21,6 +26,8 @@ from domain.order_notifications import (
 )
 from domain.repositories import OrderNotificationStore
 
+logger = logging.getLogger(__name__)
+
 BATCH_SIZE = 50
 OrderStatusMailBuilder = Callable[[OrderStatusMail], EmailMessage]
 _MAX_ERROR = 200
@@ -29,7 +36,8 @@ _MAX_ERROR = 200
 @dataclass(frozen=True)
 class NotificationLinks:
     orders_url: str
-    unsubscribe_url: Callable[[str], str]
+    # (user id, issued at) -> link; the same inputs give the same link.
+    unsubscribe_url: Callable[[str, datetime.datetime], str]
 
 
 @dataclass
@@ -64,8 +72,31 @@ class DispatchOrderNotifications:
             return result
         pickup = await self.store.pickup_point()
         for row in rows:
-            await self._dispatch(row, pickup, now, result)
+            try:
+                await self._dispatch(row, pickup, now, result)
+            except MailDeliveryError as exc:
+                await self._retry_or_fail(row, str(exc), now, result)
+            except Exception as exc:  # noqa: BLE001 - one broken row must not stop the batch
+                logger.exception("order-emails: row %s could not be sent", row.id)
+                # Only the class name: the message may carry customer data.
+                await self._retry_or_fail(row, type(exc).__name__, now, result)
         return result
+
+    async def _retry_or_fail(
+        self,
+        row: ClaimedNotification,
+        error: str,
+        now: datetime.datetime,
+        result: DispatchResult,
+    ) -> None:
+        error = error[:_MAX_ERROR]
+        retry_at = next_attempt_at(row.attempts, now=now)
+        if retry_at is None:
+            await self.store.mark_failed(row.id, error=error)
+            result.failed += 1
+        else:
+            await self.store.mark_retry(row.id, at=retry_at, error=error)
+            result.retried += 1
 
     async def _dispatch(
         self,
@@ -87,26 +118,23 @@ class DispatchOrderNotifications:
                 to=recipient.email,
                 event=row.event,
                 order_code=recipient.order_code,
-                order_date=recipient.order_date.astimezone(BUSINESS_TZ).date(),
+                # The rest of the app reads the stored UTC day as is: an order
+                # for Saturday is saved at 00:00 UTC (review of #268).
+                order_date=recipient.order_date.astimezone(datetime.UTC).date(),
                 delivery_mode=recipient.delivery_mode,
                 pickup_address=address,
                 pickup_hours=hours,
                 orders_url=self.links.orders_url,
-                unsubscribe_url=self.links.unsubscribe_url(recipient.user_id),
+                unsubscribe_url=self.links.unsubscribe_url(
+                    recipient.user_id, row.created_at
+                ),
                 idempotency_key=idempotency_key(row.order_id, row.event),
             )
         )
         try:
             await self.sender.send(message)
-        except MailDeliveryError as exc:
-            error = str(exc)[:_MAX_ERROR]
-            retry_at = next_attempt_at(row.attempts, now=now)
-            if retry_at is None:
-                await self.store.mark_failed(row.id, error=error)
-                result.failed += 1
-            else:
-                await self.store.mark_retry(row.id, at=retry_at, error=error)
-                result.retried += 1
-            return
+        except MailAlreadySentError:
+            # An earlier try went through and its answer was lost.
+            pass
         await self.store.mark_sent(row.id, now=now)
         result.sent += 1

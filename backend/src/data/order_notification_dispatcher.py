@@ -34,12 +34,18 @@ logger = logging.getLogger(__name__)
 UNSUBSCRIBE_PATH = "/api/v1/public/order-emails/unsubscribe"
 
 
-def notification_links(settings: Settings, now: datetime.datetime) -> NotificationLinks:
-    """Mis pedidos in the app (needs login) and the signed unsubscribe link."""
+def notification_links(settings: Settings) -> NotificationLinks:
+    """Mis pedidos in the app (needs login) and the signed unsubscribe link.
+
+    The token is issued from the row's queue time, not the run's clock, so a
+    retry sends the same body under the same Idempotency-Key (review #268).
+    """
     api = settings.PUBLIC_BASE_URL.rstrip("/")
 
-    def unsubscribe_url(user_id: str) -> str:
-        token = make_unsubscribe_token(user_id, secret=settings.SECRET_KEY, now=now)
+    def unsubscribe_url(user_id: str, issued_at: datetime.datetime) -> str:
+        token = make_unsubscribe_token(
+            user_id, secret=settings.SECRET_KEY, now=issued_at
+        )
         return f"{api}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
 
     return NotificationLinks(
@@ -73,7 +79,7 @@ async def run_order_notification_dispatch(
             result = await DispatchOrderNotifications(
                 SQLOrderNotificationStore(session),
                 sender,
-                notification_links(settings, now),
+                notification_links(settings),
                 build_order_status_email,
             ).execute(now=now)
             if result.sent or result.retried or result.failed:

@@ -38,6 +38,9 @@ FIRST_RETRY_WAIT = datetime.timedelta(minutes=1)
 # While a dispatcher sends a claimed row, nobody else takes it; after this
 # lease a crashed send is retried (Resend dedupes by Idempotency-Key).
 SEND_LEASE = datetime.timedelta(minutes=5)
+# A row older than this is not sent: turning the emails on must not mail
+# customers about orders from weeks ago (review of #268).
+STALE_AFTER = datetime.timedelta(days=1)
 
 _CANCELLATION_EVENTS = {
     CancelledBy.CUSTOMER: NotificationEvent.CANCELLED_BY_CUSTOMER,
@@ -94,6 +97,9 @@ class ClaimedNotification:
     order_id: str
     event: NotificationEvent
     attempts: int
+    # When the row was queued: the unsubscribe token is issued from it, so
+    # every retry sends the same body under the same Idempotency-Key.
+    created_at: datetime.datetime
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,10 @@ class MailDeliveryError(Exception):
     """El proveedor rechazó el envío."""
 
 
+class MailAlreadySentError(MailDeliveryError):
+    """The Idempotency-Key was already used: the mail went in an earlier try."""
+
+
 @dataclass(frozen=True, slots=True)
 class EmailAttachment:
     """Adjunto en base64. `content_id` lo convierte en embebible vía cid:.

@@ -186,3 +186,39 @@ def test_without_the_new_fields_the_payload_is_as_before():
     payload = json.loads(request.content)
     assert "text" not in payload and "headers" not in payload
     assert "Idempotency-Key" not in request.headers
+
+
+# Review of #268: a key reused with another body means the mail already went.
+
+
+def test_a_key_already_used_with_another_body_reads_as_already_sent():
+    from domain.email import MailAlreadySentError
+
+    cap = _Capture(status=409, body='{"name":"invalid_idempotent_request"}')
+    msg = EmailMessage(
+        to="a@example.com", subject="s", html="<p>x</p>", idempotency_key="k"
+    )
+    with pytest.raises(MailAlreadySentError):
+        _run(cap, msg)
+
+
+def test_a_concurrent_request_with_the_key_is_a_plain_failure_to_retry():
+    from domain.email import MailAlreadySentError
+
+    cap = _Capture(status=409, body='{"name":"concurrent_idempotent_requests"}')
+    msg = EmailMessage(
+        to="a@example.com", subject="s", html="<p>x</p>", idempotency_key="k"
+    )
+    with pytest.raises(MailDeliveryError) as exc:
+        _run(cap, msg)
+    assert not isinstance(exc.value, MailAlreadySentError)
+
+
+def test_a_409_without_a_key_is_a_plain_failure():
+    from domain.email import MailAlreadySentError
+
+    cap = _Capture(status=409, body='{"name":"invalid_idempotent_request"}')
+    msg = EmailMessage(to="a@example.com", subject="s", html="<p>x</p>")
+    with pytest.raises(MailDeliveryError) as exc:
+        _run(cap, msg)
+    assert not isinstance(exc.value, MailAlreadySentError)

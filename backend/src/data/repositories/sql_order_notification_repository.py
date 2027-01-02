@@ -20,7 +20,9 @@ from data.models import (
 )
 from domain.order import DeliveryMode
 from domain.order_notifications import (
+    MAX_SEND_ATTEMPTS,
     SEND_LEASE,
+    STALE_AFTER,
     ClaimedNotification,
     NotificationEvent,
     NotificationRecipient,
@@ -38,14 +40,29 @@ class SQLOrderNotificationStore(OrderNotificationStore):
     async def claim_due(
         self, *, now: datetime.datetime, limit: int
     ) -> list[ClaimedNotification]:
+        pending = OrderNotificationORM.status == NotificationStatus.PENDING.value
+        # Queued more than a day ago (the emails were off, or Resend was down
+        # that long): not news any more, so it is dropped, not mailed.
+        await self.session.execute(
+            update(OrderNotificationORM)
+            .where(pending, OrderNotificationORM.created_at < now - STALE_AFTER)
+            .values(status=NotificationStatus.SKIPPED.value, last_error="vencido")
+        )
+        # A claim whose dispatcher died on its last attempt: no retry is left.
+        await self.session.execute(
+            update(OrderNotificationORM)
+            .where(
+                pending,
+                OrderNotificationORM.attempts >= MAX_SEND_ATTEMPTS,
+                OrderNotificationORM.next_attempt_at <= now,
+            )
+            .values(status=NotificationStatus.FAILED.value, last_error="sin respuesta")
+        )
         rows = (
             (
                 await self.session.execute(
                     select(OrderNotificationORM)
-                    .where(
-                        OrderNotificationORM.status == NotificationStatus.PENDING.value,
-                        OrderNotificationORM.next_attempt_at <= now,
-                    )
+                    .where(pending, OrderNotificationORM.next_attempt_at <= now)
                     .order_by(OrderNotificationORM.next_attempt_at)
                     .limit(limit)
                     .with_for_update(skip_locked=True)
@@ -64,6 +81,7 @@ class SQLOrderNotificationStore(OrderNotificationStore):
                     order_id=row.order_id,
                     event=NotificationEvent(row.event),
                     attempts=row.attempts,
+                    created_at=_aware(row.created_at),
                 )
             )
         await self.session.commit()
@@ -125,14 +143,17 @@ class SQLOrderNotificationStore(OrderNotificationStore):
     async def mark_retry(
         self, notification_id: str, *, at: datetime.datetime, error: str
     ) -> None:
+        # Called after a failure, which may have left the transaction aborted.
+        await self.session.rollback()
         await self._update(notification_id, next_attempt_at=at, last_error=error)
 
     async def mark_failed(self, notification_id: str, *, error: str) -> None:
+        await self.session.rollback()
         await self._update(
             notification_id, status=NotificationStatus.FAILED.value, last_error=error
         )
 
-    async def _update(self, notification_id: str, **values) -> None:
+    async def _update(self, notification_id: str, **values: object) -> None:
         await self.session.execute(
             update(OrderNotificationORM)
             .where(OrderNotificationORM.id == notification_id)

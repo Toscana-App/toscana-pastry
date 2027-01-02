@@ -72,13 +72,20 @@ class FakeSender(EmailSender):
 
 LINKS = NotificationLinks(
     orders_url="https://app.toscana.test/my-orders",
-    unsubscribe_url=lambda user_id: f"https://api.toscana.test/unsub?token=t-{user_id}",
+    unsubscribe_url=lambda user_id, issued_at: (
+        f"https://api.toscana.test/unsub?token=t-{user_id}-{issued_at:%Y%m%d%H%M}"
+    ),
 )
+QUEUED_AT = datetime.datetime(2027, 1, 2, 11, 0, tzinfo=datetime.UTC)
 
 
 def _row(nid="n1", order_id="o1", event=NotificationEvent.CONFIRMED, attempts=1):
     return ClaimedNotification(
-        id=nid, order_id=order_id, event=event, attempts=attempts
+        id=nid,
+        order_id=order_id,
+        event=event,
+        attempts=attempts,
+        created_at=QUEUED_AT,
     )
 
 
@@ -113,17 +120,20 @@ async def test_sends_and_marks_sent():
     assert message.to == "ana@example.com"
     assert message.idempotency_key == "order-status:o1:confirmed"
     assert "TOS-0001" in message.subject
-    assert "https://api.toscana.test/unsub?token=t-u1" in message.text
+    assert "https://api.toscana.test/unsub?token=t-u1-202701021100" in message.text
     assert "https://app.toscana.test/my-orders" in message.text
     assert "Av. San Martín 100" in message.text
 
 
 @pytest.mark.asyncio
-async def test_the_order_date_is_the_business_day_in_argentina():
-    late = datetime.datetime(2027, 1, 10, 1, 30, tzinfo=datetime.UTC)  # 9/1 22:30 AR
-    store = FakeStore(rows=[_row()], recipients={"o1": _recipient(order_date=late)})
+async def test_the_order_date_is_the_stored_day_as_the_rest_of_the_app_reads_it():
+    """Review of #268: an order for Saturday 9/1 is stored at 00:00 UTC; in
+    Argentina that is Friday 21:00, but the mail must say Saturday."""
+    midnight = datetime.datetime(2027, 1, 9, 0, 0, tzinfo=datetime.UTC)
+    store = FakeStore(rows=[_row()], recipients={"o1": _recipient(order_date=midnight)})
     _, sender = await _run(store)
     assert "sábado 9 de enero" in sender.messages[0].text
+    assert "viernes 8 de enero" not in sender.messages[0].text
 
 
 @pytest.mark.asyncio
@@ -192,3 +202,67 @@ async def test_one_bad_row_does_not_stop_the_others():
     await _run(store, FlakySender())
     assert store.sent == ["n2"]
     assert [nid for nid, _, _ in store.retried] == ["n1"]
+
+
+# Review of #268.
+
+
+@pytest.mark.asyncio
+async def test_the_unsubscribe_link_is_the_same_on_every_retry():
+    """The body must not change between tries: Resend dedupes by key."""
+    texts = []
+    for _ in range(2):
+        store = FakeStore(rows=[_row()], recipients={"o1": _recipient()})
+        _, sender = await _run(store)
+        texts.append(sender.messages[0].text)
+    assert texts[0] == texts[1]
+
+
+@pytest.mark.asyncio
+async def test_a_key_resend_already_took_reads_as_sent():
+    from domain.email import MailAlreadySentError
+
+    class AlreadySent(FakeSender):
+        async def send(self, message):
+            raise MailAlreadySentError("ya enviado")
+
+    store = FakeStore(rows=[_row(attempts=3)], recipients={"o1": _recipient()})
+    result, _ = await _run(store, AlreadySent())
+    assert store.sent == ["n1"]
+    assert store.retried == [] and store.failed == []
+    assert result.sent == 1
+
+
+@pytest.mark.asyncio
+async def test_an_unexpected_error_on_one_row_is_retried_and_the_rest_go_on():
+    store = FakeStore(
+        rows=[_row("n1", "o1"), _row("n2", "o2")],
+        recipients={"o1": _recipient(), "o2": _recipient(user_id="u2")},
+    )
+
+    def broken_builder(mail):
+        if mail.idempotency_key.startswith("order-status:o1"):
+            raise KeyError("plantilla rota")
+        return build_order_status_email(mail)
+
+    result = await DispatchOrderNotifications(
+        store, FakeSender(), LINKS, broken_builder
+    ).execute(now=NOW)
+    assert store.sent == ["n2"]
+    [(nid, _, error)] = store.retried
+    assert nid == "n1"
+    assert error == "KeyError"
+    assert result.retried == 1
+
+
+@pytest.mark.asyncio
+async def test_an_unexpected_error_on_the_last_attempt_marks_failed():
+    class Recipientless(FakeStore):
+        async def recipient(self, order_id):
+            raise RuntimeError("boom")
+
+    store = Recipientless(
+        rows=[_row(attempts=MAX_SEND_ATTEMPTS)], recipients={"o1": _recipient()}
+    )
+    await _run(store)
+    assert store.failed == [("n1", "RuntimeError")]

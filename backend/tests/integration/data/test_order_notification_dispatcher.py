@@ -298,3 +298,107 @@ async def test_a_send_that_died_is_taken_again_after_the_lease(factory):
 
     assert (await _run(factory, sender, now=NOW + SEND_LEASE)).sent == 1
     assert sender.messages[0].idempotency_key == f"order-status:{order.id}:confirmed"
+
+
+# ─── Review of #268 ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_rows_queued_more_than_a_day_ago_are_dropped_not_mailed(factory):
+    """Turning the emails on must not mail about weeks-old orders."""
+    user_id = await _user(factory)
+    old = await _order(factory, user_id)
+    fresh = await _order(factory, user_id)
+    await _queue(factory, old.id, at=NOW - datetime.timedelta(days=2))
+    await _queue(factory, fresh.id, at=NOW - datetime.timedelta(hours=1))
+    sender = RecordingSender()
+
+    result = await _run(factory, sender)
+
+    assert result.sent == 1
+    assert [m.idempotency_key for m in sender.messages] == [
+        f"order-status:{fresh.id}:confirmed"
+    ]
+    rows = {row.order_id: row for row in await _rows(factory)}
+    assert rows[old.id].status == "skipped"
+    assert rows[old.id].attempts == 0
+
+
+@pytest.mark.asyncio
+async def test_a_claim_that_died_on_its_last_attempt_ends_failed(factory):
+    user_id = await _user(factory)
+    order = await _order(factory, user_id)
+    await _queue(factory, order.id)
+    async with factory() as session:
+        row = (await session.execute(select(OrderNotificationORM))).scalar_one()
+        row.attempts = MAX_SEND_ATTEMPTS
+        await session.commit()
+    sender = RecordingSender()
+
+    await _run(factory, sender)
+
+    [row] = await _rows(factory)
+    assert row.status == "failed"
+    assert sender.messages == []
+
+
+@pytest.mark.asyncio
+async def test_an_order_stored_at_midnight_utc_keeps_its_day(factory):
+    user_id = await _user(factory)
+    order = await _order(factory, user_id)
+    async with factory() as session:
+        from data.models import OrderORM
+
+        orm = await session.get(OrderORM, order.id)
+        orm.date = datetime.datetime(2027, 1, 9, 0, 0, tzinfo=datetime.UTC)
+        await session.commit()
+    await _queue(factory, order.id)
+    sender = RecordingSender()
+
+    await _run(factory, sender)
+
+    assert "sábado 9 de enero" in sender.messages[0].text
+
+
+@pytest.mark.asyncio
+async def test_a_retry_sends_the_same_body(factory):
+    user_id = await _user(factory)
+    order = await _order(factory, user_id)
+    await _queue(factory, order.id)
+
+    class FailOnceRecording(RecordingSender):
+        async def send(self, message):
+            self.messages.append(message)
+            if len(self.messages) == 1:
+                raise MailDeliveryError("Resend no respondió")
+
+    sender = FailOnceRecording()
+    await _run(factory, sender)
+    await _run(factory, sender, now=NOW + FIRST_RETRY_WAIT)
+
+    first, second = sender.messages
+    assert first.idempotency_key == second.idempotency_key
+    assert (first.html, first.text, first.headers) == (
+        second.html,
+        second.text,
+        second.headers,
+    )
+    assert (await _rows(factory))[0].status == "sent"
+
+
+@pytest.mark.asyncio
+async def test_a_key_resend_already_took_is_marked_sent(factory):
+    from domain.email import MailAlreadySentError
+
+    user_id = await _user(factory)
+    order = await _order(factory, user_id)
+    await _queue(factory, order.id)
+
+    class AlreadySent(RecordingSender):
+        async def send(self, message):
+            raise MailAlreadySentError("ya enviado")
+
+    result = await _run(factory, AlreadySent())
+
+    assert result.sent == 1
+    assert (await _rows(factory))[0].status == "sent"

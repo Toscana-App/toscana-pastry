@@ -27,16 +27,24 @@ proceso sin usuario.
   suma el intento y corre `next_attempt_at` 5 minutos (lease) en una transacción
   corta; manda sin lock y marca `sent`, `skipped` o el reintento.
 - Reintentos: espera de 1, 2, 4, 8 y 16 minutos; al sexto intento fallido la
-  fila queda `failed` con el último error (sin datos del cliente).
+  fila queda `failed` con el último error (sin datos del cliente). Cualquier
+  error de una fila, no solo el de Resend, cuenta como intento y no frena el
+  resto del lote. Una fila que quedó tomada en su último intento pasa a `failed`.
+- Filas viejas: lo encolado hace más de un día queda `skipped` sin mandarse, así
+  prender `ORDER_EMAILS_ENABLED` no manda avisos de pedidos de semanas atrás.
 - Idempotencia: la misma clave `order-status:{order}:{evento}` va a Resend como
   `Idempotency-Key`, así un envío que murió después de mandar y se retoma al
-  vencer el lease no llega dos veces.
+  vencer el lease no llega dos veces. El cuerpo es el mismo en cada intento (el
+  token de baja sale de la hora en que se encoló la fila), y si Resend responde
+  409 `invalid_idempotent_request` la fila queda `sent`.
 - Destinatario y preferencia se leen al despachar: apagar los avisos frena lo
   que está en cola, y un pedido sin usuario del portal (cliente cargado por el
   admin) queda `skipped`.
 - RLS: el despachador usa su propia sesión con `app.current_role = 'system'`,
   como el barrido de pagos (0034); la política de 0039 deja a `admin`, `system`
-  y al dueño del pedido.
+  y al dueño del pedido. El contexto se fija al empezar cada transacción
+  (`set_config(..., true)` en un hook `after_begin`, `data/system_rls.py`),
+  porque después de cada commit la sesión puede tomar otra conexión del pool.
 - Sin Resend configurado no se toma ninguna fila, para no gastar intentos.
 
 ## Alternativas descartadas

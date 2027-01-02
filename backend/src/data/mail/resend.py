@@ -9,7 +9,12 @@ import logging
 
 import httpx
 
-from domain.email import EmailMessage, EmailSender, MailDeliveryError
+from domain.email import (
+    EmailMessage,
+    EmailSender,
+    MailAlreadySentError,
+    MailDeliveryError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +76,14 @@ class ResendEmailSender(EmailSender):
         except httpx.HTTPError as exc:
             logger.error("Resend no respondió al envío: %s", type(exc).__name__)
             raise MailDeliveryError("Resend no respondió") from exc
+        if (
+            response.status_code == 409
+            and message.idempotency_key
+            and _error_name(response) == "invalid_idempotent_request"
+        ):
+            # Same key, another body: Resend accepted this key before.
+            logger.warning("Resend ya recibió este envío (Idempotency-Key)")
+            raise MailAlreadySentError("ya enviado")
         if response.status_code >= 300:
             # No exponer el body de Resend en logs de producción en detalle.
             logger.error(
@@ -78,3 +91,11 @@ class ResendEmailSender(EmailSender):
                 response.status_code,
             )
             raise MailDeliveryError(f"status {response.status_code}")
+
+
+def _error_name(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    return body.get("name") if isinstance(body, dict) else None
