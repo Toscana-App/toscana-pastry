@@ -123,10 +123,18 @@ describe("Reconciliation", () => {
   });
 
   it("recarga al cambiar el período", async () => {
-    renderWithProviders(<Reconciliation />);
-    await screen.findByText("Coca");
-    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "2026" } });
-    await waitFor(() => expect(h.list).toHaveBeenCalledWith("2026"));
+    // The period options are built from today's date, so the clock is fixed
+    // (docs/testing): 2026 stays one of the options whatever day the test runs.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 5, 15, 12));
+    try {
+      renderWithProviders(<Reconciliation />);
+      await screen.findByText("Coca");
+      fireEvent.change(screen.getByLabelText("Período"), { target: { value: "2026" } });
+      await waitFor(() => expect(h.list).toHaveBeenCalledWith("2026"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("completa en lote los comprobantes completables desde ARCA", async () => {
