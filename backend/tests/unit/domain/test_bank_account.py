@@ -148,3 +148,47 @@ def test_diff_from_nothing_lists_every_field():
     changes = diff_transfer_accounts(None, after)
     assert [field for field, _, _ in changes] == list(TRANSFER_ACCOUNT_FIELDS)
     assert all(old is None for _, old, _ in changes)
+
+
+# Review of #264: only ASCII digits, and the CUIT's check digit.
+
+
+def test_a_cbu_with_fullwidth_or_arabic_digits_is_rejected():
+    import pytest as _pytest
+
+    from domain.bank_account import BankAccountValidationError, validate_cbu
+
+    fullwidth = "".join(chr(ord(d) + 0xFEE0) for d in "2850590909400012345675")
+    arabic = "".join(chr(ord(d) - ord("0") + 0x0660) for d in "2850590909400012345675")
+    for value in (fullwidth, arabic):
+        with _pytest.raises(BankAccountValidationError):
+            validate_cbu(value)
+
+
+def test_the_holder_cuit_needs_ascii_digits_and_a_valid_check_digit():
+    import pytest as _pytest
+
+    from domain.bank_account import BankAccountValidationError, validate_holder_cuit
+
+    assert validate_holder_cuit("20123456786") == "20123456786"
+    for value in (
+        "20123456787",
+        "".join(chr(ord(d) + 0xFEE0) for d in "20123456786"),
+        "2012345678",
+    ):
+        with _pytest.raises(BankAccountValidationError) as exc:
+            validate_holder_cuit(value)
+        assert exc.value.field == "holder_cuit"
+
+
+def test_a_wrong_cuit_check_digit_says_so():
+    import pytest as _pytest
+
+    from domain.bank_account import BankAccountValidationError, validate_holder_cuit
+
+    with _pytest.raises(BankAccountValidationError) as exc:
+        validate_holder_cuit("20123456787")
+    assert (
+        str(exc.value)
+        == "El CUIT del titular no es válido: revisá el dígito verificador"
+    )

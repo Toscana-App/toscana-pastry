@@ -33,5 +33,8 @@ async def seed_transfer_account(
     if admin is None:
         admin = await users.save(User(email=SEED_ADMIN_EMAIL, role=UserRole.ADMIN))
     return await SQLTransferAccountRepository(session).save(
-        account, user_id=admin.id, now=datetime.datetime.now(datetime.UTC)
+        account,
+        user_id=admin.id,
+        user_email=admin.email,
+        now=datetime.datetime.now(datetime.UTC),
     )
