@@ -133,7 +133,7 @@ describe("OrdersPage — cancelación (US-CAN-01)", () => {
   });
 
   it("marks a payment that came in after cancelling", () => {
-    renderWithItems([makeItem({ status: "cancelled", paid: true, cancelled_by: "customer" })]);
+    renderWithItems([makeItem({ status: "cancelled", paid: true, cancelled_by: "customer", paid_after_cancel: true })]);
 
     expect(screen.getByText("Pagado después de cancelar")).toBeInTheDocument();
     expect(screen.getByText("Cancelado por el cliente")).toBeInTheDocument();

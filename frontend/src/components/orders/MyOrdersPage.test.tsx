@@ -22,7 +22,14 @@ vi.mock("@/router/navigation", () => ({
   useRouter: vi.fn(() => ({ push: vi.fn() })),
 }));
 
-import { cancelMyOrder, fetchMyOrderByCode, fetchMyOrders } from "@/services/ordersService";
+import {
+  cancelMyOrder,
+  fetchMyOrderByCode,
+  fetchMyOrders,
+  initOrderPayment,
+} from "@/services/ordersService";
+import { gooeyToast } from "goey-toast";
+import { ApiError } from "@/lib/api";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -325,6 +332,58 @@ describe("MyOrdersPage", () => {
     expect(screen.getByText("Cancelado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pagar con Mercado Pago" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  });
+
+  it("says why a cancelled order can no longer be paid and reloads the list", async () => {
+    const order = makeOrder({ status: "new", payment_method: "mercadopago", payment_status: null });
+    vi.mocked(fetchMyOrders).mockResolvedValue({ orders: [order], total: 1, page: 1, page_size: 10 });
+    vi.mocked(initOrderPayment).mockRejectedValue(
+      new ApiError(409, "order_not_payable", { detail: "order_not_payable" }),
+    );
+    const user = userEvent.setup();
+    render(<MyOrdersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Pagar con Mercado Pago" }));
+
+    await waitFor(() =>
+      expect(gooeyToast.error).toHaveBeenCalledWith("¡Ups! No se pudo iniciar el pago", {
+        description: "Este pedido ya no se puede pagar: se canceló o cambió de estado.",
+      }),
+    );
+    await waitFor(() => expect(fetchMyOrders).toHaveBeenCalledTimes(2));
+  });
+
+  it("lets the reloaded list replace the card's cancel result", async () => {
+    const mine = makeOrder({ id: "o1", code: "PED-001", status: "new", payment_method: "cash" });
+    const other = makeOrder({
+      id: "o2",
+      code: "PED-002",
+      status: "new",
+      payment_method: "mercadopago",
+      payment_status: null,
+    });
+    vi.mocked(fetchMyOrders)
+      .mockResolvedValueOnce({ orders: [mine, other], total: 2, page: 1, page_size: 10 })
+      .mockResolvedValue({
+        orders: [{ ...mine, status: "cancelled", cancelled_by: "admin" }, other],
+        total: 2,
+        page: 1,
+        page_size: 10,
+      });
+    vi.mocked(cancelMyOrder).mockResolvedValue({ ...mine, status: "cancelled", cancelled_by: "customer" });
+    vi.mocked(initOrderPayment).mockRejectedValue(
+      new ApiError(409, "order_not_payable", { detail: "order_not_payable" }),
+    );
+    const user = userEvent.setup();
+    render(<MyOrdersPage />);
+
+    await user.click((await screen.findAllByRole("button", { name: "Cancelar pedido" }))[0]);
+    await user.click(await screen.findByRole("button", { name: "Sí, cancelar" }));
+    expect(await screen.findByText("Cancelaste el pedido.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Pagar con Mercado Pago" }));
+
+    await waitFor(() => expect(screen.queryByText("Cancelaste el pedido.")).not.toBeInTheDocument());
   });
 
   it("shows Cancelación pedida after a request on a paid order", async () => {

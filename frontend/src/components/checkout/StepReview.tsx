@@ -9,6 +9,7 @@ import {
   DataList,
   Flex,
   Heading,
+  Skeleton,
   Stack,
   Text,
   FormatNumber,
@@ -22,6 +23,7 @@ import { toaster } from "@/lib/toaster";
 import { cartLineErrorOf } from "@/services/cartService";
 import { createPortalOrder } from "@/services/ordersService";
 import { pickupSentence } from "@/modules/storefront/service";
+import type { StorefrontState } from "@/modules/storefront/hooks/useStorefront";
 import type { StorefrontInfo } from "@/modules/storefront/types";
 import {
   cartLineName,
@@ -61,8 +63,8 @@ export function StepReview({
   address: AddressSelection | null;
   /** Reached only once a mode is picked, so it is never `null` here. */
   delivery: { date: string; delivery_mode: DeliveryMode };
-  /** Pickup data of the shop, `null` while the admin has not loaded it. */
-  storefront: StorefrontInfo | null;
+  /** Pickup data of the shop; `info: null` while the admin has not loaded it. */
+  storefront: StorefrontState;
   payment: PaymentData;
   cart: CartResponse;
   onBack: () => void;
@@ -70,11 +72,13 @@ export function StepReview({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [windowClosed, setWindowClosed] = useState(false);
+  // A pickup order is confirmed only once the customer saw where to go.
+  const pickupPending = delivery.delivery_mode === "pickup" && storefront.kind !== "ready";
 
   const availableItems = cart.items.filter((item) => item.available !== false);
 
   const confirm = async () => {
-    if (windowClosed || submitting) return;
+    if (windowClosed || pickupPending || submitting) return;
     setSubmitting(true);
     try {
       const payload: PortalOrderPayload = {
@@ -185,9 +189,11 @@ export function StepReview({
           <DataList.Item>
             <DataList.ItemLabel>Dirección</DataList.ItemLabel>
             <DataList.ItemValue>
-              {delivery.delivery_mode === "delivery"
-                ? address?.line || "—"
-                : pickupSentence(storefront)}
+              {delivery.delivery_mode === "delivery" ? (
+                address?.line || "—"
+              ) : (
+                <PickupPlace storefront={storefront} />
+              )}
             </DataList.ItemValue>
           </DataList.Item>
 
@@ -254,7 +260,7 @@ export function StepReview({
           colorPalette="brand"
           onClick={confirm}
           loading={submitting}
-          disabled={windowClosed}
+          disabled={windowClosed || pickupPending}
         >
           Confirmar pedido
         </Button>
@@ -263,10 +269,34 @@ export function StepReview({
   );
 }
 
+/**
+ * Where to pick the order up. While the shop's data loads or fails, it says
+ * so: "we send it by WhatsApp" is only for a shop with no data loaded.
+ */
+function PickupPlace({ storefront }: { storefront: StorefrontState }) {
+  if (storefront.kind === "loading") {
+    return <Skeleton as="span" display="block" h="1.25em" w="80%" />;
+  }
+  if (storefront.kind === "error") {
+    return (
+      <Stack gap={2} align="start" role="status">
+        <Text>No pudimos cargar la dirección de retiro.</Text>
+        <Button variant="outline" size="sm" minH="44px" onClick={storefront.retry}>
+          Reintentar
+        </Button>
+      </Stack>
+    );
+  }
+  return <>{pickupSentence(storefront.info)}</>;
+}
+
 export function CheckoutSuccess({
   order,
+  storefront = null,
 }: {
   order: OrderDetail;
+  /** Pickup data of the shop, for a pickup order. */
+  storefront?: StorefrontInfo | null;
 }) {
   const [uploaded, setUploaded] = useState<OrderDetail | null>(null);
   const current = uploaded?.id === order.id ? uploaded : order;
@@ -284,6 +314,14 @@ export function CheckoutSuccess({
       <Code fontSize="lg" px={3} py={1} translate="no" overflowWrap="anywhere">
         {order.code}
       </Code>
+      <Stack gap={0}>
+        <Text fontWeight="semibold">{DELIVERY_MODE_LABELS[order.delivery_mode]}</Text>
+        <Text fontSize="sm" color="fg.muted">
+          {order.delivery_mode === "pickup"
+            ? pickupSentence(storefront)
+            : order.delivery_address}
+        </Text>
+      </Stack>
       {current.payment_method !== "transfer" && (
         <Text fontSize="sm" color="fg.muted">
           {current.payment_method === "cash"

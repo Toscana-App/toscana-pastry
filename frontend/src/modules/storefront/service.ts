@@ -18,5 +18,7 @@ export async function fetchStorefront(): Promise<StorefrontInfo | null> {
 /** "Retirá tu pedido en {dirección}, {horario}." or the WhatsApp fallback. */
 export function pickupSentence(info: StorefrontInfo | null): string {
   if (!info) return "Te pasamos la dirección por WhatsApp.";
-  return `Retirá tu pedido en ${info.pickup_address}, ${info.pickup_hours}.`;
+  // The admin may end the hours with a period; the sentence adds its own.
+  const hours = info.pickup_hours.trim().replace(/\.+$/, "");
+  return `Retirá tu pedido en ${info.pickup_address}, ${hours}.`;
 }

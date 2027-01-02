@@ -75,6 +75,23 @@ export function orderActionErrorMessage(e: unknown, fallback: string): string {
 /** A cancellation request arrived after the page loaded (409 with this code). */
 const CANCEL_REQUEST_PENDING = "cancel_request_pending";
 
+/** The codes that `PATCH /orders/{id}/paid` sends in `detail` with a 409. */
+const MARK_PAID_CONFLICTS: Record<string, string> = {
+  order_already_paid: "El pedido ya está marcado como pagado.",
+  receipt_required: "Falta el comprobante de la transferencia.",
+  payment_in_progress: "Hay un pago de Mercado Pago en curso para este pedido.",
+};
+
+function markPaidErrorMessage(e: unknown): string {
+  if (e instanceof ApiError && e.status === 409) {
+    const detail = (e.payload as { detail?: unknown } | null)?.detail;
+    if (typeof detail === "string" && detail in MARK_PAID_CONFLICTS) {
+      return MARK_PAID_CONFLICTS[detail];
+    }
+  }
+  return orderActionErrorMessage(e, "No se pudo marcar como pagado");
+}
+
 export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -116,6 +133,16 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
     };
   }, [orderId]);
 
+  // A request that arrived after the page loaded: load the order again so
+  // the notice and its Aceptar / Descartar buttons show up.
+  const reloadOnPendingRequest = useCallback(
+    (e: unknown) => {
+      if (!order || apiErrorCode(e) !== CANCEL_REQUEST_PENDING) return;
+      ordersService.getDetail(order.id).then(setOrder, () => {});
+    },
+    [order],
+  );
+
   const runTransition = useCallback(
     async (status: OrderStatus) => {
       if (!order) return;
@@ -126,16 +153,13 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
         setOrder(updated);
       } catch (e) {
         setActionError(orderActionErrorMessage(e, "La transición falló"));
-        // Load the order again so the request and its buttons show up.
-        if (apiErrorCode(e) === CANCEL_REQUEST_PENDING) {
-          ordersService.getDetail(order.id).then(setOrder, () => {});
-        }
+        reloadOnPendingRequest(e);
       } finally {
         setActionLoading(false);
         setPendingTransition(null);
       }
     },
-    [order],
+    [order, reloadOnPendingRequest],
   );
 
   const sendWhatsApp = useCallback(async () => {
@@ -158,17 +182,12 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
       const result = await ordersService.markPaid(order.id);
       setOrder({ ...order, paid: result.paid });
     } catch (e) {
-      setActionError(
-        e instanceof Error && e.message.includes("409")
-          ? "El pedido ya está marcado como pagado."
-          : e instanceof Error
-            ? e.message
-            : "No se pudo marcar como pagado",
-      );
+      setActionError(markPaidErrorMessage(e));
+      reloadOnPendingRequest(e);
     } finally {
       setActionLoading(false);
     }
-  }, [order]);
+  }, [order, reloadOnPendingRequest]);
 
   const confirmReceipt = useCallback(async () => {
     if (!order) return;
@@ -178,10 +197,11 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
       setOrder(await ordersService.confirmReceipt(order.id));
     } catch (e) {
       setActionError(orderActionErrorMessage(e, "No se pudo confirmar el comprobante"));
+      reloadOnPendingRequest(e);
     } finally {
       setActionLoading(false);
     }
-  }, [order]);
+  }, [order, reloadOnPendingRequest]);
 
   const dismissCancelRequest = useCallback(async () => {
     if (!order) return;
@@ -322,8 +342,11 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
     order.receipt_uploaded &&
     !order.paid &&
     (order.status === "new" || order.status === "confirmed" || order.status === "preparing");
+  // With a pending request the admin first accepts or dismisses it.
   const canConfirmReceipt =
-    receiptPending && (order.status === "new" || order.status === "confirmed");
+    receiptPending &&
+    (order.status === "new" || order.status === "confirmed") &&
+    !hasPendingCancelRequest(order);
   const canDeleteReceipt =
     isTransfer && order.receipt_uploaded && order.status === "delivered";
   const transferSinComprobante = isTransfer && !order.receipt_uploaded;

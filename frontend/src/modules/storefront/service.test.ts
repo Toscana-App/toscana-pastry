@@ -27,6 +27,12 @@ describe("pickupSentence", () => {
     );
   });
 
+  it("does not end in two periods when the hours end in one", () => {
+    expect(pickupSentence({ ...INFO, pickup_hours: "de 9 a 18 h." })).toBe(
+      "Retirá tu pedido en Calle de ejemplo 123, de 9 a 18 h.",
+    );
+  });
+
   it("falls back to WhatsApp without data", () => {
     expect(pickupSentence(null)).toBe("Te pasamos la dirección por WhatsApp.");
   });

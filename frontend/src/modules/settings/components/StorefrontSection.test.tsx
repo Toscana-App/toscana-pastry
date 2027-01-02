@@ -75,6 +75,24 @@ describe("StorefrontSection", () => {
     expect(await screen.findByText("Demasiado largo")).toBeInTheDocument();
   });
 
+  it("clears the backend's error once the field is edited", async () => {
+    service.get.mockResolvedValue(INFO);
+    service.update.mockRejectedValue(
+      new ApiError(422, "Demasiado largo", {
+        detail: [{ loc: ["body", "pickup_hours"], msg: "Demasiado largo" }],
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<StorefrontSection />);
+
+    const hours = await screen.findByDisplayValue(INFO.pickup_hours);
+    await user.click(screen.getByRole("button", SAVE));
+    await screen.findByText("Demasiado largo");
+    await user.type(hours, "x");
+
+    expect(screen.queryByText("Demasiado largo")).not.toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     service.get.mockResolvedValue(INFO);
     const { container } = renderWithProviders(<StorefrontSection />);
