@@ -8,7 +8,7 @@ myOrders = frame {
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
     receipt: "frontend/src/components/orders/ReceiptUploadSection.tsx#ReceiptUploadSection",
     route: "/my-orders",
-    syncedCommit: "034a4f05caa4"
+    syncedCommit: "19cb21582945"
   },
   width: 1280px,
   height: 720px,
