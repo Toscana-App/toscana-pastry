@@ -21,7 +21,7 @@ En el frontend, `m/` es `frontend/src/modules/`, `c/` es `frontend/src/component
 
 | Funcionalidad | API | Dominio | Frontend | Pantalla | Spec |
 |---|---|---|---|---|---|
-| Sesión y cuentas | `auth`, `profile` | `auth/`, `profile.py` | `c/auth`, `c/profile`, `s/authService.ts` | `/login`, `/registro`, `/recuperar`, `/profile` | [p01](../specs/p01_auth.md) |
+| Sesión y cuentas | `auth`, `profile` | `auth/`, `profile.py` | `c/auth`, `c/profile`, `s/authService.ts`, `m/profile` (avisos del pedido por mail) | `/login`, `/registro`, `/recuperar`, `/profile` | [p01](../specs/p01_auth.md) |
 | Alta de cliente y de negocio | `tenant`, `business_applications`, `admin` | `business_application.py` | `m/onboarding`, `c/admin` | `/onboarding/*`, `/admin` | [p01](../specs/p01_auth.md), [ADR 0001](../adr/0001-derive-business-pending-from-application-status.md) |
 | Ingredientes y stock | `ingredients` | `stock.py`, `ingredients_import.py` | `m/ingredients` | `/admin/ingredients` | [p02](../specs/p02_ingredients.md) |
 | Productos, recetas y variantes | `products` | `product_price.py`, `variants.py`, `image_*.py` | `m/products` | `/productos` | [p03](../specs/p03_products_list.md), [p04](../specs/p04_product_detail.md), [p12](../specs/p12_product_media.md) |

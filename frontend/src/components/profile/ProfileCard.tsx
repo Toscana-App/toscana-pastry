@@ -11,7 +11,7 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import { User } from "@/types/auth";
-import { OrderEmailsSwitch } from "./OrderEmailsSwitch";
+import { OrderEmailsSwitch } from "@/modules/profile/components/OrderEmailsSwitch";
 
 interface ProfileCardProps {
   user: User;
