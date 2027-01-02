@@ -350,3 +350,18 @@ class TestCsvPerItem:
         response = await client.get(f"{ORDERS}/export")
         header, row = list(csv.reader(io.StringIO(response.text)))[:2]
         assert dict(zip(header, row, strict=True))["sabor"] == "'=SUMA(A1)"
+
+
+class TestMarkAdminOrderPaid:
+    async def test_admin_order_without_unit_price_can_be_marked_paid(self, client):
+        order = await _create(
+            client, _item("budin", "v-choco", 2), _item("torta", None, 1)
+        )
+
+        response = await client.patch(f"{ORDERS}/{order['id']}/paid")
+
+        assert response.status_code == 200, response.text
+        assert response.json()["paid"] is True
+        stored = (await client.get(f"{ORDERS}/{order['id']}")).json()
+        assert stored["paid"] is True
+        assert stored["total"] == order["total"]
