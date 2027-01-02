@@ -107,7 +107,7 @@ def test_clean_birthdate_rejects_future():
     with pytest.raises(ProfileValidationError):
         clean_birthdate(tomorrow.isoformat())
     with pytest.raises(ProfileValidationError):
-        clean_birthdate("2027-06-01")
+        clean_birthdate("9999-12-31")
 
 
 def test_clean_birthdate_rejects_year_before_1900():
