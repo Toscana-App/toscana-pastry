@@ -63,11 +63,11 @@
     },
     "components/transfer-details.elyx": {
       "sources": [
-        "frontend/src/components/checkout/TransferDetailsCard.tsx",
+        "frontend/src/modules/payments/components/TransferDetailsCard.tsx",
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "1f551f8d43e5e4a7708281c006e114c90d80c7e2"
     },
     "screens/admin-business-applications.elyx": {
       "sources": [
@@ -110,7 +110,7 @@
         "frontend/src/components/checkout/StepDelivery.tsx",
         "frontend/src/components/checkout/StepAddress.tsx"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "cb58697d0cd3b92ea4f38b05a8e09025165e5fdd"
     },
     "screens/hero.elyx": {
       "sources": [

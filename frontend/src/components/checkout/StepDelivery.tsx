@@ -32,10 +32,13 @@ function todayPlus(days: number): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
+const PICKUP_ERROR = "No pudimos cargar la dirección de retiro.";
+
 function PickupDescription({ storefront }: { storefront: StorefrontState }) {
   if (storefront.kind === "loading") {
     return <Skeleton as="span" display="block" h="1.25em" w="80%" />;
   }
+  if (storefront.kind === "error") return <>{PICKUP_ERROR}</>;
   return <>{pickupSentence(storefront.info)}</>;
 }
 
@@ -120,6 +123,16 @@ export function StepDelivery({
             </RadioCard.Item>
           </SimpleGrid>
         </RadioCard.Root>
+        {storefront.kind === "error" ? (
+          <Flex mt={2} gap={3} align="center" wrap="wrap" role="status">
+            <Text fontSize="sm" color="fg.muted">
+              {PICKUP_ERROR}
+            </Text>
+            <Button variant="outline" size="sm" minH="44px" onClick={storefront.retry}>
+              Reintentar
+            </Button>
+          </Flex>
+        ) : null}
         {showErrors && modeMissing ? (
           <Text id={modeErrorId} fontSize="sm" color="fg.error" mt={2}>
             Elegí cómo recibís tu pedido.
