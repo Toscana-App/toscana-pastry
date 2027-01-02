@@ -830,6 +830,43 @@ class TestOrderStatus:
         assert response.status_code == 200
         assert response.json()["customer"]["name"] == "José"
 
+    @pytest.mark.parametrize("field", ["date", "customer_id", "items"])
+    async def test_editar_con_campo_obligatorio_en_null_da_422(
+        self, client: AsyncClient, field: str
+    ):
+        token, _, torta_id, customer_id = await _setup(client)
+        order = await _create_order(client, token, customer_id, torta_id)
+
+        response = await client.patch(
+            f"/api/v1/orders/{order['id']}",
+            json={field: None},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 422, response.text
+        stored = await client.get(
+            f"/api/v1/orders/{order['id']}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert stored.json()["date"] == order["date"]
+        assert stored.json()["customer"]["id"] == customer_id
+
+    async def test_editar_margin_null_vuelve_al_margen_del_negocio(
+        self, client: AsyncClient
+    ):
+        token, _, torta_id, customer_id = await _setup(client)
+        order = await _create_order(
+            client, token, customer_id, torta_id, margin_pct="200"
+        )
+
+        response = await client.patch(
+            f"/api/v1/orders/{order['id']}",
+            json={"margin_pct": None},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["margin_pct"] is None
+        assert response.json()["total"] == 155000
+
 
 class TestOrderFilters:
     async def test_busqueda_toma_comodines_literalmente(self, client):

@@ -4,7 +4,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.v1.money import Money, Pct, Qty
 from api.v1.request_limits import MAX_ADMIN_LIST_ITEMS, MAX_ID_LENGTH
@@ -167,6 +167,14 @@ class OrderUpdate(BaseModel):
     items: Optional[List[OrderItemInput]] = Field(
         default=None, min_length=1, max_length=MAX_ADMIN_LIST_ITEMS
     )
+
+    @field_validator("customer_id", "date", mode="before")
+    @classmethod
+    def _not_null(cls, value: object) -> object:
+        # Omitting a field keeps its value; an explicit null has nothing to keep.
+        if value is None:
+            raise ValueError("no puede ser null")
+        return value
 
 
 class OrderStatusPatch(BaseModel):
