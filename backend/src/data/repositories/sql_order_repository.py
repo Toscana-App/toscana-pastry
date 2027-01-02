@@ -54,6 +54,7 @@ from domain.orders import (
     WeeklyProductTotal,
 )
 from domain.payment_states import PaymentStatus
+from domain.receipt import ReceiptOrderTerminalError
 from domain.repositories import OrderCancellationStore, PaymentExpiryStore
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
@@ -405,10 +406,13 @@ class SQLOrderRepository(PaymentExpiryStore):
         return result.rowcount == 1
 
     async def claim_payment_pending(self, order_id: str) -> bool:
+        # The status is part of the guard: a cancel from another tab between
+        # the route's read and this UPDATE leaves nothing to pay (review #267).
         result = await self.session.execute(
             update(OrderORM)
             .where(
                 OrderORM.id == order_id,
+                OrderORM.status == OrderStatus.NEW.value,
                 OrderORM.paid_at.is_(None),
                 OrderORM.payment_status.is_(None),
             )
@@ -1160,6 +1164,12 @@ def _ingredient_to_domain(orm: IngredientORM):
     )
 
 
+_RECEIPT_TERMINAL_STATUSES = (
+    OrderStatus.DELIVERED.value,
+    OrderStatus.CANCELLED.value,
+)
+
+
 class SQLReceiptVerificationStore(SQLOrderRepository):
     """O5/S4 — persistencia de los use cases de comprobante.
 
@@ -1201,11 +1211,14 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
         size_bytes: int,
         uploaded_at: datetime.datetime,
     ) -> bool:
+        # The terminal statuses are part of the guard: a cancel that commits
+        # first (it holds the row lock) makes this UPDATE match nothing.
         result = await self.session.execute(
             update(OrderORM)
             .where(
                 OrderORM.id == order_id,
                 OrderORM.receipt_file.is_(None),
+                OrderORM.status.notin_(_RECEIPT_TERMINAL_STATUSES),
             )
             .values(
                 receipt_file=file,
@@ -1215,7 +1228,16 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
                 updated_at=datetime.datetime.now(datetime.UTC),
             )
         )
-        return result.rowcount > 0
+        if result.rowcount > 0:
+            return True
+        current = (
+            await self.session.execute(
+                select(OrderORM.status).where(OrderORM.id == order_id)
+            )
+        ).scalar_one_or_none()
+        if current in _RECEIPT_TERMINAL_STATUSES:
+            raise ReceiptOrderTerminalError()
+        return False
 
     async def clear_receipt(self, order_id: str, deleted_at: datetime.datetime) -> None:
         orm = await self.session.get(OrderORM, order_id)
