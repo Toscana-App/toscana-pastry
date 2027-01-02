@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from domain.tags import (
-    TAG_NOT_ALLOWED,
-    ForbiddenTagError,
+    FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_TAG_MESSAGE,
+    FORBIDDEN_VARIANT_NAME_MESSAGE,
     is_forbidden_tag,
     new_forbidden_tags,
     visible_tags,
@@ -38,8 +39,20 @@ def test_visible_tags_drops_only_the_forbidden_ones_in_order():
     ]
 
 
-def test_the_error_carries_the_code():
-    assert str(ForbiddenTagError()) == TAG_NOT_ALLOWED == "tag_not_allowed"
+def test_the_messages_are_spanish_text_the_admin_can_read():
+    # frontend/src/modules/products/forbidden-text.ts shows these same texts.
+    assert FORBIDDEN_TAG_MESSAGE == (
+        "No se puede usar una etiqueta como «Sin TACC» o «Sin gluten»: "
+        "Toscana no tiene la certificación."
+    )
+    assert FORBIDDEN_CATEGORY_MESSAGE == (
+        "La categoría no puede decir «Sin TACC» ni «Sin gluten»: "
+        "Toscana no tiene la certificación."
+    )
+    assert FORBIDDEN_VARIANT_NAME_MESSAGE == (
+        "El nombre del sabor no puede decir «Sin TACC» ni «Sin gluten»: "
+        "Toscana no tiene la certificación."
+    )
 
 
 def test_new_forbidden_tags_ignores_the_ones_already_saved():

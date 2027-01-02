@@ -2,7 +2,13 @@ from typing import Dict, List, Optional, Sequence
 
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Variant
 from domain.pricing import calculate_price
-from domain.tags import ForbiddenTagError, new_forbidden_tags
+from domain.tags import (
+    FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_TAG_MESSAGE,
+    FORBIDDEN_VARIANT_NAME_MESSAGE,
+    is_new_forbidden_text,
+    new_forbidden_tags,
+)
 from domain.variants import VariantDraft
 
 
@@ -32,13 +38,7 @@ def assemble_product(
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
-    # Toscana has no "Sin TACC" certification: no new tag may promise it.
-    # One saved before this rule stays (hidden in the store), so the product
-    # can still be edited.
-    if tags is not None and new_forbidden_tags(
-        tags, existing.tags if existing is not None else ()
-    ):
-        raise ProductValidationError(str(ForbiddenTagError()))
+    _check_gluten_free_claims(tags, category, variants, existing)
     if existing is None:
         name = name or ""
         category = category or ""
@@ -130,6 +130,34 @@ def assemble_product(
     except ValueError as e:
         raise ProductValidationError(str(e)) from e
     return product
+
+
+def _check_gluten_free_claims(
+    tags: Optional[Sequence[str]],
+    category: Optional[str],
+    variants: Optional[Sequence[VariantDraft]],
+    existing: Optional[Product],
+) -> None:
+    """Toscana has no "Sin TACC" certification: nothing new may promise it.
+
+    What was saved before this rule stays (tags are hidden in the store), so
+    the product can still be edited.
+    """
+    if tags is not None and new_forbidden_tags(
+        tags, existing.tags if existing is not None else ()
+    ):
+        raise ProductValidationError(FORBIDDEN_TAG_MESSAGE)
+    if is_new_forbidden_text(
+        category, existing.category if existing is not None else None
+    ):
+        raise ProductValidationError(FORBIDDEN_CATEGORY_MESSAGE)
+    if variants is not None:
+        old_names = (
+            {v.id: v.name for v in existing.variants} if existing is not None else {}
+        )
+        for draft in variants:
+            if is_new_forbidden_text(draft.name, old_names.get(draft.id)):
+                raise ProductValidationError(FORBIDDEN_VARIANT_NAME_MESSAGE)
 
 
 def _line_items(

@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { Badge, Button, CloseButton, Flex, Input, Text } from "@chakra-ui/react";
 import { isForbiddenTag } from "@/modules/shared/forbidden-tags";
-
-/** Toscana has no gluten-free certification, so these tags are refused. */
-export const FORBIDDEN_TAG_MESSAGE =
-  "No se puede usar una etiqueta como «Sin TACC» o «Sin gluten»: Toscana no tiene la certificación.";
+import { FORBIDDEN_TAG_MESSAGE } from "../forbidden-text";
 
 const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 30;

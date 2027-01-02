@@ -1,4 +1,4 @@
-"""Tags that promise absence ("Sin TACC", "Sin gluten") are hidden and refused."""
+"""Tags, categories and flavor names that promise absence of gluten are refused."""
 
 import uuid
 
@@ -17,6 +17,11 @@ from data.repositories.sql_product_repository import SQLProductRepository
 from data.repositories.sql_settings_repository import SQLSettingsRepository
 from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
+from domain.tags import (
+    FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_TAG_MESSAGE,
+    FORBIDDEN_VARIANT_NAME_MESSAGE,
+)
 from main import app
 from session_support import login_as
 
@@ -152,7 +157,7 @@ async def test_a_leftover_forbidden_tag_is_no_filter_chip(client, db_session):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("tag", ["Sin TACC", "sin-gluten", "SIN GLUTEN"])
-async def test_a_new_forbidden_tag_is_a_422_tag_not_allowed(client, db_session, tag):
+async def test_a_new_forbidden_tag_is_a_422_in_spanish(client, db_session, tag):
     product_id = await _product(db_session, "Budín", tags=["Vegano"])
     headers = await _auth(client, "admin@example.com")
     patch = await client.patch(
@@ -161,7 +166,7 @@ async def test_a_new_forbidden_tag_is_a_422_tag_not_allowed(client, db_session, 
         headers=headers,
     )
     assert patch.status_code == 422
-    assert patch.json()["detail"] == "tag_not_allowed"
+    assert patch.json()["detail"] == FORBIDDEN_TAG_MESSAGE
     create = await client.post(
         "/api/v1/products",
         json={
@@ -173,7 +178,7 @@ async def test_a_new_forbidden_tag_is_a_422_tag_not_allowed(client, db_session, 
         headers=headers,
     )
     assert create.status_code == 422
-    assert create.json()["detail"] == "tag_not_allowed"
+    assert create.json()["detail"] == FORBIDDEN_TAG_MESSAGE
 
 
 @pytest.mark.asyncio
@@ -193,3 +198,57 @@ async def test_a_product_with_a_leftover_tag_stays_editable(client, db_session):
     )
     assert removed.status_code == 200
     assert removed.json()["tags"] == ["Vegano"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "category", ["Sin TACC", "Tortas libres de gluten", "Apto celíacos"]
+)
+async def test_a_forbidden_category_is_a_422_in_spanish(client, db_session, category):
+    product_id = await _product(db_session, "Budín")
+    headers = await _auth(client, "admin@example.com")
+    patch = await client.patch(
+        f"/api/v1/products/{product_id}", json={"category": category}, headers=headers
+    )
+    assert patch.status_code == 422
+    assert patch.json()["detail"] == FORBIDDEN_CATEGORY_MESSAGE
+    create = await client.post(
+        "/api/v1/products",
+        json={
+            "name": "Nueva",
+            "category": category,
+            "recipe": [{"ingredient_id": FLOUR, "qty": "1", "unit": "kg"}],
+        },
+        headers=headers,
+    )
+    assert create.status_code == 422
+    assert create.json()["detail"] == FORBIDDEN_CATEGORY_MESSAGE
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "name", ["Sin TACC", "Chocolate sin gluten", "Limón (apto celíacos)"]
+)
+async def test_a_forbidden_flavor_name_is_a_422_in_spanish(client, db_session, name):
+    product_id = await _product(db_session, "Budín")
+    headers = await _auth(client, "admin@example.com")
+    patch = await client.patch(
+        f"/api/v1/products/{product_id}",
+        json={"variants": [{"name": "Vainilla"}, {"name": name}]},
+        headers=headers,
+    )
+    assert patch.status_code == 422
+    assert patch.json()["detail"] == FORBIDDEN_VARIANT_NAME_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_other_categories_and_flavors_are_fine(client, db_session):
+    product_id = await _product(db_session, "Budín")
+    headers = await _auth(client, "admin@example.com")
+    patch = await client.patch(
+        f"/api/v1/products/{product_id}",
+        json={"category": "Budines", "variants": [{"name": "Con gluten"}]},
+        headers=headers,
+    )
+    assert patch.status_code == 200, patch.text
+    assert patch.json()["category"] == "Budines"

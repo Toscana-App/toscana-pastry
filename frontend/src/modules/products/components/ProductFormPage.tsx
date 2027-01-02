@@ -25,7 +25,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EnumSelect } from "@/components/ui/enum-select";
 import { formatCents, centsToPesos } from "@/lib/format";
 import { toaster } from "@/lib/toaster";
-import { ApiError } from "@/lib/api";
 import {
   productFormSchema,
   type ProductFormValues,
@@ -50,19 +49,13 @@ import {
 } from "../hooks/useProductDraft";
 import { useVariantNames } from "../hooks/useVariantNames";
 import { RecipeEditor } from "./RecipeEditor";
-import { FORBIDDEN_TAG_MESSAGE, TagsInput } from "./TagsInput";
+import { forbiddenClaimField } from "../forbidden-text";
+import { TagsInput } from "./TagsInput";
 import { VariantsEditor } from "./VariantsEditor";
 
 interface ProductFormPageProps {
   mode: "create" | "edit";
   productId?: string;
-}
-
-/** 422 `tag_not_allowed`: a tag the shop may not use ("Sin TACC", "Sin gluten"). */
-function isTagNotAllowed(e: unknown): boolean {
-  if (!(e instanceof ApiError) || e.status !== 422) return false;
-  const detail = (e.payload as { detail?: unknown } | null)?.detail;
-  return detail === "tag_not_allowed" || e.message === "tag_not_allowed";
 }
 
 export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
@@ -226,10 +219,12 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
         router.push(`/productos/${created.id}`);
       }
     } catch (e) {
-      if (isTagNotAllowed(e)) {
-        // The backend refuses a new "Sin TACC" / "Sin gluten" tag.
-        setError("tags", { type: "server", message: FORBIDDEN_TAG_MESSAGE });
-        setTab("info");
+      // The backend refuses anything new that promises "Sin TACC": show it
+      // on its own field.
+      const field = forbiddenClaimField(e);
+      if (field && e instanceof Error) {
+        setError(field, { type: "server", message: e.message });
+        setTab(field === "variants" ? "variants" : "info");
         return;
       }
       setServerError(

@@ -2,7 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test-utils";
-import { FORBIDDEN_TAG_MESSAGE, TagsInput } from "./TagsInput";
+import { FORBIDDEN_TAG_MESSAGE } from "../forbidden-text";
+import { TagsInput } from "./TagsInput";
 
 describe("TagsInput", () => {
   it("refuses Sin TACC and Sin gluten", async () => {
