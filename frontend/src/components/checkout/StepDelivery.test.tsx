@@ -150,8 +150,20 @@ describe("StepDelivery (modalidad)", () => {
       <Harness initial={{ date: "", delivery_mode: null }} storefront={{ kind: "error", retry }} />,
     );
 
-    expect(screen.getAllByText("No pudimos cargar la dirección de retiro.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No pudimos cargar la dirección de retiro.")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: /Retiro en el local/ })).not.toHaveAccessibleName(
+      /No pudimos/,
+    );
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("moves focus to the date when the mode is picked and the date is missing", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness initial={{ date: "", delivery_mode: "pickup" }} />);
+
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(screen.getByLabelText("Fecha de retiro")).toHaveFocus();
   });
 });

@@ -165,7 +165,10 @@ export function CheckoutFlow() {
   if (placed) {
     return (
       <Container maxW="2xl" py={10}>
-        <CheckoutSuccess order={placed} />
+        <CheckoutSuccess
+          order={placed}
+          storefront={storefront.kind === "ready" ? storefront.info : null}
+        />
       </Container>
     );
   }
@@ -285,6 +288,12 @@ export function CheckoutFlow() {
                   goNext();
                 }}
                 onBack={goBack}
+                onAddressCreated={(created) =>
+                  setAddresses((current) => [
+                    ...current.filter((a) => a.id !== created.id),
+                    created,
+                  ])
+                }
               />
             )}
 
@@ -304,7 +313,7 @@ export function CheckoutFlow() {
                 contact={contact}
                 address={address}
                 delivery={{ date: delivery.date, delivery_mode: delivery.delivery_mode }}
-                storefront={storefront.kind === "ready" ? storefront.info : null}
+                storefront={storefront}
                 payment={payment}
                 cart={cart}
                 onBack={goBack}

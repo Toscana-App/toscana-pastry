@@ -35,7 +35,7 @@ const defaultAddress: Address = {
 
 function renderStep(addresses: Address[], onNext = vi.fn(), initial = null) {
   render(
-    <StepAddress addresses={addresses} initial={initial} onNext={onNext} onBack={vi.fn()} />,
+    <StepAddress addresses={addresses} initial={initial} onNext={onNext} onBack={vi.fn()} onAddressCreated={vi.fn()} />,
   );
   return onNext;
 }
@@ -99,7 +99,7 @@ describe("StepAddress", () => {
 
   it("has no axe violations", async () => {
     const { container } = render(
-      <StepAddress addresses={[savedAddress, defaultAddress]} initial={null} onNext={vi.fn()} onBack={vi.fn()} />,
+      <StepAddress addresses={[savedAddress, defaultAddress]} initial={null} onNext={vi.fn()} onBack={vi.fn()} onAddressCreated={vi.fn()} />,
     );
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);

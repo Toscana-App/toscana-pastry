@@ -47,11 +47,14 @@ export function StepAddress({
   initial,
   onNext,
   onBack,
+  onAddressCreated,
 }: {
   addresses: Address[];
   initial: AddressSelection | null;
   onNext: (data: AddressSelection) => void;
   onBack: () => void;
+  /** A saved new address joins the list, so it stays picked on the way back. */
+  onAddressCreated: (address: Address) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | "new" | null>(() =>
     initialSelection(addresses, initial),
@@ -88,6 +91,7 @@ export function StepAddress({
         province: data.province || null,
         phone: data.phone || null,
       });
+      onAddressCreated(address);
       onNext({ addressId: address.id, line: addressToLine(address) });
     } catch (error) {
       toaster.create({

@@ -38,7 +38,8 @@ function PickupDescription({ storefront }: { storefront: StorefrontState }) {
   if (storefront.kind === "loading") {
     return <Skeleton as="span" display="block" h="1.25em" w="80%" />;
   }
-  if (storefront.kind === "error") return <>{PICKUP_ERROR}</>;
+  // The error and its retry show once, under the options.
+  if (storefront.kind === "error") return <>Retirás en el local.</>;
   return <>{pickupSentence(storefront.info)}</>;
 }
 
@@ -57,6 +58,7 @@ export function StepDelivery({
 }) {
   const [showErrors, setShowErrors] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
   const modeLabelId = useId();
   const modeErrorId = useId();
 
@@ -72,6 +74,8 @@ export function StepDelivery({
       setShowErrors(true);
       if (modeMissing) {
         groupRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      } else {
+        dateRef.current?.focus();
       }
       return;
     }
@@ -145,6 +149,7 @@ export function StepDelivery({
           {mode === "pickup" ? "Fecha de retiro" : "Fecha de entrega"}
         </Field.Label>
         <Input
+          ref={dateRef}
           type="date"
           name="delivery_date"
           autoComplete="off"
