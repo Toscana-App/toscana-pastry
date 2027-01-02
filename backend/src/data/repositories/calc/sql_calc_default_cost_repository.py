@@ -63,7 +63,9 @@ class SQLCalcDefaultCostRepository:
                 await self.session.execute(
                     select(CalcDefaultCostORM)
                     .where(*filters)
-                    .order_by(func.lower(CalcDefaultCostORM.name))
+                    .order_by(
+                        func.lower(CalcDefaultCostORM.name), CalcDefaultCostORM.id
+                    )
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )

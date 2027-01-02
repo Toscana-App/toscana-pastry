@@ -221,7 +221,10 @@ class SQLCalcProductRepository:
                     await self.session.execute(
                         select(CalcProductORM)
                         .where(*filters)
-                        .order_by(name_order.desc() if dir == "desc" else name_order)
+                        .order_by(
+                            name_order.desc() if dir == "desc" else name_order,
+                            CalcProductORM.id,
+                        )
                         .limit(page_size)
                         .offset((page - 1) * page_size)
                     )

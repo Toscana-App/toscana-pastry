@@ -144,7 +144,7 @@ class SQLProductRepository(ProductRepository):
                 await self.session.execute(
                     select(ProductORM)
                     .where(*filters)
-                    .order_by(func.lower(ProductORM.name))
+                    .order_by(func.lower(ProductORM.name), ProductORM.id)
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )

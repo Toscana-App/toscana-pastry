@@ -124,7 +124,7 @@ class SQLIngredientRepository:
                 await self.session.execute(
                     select(IngredientORM)
                     .where(*filters)
-                    .order_by(func.lower(IngredientORM.name))
+                    .order_by(func.lower(IngredientORM.name), IngredientORM.id)
                     .offset((page - 1) * page_size)
                     .limit(page_size)
                 )
