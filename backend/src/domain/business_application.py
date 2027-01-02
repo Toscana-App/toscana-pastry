@@ -106,6 +106,13 @@ class BusinessApplicationRepository(ABC):
     async def get_by_id(self, application_id: str) -> BusinessApplication | None:
         pass
 
+    async def get_by_id_for_update(
+        self, application_id: str
+    ) -> BusinessApplication | None:
+        """Read the application and hold it until the transaction ends, so two
+        decisions on it run one after the other."""
+        return await self.get_by_id(application_id)
+
     @abstractmethod
     async def list(
         self, status: BusinessApplicationStatus | None

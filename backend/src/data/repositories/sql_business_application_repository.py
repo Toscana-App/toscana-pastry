@@ -66,6 +66,17 @@ class SQLBusinessApplicationRepository(BusinessApplicationRepository):
         orm_app = result.scalars().first()
         return _to_domain(orm_app) if orm_app else None
 
+    async def get_by_id_for_update(
+        self, application_id: str
+    ) -> BusinessApplication | None:
+        result = await self.session.execute(
+            select(BusinessApplicationORM)
+            .where(BusinessApplicationORM.id == application_id)
+            .with_for_update()
+        )
+        orm_app = result.scalars().first()
+        return _to_domain(orm_app) if orm_app else None
+
     async def list(
         self, status: BusinessApplicationStatus | None
     ) -> list[BusinessApplication]:

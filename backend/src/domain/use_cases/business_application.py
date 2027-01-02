@@ -150,7 +150,7 @@ class DecideBusinessApplication:
         self._user_repo = user_repo
 
     async def execute(self, application_id: str, decision: str) -> BusinessApplication:
-        application = await self._application_repo.get_by_id(application_id)
+        application = await self._application_repo.get_by_id_for_update(application_id)
         if application is None:
             raise ApplicationNotFoundError("La solicitud de negocio no existe.")
         if application.status != BusinessApplicationStatus.PENDING:
