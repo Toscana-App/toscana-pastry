@@ -24,6 +24,7 @@ TDD obligatorio. Comandos en [`AGENTS.md`](../../AGENTS.md#commands).
 - **Parte de la suite usa SQLite en memoria.** Ahí no hay RLS, bloqueos ni `statement_timeout`: eso se prueba en Postgres.
   Un tipo exclusivo de Postgres en el modelo rompe esos tests; usar `JSON().with_variant(JSONB(), "postgresql")`.
 - **El reloj se inyecta.** Un test que usa la fecha de hoy falla cerca de la medianoche por la diferencia entre UTC y Argentina.
+  En el frontend, Vitest corre siempre en la zona de Argentina y arranca cada test a las 12:00 del 15/1/2027 (`frontend/src/test-clock.ts`). Un test que necesita otro momento usa `vi.setSystemTime`. Para probar la suite en otro momento o zona: `TEST_NOW=2027-01-01T01:30:00Z TEST_TZ=UTC npm test`.
 - **Servicios externos simulados**; la base, no.
 - **Sesión de prueba** con `login_as`, de `backend/tests/session_support.py`.
 - **Buscar por rol y etiqueta** en el frontend, y limpiar el DOM con `cleanup` en `afterEach`.
