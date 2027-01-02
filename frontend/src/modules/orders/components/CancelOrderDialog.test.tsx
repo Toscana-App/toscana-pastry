@@ -104,7 +104,10 @@ describe("CancelOrderDialog", () => {
 
   it("explains a 409 and offers WhatsApp instead of confirming", async () => {
     cancel.mockImplementation(async () => {
-      throw new ApiError(409, "order_not_cancellable");
+      throw new ApiError(409, "El pedido ya no se puede cancelar.", {
+        code: "order_not_cancellable",
+        detail: "El pedido ya no se puede cancelar.",
+      });
     });
     const user = userEvent.setup();
     const { onConfirmedMeanwhile } = renderDialog();
@@ -152,5 +155,18 @@ describe("buildCancelPayload", () => {
     expect(buildCancelPayload("Cambié la fecha", "x")).toEqual({ reason: "Cambié la fecha" });
     expect(buildCancelPayload("Otro motivo", "  otro  ")).toEqual({ reason: "Otro motivo", note: "otro" });
     expect(buildCancelPayload("Otro motivo", "   ")).toEqual({ reason: "Otro motivo" });
+  });
+
+  it("treats a 409 with another code as a failed try, not as confirmed", async () => {
+    cancel.mockImplementation(async () => {
+      throw new ApiError(409, "Otra cosa.", { code: "no_cancel_request", detail: "Otra cosa." });
+    });
+    const user = userEvent.setup();
+    const { onConfirmedMeanwhile } = renderDialog();
+
+    await user.click(await screen.findByRole("button", { name: "Sí, cancelar" }));
+
+    expect(await screen.findByText("No pudimos cancelar el pedido. Probá de nuevo.")).toBeInTheDocument();
+    expect(onConfirmedMeanwhile).not.toHaveBeenCalled();
   });
 });

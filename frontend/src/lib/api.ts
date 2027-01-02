@@ -23,6 +23,16 @@ function errorIdFrom(payload: unknown): string | null {
     : null;
 }
 
+/**
+ * The stable `code` the backend sends with some errors (409 of a cancellation,
+ * for example). Branch on it, never on the message (react.md).
+ */
+export function apiErrorCode(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const code = (error.payload as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : null;
+}
+
 export class ApiError extends Error {
   /** Support code of an unhandled server error (`error_id`), if any. */
   public readonly errorId: string | null;

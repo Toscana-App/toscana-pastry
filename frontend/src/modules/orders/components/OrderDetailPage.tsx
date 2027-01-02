@@ -19,7 +19,7 @@ import {
 import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatPct, centsToPesos } from "@/lib/format";
-import { ApiError } from "@/lib/api";
+import { ApiError, apiErrorCode } from "@/lib/api";
 import { invoicesService } from "@/modules/invoicing/service";
 import { InvoiceDialog } from "@/modules/invoicing/components/InvoiceDialog";
 import { DeliveryQrSection } from "./delivery_qr_section";
@@ -67,19 +67,13 @@ interface OrderDetailPageProps {
 }
 
 
-/**
- * Message for a failed admin action. A pending cancellation request blocks
- * confirming (409 `cancel_request_pending`): say what to do instead.
- */
+/** Message for a failed admin action: the backend's Spanish `detail`. */
 export function orderActionErrorMessage(e: unknown, fallback: string): string {
-  if (e instanceof ApiError && e.status === 409) {
-    const detail = (e.payload as { detail?: unknown } | null)?.detail;
-    if (detail === "cancel_request_pending" || e.message === "cancel_request_pending") {
-      return "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.";
-    }
-  }
-  return e instanceof Error ? e.message : fallback;
+  return e instanceof Error && e.message ? e.message : fallback;
 }
+
+/** A cancellation request arrived after the page loaded (409 with this code). */
+const CANCEL_REQUEST_PENDING = "cancel_request_pending";
 
 export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
   const { user } = useAuth();
@@ -132,6 +126,10 @@ export function OrderDetailPage({ orderId }: OrderDetailPageProps) {
         setOrder(updated);
       } catch (e) {
         setActionError(orderActionErrorMessage(e, "La transición falló"));
+        // Load the order again so the request and its buttons show up.
+        if (apiErrorCode(e) === CANCEL_REQUEST_PENDING) {
+          ordersService.getDetail(order.id).then(setOrder, () => {});
+        }
       } finally {
         setActionLoading(false);
         setPendingTransition(null);

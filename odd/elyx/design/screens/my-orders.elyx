@@ -5,11 +5,11 @@ import "../components/buttons.elyx" as buttons
 myOrders = frame {
   doc: "Mis pedidos: tarjetas con código, fecha · modalidad (Envío a domicilio / Retiro en el local, DELIVERY_MODE_LABELS), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow, nunca en un pedido cancelado o con solicitud) con botones de 44px. Pedido Nuevo: “Cancelar pedido” (Button ghost colorPalette=red, 44px) separado de las acciones frecuentes (Separator en mobile, a la izquierda en md); abre CancelOrderDialog (alertdialog, foco inicial en Volver, Escape no cierra mientras envía) en dos variantes: “¿Cancelás el pedido {código}?” / “Sí, cancelar” sin pago, y “¿Pedís cancelar el pedido {código}?” / “Pedir cancelación” con pago, con motivo opcional (Me equivoqué al pedir, Cambié la fecha, Otro motivo + nota 0/200). Después: “Cancelaste el pedido.” o “Cancelación pedida” (naranja) con el aviso de devolución por WhatsApp, en la tarjeta con aria-live. Confirmado, En preparación o Listo: “Para cambios, escribinos por WhatsApp.” con el link “Escribir por WhatsApp” (44px). Estados: Nuevo, Confirmado, En preparación, Listo para enviar / Listo para retirar, Entregado, Cancelado. Badges de pago en gris. Un pedido por transferencia en Nuevo y sin comprobante muestra components/transfer-details.elyx (transfer_instructions del backend) arriba de Subir comprobante (ReceiptUploadSection, size lg, ancho completo en mobile). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
   meta: {
-    cancel: "frontend/src/components/orders/CancelOrderDialog.tsx#CancelOrderDialog",
+    cancel: "frontend/src/modules/orders/components/CancelOrderDialog.tsx#CancelOrderDialog",
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
     receipt: "frontend/src/components/orders/ReceiptUploadSection.tsx#ReceiptUploadSection",
     route: "/my-orders",
-    syncedCommit: "21c59675130d"
+    syncedCommit: "ee18e2b2fc99"
   },
   width: 1280px,
   height: 720px,

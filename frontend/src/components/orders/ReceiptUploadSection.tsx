@@ -2,7 +2,7 @@
 
 import { Alert, Box, Button, Stack, Status, Text } from "@chakra-ui/react";
 import { useState } from "react";
-import { TransferDetailsCard } from "@/components/checkout/TransferDetailsCard";
+import { TransferDetailsCard } from "@/modules/payments/components/TransferDetailsCard";
 import { deriveReceiptState } from "@/lib/receiptStatus";
 import type { OrderDetail } from "@/types/orders";
 import { ReceiptUploadDialog } from "./ReceiptUploadDialog";
