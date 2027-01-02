@@ -8,8 +8,7 @@ from domain.tags import (
     FORBIDDEN_NAME_MESSAGE,
     FORBIDDEN_TAG_MESSAGE,
     FORBIDDEN_VARIANT_NAME_MESSAGE,
-    is_new_forbidden_text,
-    new_forbidden_tags,
+    is_forbidden_tag,
 )
 from domain.variants import VariantDraft
 
@@ -40,7 +39,7 @@ def assemble_product(
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
-    _check_gluten_free_claims(name, description, tags, category, variants, existing)
+    _check_gluten_free_claims(name, description, tags, category, variants)
     if existing is None:
         name = name or ""
         category = category or ""
@@ -140,34 +139,18 @@ def _check_gluten_free_claims(
     tags: Optional[Sequence[str]],
     category: Optional[str],
     variants: Optional[Sequence[VariantDraft]],
-    existing: Optional[Product],
 ) -> None:
-    """Toscana has no "Sin TACC" certification: nothing new may promise it.
-
-    What was saved before this rule stays (tags are hidden in the store), so
-    the product can still be edited.
-    """
-    if tags is not None and new_forbidden_tags(
-        tags, existing.tags if existing is not None else ()
-    ):
-        raise ProductValidationError(FORBIDDEN_TAG_MESSAGE)
-    if is_new_forbidden_text(name, existing.name if existing is not None else None):
+    """Toscana has no "Sin TACC" certification: no text may promise it."""
+    if name is not None and is_forbidden_tag(name):
         raise ProductValidationError(FORBIDDEN_NAME_MESSAGE)
-    if is_new_forbidden_text(
-        description, existing.description if existing is not None else None
-    ):
+    if description is not None and is_forbidden_tag(description):
         raise ProductValidationError(FORBIDDEN_DESCRIPTION_MESSAGE)
-    if is_new_forbidden_text(
-        category, existing.category if existing is not None else None
-    ):
+    if category is not None and is_forbidden_tag(category):
         raise ProductValidationError(FORBIDDEN_CATEGORY_MESSAGE)
-    if variants is not None:
-        old_names = (
-            {v.id: v.name for v in existing.variants} if existing is not None else {}
-        )
-        for draft in variants:
-            if is_new_forbidden_text(draft.name, old_names.get(draft.id)):
-                raise ProductValidationError(FORBIDDEN_VARIANT_NAME_MESSAGE)
+    if tags is not None and any(is_forbidden_tag(tag) for tag in tags):
+        raise ProductValidationError(FORBIDDEN_TAG_MESSAGE)
+    if variants is not None and any(is_forbidden_tag(v.name) for v in variants):
+        raise ProductValidationError(FORBIDDEN_VARIANT_NAME_MESSAGE)
 
 
 def _line_items(

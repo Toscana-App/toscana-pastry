@@ -184,17 +184,16 @@ async def test_a_new_forbidden_tag_is_a_422_in_spanish(client, db_session, tag):
 
 
 @pytest.mark.asyncio
-async def test_a_product_with_a_leftover_tag_stays_editable(client, db_session):
+async def test_a_leftover_forbidden_tag_must_go_before_saving(client, db_session):
     product_id = await _product(db_session, "Vieja", tags=["Sin TACC", "Vegano"])
     headers = await _auth(client, "admin@example.com")
-    patch = await client.patch(
+    kept = await client.patch(
         f"/api/v1/products/{product_id}",
-        json={"name": "Vieja renovada", "tags": ["Sin TACC", "Vegano", "Keto"]},
+        json={"name": "Vieja renovada", "tags": ["Sin TACC", "Vegano"]},
         headers=headers,
     )
-    assert patch.status_code == 200, patch.text
-    # The admin still sees it, so it can be removed by hand.
-    assert patch.json()["tags"] == ["Sin TACC", "Vegano", "Keto"]
+    assert kept.status_code == 422
+    assert kept.json()["detail"] == FORBIDDEN_TAG_MESSAGE
     removed = await client.patch(
         f"/api/v1/products/{product_id}", json={"tags": ["Vegano"]}, headers=headers
     )

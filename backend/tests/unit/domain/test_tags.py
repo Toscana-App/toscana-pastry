@@ -12,7 +12,6 @@ from domain.tags import (
     FORBIDDEN_TAG_MESSAGE,
     FORBIDDEN_VARIANT_NAME_MESSAGE,
     is_forbidden_tag,
-    new_forbidden_tags,
     visible_tags,
 )
 
@@ -63,11 +62,3 @@ def test_the_messages_are_spanish_text_the_admin_can_read():
         "El nombre del sabor no puede decir «Sin TACC» ni «Sin gluten»: "
         "Toscana no tiene la certificación."
     )
-
-
-def test_new_forbidden_tags_ignores_the_ones_already_saved():
-    assert new_forbidden_tags(["Vegano", "sin tacc"], existing=["Sin T.A.C.C."]) == []
-    assert new_forbidden_tags(["Vegano", "Sin gluten"], existing=["Sin TACC"]) == [
-        "Sin gluten"
-    ]
-    assert new_forbidden_tags(["Sin TACC"]) == ["Sin TACC"]
