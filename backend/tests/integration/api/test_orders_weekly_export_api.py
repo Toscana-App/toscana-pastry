@@ -10,14 +10,21 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.v1.auth.dependencies import get_user_repository
+from api.v1.orders.dependencies import get_now
 from api.v1.orders.router import get_order_repository
 from data.db import get_db
 from data.models import BudgetItemORM, BudgetORM, CustomerORM, OrderItemORM, OrderORM
 from data.repositories.sql_order_repository import SQLOrderRepository
 from data.repositories.sql_user_repository import SQLUserRepository
+from domain.dates import local_today
 from domain.models import User, UserRole
 from main import app
 from session_support import login_as
+
+# Monday 01:30 UTC is still Sunday in Argentina (ART): the default week is the
+# ISO week of the ART date (Mon 2026-03-02 to Sun 2026-03-08). A fixed clock on
+# that edge keeps these tests independent of when and where they run.
+FIXED_NOW = datetime.datetime(2026, 3, 9, 1, 30, tzinfo=datetime.UTC)
 
 ORDER_SNAPSHOT = {
     "lines": [],
@@ -47,6 +54,7 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_user_repository] = override_get_user_repository
     app.dependency_overrides[get_order_repository] = override_get_order_repository
+    app.dependency_overrides[get_now] = lambda: FIXED_NOW
     await SQLUserRepository(db_session).save(
         User(email="admin@example.com", role=UserRole.ADMIN)
     )
@@ -181,7 +189,7 @@ async def _seed_budget(
 
 
 def _this_week():
-    today = datetime.date.today()
+    today = local_today(FIXED_NOW)
     monday = today - datetime.timedelta(days=today.weekday())
     return monday, monday + datetime.timedelta(days=6)
 
@@ -750,3 +758,13 @@ async def test_budgets_export_csv_neutralizes_formulas(client, db_session):
     assert by_column["seq"] == "#00042"
     assert by_column["total_venta"] == "$4.520,00"
     assert by_column["iva"] == "$949,20"
+
+
+@pytest.mark.asyncio
+async def test_weekly_default_week_follows_the_argentina_date(client, db_session):
+    token = await _admin_token(client)
+    response = await client.get(
+        "/api/v1/orders/weekly", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["week"] == {"from": "2026-03-02", "to": "2026-03-08"}
