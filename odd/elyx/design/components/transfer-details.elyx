@@ -7,7 +7,7 @@ export transferDetailsCard = frame {
   meta: {
     code: "frontend/src/modules/payments/components/TransferDetailsCard.tsx#TransferDetailsCard",
     props: "bg=bg.panel borderColor=border rounded=lg p=4",
-    syncedCommit: "1f551f8d43e5"
+    syncedCommit: "dcf1f9ed21bf"
   },
   left: 0px,
   top: 0px,
