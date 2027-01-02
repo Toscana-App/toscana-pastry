@@ -5,7 +5,9 @@
 -- changed field, written in the same commit as the change (ADR 0003), so a
 -- change of the destination account is always traceable.
 -- No secrets and no real account data here: the admin loads the values.
--- No RLS: every signed-in customer reads it at checkout (decision 2).
+-- RLS: every signed-in role reads the account at checkout (decision 2), but
+-- only app.current_role = 'admin' writes it or reads its change log: the
+-- destination account is the most sensitive value for fraud (review of #264).
 -- Target: PostgreSQL. Run once per database, as superuser, before deploying the
 -- code. Idempotent.
 -- (Fresh databases get it from Base.metadata.create_all; this script is for
@@ -49,6 +51,37 @@ BEGIN
 END
 $$;
 
+ALTER TABLE transfer_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transfer_accounts FORCE ROW LEVEL SECURITY;
+ALTER TABLE transfer_account_changes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transfer_account_changes FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS policy_read_transfer_accounts ON transfer_accounts;
+CREATE POLICY policy_read_transfer_accounts ON transfer_accounts
+    FOR SELECT TO toscana_app
+    USING (current_setting('app.current_role', true) IN ('admin', 'customer', 'negocio'));
+
+DROP POLICY IF EXISTS policy_admin_insert_transfer_accounts ON transfer_accounts;
+CREATE POLICY policy_admin_insert_transfer_accounts ON transfer_accounts
+    FOR INSERT TO toscana_app
+    WITH CHECK (current_setting('app.current_role', true) = 'admin');
+
+DROP POLICY IF EXISTS policy_admin_update_transfer_accounts ON transfer_accounts;
+CREATE POLICY policy_admin_update_transfer_accounts ON transfer_accounts
+    FOR UPDATE TO toscana_app
+    USING (current_setting('app.current_role', true) = 'admin')
+    WITH CHECK (current_setting('app.current_role', true) = 'admin');
+
+DROP POLICY IF EXISTS policy_admin_transfer_account_changes ON transfer_account_changes;
+CREATE POLICY policy_admin_transfer_account_changes ON transfer_account_changes
+    FOR ALL TO toscana_app
+    USING (current_setting('app.current_role', true) = 'admin')
+    WITH CHECK (current_setting('app.current_role', true) = 'admin');
+
 -- === downgrade (commented) ===
+-- DROP POLICY IF EXISTS policy_admin_transfer_account_changes ON transfer_account_changes;
+-- DROP POLICY IF EXISTS policy_admin_update_transfer_accounts ON transfer_accounts;
+-- DROP POLICY IF EXISTS policy_admin_insert_transfer_accounts ON transfer_accounts;
+-- DROP POLICY IF EXISTS policy_read_transfer_accounts ON transfer_accounts;
 -- DROP TABLE IF EXISTS transfer_account_changes;
 -- DROP TABLE IF EXISTS transfer_accounts;
