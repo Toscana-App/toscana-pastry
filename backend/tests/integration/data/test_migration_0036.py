@@ -146,3 +146,95 @@ async def test_postgres_upgrade_is_idempotent_and_the_log_is_append_only():
                 await conn.execute("DROP ROLE IF EXISTS toscana_app")
         finally:
             await conn.close()
+
+
+APP_PASSWORD = "toscana_app_password"  # same as the other RLS suites
+RLS_DB = "toscana_mig0036_rls_test"
+
+
+async def _connect(database: str, user: str = "", password: str = ""):
+    return await asyncpg.connect(
+        user=user or URL.username,
+        password=password or URL.password,
+        host=URL.host,
+        port=URL.port,
+        database=database,
+    )
+
+
+@pytest.mark.xdist_group(CLUSTER_GROUP)
+async def test_rls_lets_every_role_read_and_only_the_admin_write():
+    """Review of #264: the destination account is the most sensitive value."""
+    admin = await _connect("postgres")
+    try:
+        await admin.execute(f'DROP DATABASE IF EXISTS "{RLS_DB}"')
+        await admin.execute(f'CREATE DATABASE "{RLS_DB}"')
+        role_created = not await admin.fetchval(
+            "SELECT 1 FROM pg_roles WHERE rolname = 'toscana_app'"
+        )
+        if role_created:
+            await admin.execute(
+                f"CREATE ROLE toscana_app LOGIN PASSWORD '{APP_PASSWORD}'"
+            )
+        else:
+            await admin.execute(
+                f"ALTER ROLE toscana_app LOGIN PASSWORD '{APP_PASSWORD}'"
+            )
+    finally:
+        await admin.close()
+    owner = await _connect(RLS_DB)
+    try:
+        await owner.execute(
+            "CREATE TABLE users (id VARCHAR PRIMARY KEY);"
+            "INSERT INTO users VALUES ('admin-1');"
+            "GRANT SELECT ON users TO toscana_app;"
+        )
+        await owner.execute(_upgrade_sql())
+        await owner.execute(
+            "INSERT INTO transfer_accounts (alias, cbu, holder_name, bank_name,"
+            " holder_cuit, updated_at) VALUES ('toscana.pasteleria',"
+            " '2850590909400012345675', 'Toscana SRL', 'Banco', '20123456786', now())"
+        )
+    finally:
+        await owner.close()
+
+    app = await _connect(RLS_DB, "toscana_app", APP_PASSWORD)
+
+    async def as_role(role: str) -> None:
+        await app.execute("SELECT set_config('app.current_role', $1, false)", role)
+
+    change = (
+        "INSERT INTO transfer_account_changes (id, changed_at, field, new_value)"
+        " VALUES ($1, now(), 'cbu', 'x')"
+    )
+    try:
+        for role in ("customer", "negocio", "admin"):
+            await as_role(role)
+            assert await app.fetchval("SELECT count(*) FROM transfer_accounts") == 1
+        for role in ("customer", "negocio", "system", ""):
+            await as_role(role)
+            updated = await app.execute("UPDATE transfer_accounts SET alias = 'otro'")
+            assert updated == "UPDATE 0"
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await app.execute(change, f"c-{role or 'none'}")
+            assert (
+                await app.fetchval("SELECT count(*) FROM transfer_account_changes") == 0
+            )
+        await as_role("")
+        assert await app.fetchval("SELECT count(*) FROM transfer_accounts") == 0
+        await as_role("admin")
+        assert (
+            await app.execute("UPDATE transfer_accounts SET alias = 'nuevo.alias'")
+            == "UPDATE 1"
+        )
+        await app.execute(change, "c-admin")
+        assert await app.fetchval("SELECT count(*) FROM transfer_account_changes") == 1
+    finally:
+        await app.close()
+        admin = await _connect("postgres")
+        try:
+            await admin.execute(f'DROP DATABASE IF EXISTS "{RLS_DB}"')
+            if role_created:
+                await admin.execute("DROP ROLE IF EXISTS toscana_app")
+        finally:
+            await admin.close()
