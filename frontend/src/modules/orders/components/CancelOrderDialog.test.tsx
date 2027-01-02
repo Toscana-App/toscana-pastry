@@ -102,11 +102,11 @@ describe("CancelOrderDialog", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("explains a 409 and offers WhatsApp instead of confirming", async () => {
+  it("explains a 409 with the backend's reason, offers WhatsApp and focuses it", async () => {
     cancel.mockImplementation(async () => {
-      throw new ApiError(409, "El pedido ya no se puede cancelar.", {
+      throw new ApiError(409, "Toscana ya canceló este pedido.", {
         code: "order_not_cancellable",
-        detail: "El pedido ya no se puede cancelar.",
+        detail: "Toscana ya canceló este pedido.",
       });
     });
     const user = userEvent.setup();
@@ -114,12 +114,10 @@ describe("CancelOrderDialog", () => {
 
     await user.click(await screen.findByRole("button", { name: "Sí, cancelar" }));
 
-    expect(
-      await screen.findByText(
-        "Toscana ya confirmó este pedido, así que no se puede cancelar desde acá. Escribinos por WhatsApp.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Escribir por WhatsApp" })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Toscana ya canceló este pedido. Escribinos por WhatsApp.",
+    );
+    expect(screen.getByRole("link", { name: "Escribir por WhatsApp" })).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Sí, cancelar" })).not.toBeInTheDocument();
     expect(onConfirmedMeanwhile).toHaveBeenCalledTimes(1);
   });

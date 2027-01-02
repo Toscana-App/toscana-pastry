@@ -11,7 +11,7 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { PORTAL_CONTACT } from "@/components/portal/PortalFooter";
 import { apiErrorCode } from "@/lib/api";
@@ -75,6 +75,14 @@ export function CancelOrderDialog({
   const reason = useWatch({ control, name: "reason" });
   const note = useWatch({ control, name: "note" });
   const [failure, setFailure] = useState<Failure>(null);
+  // The backend says why: confirmed, or already cancelled by Toscana.
+  const [notCancellableReason, setNotCancellableReason] = useState("");
+  const whatsappRef = useRef<HTMLAnchorElement>(null);
+
+  // The Cancel button is gone after a 409: the way out gets the focus.
+  useEffect(() => {
+    if (failure === "confirmed") whatsappRef.current?.focus();
+  }, [failure]);
   const reasonLabelId = useId();
   const noteCountId = useId();
 
@@ -96,6 +104,7 @@ export function CancelOrderDialog({
       reset(EMPTY_FORM);
     } catch (error) {
       if (apiErrorCode(error) === ORDER_NOT_CANCELLABLE) {
+        setNotCancellableReason(error instanceof Error ? error.message : "");
         setFailure("confirmed");
         onConfirmedMeanwhile();
       } else {
@@ -182,8 +191,8 @@ export function CancelOrderDialog({
 
               {failure === "confirmed" && (
                 <Text color="fg.error" role="alert">
-                  Toscana ya confirmó este pedido, así que no se puede cancelar
-                  desde acá. Escribinos por WhatsApp.
+                  {notCancellableReason || "Este pedido ya no se puede cancelar desde acá."}{" "}
+                  Escribinos por WhatsApp.
                 </Text>
               )}
               {failure === "network" && (
@@ -210,7 +219,12 @@ export function CancelOrderDialog({
             </Button>
             {failure === "confirmed" ? (
               <Button asChild colorPalette="brand" minH="48px">
-                <Link href={PORTAL_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <Link
+                  ref={whatsappRef}
+                  href={PORTAL_CONTACT.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Escribir por WhatsApp
                 </Link>
               </Button>

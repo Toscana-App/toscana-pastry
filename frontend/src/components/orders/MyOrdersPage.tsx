@@ -38,6 +38,7 @@ import {
   OrderDetail,
   orderItemName,
 } from "@/types/orders";
+import { orderConflictMessage } from "@/modules/orders/conflicts";
 
 const PAGE_SIZE = 10;
 
@@ -151,9 +152,12 @@ function OrderCard({
   order: OrderDetail;
   onPaidChange: () => void;
 }) {
-  // The cancel response replaces the listed order until the list reloads.
-  const [cancelled, setCancelled] = useState<OrderDetail | null>(null);
-  const order = cancelled?.id === listed.id ? cancelled : listed;
+  // The cancel response replaces the listed order until the list reloads:
+  // a reloaded list brings a new object, and from then on it wins.
+  const [cancelled, setCancelled] = useState<{ order: OrderDetail; over: OrderDetail } | null>(
+    null,
+  );
+  const order = cancelled?.over === listed ? cancelled.order : listed;
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const codeRef = useRef<HTMLParagraphElement>(null);
@@ -195,9 +199,12 @@ function OrderCard({
       });
       onPaidChange();
     } catch (error) {
+      const conflict = orderConflictMessage(error);
+      // The order changed in another tab: reload so the card shows it.
+      if (conflict) onPaidChange();
       gooeyToast.error("¡Ups! No se pudo iniciar el pago", {
         description:
-          error instanceof Error ? error.message : "Intentá de nuevo.",
+          conflict ?? (error instanceof Error ? error.message : "Intentá de nuevo."),
       });
     } finally {
       setPaying(false);
@@ -231,7 +238,7 @@ function OrderCard({
   const needsReview = cancelNeedsReview(order);
   const canCancel = order.status === "new" && !order.cancel_requested;
   const outcome =
-    cancelled?.id === order.id
+    cancelled?.over === listed
       ? order.status === "cancelled"
         ? "Cancelaste el pedido."
         : "Recibimos tu solicitud de cancelación. Como ya pagaste, te escribimos por WhatsApp para coordinar la devolución."
@@ -275,7 +282,11 @@ function OrderCard({
           <Flex gap={2} align="center" flexWrap="wrap">
             <PaymentBadge order={order} />
           </Flex>
-          <ReceiptUploadSection order={order} onUpdated={() => onPaidChange()} />
+          <ReceiptUploadSection
+            order={order}
+            onUpdated={() => onPaidChange()}
+            onOrderChanged={onPaidChange}
+          />
           <Money value={order.total} fontWeight="bold" />
 
           {expanded && !detail && loadingDetail && (
@@ -391,7 +402,7 @@ function OrderCard({
           onOpenChange={setCancelOpen}
           finalFocusEl={() => cancelButtonRef.current}
           onCancelled={(updated) => {
-            setCancelled(updated);
+            setCancelled({ order: updated, over: listed });
             // The cancel button is gone: the code is where the card's news starts.
             requestAnimationFrame(() => codeRef.current?.focus());
           }}

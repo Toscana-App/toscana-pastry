@@ -10,9 +10,12 @@ import { ReceiptUploadDialog } from "./ReceiptUploadDialog";
 export function ReceiptUploadSection({
   order,
   onUpdated,
+  onOrderChanged,
 }: {
   order: OrderDetail;
   onUpdated?: (order: OrderDetail) => void;
+  /** The order changed elsewhere (for example cancelled): reload it. */
+  onOrderChanged?: () => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const state = deriveReceiptState(order);
@@ -66,6 +69,7 @@ export function ReceiptUploadSection({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onUploaded={(updated) => onUpdated?.(updated)}
+        onOrderChanged={onOrderChanged}
       />
     </Stack>
   );

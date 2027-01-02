@@ -348,10 +348,78 @@ describe("OrderDetailPage — solicitud de cancelación (US-CAN-01)", () => {
   });
 
   it("marks a payment that came in after cancelling", async () => {
-    renderDetail(makeOrder("cancelled", { paid: true, cancelled_by: "customer" }));
+    renderDetail(
+      makeOrder("cancelled", { paid: true, cancelled_by: "customer", paid_after_cancel: true }),
+    );
 
     expect(await screen.findAllByText("Pagado después de cancelar")).not.toHaveLength(0);
     expect(screen.getByText("Cancelado por el cliente")).toBeInTheDocument();
+  });
+
+  it("does not say paid after cancelling when the payment came first", async () => {
+    renderDetail(
+      makeOrder("cancelled", {
+        paid: true,
+        cancelled_by: "admin",
+        cancel_requested: true,
+        paid_after_cancel: false,
+      }),
+    );
+
+    await screen.findAllByText("Cancelado a pedido del cliente");
+    expect(screen.queryByText("Pagado después de cancelar")).not.toBeInTheDocument();
+  });
+
+  it("reloads the order on a 409 cancel_request_pending when confirming the receipt", async () => {
+    const detail =
+      "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.";
+    vi.mocked(ordersService.confirmReceipt).mockRejectedValue(
+      new ApiError(409, detail, { code: "cancel_request_pending", detail }),
+    );
+    vi.mocked(ordersService.getDetail)
+      .mockResolvedValueOnce(makeOrder("new", { payment_method: "transfer", receipt_uploaded: true }))
+      .mockResolvedValueOnce(requested());
+    render(<OrderDetailPage orderId="o1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar comprobante" }));
+
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Descartar solicitud" })).toBeInTheDocument();
+  });
+
+  it("reloads the order on a 409 cancel_request_pending when marking it paid", async () => {
+    const detail =
+      "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.";
+    vi.mocked(ordersService.markPaid).mockRejectedValue(
+      new ApiError(409, detail, { code: "cancel_request_pending", detail }),
+    );
+    vi.mocked(ordersService.getDetail)
+      .mockResolvedValueOnce(makeOrder("new"))
+      .mockResolvedValueOnce(requested());
+    render(<OrderDetailPage orderId="o1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Marcar pagado" }));
+
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Descartar solicitud" })).toBeInTheDocument();
+  });
+
+  it("says in Spanish that the order is already paid", async () => {
+    vi.mocked(ordersService.markPaid).mockRejectedValue(
+      new ApiError(409, "order_already_paid", { detail: "order_already_paid" }),
+    );
+    renderDetail(makeOrder("new"));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Marcar pagado" }));
+
+    expect(await screen.findByText("El pedido ya está marcado como pagado.")).toBeInTheDocument();
+  });
+
+  it("hides Confirmar comprobante while a cancellation request waits", async () => {
+    renderDetail({ ...requested(), payment_method: "transfer", receipt_uploaded: true });
+
+    await screen.findByRole("button", { name: "Descartar solicitud" });
+    expect(screen.queryByRole("button", { name: "Confirmar comprobante" })).not.toBeInTheDocument();
   });
 
   it("names an accepted request as cancelled at the customer's request", async () => {
