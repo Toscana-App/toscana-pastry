@@ -148,7 +148,7 @@ async def test_d9_patch_invalid_calendar_birthdate_returns_422(client):
 async def test_d10_patch_future_birthdate_returns_422(client):
     headers = await _auth(client, "profile-d10@example.com")
     response = await client.patch(
-        PROFILE_PATH, json={"birthdate": "2027-06-01"}, headers=headers
+        PROFILE_PATH, json={"birthdate": "9999-12-31"}, headers=headers
     )
     assert response.status_code == 422
 

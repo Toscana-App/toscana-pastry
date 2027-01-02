@@ -963,9 +963,11 @@ async def preview_order(
 _WEEK_ISO_RE = re.compile(r"^(\d{4})-W(\d{1,2})$")
 
 
-def _parse_week(week: Optional[str]) -> Tuple[datetime.date, datetime.date]:
+def _parse_week(
+    week: Optional[str], now: datetime.datetime
+) -> Tuple[datetime.date, datetime.date]:
     if week is None or not week.strip():
-        ref = local_today()
+        ref = local_today(now)
     else:
         w = week.strip().upper()
         m = _WEEK_ISO_RE.match(w)
@@ -1094,9 +1096,10 @@ _WEEKLY_STATUSES = ("confirmed", "preparing", "pending_delivery", "delivered")
 async def weekly_summary(
     week: Optional[str] = Query(default=None, max_length=10),
     repo: OrderRepository = Depends(get_order_repository),
+    now: datetime.datetime = Depends(get_now),
     _admin: User = Depends(require_admin),
 ):
-    monday, sunday = _parse_week(week)
+    monday, sunday = _parse_week(week, now)
     orders: List[P6Order] = []
     for st in _WEEKLY_STATUSES:
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
@@ -1142,11 +1145,12 @@ async def weekly_summary(
 async def weekly_summary_pdf(
     week: Optional[str] = Query(default=None, max_length=10),
     repo: OrderRepository = Depends(get_order_repository),
+    now: datetime.datetime = Depends(get_now),
     settings_repo: SettingsRepository = Depends(get_settings_repository),
     pdf: PdfClient = Depends(get_pdf_client),
     _admin: User = Depends(require_admin),
 ):
-    monday, sunday = _parse_week(week)
+    monday, sunday = _parse_week(week, now)
     orders: List[P6Order] = []
     for st in ("confirmed", "preparing", "pending_delivery", "delivered"):
         orders.extend(await _fetch_all_orders(repo, st, monday, sunday, None))
