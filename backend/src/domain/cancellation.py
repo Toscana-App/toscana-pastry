@@ -38,11 +38,27 @@ class CancellationError(ValueError):
     """Base of the cancellation errors; the message is Spanish."""
 
 
+_NOT_CANCELLABLE_CONFIRMED = (
+    "Toscana ya confirmó este pedido, así que no se puede cancelar desde acá."
+)
+_NOT_CANCELLABLE_MESSAGES: dict[str, str] = {
+    "delivered": "Este pedido ya se entregó, así que no se puede cancelar.",
+    "cancelled:admin": "Toscana canceló este pedido.",
+    "cancelled:system": (
+        "Este pedido ya se canceló porque venció el plazo para pagarlo."
+    ),
+    "cancelled:customer": "Ya cancelaste este pedido.",
+}
+
+
 class OrderNotCancellableError(CancellationError):
-    def __init__(self) -> None:
-        super().__init__(
-            "Toscana ya confirmó este pedido, así que no se puede cancelar desde acá."
-        )
+    """The message follows the order's real state (review of #267)."""
+
+    def __init__(
+        self, status: str | None = None, cancelled_by: str | None = None
+    ) -> None:
+        key = f"{status}:{cancelled_by}" if status == "cancelled" else str(status)
+        super().__init__(_NOT_CANCELLABLE_MESSAGES.get(key, _NOT_CANCELLABLE_CONFIRMED))
 
 
 class CancelValidationError(CancellationError):

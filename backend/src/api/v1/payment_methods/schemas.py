@@ -4,7 +4,7 @@ import datetime
 from collections.abc import Callable
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from pydantic_core import PydanticCustomError
 
 from domain.bank_account import (
@@ -22,6 +22,15 @@ from domain.bank_account import (
 MAX_CBU_INPUT_LENGTH = 30
 MAX_ALIAS_INPUT_LENGTH = 40
 MAX_CUIT_INPUT_LENGTH = 20
+# Room for surrounding spaces; the domain trims and checks 100.
+MAX_NAME_INPUT_LENGTH = MAX_NAME_LENGTH + 20
+_INPUT_LIMITS: dict[str, int] = {
+    "alias": MAX_ALIAS_INPUT_LENGTH,
+    "cbu": MAX_CBU_INPUT_LENGTH,
+    "holder_name": MAX_NAME_INPUT_LENGTH,
+    "bank_name": MAX_NAME_INPUT_LENGTH,
+    "holder_cuit": MAX_CUIT_INPUT_LENGTH,
+}
 
 # Same values as domain.order.PaymentMethod.
 PaymentMethodName = Literal["mercadopago", "cash", "transfer"]
@@ -39,11 +48,29 @@ def _domain_check(check: Callable[[str], str], value: str) -> str:
 class TransferAccountInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # max_length bounds the raw input (and the schema). The "before"
+    # validators below run first and answer a long value in Spanish, so the
+    # English Pydantic message never reaches the form (review of #264).
     alias: str = Field(max_length=MAX_ALIAS_INPUT_LENGTH)
     cbu: str = Field(max_length=MAX_CBU_INPUT_LENGTH)
-    holder_name: str = Field(max_length=MAX_NAME_LENGTH + 20)
-    bank_name: str = Field(max_length=MAX_NAME_LENGTH + 20)
+    holder_name: str = Field(max_length=MAX_NAME_INPUT_LENGTH)
+    bank_name: str = Field(max_length=MAX_NAME_INPUT_LENGTH)
     holder_cuit: str = Field(max_length=MAX_CUIT_INPUT_LENGTH)
+    # The version the admin read (GET). When sent and someone saved since, the
+    # PUT is a 409 with code "transfer_account_changed".
+    version: int | None = Field(default=None, ge=1, strict=True)
+
+    @field_validator(
+        "alias", "cbu", "holder_name", "bank_name", "holder_cuit", mode="before"
+    )
+    @classmethod
+    def _spanish_length(cls, value: object, info: ValidationInfo) -> object:
+        limit = _INPUT_LIMITS[info.field_name]
+        if isinstance(value, str) and len(value) > limit:
+            raise PydanticCustomError(
+                "transfer_account", f"Admite hasta {limit} caracteres"
+            )
+        return value
 
     @field_validator("alias")
     @classmethod
@@ -96,6 +123,7 @@ def transfer_account_schema(account: TransferAccount) -> TransferAccountPublic:
 class TransferAccountAdmin(TransferAccountPublic):
     updated_at: datetime.datetime
     updated_by: str | None = None
+    version: int
 
 
 class PaymentMethodsResponse(BaseModel):

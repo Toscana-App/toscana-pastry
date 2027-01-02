@@ -826,6 +826,8 @@ class OrderORM(Base):
     cancelled_by = Column(String(10), nullable=True)
     cancel_reason = Column(String(40), nullable=True)
     cancel_note = Column(String(200), nullable=True)
+    # When it was cancelled: "paid after cancel" compares paid_at with it.
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
     order_items = relationship(
         "OrderItemORM", back_populates="order", cascade="all, delete-orphan"
     )
@@ -1103,6 +1105,8 @@ class TransferAccountORM(Base):
     holder_name = Column(String(100), nullable=False)
     bank_name = Column(String(100), nullable=False)
     holder_cuit = Column(String(11), nullable=False)
+    # Bumped on every saved change; the admin's PUT sends the version it read.
+    version = Column(Integer, nullable=False, default=1, server_default="1")
     updated_at = Column(DateTime(timezone=True), nullable=False)
     updated_by = Column(
         String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -1119,6 +1123,8 @@ class TransferAccountChangeORM(Base):
     changed_by = Column(
         String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Kept as text so the log still says who changed it after the user is gone.
+    changed_by_email = Column(String(320), nullable=True)
     field = Column(String(20), nullable=False)
     old_value = Column(String(100), nullable=True)
     new_value = Column(String(100), nullable=False)

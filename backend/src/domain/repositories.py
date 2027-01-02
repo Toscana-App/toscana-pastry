@@ -183,11 +183,18 @@ class TransferAccountRepository(ABC):
 
     @abstractmethod
     async def save(
-        self, account: TransferAccount, *, user_id: str, now: datetime
+        self,
+        account: TransferAccount,
+        *,
+        user_id: str,
+        user_email: str,
+        now: datetime,
+        expected_version: int | None = None,
     ) -> StoredTransferAccount:
         """Store the account and log each changed field in the same commit.
 
-        Saving the same values writes nothing.
+        Saving the same values writes nothing. With ``expected_version``, raise
+        TransferAccountConflictError when the stored version is another one.
         """
 
 
@@ -713,6 +720,12 @@ class ReceiptVerificationStore(ABC):
         at: datetime,
     ) -> None:
         """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: Optional[str], at: datetime
+    ) -> bool:
+        """US-CAN-01: end a pending request of a `new` order, with its event."""
 
     @abstractmethod
     async def lock_order(self, order_id: str) -> Any:

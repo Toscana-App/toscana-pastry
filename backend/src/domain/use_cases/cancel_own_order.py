@@ -16,6 +16,7 @@ from domain.cancellation import (
     OrderNotCancellableError,
     validate_cancel_reason,
 )
+from domain.order import Order as PortalOrder
 from domain.order_notifications import event_for_cancellation
 from domain.order_states import OrderStatus, transition
 from domain.repositories import OrderCancellationStore
@@ -49,7 +50,10 @@ class CancelOwnOrder:
                 await store.rollback()  # nothing to write; release the lock
                 return CancelResult(order=order, outcome=already)
             if order.status != OrderStatus.NEW:
-                raise OrderNotCancellableError()
+                raise OrderNotCancellableError(
+                    str(order.status),
+                    str(order.cancelled_by) if order.cancelled_by else None,
+                )
 
             if order.counts_as_paid_for_cancellation():
                 await store.mark_cancel_requested(
@@ -97,7 +101,7 @@ class CancelOwnOrder:
             raise
 
     @staticmethod
-    def _already_done(order) -> CancelOutcome | None:
+    def _already_done(order: PortalOrder) -> CancelOutcome | None:
         """A double click or a second tab: answer the first result again."""
         if (
             order.status == OrderStatus.CANCELLED

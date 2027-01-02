@@ -539,6 +539,9 @@ class TestPaidAfterCancel:
         orm = await db_session.get(OrderORM, mercadopago_order.id)
         orm.status = "cancelled"
         orm.cancelled_by = "customer"
+        orm.cancelled_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(
+            minutes=1
+        )
         await db_session.commit()
         await db_session.execute(
             update(OrderItemORM)
