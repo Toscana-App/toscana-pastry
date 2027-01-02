@@ -9,6 +9,7 @@ const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
 const services = vi.hoisted(() => ({
   fetchCart: vi.fn(),
   fetchMyAddresses: vi.fn(),
+  createMyAddress: vi.fn(),
 }));
 const toast = vi.hoisted(() => ({ create: vi.fn() }));
 
@@ -20,6 +21,7 @@ vi.mock("@/services/cartService", () => ({
 }));
 vi.mock("@/services/ordersService", () => ({
   fetchMyAddresses: services.fetchMyAddresses,
+  createMyAddress: services.createMyAddress,
 }));
 vi.mock("@/modules/payments/service", () => ({
   fetchPaymentMethods: vi.fn(async () => ({
@@ -203,6 +205,26 @@ describe("CheckoutFlow (envío o retiro)", () => {
 
     expect(await screen.findByText("Paso 3 de 5 · Dirección")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /San Martín 50/ })).toBeChecked();
+  });
+
+  it("keeps a new address picked after going back to Dirección", async () => {
+    const created = { ...ADDRESS, id: "addr-2", street_line_1: "Belgrano 900", is_default: false };
+    services.createMyAddress.mockResolvedValue({ address: created });
+    const user = userEvent.setup();
+    renderWithProviders(<CheckoutFlow />);
+
+    await passContact(user);
+    await pickMode(user, /Envío a domicilio/);
+    await screen.findByText("Paso 3 de 5 · Dirección");
+    await user.click(screen.getByRole("radio", { name: /Usar una nueva dirección/ }));
+    await user.type(screen.getByLabelText(/Calle y número/), "Belgrano 900");
+    await user.click(screen.getByRole("button", { name: "Guardar y continuar" }));
+    await screen.findByText("Paso 4 de 5 · Pago");
+    await user.click(screen.getByRole("button", { name: "Volver" }));
+
+    await screen.findByText("Paso 3 de 5 · Dirección");
+    expect(screen.getByRole("radio", { name: /Belgrano 900/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /San Martín 50/ })).not.toBeChecked();
   });
 
   it("moves focus to the step title when the step changes", async () => {

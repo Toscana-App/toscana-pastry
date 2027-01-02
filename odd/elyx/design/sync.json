@@ -51,7 +51,7 @@
         "frontend/src/components/layout/Navbar.tsx",
         "frontend/src/components/checkout/CheckoutFlow.tsx"
       ],
-      "commit": "7e6a46d155b172ac61205a04a9f8e245dc45ae38"
+      "commit": "3827addb40487892e2bed7a438ba3d0f3de9ab98"
     },
     "components/tables.elyx": {
       "sources": [
@@ -67,7 +67,7 @@
         "frontend/src/components/ui/theme.ts",
         "DESIGN.md"
       ],
-      "commit": "1f551f8d43e5e4a7708281c006e114c90d80c7e2"
+      "commit": "dcf1f9ed21bf94bec6dbe399b6370d66f88fa635"
     },
     "screens/admin-business-applications.elyx": {
       "sources": [
@@ -110,7 +110,7 @@
         "frontend/src/components/checkout/StepDelivery.tsx",
         "frontend/src/components/checkout/StepAddress.tsx"
       ],
-      "commit": "cb58697d0cd3b92ea4f38b05a8e09025165e5fdd"
+      "commit": "3827addb40487892e2bed7a438ba3d0f3de9ab98"
     },
     "screens/hero.elyx": {
       "sources": [

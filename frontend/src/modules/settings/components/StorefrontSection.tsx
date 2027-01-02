@@ -154,7 +154,19 @@ export function StorefrontSection() {
                       {FIELD_COPY[field].label}
                       <Field.RequiredIndicator />
                     </Field.Label>
-                    <Input autoComplete="off" {...register(field)} />
+                    <Input
+                      autoComplete="off"
+                      {...register(field, {
+                        // A server error belongs to the value that was sent.
+                        onChange: () =>
+                          setServerErrors((current) => {
+                            if (!current[field]) return current;
+                            const next = { ...current };
+                            delete next[field];
+                            return next;
+                          }),
+                      })}
+                    />
                     {message ? null : <Field.HelperText>{FIELD_COPY[field].helper}</Field.HelperText>}
                     <Field.ErrorText>{message}</Field.ErrorText>
                   </Field.Root>

@@ -5,6 +5,7 @@ import { renderWithProviders } from "@/test-utils";
 import { StepReview, CheckoutSuccess } from "./StepReview";
 import { ApiError } from "@/lib/api";
 import type { CartResponse, OrderDetail } from "@/types/orders";
+import type { StorefrontState } from "@/modules/storefront/hooks/useStorefront";
 import type { StorefrontInfo } from "@/modules/storefront/types";
 
 const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
@@ -94,8 +95,10 @@ const CART_WITH_VARIANTS: CartResponse = {
 
 function renderReview(
   cart: CartResponse = CART,
-  storefront: StorefrontInfo | null = null,
+  storefront: StorefrontInfo | null | StorefrontState = null,
 ) {
+  const state: StorefrontState =
+    storefront && "kind" in storefront ? storefront : { kind: "ready", info: storefront };
   const onBack = vi.fn();
   const onConfirmed = vi.fn();
   renderWithProviders(
@@ -103,7 +106,7 @@ function renderReview(
       contact={{ name: "Ana", phone: "+5491155550000", email: "ana@test.com" }}
       address={null}
       delivery={{ date: "2026-11-25", delivery_mode: "pickup" }}
-      storefront={storefront}
+      storefront={state}
       payment={{ payment_method: "cash" }}
       cart={cart}
       onBack={onBack}
@@ -192,6 +195,58 @@ const TRANSFER_ORDER: OrderDetail = {
   ...ORDER,
   payment_method: "transfer",
 };
+
+describe("StepReview (datos del local para retiro)", () => {
+  it("says the pickup data failed, offers to retry and holds the confirmation", async () => {
+    const retry = vi.fn();
+    const user = userEvent.setup();
+    renderReview(CART, { kind: "error", retry });
+
+    expect(screen.getByText("No pudimos cargar la dirección de retiro.")).toBeInTheDocument();
+    expect(screen.queryByText("Te pasamos la dirección por WhatsApp.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar pedido" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("holds the confirmation while the pickup data loads", () => {
+    renderReview(CART, { kind: "loading" });
+
+    expect(screen.getByRole("button", { name: "Confirmar pedido" })).toBeDisabled();
+  });
+
+  it("says WhatsApp only when the shop has no pickup data", () => {
+    renderReview(CART, null);
+
+    expect(screen.getByText("Te pasamos la dirección por WhatsApp.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar pedido" })).toBeEnabled();
+  });
+});
+
+describe("CheckoutSuccess (modalidad)", () => {
+  it("names the mode and where to pick the order up", () => {
+    renderWithProviders(
+      <CheckoutSuccess
+        order={ORDER}
+        storefront={{ pickup_address: "Calle de ejemplo 123", pickup_hours: "de 9 a 18" }}
+      />,
+    );
+
+    expect(screen.getByText("Retiro en el local")).toBeInTheDocument();
+    expect(screen.getByText("Retirá tu pedido en Calle de ejemplo 123, de 9 a 18.")).toBeInTheDocument();
+  });
+
+  it("names the mode and the address for home delivery", () => {
+    renderWithProviders(
+      <CheckoutSuccess
+        order={{ ...ORDER, delivery_mode: "delivery", delivery_address: "San Martín 50" }}
+      />,
+    );
+
+    expect(screen.getByText("Envío a domicilio")).toBeInTheDocument();
+    expect(screen.getByText("San Martín 50")).toBeInTheDocument();
+  });
+});
 
 describe("CheckoutSuccess (comprobante de transferencia)", () => {
   beforeEach(() => {
