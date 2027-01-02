@@ -383,3 +383,141 @@ async def test_portal_detail_shows_the_request_but_not_the_note(client, db_sessi
     body = (await client.get(f"/api/v1/orders/mine/{order.code}")).json()
     assert body["cancel_requested"] is True
     assert "cancel_note" not in body
+
+
+# ─── Review of #267: paying or uploading a receipt while the order is cancelled ──
+
+
+async def _cancel_behind_the_request(db_session, order: Order) -> None:
+    """Another tab cancels right after this request read the order."""
+    row = await _row(db_session, order)
+    row.status = OrderStatus.CANCELLED.value
+    row.cancelled_by = "customer"
+    await db_session.commit()
+
+
+async def test_a_payment_claim_on_a_cancelled_order_does_not_apply(db_session):
+    order = await _order(
+        db_session, payment_method=PaymentMethod.MERCADOPAGO, payment_status=None
+    )
+    await _cancel_behind_the_request(db_session, order)
+
+    assert await SQLOrderRepository(db_session).claim_payment_pending(order.id) is False
+    assert (await _row(db_session, order)).payment_status is None
+
+
+async def test_paying_while_another_tab_cancels_is_409_not_payable(
+    client, db_session, monkeypatch
+):
+    order = await _order(
+        db_session, payment_method=PaymentMethod.MERCADOPAGO, payment_status=None
+    )
+    app.dependency_overrides[get_checkout_provider] = lambda: object()
+    original = SQLOrderRepository.get_payment_attempt
+
+    async def cancel_then_read(self, order_id, key):
+        await _cancel_behind_the_request(db_session, order)
+        return await original(self, order_id, key)
+
+    monkeypatch.setattr(SQLOrderRepository, "get_payment_attempt", cancel_then_read)
+
+    response = await client.post(
+        f"/api/v1/orders/{order.id}/payment", headers={"Idempotency-Key": "k1"}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "order_not_payable"
+    assert (await _row(db_session, order)).payment_status is None
+
+
+async def test_a_receipt_on_an_order_cancelled_meanwhile_is_refused(db_session):
+    from data.repositories.sql_order_repository import SQLReceiptVerificationStore
+    from domain.receipt import ReceiptOrderTerminalError
+
+    order = await _order(
+        db_session, payment_method=PaymentMethod.TRANSFER, payment_status=None
+    )
+    await _cancel_behind_the_request(db_session, order)
+
+    with pytest.raises(ReceiptOrderTerminalError):
+        await SQLReceiptVerificationStore(db_session).save_receipt(
+            order.id,
+            file="pdf",
+            content_type="application/pdf",
+            size_bytes=10,
+            uploaded_at=datetime.datetime.now(datetime.UTC),
+        )
+    await db_session.rollback()
+    assert (await _row(db_session, order)).receipt_file is None
+
+
+async def test_a_second_receipt_still_reads_as_already_uploaded(db_session):
+    from data.repositories.sql_order_repository import SQLReceiptVerificationStore
+
+    order = await _order(
+        db_session, payment_method=PaymentMethod.TRANSFER, payment_status=None
+    )
+    store = SQLReceiptVerificationStore(db_session)
+    kwargs = {
+        "file": "pdf",
+        "content_type": "application/pdf",
+        "size_bytes": 10,
+        "uploaded_at": datetime.datetime.now(datetime.UTC),
+    }
+    assert await store.save_receipt(order.id, **kwargs) is True
+    await db_session.commit()
+    assert await store.save_receipt(order.id, **kwargs) is False
+
+
+async def test_a_receipt_race_with_the_cancel_gives_one_outcome(client, db_session):
+    """Postgres: the cancel holds the row lock; the upload's UPDATE waits and
+    then sees the cancelled order, so the two never both apply."""
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+    from data.repositories.sql_order_repository import (
+        SQLOrderCancellationStore,
+        SQLReceiptVerificationStore,
+    )
+    from domain.receipt import ReceiptOrderTerminalError
+    from domain.use_cases.cancel_own_order import CancelOwnOrder
+
+    order = await _order(
+        db_session, payment_method=PaymentMethod.TRANSFER, payment_status=None
+    )
+    engine = make_test_engine()
+    factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    try:
+
+        async def cancel():
+            async with factory() as session:
+                return await CancelOwnOrder(SQLOrderCancellationStore(session)).execute(
+                    order.id,
+                    customer_id=CUSTOMER.id,
+                    reason=None,
+                    note=None,
+                    now=datetime.datetime.now(datetime.UTC),
+                )
+
+        async def upload():
+            async with factory() as session:
+                try:
+                    applied = await SQLReceiptVerificationStore(session).save_receipt(
+                        order.id,
+                        file="pdf",
+                        content_type="application/pdf",
+                        size_bytes=10,
+                        uploaded_at=datetime.datetime.now(datetime.UTC),
+                    )
+                    await session.commit()
+                    return applied
+                except ReceiptOrderTerminalError:
+                    await session.rollback()
+                    return "terminal"
+
+        await asyncio.gather(cancel(), upload())
+    finally:
+        await engine.dispose()
+    row = await _row(db_session, order)
+    # Either the receipt won (the cancel became a request, PC1) or the cancel
+    # won and no receipt was stored: never a cancelled order with a receipt.
+    assert not (row.status == "cancelled" and row.receipt_file is not None)

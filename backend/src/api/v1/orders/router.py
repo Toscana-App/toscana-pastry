@@ -331,6 +331,12 @@ async def initiate_payment(
 
     if not await repo.claim_payment_pending(order.id):
         current = await repo.get(order.id)
+        if current is not None and current.status != OrderStatus.NEW:
+            # Cancelled from another tab after the read above (review #267).
+            raise HTTPException(
+                status_code=http_status.HTTP_409_CONFLICT,
+                detail="order_not_payable",
+            )
         if current is not None and (
             current.paid or current.payment_status in _FINAL_PAYMENT_STATUSES
         ):
