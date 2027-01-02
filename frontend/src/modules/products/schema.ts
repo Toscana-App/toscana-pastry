@@ -7,7 +7,17 @@ import {
   VARIANT_NAME_MAX_LENGTH,
   VARIANT_NAME_MIN_LENGTH,
 } from "./types";
+import { isForbiddenTag } from "@/modules/shared/forbidden-tags";
+import {
+  FORBIDDEN_CATEGORY_MESSAGE,
+  FORBIDDEN_DESCRIPTION_MESSAGE,
+  FORBIDDEN_NAME_MESSAGE,
+  FORBIDDEN_TAG_MESSAGE,
+  FORBIDDEN_VARIANT_NAME_MESSAGE,
+} from "./forbidden-text";
 
+/** Toscana has no "Sin TACC" certification; the backend refuses the same texts. */
+const noGlutenFreeClaim = (value: string | undefined) => !value || !isForbiddenTag(value);
 
 export const recipeItemSchema = z
   .object({
@@ -38,7 +48,8 @@ export const variantNameSchema = z
   .max(
     VARIANT_NAME_MAX_LENGTH,
     `Máximo ${VARIANT_NAME_MAX_LENGTH} caracteres por sabor`,
-  );
+  )
+  .refine(noGlutenFreeClaim, FORBIDDEN_VARIANT_NAME_MESSAGE);
 
 export const variantSchema = z
   .object({
@@ -57,16 +68,19 @@ export const productFormSchema = z
       .string()
       .trim()
       .min(2, "Mínimo 2 caracteres")
-      .max(120, "Máximo 120 caracteres"),
+      .max(120, "Máximo 120 caracteres")
+      .refine(noGlutenFreeClaim, FORBIDDEN_NAME_MESSAGE),
     category: z
       .string()
       .trim()
       .min(1, "Ingresá una categoría")
-      .max(60, "Máximo 60 caracteres"),
+      .max(60, "Máximo 60 caracteres")
+      .refine(noGlutenFreeClaim, FORBIDDEN_CATEGORY_MESSAGE),
     description: z
       .string()
       .trim()
       .max(500, "Máximo 500 caracteres")
+      .refine(noGlutenFreeClaim, FORBIDDEN_DESCRIPTION_MESSAGE)
       .optional(),
     prep_time_min: z
       .number({ message: "Ingresá un tiempo válido" })
@@ -88,6 +102,7 @@ export const productFormSchema = z
           .max(30, "Máximo 30 caracteres por tag"),
       )
       .max(10, "Máximo 10 tags")
+      .refine((tags: string[]) => tags.every(noGlutenFreeClaim), FORBIDDEN_TAG_MESSAGE)
       .refine(
         (tags: string[]) =>
           new Set(tags.map((tag: string) => tag.toLowerCase())).size ===

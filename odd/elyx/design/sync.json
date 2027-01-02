@@ -90,7 +90,7 @@
       "sources": [
         "frontend/src/components/catalog/ProductsCatalog.tsx"
       ],
-      "commit": "e3f007b3ed8d9d5847ac7a7e868bf2bcd8d32b9a"
+      "commit": "fffcd7013cca454fcf9a8dcc7365046c24702bf9"
     },
     "screens/checkout.elyx": {
       "sources": [

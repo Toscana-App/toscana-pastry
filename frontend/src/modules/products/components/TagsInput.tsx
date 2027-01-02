@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Badge, Button, CloseButton, Flex, Input, Text } from "@chakra-ui/react";
+import { isForbiddenTag } from "@/modules/shared/forbidden-tags";
+import { FORBIDDEN_TAG_MESSAGE } from "../forbidden-text";
 
 const MAX_TAGS = 10;
 const MAX_TAG_LENGTH = 30;
@@ -27,6 +29,10 @@ export function TagsInput({
   function addTag() {
     const tag = draft.trim();
     if (!tag) return;
+    if (isForbiddenTag(tag)) {
+      setLocalError(FORBIDDEN_TAG_MESSAGE);
+      return;
+    }
     if (tag.length > MAX_TAG_LENGTH) {
       setLocalError(`Máximo ${MAX_TAG_LENGTH} caracteres por tag`);
       return;
@@ -56,7 +62,7 @@ export function TagsInput({
           autoComplete="off"
           aria-label="Nuevo tag"
           value={draft}
-          placeholder={full ? "Máximo alcanzado" : "Ej: sin gluten"}
+          placeholder={full ? "Máximo alcanzado" : "Ej: cumpleaños"}
           disabled={full}
           aria-invalid={invalid || Boolean(localError)}
           onChange={(event) => {
@@ -98,7 +104,7 @@ export function TagsInput({
         </Flex>
       ) : (
         <Text fontSize="sm" color="fg.muted">
-          Sin tags. Sirven para filtrar el catálogo (ej: sin gluten, vegano).
+          Sin tags. Sirven para filtrar el catálogo (ej: vegano, cumpleaños).
         </Text>
       )}
 

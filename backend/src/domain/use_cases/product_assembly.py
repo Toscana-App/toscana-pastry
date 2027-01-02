@@ -2,6 +2,14 @@ from typing import Dict, List, Optional, Sequence
 
 from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Variant
 from domain.pricing import calculate_price
+from domain.tags import (
+    FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_DESCRIPTION_MESSAGE,
+    FORBIDDEN_NAME_MESSAGE,
+    FORBIDDEN_TAG_MESSAGE,
+    FORBIDDEN_VARIANT_NAME_MESSAGE,
+    is_forbidden_tag,
+)
 from domain.variants import VariantDraft
 
 
@@ -31,6 +39,7 @@ def assemble_product(
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
+    _check_gluten_free_claims(name, description, tags, category, variants)
     if existing is None:
         name = name or ""
         category = category or ""
@@ -122,6 +131,26 @@ def assemble_product(
     except ValueError as e:
         raise ProductValidationError(str(e)) from e
     return product
+
+
+def _check_gluten_free_claims(
+    name: Optional[str],
+    description: Optional[str],
+    tags: Optional[Sequence[str]],
+    category: Optional[str],
+    variants: Optional[Sequence[VariantDraft]],
+) -> None:
+    """Toscana has no "Sin TACC" certification: no text may promise it."""
+    if name is not None and is_forbidden_tag(name):
+        raise ProductValidationError(FORBIDDEN_NAME_MESSAGE)
+    if description is not None and is_forbidden_tag(description):
+        raise ProductValidationError(FORBIDDEN_DESCRIPTION_MESSAGE)
+    if category is not None and is_forbidden_tag(category):
+        raise ProductValidationError(FORBIDDEN_CATEGORY_MESSAGE)
+    if tags is not None and any(is_forbidden_tag(tag) for tag in tags):
+        raise ProductValidationError(FORBIDDEN_TAG_MESSAGE)
+    if variants is not None and any(is_forbidden_tag(v.name) for v in variants):
+        raise ProductValidationError(FORBIDDEN_VARIANT_NAME_MESSAGE)
 
 
 def _line_items(

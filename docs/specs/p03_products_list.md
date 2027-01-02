@@ -10,7 +10,7 @@ Vitrina de los productos del negocio (tortas, cupcakes, postres) con precios cal
 **Criterios de aceptación**
 - [ ] Veo cards con: nombre, categoría y precio final (derivado del motor, no editable a mano aquí).
 - [ ] Filto por categoría (chips: Todas, Tortas, Cupcakes, Postres, …) y busco por nombre.
-- [ ] Filto por tag de restricción (Sin gluten, Sin azúcar, …) combinado con categoría; los tags se ven como chips en la card.
+- [ ] Filto por tag de restricción (Sin azúcar, Vegano, …; nunca "Sin TACC" ni "Sin gluten": Toscana no tiene la certificación) combinado con categoría; los tags se ven como chips en la card.
 - [ ] Tocar una card me lleva al detalle (P4).
 - [ ] Con 0 productos: estado vacío con CTA "Crear tu primer producto".
 - [ ] El precio se recalcula solo cuando cambio receta o costos (Fase 1).

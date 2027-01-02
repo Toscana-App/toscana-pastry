@@ -66,6 +66,15 @@ describe("ProductStoreDetail (portal)", () => {
     vi.clearAllMocks();
   });
 
+  it("never shows a Sin gluten tag", async () => {
+    store.detail.mockResolvedValueOnce(DETAIL);
+
+    renderWithProviders(<ProductStoreDetail id="p1" />);
+
+    expect(await screen.findByText("vegano")).toBeInTheDocument();
+    expect(screen.queryByText("sin gluten")).not.toBeInTheDocument();
+  });
+
   it("muestra imagen, categoría, descripción, porciones, tiempo y precio", async () => {
     store.detail.mockResolvedValueOnce(DETAIL);
 
