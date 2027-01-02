@@ -189,12 +189,39 @@ describe("CheckoutSuccess (comprobante de transferencia)", () => {
     renderSuccess(TRANSFER_ORDER);
     expect(
       screen.getByText(
-        "Para confirmar su pedido, por favor suba el comprobante de la transferencia.",
+        "Para confirmar tu pedido, subí el comprobante de la transferencia.",
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Subir comprobante" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the transfer card with the concept and not the old notice", () => {
+    renderSuccess({
+      ...TRANSFER_ORDER,
+      transfer_instructions: {
+        account: {
+          alias: "toscana.ejemplo",
+          cbu: "0000003110000000000120",
+          holder_name: "Nombre del titular",
+          bank_name: "Banco de ejemplo",
+          holder_cuit: "20123456786",
+        },
+        amount: "12500.00",
+        concept: TRANSFER_ORDER.code,
+      },
+    });
+
+    expect(
+      screen.getByRole("heading", { name: /Transferí .* a esta cuenta/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`En el concepto, poné ${TRANSFER_ORDER.code}.`),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Subir comprobante" })).toBeInTheDocument();
+    expect(screen.queryByText("Pagar por transferencia")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Te compartimos los datos bancarios/)).not.toBeInTheDocument();
   });
 
   it("no muestra la card de comprobante para otros métodos", () => {

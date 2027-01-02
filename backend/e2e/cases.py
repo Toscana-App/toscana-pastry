@@ -41,6 +41,14 @@ CASH = "cash"
 MP = "mercadopago"
 TRANSFER = "transfer"
 PORTAL_PHONE = "+5493575555555"
+# Fake account that passes the CBU check digits; never a real one.
+E2E_TRANSFER_ACCOUNT = {
+    "alias": "toscana.e2e",
+    "cbu": "2850590909400012345675",
+    "holder_name": "Toscana E2E",
+    "bank_name": "Banco de Prueba",
+    "holder_cuit": "20123456786",
+}
 
 
 class E2EFailure(AssertionError):
@@ -231,6 +239,9 @@ async def build_ctx(base_url: str, mock_base: str, product_id: str) -> Ctx:
     cust_a = await make_client(base_url, CUSTOMER_A_EMAIL, CUSTOMER_A_GOOGLE_ID)
     cust_b = await make_client(base_url, CUSTOMER_B_EMAIL, CUSTOMER_B_GOOGLE_ID)
     public = httpx.AsyncClient(base_url=base_url, timeout=15)
+    # US-TRA-01: transfer orders need the account the admin loads (fake values).
+    resp = await admin.put("/api/v1/admin/transfer-account", json=E2E_TRANSFER_ACCOUNT)
+    check(resp.status_code == 200, f"ctx: cuenta de transferencia {resp.status_code} {resp.text[:200]}")
     price = await catalog_price(cust_a, product_id)
     return Ctx(
         base_url=base_url,
@@ -1214,6 +1225,30 @@ async def case_i1(ctx: Ctx) -> None:
 
 CaseFn = Callable[[Ctx], Awaitable[None]]
 
+# --------------------------------------------------------------------------
+# T — datos para transferir (US-TRA-01)
+# --------------------------------------------------------------------------
+
+
+async def case_t1(ctx: Ctx) -> None:
+    # GIVEN la cuenta cargada por el admin (build_ctx)
+    # WHEN el cliente pide los metodos y crea un pedido por transferencia
+    resp = await ctx.cust_a.get("/api/v1/payment-methods")
+    check(resp.status_code == 200, f"T1: payment-methods {resp.status_code}")
+    check("transfer" in resp.json()["methods"], "T1: transfer debe estar disponible")
+    resp = await create_order(ctx.cust_a, ctx.product_id, qty=2, payment_method=TRANSFER)
+    check(resp.status_code == 200, f"T1: creacion {resp.status_code} {resp.text[:200]}")
+    body = resp.json()
+    # THEN el pedido trae la cuenta, el monto del servidor y el codigo como concepto
+    instructions = body["transfer_instructions"]
+    check(instructions is not None, "T1: faltan transfer_instructions")
+    check(instructions["account"]["cbu"] == E2E_TRANSFER_ACCOUNT["cbu"], "T1: CBU distinto")
+    check(instructions["amount"] == f"{ctx.catalog_price * 2:.2f}", f"T1: monto {instructions['amount']!r}")
+    check(instructions["concept"] == body["code"], "T1: concepto != codigo")
+    mine = await ctx.cust_a.get(f"/api/v1/orders/mine/{body['code']}")
+    check(mine.json()["transfer_instructions"] == instructions, "T1: Mis pedidos difiere")
+
+
 CASES: list[tuple[str, str, CaseFn]] = [
     ("A1", "creacion cash con precio derivado", case_a1),
     ("A2", "order window cerrado", case_a2),
@@ -1263,6 +1298,7 @@ CASES: list[tuple[str, str, CaseFn]] = [
     ("R14", "download sin comprobante: 404 not_found", case_r14),
     ("R15", "download cliente: 200 integro, viewed_at no cambia", case_r15),
     ("R16", "reenvio tras rechazo: 409 already_uploaded (D3)", case_r16),
+    ("T1", "datos para transferir: metodos, monto y concepto", case_t1),
     ("S1", "compra con sabores: batch suma, borrar por linea, pedido con sabor", case_s1),
     ("S2", "pedido de admin con sabor en el resumen semanal", case_s2),
     ("S3", "presupuesto con sabor convertido en pedido", case_s3),

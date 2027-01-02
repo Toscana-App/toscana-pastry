@@ -20,6 +20,12 @@ vi.mock("@/services/cartService", () => ({
 vi.mock("@/services/ordersService", () => ({
   fetchMyAddresses: services.fetchMyAddresses,
 }));
+vi.mock("@/modules/payments/service", () => ({
+  fetchPaymentMethods: vi.fn(async () => ({
+    methods: ["mercadopago", "cash"],
+    transfer_account: null,
+  })),
+}));
 vi.mock("@/lib/toaster", () => ({
   toaster: { create: toast.create },
 }));

@@ -1,0 +1,219 @@
+import "../tokens/colors.elyx" as tokens
+import "../tokens/lengths.elyx" as scale
+import "./buttons.elyx" as buttons
+
+export transferDetailsCard = frame {
+  doc: "TransferDetailsCard: dónde y cuánto transferir. Un solo componente en Pedido recibido y en Mis pedidos mientras falta el comprobante (dentro de ReceiptUploadSection), con el monto del pedido. El paso Pago no lo muestra: el pedido todavía no existe. Al copiar, el botón dice Copiado y su nombre accesible cambia igual (ej. 'Alias copiado'); si no se puede copiar, el aviso se anuncia (role alert). Box bg.panel, borde border, rounded lg, p 4. Filas: etiqueta fg.muted 14px y valor 16px; en md etiqueta y valor en la misma línea (Grid 8rem 1fr). Copiar: Button variant=outline size=md minH 44px con texto visible; al copiar dice Copiado 2 s con ícono check y una región aria-live polite anuncia 'Alias copiado'. El CBU se ve en grupos de 4 y se copia sin espacios; el monto se copia como el string del backend (12500.00). Si el portapapeles falla: 'No pudimos copiar. Mantené apretado el dato para copiarlo.' en fg.error. Datos de muestra, nunca reales.",
+  meta: {
+    code: "frontend/src/modules/payments/components/TransferDetailsCard.tsx#TransferDetailsCard",
+    props: "bg=bg.panel borderColor=border rounded=lg p=4",
+    syncedCommit: "236b81ea7fe2"
+  },
+  left: 0px,
+  top: 0px,
+  width: 420px,
+  layout: {stack: {direction: .column, item-gap: 16px}},
+  fill: tokens.colors.panel,
+  border: tokens.colors.border,
+  corner-radius: scale.lengths.radius-lg,
+  padding: 16px,
+  children: [title, lead, amountRow, aliasRow, cbuRow, holderRow, bankRow, cuitRow, conceptRow, conceptNote, holderCheck, antifraud],
+
+  title = text {
+    fill: tokens.colors.fg,
+    contents: "Transferí $ 12.500,00 a esta cuenta",
+    font-size: 18,
+    font-family: "DejaVu Sans",
+    font-style: "Bold"
+  }
+
+  lead = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Transferí el monto exacto a esta cuenta y después subí el comprobante. Confirmamos tu pedido cuando lo recibimos.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  amountRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [amountLabel, amountValue, amountCopy],
+
+    amountLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Monto a transferir",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    amountValue = text {
+      fill: tokens.colors.fg,
+      contents: "$ 12.500,00",
+      font-size: 24,
+      font-family: "DejaVu Sans",
+      font-style: "Bold"
+    }
+
+    amountCopy = frame : buttons.buttonOutline {
+      min-height: 44px,
+      label {
+        contents: "Copiar"
+      }
+    }
+  }
+
+  aliasRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [aliasLabel, aliasValue, aliasCopy],
+
+    aliasLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Alias",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    aliasValue = text {
+      fill: tokens.colors.fg,
+      contents: "toscana.ejemplo",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    aliasCopy = frame : buttons.buttonOutline {
+      min-height: 44px,
+      label {
+        contents: "Copiar"
+      }
+    }
+  }
+
+  cbuRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [cbuLabel, cbuValue, cbuCopy],
+
+    cbuLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "CBU/CVU",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    cbuValue = text {
+      fill: tokens.colors.fg,
+      contents: "0000 0000 0000 0000 0000 00",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    cbuCopy = frame : buttons.buttonOutline {
+      min-height: 44px,
+      label {
+        contents: "Copiar"
+      }
+    }
+  }
+
+  holderRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [holderLabel, holderValue],
+
+    holderLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Titular",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    holderValue = text {
+      fill: tokens.colors.fg,
+      contents: "Nombre del titular",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  bankRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [bankLabel, bankValue],
+
+    bankLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Banco",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    bankValue = text {
+      fill: tokens.colors.fg,
+      contents: "Banco de ejemplo",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  cuitRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [cuitLabel, cuitValue],
+
+    cuitLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "CUIT del titular",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    cuitValue = text {
+      fill: tokens.colors.fg,
+      contents: "00-00000000-0",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+  }
+
+  conceptRow = frame {
+    layout: {stack: {align-items: .center, item-gap: 12px}},
+    children: [conceptLabel, conceptValue, conceptCopy],
+
+    conceptLabel = text {
+      fill: tokens.colors.fg-muted,
+      contents: "Concepto",
+      font-size: 14,
+      font-family: "DejaVu Sans"
+    }
+
+    conceptValue = text {
+      fill: tokens.colors.fg,
+      contents: "#00042",
+      font-size: 16,
+      font-family: "DejaVu Sans"
+    }
+
+    conceptCopy = frame : buttons.buttonOutline {
+      min-height: 44px,
+      label {
+        contents: "Copiar"
+      }
+    }
+  }
+
+  conceptNote = text {
+    fill: tokens.colors.fg,
+    contents: "En el concepto, poné #00042.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  holderCheck = text {
+    fill: tokens.colors.fg,
+    contents: "Antes de confirmar en tu banco, revisá que el titular sea Nombre del titular.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+
+  antifraud = text {
+    fill: tokens.colors.fg-muted,
+    contents: "Toscana nunca te va a pedir por mensaje que transfieras a otra cuenta.",
+    font-size: 14,
+    font-family: "DejaVu Sans"
+  }
+}

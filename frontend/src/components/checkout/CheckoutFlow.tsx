@@ -17,6 +17,7 @@ import { CheckoutSkeleton } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePaymentMethods } from "@/modules/payments/hooks/usePaymentMethods";
 import { trackEvent } from "@/lib/analytics";
 import { cartItems, cartValue } from "@/lib/ga4-ecommerce";
 import { toaster } from "@/lib/toaster";
@@ -39,6 +40,8 @@ import { CheckoutSuccess, StepReview } from "./StepReview";
 
 export function CheckoutFlow() {
   const { user } = useAuth();
+  // Loaded with the cart, not when the payment step opens, to avoid a waterfall.
+  const paymentMethods = usePaymentMethods();
 
   const [cart, setCart] = useState<CartResponse | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -236,6 +239,8 @@ export function CheckoutFlow() {
                   onChange={(method) => setPayment({ payment_method: method })}
                   onNext={() => goTo(4)}
                   onBack={() => goTo(2)}
+                  methods={paymentMethods.state}
+                  onRetryMethods={paymentMethods.retry}
                 />
               )}
 

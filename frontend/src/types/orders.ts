@@ -1,3 +1,4 @@
+import type { TransferInstructions } from "@/modules/payments/types";
 
 export type DeliveryMode = "delivery" | "pickup";
 
@@ -113,6 +114,12 @@ export interface OrderDetail {
   receipt_content_type: string | null;
   receipt_uploaded_at: string | null;
   receipt_viewed_at: string | null;
+  /**
+   * Where and how much to transfer. The server sends it only for a transfer
+   * order in `new` with no current receipt; `null` (or absent on older
+   * responses) otherwise.
+   */
+  transfer_instructions?: TransferInstructions | null;
 }
 
 export interface PortalOrderPayload {
