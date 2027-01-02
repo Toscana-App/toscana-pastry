@@ -49,7 +49,6 @@ import {
 } from "../hooks/useProductDraft";
 import { useVariantNames } from "../hooks/useVariantNames";
 import { RecipeEditor } from "./RecipeEditor";
-import { forbiddenClaimField } from "../forbidden-text";
 import { TagsInput } from "./TagsInput";
 import { VariantsEditor } from "./VariantsEditor";
 
@@ -79,7 +78,6 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
     setValue,
     watch,
     control,
-    setError,
     formState: { errors, isDirty },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -219,14 +217,6 @@ export function ProductFormPage({ mode, productId }: ProductFormPageProps) {
         router.push(`/productos/${created.id}`);
       }
     } catch (e) {
-      // The backend refuses anything new that promises "Sin TACC": show it
-      // on its own field.
-      const field = forbiddenClaimField(e);
-      if (field && e instanceof Error) {
-        setError(field, { type: "server", message: e.message });
-        setTab(field === "variants" ? "variants" : "info");
-        return;
-      }
       setServerError(
         e instanceof Error ? e.message : "No se pudo guardar el producto",
       );

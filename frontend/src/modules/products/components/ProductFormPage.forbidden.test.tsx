@@ -60,77 +60,83 @@ const DETAIL = {
   available: false,
   tags: ["vegano"],
   recipe: [{ ingredient_id: "flour", qty: "1", unit: "kg" }],
-  variants: [],
+  variants: [] as { id: string; name: string; available: boolean; extras: [] }[],
 };
 
-function reject(message: string) {
-  mocks.update.mockRejectedValueOnce(new ApiError(422, message, { detail: message }));
+function renderEdit(detail: Partial<typeof DETAIL> = {}) {
+  mocks.getDetail.mockResolvedValue({ ...DETAIL, ...detail });
+  return renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
 }
 
-describe("ProductFormPage: Sin TACC refused by the server", () => {
+describe("ProductFormPage: no Sin TACC claims", () => {
   beforeEach(() => {
     mocks.getDetail.mockReset();
     mocks.update.mockReset();
     mocks.push.mockReset();
-    mocks.getDetail.mockResolvedValue(DETAIL);
   });
 
-  it("shows the tags message on the tags field", async () => {
-    reject(FORBIDDEN_TAG_MESSAGE);
+  it.each([
+    [/Nombre/, "Torta Sin TACC", FORBIDDEN_NAME_MESSAGE],
+    [/Categoría/, "Apto celíacos", FORBIDDEN_CATEGORY_MESSAGE],
+    [/Descripción/, "Húmedo y s/gluten", FORBIDDEN_DESCRIPTION_MESSAGE],
+  ])("refuses %s before saving", async (label, value, message) => {
     const user = userEvent.setup();
-    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
+    renderEdit();
+
+    const field = await screen.findByRole("textbox", { name: label });
+    await user.clear(field);
+    await user.type(field, value);
+    await user.click(screen.getByRole("button", { name: "Guardar producto" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses a Sin TACC tag loaded before the rule", async () => {
+    const user = userEvent.setup();
+    renderEdit({ tags: ["vegano", "Sin TACC"] });
 
     await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
 
     expect(await screen.findByText(FORBIDDEN_TAG_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Nuevo tag" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("tab", { name: "Información" })).toHaveAttribute("aria-selected", "true");
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it("shows the category message on the category field", async () => {
-    reject(FORBIDDEN_CATEGORY_MESSAGE);
+  it("opens the flavors tab for a Sin gluten flavor", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
+    renderEdit({
+      variants: [{ id: "v1", name: "Chocolate sin gluten", available: true, extras: [] }],
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
+
+    expect(await screen.findByText(new RegExp(FORBIDDEN_VARIANT_NAME_MESSAGE))).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Sabores" })).toHaveAttribute("aria-selected", "true");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("lets a warning through", async () => {
+    mocks.update.mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderEdit({ description: "Contiene gluten, no apto celíacos.", tags: ["No apto celíacos"] });
+
+    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
+
+    expect(mocks.update).toHaveBeenCalledOnce();
+  });
+
+  it("shows the server's message when it still refuses", async () => {
+    mocks.update.mockRejectedValueOnce(
+      new ApiError(422, FORBIDDEN_CATEGORY_MESSAGE, { detail: FORBIDDEN_CATEGORY_MESSAGE }),
+    );
+    const user = userEvent.setup();
+    renderEdit();
 
     await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
 
     expect(await screen.findByText(FORBIDDEN_CATEGORY_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: /Categoría/ })).toHaveAttribute("aria-invalid", "true");
-  });
-
-  it.each([
-    [FORBIDDEN_NAME_MESSAGE, /Nombre/],
-    [FORBIDDEN_DESCRIPTION_MESSAGE, /Descripción/],
-  ])("shows %s on its field", async (message, label) => {
-    reject(message);
-    const user = userEvent.setup();
-    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
-
-    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
-
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: label })).toHaveAttribute("aria-invalid", "true");
-  });
-
-  it("opens the flavors tab with the flavor message", async () => {
-    reject(FORBIDDEN_VARIANT_NAME_MESSAGE);
-    const user = userEvent.setup();
-    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
-
-    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
-
-    expect(await screen.findByText(FORBIDDEN_VARIANT_NAME_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Sabores" })).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("keeps any other error as the general message", async () => {
-    mocks.update.mockRejectedValueOnce(new ApiError(422, "Insumo desconocido", { detail: "Insumo desconocido" }));
-    const user = userEvent.setup();
-    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
-
-    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
-
-    expect(await screen.findByText("Insumo desconocido")).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

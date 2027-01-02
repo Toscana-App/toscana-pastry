@@ -9,7 +9,8 @@ La pantalla más densa del producto: datos del producto + receta (insumos con ca
 
 **Criterios de aceptación**
 - [ ] Registro: nombre, descripción, categoría, tipo, conservación, tiempo de preparación (con porciones), dificultad (1–5).
-- [ ] Marco tags de restricción (sin gluten, sin lácteos, …); los chips aparecen luego en el listado (P3), en el presupuesto (P8), en el PDF (P9) y en el mensaje de WhatsApp (P10).
+- [ ] Marco tags de restricción (sin lácteos, vegano, …); los chips aparecen luego en el listado (P3), en el presupuesto (P8), en el PDF (P9) y en el mensaje de WhatsApp (P10).
+- [ ] No puedo poner "Sin TACC", "Sin gluten" ni frases parecidas ("libre de gluten", "apto celíacos", "S/TACC"…) en el nombre, la descripción, la categoría, las etiquetas ni los sabores, porque Toscana no tiene la certificación. Una advertencia como "No apto celíacos" sí se puede. La regla vive en `backend/src/domain/tags.py` y `frontend/src/modules/shared/forbidden-tags.ts`.
 - [ ] Armo la receta agregando insumos con cantidad y unidad; el sistema convierte unidades (kg→g, L→ml).
 - [ ] Al cambiar cualquier insumo o parámetro, el desglose de costos se recalcula solo, sin guardar.
 - [ ] En "Costos" veo: materiales, mano de obra, gas/energía, merma, margen y precio final (redondeado).
