@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidCbu } from "@/modules/payments/cbu";
+import { isValidCuit } from "@/modules/payments/cuit";
 import { DIFFICULTIES } from "./types";
 
 export const settingsSchema = z
@@ -71,7 +72,9 @@ export type SettingsValues = z.infer<typeof settingsSchema>;
 export const ALIAS_PATTERN = /^[a-z0-9.-]{6,20}$/;
 export const HOLDER_NAME_MAX = 100;
 export const BANK_NAME_MAX = 100;
-const CUIT_PATTERN = /^\d{11}$/;
+const CUIT_PATTERN = /^[0-9]{11}$/;
+/** Spaces and dashes are accepted in the CBU and the CUIT alike. */
+const SEPARATORS = /[\s-]+/g;
 
 export const transferAccountSchema = z
   .object({
@@ -82,7 +85,7 @@ export const transferAccountSchema = z
       .regex(ALIAS_PATTERN, "De 6 a 20 caracteres: letras, números, punto o guion."),
     cbu: z
       .string()
-      .transform((value) => value.replace(/\s+/g, ""))
+      .transform((value) => value.replace(SEPARATORS, ""))
       .refine(isValidCbu, "Revisá el CBU/CVU: son 22 dígitos y no coincide el verificador."),
     holder_name: z
       .string()
@@ -96,8 +99,12 @@ export const transferAccountSchema = z
       .max(BANK_NAME_MAX, `Máximo ${BANK_NAME_MAX} caracteres.`),
     holder_cuit: z
       .string()
-      .transform((value) => value.replace(/[\s-]+/g, ""))
-      .refine((value) => CUIT_PATTERN.test(value), "Ingresá un CUIT de 11 dígitos."),
+      .transform((value) => value.replace(SEPARATORS, ""))
+      .refine((value) => CUIT_PATTERN.test(value), "Ingresá un CUIT de 11 dígitos.")
+      .refine(
+        (value) => !CUIT_PATTERN.test(value) || isValidCuit(value),
+        "Revisá el CUIT: no coincide el dígito verificador.",
+      ),
   })
   .strict();
 

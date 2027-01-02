@@ -121,6 +121,7 @@ describe("TransferDetailsCard", () => {
 
     expect(writeText).toHaveBeenCalledWith("toscana.ejemplo");
     expect(button).toHaveTextContent("Copiado");
+    expect(button).toHaveAccessibleName("Alias copiado");
     const region = screen.getByText("Alias copiado");
     expect(region).toHaveAttribute("aria-live", "polite");
 
@@ -129,6 +130,7 @@ describe("TransferDetailsCard", () => {
     });
 
     expect(button).toHaveTextContent("Copiar");
+    expect(button).toHaveAccessibleName("Copiar alias");
     expect(screen.queryByText("Alias copiado")).not.toBeInTheDocument();
   });
 
@@ -138,9 +140,9 @@ describe("TransferDetailsCard", () => {
 
     await click(screen.getByRole("button", { name: "Copiar alias" }));
 
-    expect(
-      screen.getByText("No pudimos copiar. Mantené apretado el dato para copiarlo."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "No pudimos copiar. Mantené apretado el dato para copiarlo.",
+    );
   });
 
   it("gives every copy button visible text and a 44px target", () => {

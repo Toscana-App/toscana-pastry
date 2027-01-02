@@ -13,7 +13,6 @@ import {
 } from "@chakra-ui/react";
 import type { PaymentMethodsState } from "@/modules/payments/hooks/usePaymentMethods";
 import { PaymentMethod } from "@/types/orders";
-import { TransferDetailsCard } from "@/modules/payments/components/TransferDetailsCard";
 
 const METHOD_ORDER: readonly PaymentMethod[] = ["mercadopago", "cash", "transfer"];
 
@@ -33,7 +32,7 @@ const METHOD_COPY: Record<PaymentMethod, { title: string; description: string }>
   transfer: {
     title: "Transferencia",
     description:
-      "Transferencia bancaria. Te mostramos los datos acá y en Mis pedidos.",
+      "Transferencia bancaria. Te mostramos los datos y el monto cuando confirmás el pedido, y quedan en Mis pedidos.",
   },
 };
 
@@ -51,7 +50,6 @@ export function StepPayment({
   onBack,
   methods,
   onRetryMethods,
-  amount,
 }: {
   value: PaymentMethod;
   onChange: (method: PaymentMethod) => void;
@@ -59,12 +57,9 @@ export function StepPayment({
   onBack: () => void;
   methods: PaymentMethodsState;
   onRetryMethods: () => void;
-  /** Cart total from the server, shown as the amount to transfer. */
-  amount: string;
 }) {
   const offered = offeredMethods(methods);
   const canContinue = offered.includes(value);
-  const account = methods.kind === "ready" ? methods.data.transfer_account : null;
 
   return (
     <Stack gap={4} maxW="md">
@@ -125,10 +120,6 @@ export function StepPayment({
             Reintentar
           </Button>
         </Alert.Root>
-      )}
-
-      {value === "transfer" && account && (
-        <TransferDetailsCard account={account} amount={amount} headingAs="h3" />
       )}
 
       <Flex justify="space-between" gap={3}>
