@@ -133,7 +133,7 @@
       "sources": [
         "frontend/src/components/orders/MyOrdersPage.tsx",
         "frontend/src/components/orders/ReceiptUploadSection.tsx",
-        "frontend/src/components/orders/CancelOrderDialog.tsx"
+        "frontend/src/modules/orders/components/CancelOrderDialog.tsx"
       ],
       "commit": "21c59675130dcd7419aec9b6db70d41e06067550"
     },

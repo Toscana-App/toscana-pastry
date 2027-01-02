@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { axe } from "jest-axe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders as render } from "@/test-utils";
 import { ordersService } from "../service";
@@ -307,9 +308,19 @@ describe("OrderDetailPage — solicitud de cancelación (US-CAN-01)", () => {
     );
   });
 
-  it("explains the 409 when confirming with a pending request", async () => {
+  it("has no accessibility violations with a pending request", async () => {
+    vi.mocked(ordersService.getDetail).mockResolvedValue(requested());
+    const { container } = render(<OrderDetailPage orderId="o1" />);
+
+    await screen.findByRole("button", { name: "Descartar solicitud" });
+    expect((await axe(container)).violations).toHaveLength(0);
+  });
+
+  it("shows the backend's 409 message and reloads the order when a request is pending", async () => {
+    const detail =
+      "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.";
     vi.mocked(ordersService.changeStatus).mockRejectedValue(
-      new ApiError(409, "cancel_request_pending", { detail: "cancel_request_pending" }),
+      new ApiError(409, detail, { code: "cancel_request_pending", detail }),
     );
     renderDetail(requested());
 
@@ -317,11 +328,23 @@ describe("OrderDetailPage — solicitud de cancelación (US-CAN-01)", () => {
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
 
-    expect(
-      await screen.findByText(
-        "El cliente pidió cancelar este pedido. Aceptá o descartá la solicitud antes de confirmarlo.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    await waitFor(() => expect(ordersService.getDetail).toHaveBeenCalledTimes(2));
+  });
+
+  it("does not reload the order on a 409 with another code", async () => {
+    const detail = "El pedido ya no se puede confirmar.";
+    vi.mocked(ordersService.changeStatus).mockRejectedValue(
+      new ApiError(409, detail, { code: "order_not_cancellable", detail }),
+    );
+    renderDetail(requested());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pasar a confirmado" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+
+    expect(await screen.findByText(detail)).toBeInTheDocument();
+    expect(ordersService.getDetail).toHaveBeenCalledTimes(1);
   });
 
   it("marks a payment that came in after cancelling", async () => {

@@ -22,7 +22,7 @@ import {
 import { OrderListSkeleton } from "@/components/ui/skeleton";
 import { ReceiptUploadSection } from "@/components/orders/ReceiptUploadSection";
 import { PORTAL_CONTACT } from "@/components/portal/PortalFooter";
-import { CancelOrderDialog } from "./CancelOrderDialog";
+import { CancelOrderDialog } from "@/modules/orders/components/CancelOrderDialog";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as NextLink } from "@/router/navigation";
