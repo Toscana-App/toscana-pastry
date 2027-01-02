@@ -142,4 +142,16 @@ describe("StepDelivery (modalidad)", () => {
     const results = await axe(container);
     expect(results.violations).toHaveLength(0);
   });
+
+  it("says the pickup data failed and offers to retry", async () => {
+    const retry = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Harness initial={{ date: "", delivery_mode: null }} storefront={{ kind: "error", retry }} />,
+    );
+
+    expect(screen.getAllByText("No pudimos cargar la dirección de retiro.").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
 });
