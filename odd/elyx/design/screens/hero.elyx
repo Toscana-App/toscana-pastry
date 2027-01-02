@@ -10,7 +10,7 @@ hero = frame {
     code: "frontend/src/components/portal/hero_section.tsx#HeroSection",
     route: "/",
     search: "frontend/src/components/layout/PortalSearch.tsx#PortalSearch",
-    syncedCommit: "bb6bf8ed0396"
+    syncedCommit: "034a4f05caa4"
   },
   width: 1280px,
   height: 900px,

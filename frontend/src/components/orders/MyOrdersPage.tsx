@@ -28,7 +28,7 @@ import {
   fetchMyOrders,
   initOrderPayment,
 } from "@/services/ordersService";
-import { OrderDetail, orderItemName } from "@/types/orders";
+import { DELIVERY_MODE_LABELS, OrderDetail, orderItemName } from "@/types/orders";
 
 const PAGE_SIZE = 10;
 
@@ -204,7 +204,7 @@ function OrderCard({
           <Text fontWeight="semibold" translate="no" overflowWrap="anywhere">{order.code}</Text>
           <Text fontSize="sm" color="fg.muted">
             {formatDate(order.date)} ·{" "}
-            {order.delivery_mode === "delivery" ? "A domicilio" : "Retiro"}
+            {DELIVERY_MODE_LABELS[order.delivery_mode]}
           </Text>
         </Box>
       </Card.Header>

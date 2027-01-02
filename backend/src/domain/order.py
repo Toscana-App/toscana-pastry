@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime
 import uuid
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from domain.order_states import OrderStatus, is_known_status
@@ -25,8 +25,20 @@ class DeliveryMode(StrEnum):
     DELIVERY = "delivery"
     PICKUP = "pickup"
 
+    @property
+    def label(self) -> str:
+        """US-ENT-01 S3: the one name checkout, WhatsApp, PDF and mails use."""
+        return _DELIVERY_MODE_LABELS[self]
+
+
+_DELIVERY_MODE_LABELS: dict[DeliveryMode, str] = {
+    DeliveryMode.DELIVERY: "Envío a domicilio",
+    DeliveryMode.PICKUP: "Retiro en el local",
+}
+
 
 PAYMENT_EXPIRY = datetime.timedelta(hours=24)
+_CENT = Decimal("0.01")
 
 
 class OrderValidationError(ValueError):
@@ -123,6 +135,24 @@ class Order:
     @property
     def total(self) -> Decimal:
         return sum((item.total for item in self.items), start=Decimal("0"))
+
+    @property
+    def amount_due(self) -> Decimal:
+        """What the customer pays: items total minus the coupon discount."""
+        return (self.total - (self.discount_amount or Decimal("0"))).quantize(
+            _CENT, rounding=ROUND_HALF_UP
+        )
+
+    def has_current_receipt(self) -> bool:
+        return self.receipt_file is not None and self.receipt_deleted_at is None
+
+    def awaits_transfer(self) -> bool:
+        """US-TRA-01: a transfer order still new and without a current receipt."""
+        return (
+            self.payment_method is PaymentMethod.TRANSFER
+            and self.status == OrderStatus.NEW
+            and not self.has_current_receipt()
+        )
 
     @classmethod
     def place_portal(

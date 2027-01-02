@@ -219,6 +219,37 @@ describe("MyOrdersPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the transfer card only when the order carries transfer_instructions", async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue({
+      orders: [
+        makeOrder({
+          code: "PED-001",
+          payment_method: "transfer",
+          transfer_instructions: {
+            account: {
+              alias: "toscana.ejemplo",
+              cbu: "0000003110000000000120",
+              holder_name: "Nombre del titular",
+              bank_name: "Banco de ejemplo",
+              holder_cuit: "20123456786",
+            },
+            amount: "12500.00",
+            concept: "PED-001",
+          },
+        }),
+        makeOrder({ id: "o2", code: "PED-002", payment_method: "transfer" }),
+      ],
+      total: 2,
+      page: 1,
+      page_size: 10,
+    });
+    render(<MyOrdersPage />);
+
+    expect(await screen.findByText("En el concepto, poné PED-001.")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /Transferí .* a esta cuenta/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Subir comprobante" })).toHaveLength(2);
+  });
+
   it("muestra el indicador de verificación para transfer con comprobante pendiente", async () => {
     vi.mocked(fetchMyOrders).mockResolvedValue({
       orders: [

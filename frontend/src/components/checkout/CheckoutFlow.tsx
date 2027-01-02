@@ -8,6 +8,7 @@ import {
   Container,
   Flex,
   Heading,
+  Progress,
   Stack,
   Steps,
   Text,
@@ -17,6 +18,8 @@ import { CheckoutSkeleton } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as NextLink } from "@/router/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePaymentMethods } from "@/modules/payments/hooks/usePaymentMethods";
+import { useStorefront } from "@/modules/storefront/hooks/useStorefront";
 import { trackEvent } from "@/lib/analytics";
 import { cartItems, cartValue } from "@/lib/ga4-ecommerce";
 import { toaster } from "@/lib/toaster";
@@ -29,7 +32,8 @@ import {
   ContactData,
   DeliveryData,
   PaymentData,
-  STEP_TITLES,
+  StepId,
+  stepsFor,
 } from "./checkoutTypes";
 import { StepAddress } from "./StepAddress";
 import { StepContact } from "./StepContact";
@@ -39,18 +43,21 @@ import { CheckoutSuccess, StepReview } from "./StepReview";
 
 export function CheckoutFlow() {
   const { user } = useAuth();
+  // Loaded with the cart, not when the payment step opens, to avoid a waterfall.
+  const paymentMethods = usePaymentMethods();
+  const storefront = useStorefront();
 
   const [cart, setCart] = useState<CartResponse | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadKey, setLoadKey] = useState(0);
 
-  const [step, setStep] = useState(0);
+  const [stepId, setStepId] = useState<StepId>("contact");
   const [contact, setContact] = useState<ContactData | null>(null);
   const [address, setAddress] = useState<AddressSelection | null>(null);
   const [delivery, setDelivery] = useState<DeliveryData>({
     date: "",
-    delivery_mode: "delivery",
+    delivery_mode: null,
   });
   const [payment, setPayment] = useState<PaymentData>({
     payment_method: "cash",
@@ -109,10 +116,34 @@ export function CheckoutFlow() {
     setLoadKey((k) => k + 1);
   }, []);
 
-  const goTo = useCallback((target: number) => {
-    const clamped = Math.max(0, Math.min(STEP_TITLES.length - 1, target));
-    setStep(clamped);
-  }, []);
+  const steps = stepsFor(delivery.delivery_mode);
+  const stepIndex = Math.max(0, steps.findIndex((s) => s.id === stepId));
+  const currentStep = steps[stepIndex];
+
+  // Moves to the next or previous step of the current flow (pickup has no
+  // address step). Date and address are kept when the mode changes back.
+  const move = useCallback(
+    (offset: 1 | -1) => {
+      const flow = stepsFor(delivery.delivery_mode);
+      const index = flow.findIndex((s) => s.id === stepId);
+      const target = flow[Math.max(0, Math.min(flow.length - 1, index + offset))];
+      setStepId(target.id);
+    },
+    [delivery.delivery_mode, stepId],
+  );
+  const goNext = useCallback(() => move(1), [move]);
+  const goBack = useCallback(() => move(-1), [move]);
+
+  // On a step change, focus the step title so screen readers start there.
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const firstStepRef = useRef(true);
+  useEffect(() => {
+    if (firstStepRef.current) {
+      firstStepRef.current = false;
+      return;
+    }
+    stepTitleRef.current?.focus();
+  }, [stepId]);
 
   if (loading) {
     return <CheckoutSkeleton />;
@@ -134,7 +165,10 @@ export function CheckoutFlow() {
   if (placed) {
     return (
       <Container maxW="2xl" py={10}>
-        <CheckoutSuccess order={placed} />
+        <CheckoutSuccess
+          order={placed}
+          storefront={storefront.kind === "ready" ? storefront.info : null}
+        />
       </Container>
     );
   }
@@ -183,75 +217,110 @@ export function CheckoutFlow() {
       </Heading>
       <Flex gap={6} wrap="wrap" align="flex-start">
         <Box flex="1 1 420px" minW="300px">
+          <Stack gap={2} hideFrom="md">
+            <Text fontSize="md" fontWeight="medium">
+              Paso {stepIndex + 1} de {steps.length} · {currentStep.title}
+            </Text>
+            <Progress.Root
+              value={((stepIndex + 1) / steps.length) * 100}
+              size="xs"
+              colorPalette="brand"
+              aria-label={`Paso ${stepIndex + 1} de ${steps.length}`}
+            >
+              <Progress.Track>
+                <Progress.Range />
+              </Progress.Track>
+            </Progress.Root>
+          </Stack>
           <Steps.Root
-            step={step + 1}
-            count={STEP_TITLES.length}
-            onStepChange={(details) => setStep(details.step - 1)}
+            step={stepIndex + 1}
+            count={steps.length}
+            hideBelow="md"
           >
             <Steps.List>
-              {STEP_TITLES.map((title, index) => (
-                <Steps.Item key={title} index={index + 1}>
+              {steps.map((item, index) => (
+                <Steps.Item key={item.id} index={index + 1}>
                   <Steps.Indicator />
-                  <Steps.Title>{title}</Steps.Title>
+                  <Steps.Title>{item.title}</Steps.Title>
                   <Steps.Separator />
                 </Steps.Item>
               ))}
             </Steps.List>
-
-            <Stack mt={8} gap={4}>
-              {step === 0 && (
-                <StepContact
-                  userEmail={user?.email ?? null}
-                  onNext={(data) => {
-                    setContact(data);
-                    goTo(1);
-                  }}
-                />
-              )}
-
-              {step === 1 && (
-                <StepAddress
-                  addresses={addresses}
-                  initial={address}
-                  onNext={(data) => {
-                    setAddress(data);
-                    goTo(2);
-                  }}
-                />
-              )}
-
-              {step === 2 && (
-                <StepDelivery
-                  data={delivery}
-                  addressSet={!!address}
-                  onChange={setDelivery}
-                  onNext={() => goTo(3)}
-                  onBack={() => goTo(1)}
-                />
-              )}
-
-              {step === 3 && (
-                <StepPayment
-                  value={payment.payment_method}
-                  onChange={(method) => setPayment({ payment_method: method })}
-                  onNext={() => goTo(4)}
-                  onBack={() => goTo(2)}
-                />
-              )}
-
-              {step === 4 && contact && (
-                <StepReview
-                  contact={contact}
-                  address={address}
-                  delivery={delivery}
-                  payment={payment}
-                  cart={cart}
-                  onBack={() => goTo(3)}
-                  onConfirmed={setPlaced}
-                />
-              )}
-            </Stack>
           </Steps.Root>
+
+          <Stack mt={8} gap={4}>
+            <Heading
+              as="h2"
+              size="md"
+              ref={stepTitleRef}
+              tabIndex={-1}
+              outline="none"
+            >
+              {currentStep.title}
+            </Heading>
+
+            {stepId === "contact" && (
+              <StepContact
+                userEmail={user?.email ?? null}
+                onNext={(data) => {
+                  setContact(data);
+                  goNext();
+                }}
+              />
+            )}
+
+            {stepId === "delivery" && (
+              <StepDelivery
+                data={delivery}
+                storefront={storefront}
+                onChange={setDelivery}
+                onNext={goNext}
+                onBack={goBack}
+              />
+            )}
+
+            {stepId === "address" && (
+              <StepAddress
+                addresses={addresses}
+                initial={address}
+                onNext={(data) => {
+                  setAddress(data);
+                  goNext();
+                }}
+                onBack={goBack}
+                onAddressCreated={(created) =>
+                  setAddresses((current) => [
+                    ...current.filter((a) => a.id !== created.id),
+                    created,
+                  ])
+                }
+              />
+            )}
+
+            {stepId === "payment" && (
+              <StepPayment
+                value={payment.payment_method}
+                onChange={(method) => setPayment({ payment_method: method })}
+                onNext={goNext}
+                onBack={goBack}
+                methods={paymentMethods.state}
+                onRetryMethods={paymentMethods.retry}
+              />
+            )}
+
+            {stepId === "review" && contact && delivery.delivery_mode && (
+              <StepReview
+                contact={contact}
+                address={address}
+                delivery={{ date: delivery.date, delivery_mode: delivery.delivery_mode }}
+                storefront={storefront}
+                payment={payment}
+                cart={cart}
+                onBack={goBack}
+                onConfirmed={setPlaced}
+              />
+            )}
+          </Stack>
         </Box>
 
         <Box flex="1 1 280px" maxW="360px" minW="260px">

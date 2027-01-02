@@ -316,13 +316,31 @@ api/presentation/routers/
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
 |---|---|---|---|---|---|
 | GET | `/api/v1/orders/mine` | Mis pedidos (portal). | `?page,page_size` → `{items,total,...}` | 200 | Solo pedidos del `customer_id` del usuario; ajeno → 404 anti-sondeo. Item: `code,status,paid,payment_method,final_price,date`. |
-| GET | `/api/v1/orders/mine/{code}` | Detalle de mi pedido. | — → `{order, items}` | 200 / 404 | Ítems con total y tags de restricción; **sin costos internos** (security #17). Ítems con `variant_id`, `variant_name`, `display_name` (US-SAB-04). |
+| GET | `/api/v1/orders/mine/{code}` | Detalle de mi pedido. | — → `{order, items}` | 200 / 404 | Ítems con total y tags de restricción; **sin costos internos** (security #17). Ítems con `variant_id`, `variant_name`, `display_name` (US-SAB-04). US-TRA-01: `transfer_instructions` (también en `/orders/mine` y en la respuesta de `POST /orders/`) con `{account: {alias, cbu, holder_name, bank_name, holder_cuit}, amount, concept}` solo si el pedido es por transferencia, está en `new` y no tiene comprobante vigente; si no, `null`. `amount` es string con dos decimales (total − descuento, calculado en el servidor) y `concept` es el código del pedido. Siempre la cuenta vigente, sin copia por pedido. |
 | GET | `/api/v1/cart` | Carrito del usuario. | — → `{items, total, discount_amount?, coupon?}` | 200 | Máx. 50 líneas; precios derivados del motor según audiencia (RNF-P11-03). US-SAB-04: una línea por producto + sabor con `line_id`, `variant_id`, `variant_name`; stock chequeado sumando todas las líneas en orden (la que no alcanza → `out_of_stock`); sabor borrado o apagado → línea marcada `variant_not_available`, no se borra (PS10). |
 | POST | `/api/v1/cart/items` | Agrega/altera línea. | `{product_id, qty}` → `{cart}` | 200 / 422 | `qty` 1–999; fuera de límites del carrito → 422. `product_id` = **producto publicado y completo** (P12): no publicado o incompleto → 422. US-SAB-03: acepta `variant_id` opcional y reemplaza la cantidad de esa línea (producto + sabor); campos extra → 422. Errores de sabor: 422 `{code, variant_id}` con `variant_required`, `variant_not_allowed`, `variant_not_found`, `variant_not_available`. |
 | POST | `/api/v1/cart/items/batch` | Agrega varios sabores de un producto (US-SAB-03). | `{product_id, lines: [{variant_id?, qty}]}` → `{cart}` | 200 / 404 / 422 | 1 a 10 líneas, sin sabor repetido, sin campos extra. Mismo producto y sabor suma; otro sabor es otra línea. Todo o nada: un error en una línea no guarda ninguna. Suma > 999 → 422 `{code: "qty_limit_exceeded", variant_id}`. Las 50 líneas cuentan líneas, no productos (PS7). |
 | DELETE | `/api/v1/cart/items/{line_id}` | Quita una línea (producto + sabor). | — → `{cart}` | 200 / 404 | US-SAB-04: antes era por `product_id`. Línea de otro usuario o inexistente → 404. |
 | POST | `/api/v1/cart/coupon` | Aplica cupón. | `{code}` → `{cart, coupon}` | 200 / 422 | 1 cupón por carrito; 422 con razón (inactivo / vencido / `max_uses` / inexistente). |
 | DELETE | `/api/v1/cart/coupon` | Quita cupón. | — → `{cart}` | 200 | |
+
+### Datos para transferir (US-TRA-01, `odd/tasks/us-tra-01-datos-para-transferir.md`)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| GET | `/api/v1/payment-methods` | Medios de pago del checkout. | — → `{methods, transfer_account}` | 200 / 401 | Con sesión (cualquier rol; no es ruta pública). `methods` en orden `mercadopago`, `cash` y `transfer` solo si el admin cargó la cuenta; `transfer_account` `{alias, cbu, holder_name, bank_name, holder_cuit}` o `null` (decisión 2 de la arquitectura). |
+| GET | `/api/v1/admin/transfer-account` | Cuenta para transferencias (admin). | — → `{alias, cbu, holder_name, bank_name, holder_cuit, updated_at, updated_by, version}` o `null` | 200 / 401 / 403 / 429 | `updated_by` es el email de quien la cambió por última vez; `version` sube con cada cambio guardado. 30 pedidos por minuto por usuario. |
+| PUT | `/api/v1/admin/transfer-account` | Guarda la cuenta (admin). | `{alias, cbu, holder_name, bank_name, holder_cuit, version?}` → la cuenta guardada | 200 / 401 / 403 / 409 / 422 / 429 | `extra="forbid"`. CBU/CVU de 22 dígitos con los dos verificadores (se aceptan espacios), alias de 6 a 20 (`a-z`, `0-9`, `.`, `-`; se pasa a minúsculas), titular y banco hasta 100, CUIT de 11 dígitos con su dígito verificador. Solo dígitos `0-9` (no se aceptan otros dígitos Unicode). 422 con `loc` en el campo y mensaje en castellano. Cada campo que cambia queda en `transfer_account_changes` (solo alta) en el mismo commit, con el email de quien lo cambió; guardar sin cambios no escribe nada. `version` (entero ≥ 1, opcional) es la que devolvió el GET: si otra persona guardó antes, o dos admins cargan la primera versión a la vez, 409 `{code: "transfer_account_changed", detail}`. Los datos viven solo en la base: nunca en env, `VITE_*` ni código. |
+
+`POST /api/v1/orders/` con `payment_method=transfer` sin cuenta cargada → 422 `{code: "transfer_not_available", detail: "La transferencia no está disponible. Elegí otro medio de pago."}`.
+
+### Datos del local (US-ENT-01, `odd/tasks/us-ent-01-envio-o-retiro.md`)
+| Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |
+|---|---|---|---|---|---|
+| GET | `/api/v1/storefront` | Dirección y horario de retiro para el checkout. | — → `{pickup_address, pickup_hours}` | 200 / 401 | Con sesión (cualquier rol; no es ruta pública). Campos en `null` hasta que el admin los carga: el checkout muestra "Te pasamos la dirección por WhatsApp." |
+| GET | `/api/v1/admin/storefront-settings` | Datos del local (admin). | — → `{pickup_address, pickup_hours, updated_at, updated_by}` o `null` | 200 / 401 / 403 / 429 | `updated_by` es el email. 30 pedidos por minuto por usuario. |
+| PUT | `/api/v1/admin/storefront-settings` | Guarda los datos del local (admin). | `{pickup_address, pickup_hours}` → lo guardado | 200 / 401 / 403 / 422 / 429 | `extra="forbid"`. Los dos obligatorios, sin espacios alrededor, hasta 200 caracteres cada uno. 422 con `loc` en el campo y mensaje en castellano. |
+
+`POST /api/v1/orders/`: `delivery_mode` es obligatorio (sin él → 422); con `pickup` el pedido se guarda sin dirección aunque se mande una.
 
 ### Pagos (Mercado Pago, contratos safe mode)
 | Método | Ruta | Descripción | Payload → Respuesta | Códigos | Notas |

@@ -3,11 +3,12 @@ import "../tokens/lengths.elyx" as scale
 import "../components/buttons.elyx" as buttons
 
 myOrders = frame {
-  doc: "Mis pedidos: tarjetas con código, fecha · modalidad (A domicilio / Retiro), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
+  doc: "Mis pedidos: tarjetas con código, fecha · modalidad (Envío a domicilio / Retiro en el local, DELIVERY_MODE_LABELS), estado, total y acciones Ver detalle / Pagar con Mercado Pago (solo si canPayNow). Un pedido por transferencia en Nuevo y sin comprobante muestra components/transfer-details.elyx (transfer_instructions del backend) arriba de Subir comprobante (ReceiptUploadSection, size lg, ancho completo en mobile). Paginación Anterior 1/2 Siguiente. Datos de muestra.",
   meta: {
     code: "frontend/src/components/orders/MyOrdersPage.tsx#MyOrdersPage",
+    receipt: "frontend/src/components/orders/ReceiptUploadSection.tsx#ReceiptUploadSection",
     route: "/my-orders",
-    syncedCommit: "bf765e815939"
+    syncedCommit: "1f551f8d43e5"
   },
   width: 1280px,
   height: 720px,
@@ -52,7 +53,7 @@ myOrders = frame {
 
       order1Meta = text {
         fill: tokens.colors.fg-muted,
-        contents: "22/12/2026 · A domicilio",
+        contents: "22/12/2026 · Envío a domicilio",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
@@ -98,7 +99,7 @@ myOrders = frame {
 
       order2Meta = text {
         fill: tokens.colors.fg-muted,
-        contents: "21/12/2026 · Retiro",
+        contents: "21/12/2026 · Retiro en el local",
         font-size: 14,
         font-family: "DejaVu Sans"
       }
