@@ -56,15 +56,39 @@ function toInput(account: TransferAccountSettings | null): TransferAccountInput 
 }
 
 /** Field messages of a 422 from `PUT /admin/transfer-account`. */
+/** Pydantic's prefix on the messages of our own validators. */
+const VALUE_ERROR_PREFIX = "Value error, ";
+
+/**
+ * Spanish text for one 422 item. Our validators already speak Spanish; the
+ * generic checks (length, missing field) come in English from Pydantic.
+ */
+function issueMessage(item: { type?: unknown; msg?: unknown; ctx?: unknown }): string {
+  const ctx = (item.ctx ?? {}) as { max_length?: unknown; min_length?: unknown };
+  switch (item.type) {
+    case "string_too_long":
+      return `Máximo ${String(ctx.max_length)} caracteres.`;
+    case "string_too_short":
+      return ctx.min_length === 1 ? "Completá este dato." : `Mínimo ${String(ctx.min_length)} caracteres.`;
+    case "missing":
+      return "Completá este dato.";
+    case "string_pattern_mismatch":
+    case "string_type":
+      return "Revisá este dato.";
+    default:
+      return typeof item.msg === "string" ? item.msg.replace(VALUE_ERROR_PREFIX, "") : "Revisá este dato.";
+  }
+}
+
 export function parseTransferAccountErrors(payload: unknown): FieldErrors {
   const detail = (payload as { detail?: unknown } | null)?.detail;
   if (!Array.isArray(detail)) return {};
   const errors: FieldErrors = {};
   for (const issue of detail) {
-    const item = issue as { loc?: unknown[]; msg?: unknown };
+    const item = issue as { loc?: unknown[]; msg?: unknown; type?: unknown; ctx?: unknown };
     const field = Array.isArray(item.loc) ? String(item.loc[item.loc.length - 1]) : "";
-    if ((TRANSFER_ACCOUNT_FIELDS as readonly string[]).includes(field) && typeof item.msg === "string") {
-      errors[field as FieldName] = item.msg;
+    if ((TRANSFER_ACCOUNT_FIELDS as readonly string[]).includes(field)) {
+      errors[field as FieldName] = issueMessage(item);
     }
   }
   return errors;
@@ -79,10 +103,10 @@ export function changedRecently(updatedAt: string, now: number = Date.now()): bo
 
 const FIELD_COPY: Record<FieldName, { label: string; helper?: string; inputMode?: "numeric" }> = {
   alias: { label: "Alias", helper: "De 6 a 20 caracteres: letras, números, punto o guion." },
-  cbu: { label: "CBU/CVU", helper: "22 dígitos, sin espacios.", inputMode: "numeric" },
+  cbu: { label: "CBU/CVU", helper: "22 dígitos, con o sin espacios o guiones.", inputMode: "numeric" },
   holder_name: { label: "Titular" },
   bank_name: { label: "Banco" },
-  holder_cuit: { label: "CUIT del titular", helper: "11 dígitos, con o sin guiones.", inputMode: "numeric" },
+  holder_cuit: { label: "CUIT del titular", helper: "11 dígitos, con o sin espacios o guiones.", inputMode: "numeric" },
 };
 
 export function TransferAccountSection() {
@@ -204,7 +228,16 @@ export function TransferAccountSection() {
                     <Input
                       autoComplete="off"
                       inputMode={copy.inputMode}
-                      {...register(field)}
+                      {...register(field, {
+                        // A server error belongs to the value that was sent.
+                        onChange: () =>
+                          setServerErrors((current) => {
+                            if (!current[field]) return current;
+                            const next = { ...current };
+                            delete next[field];
+                            return next;
+                          }),
+                      })}
                     />
                     {copy.helper && !message ? (
                       <Field.HelperText>{copy.helper}</Field.HelperText>

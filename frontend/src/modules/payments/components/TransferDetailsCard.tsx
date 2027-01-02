@@ -89,7 +89,8 @@ function CopyRow({
               minH="44px"
               minW="44px"
               flexShrink={0}
-              aria-label={copyLabel}
+              // The name follows the visible text (WCAG 2.5.3 label in name).
+              aria-label={copied && announce ? announce : copyLabel}
               onClick={copy}
             >
               <svg width={18} height={18} aria-hidden="true" focusable="false">
@@ -105,7 +106,7 @@ function CopyRow({
           </Box>
         ) : null}
         {failed ? (
-          <Text fontSize="sm" color="fg.error" mt={1}>
+          <Text fontSize="sm" color="fg.error" mt={1} role="alert">
             No pudimos copiar. Mantené apretado el dato para copiarlo.
           </Text>
         ) : null}

@@ -103,6 +103,40 @@ describe("TransferAccountSection", () => {
     expect(await screen.findByText("CBU inválido")).toBeInTheDocument();
   });
 
+  it("clears the backend's error once the field is edited", async () => {
+    service.get.mockResolvedValue(SAVED);
+    service.update.mockRejectedValue(
+      new ApiError(422, "CBU inválido", {
+        detail: [{ loc: ["body", "cbu"], msg: "CBU inválido" }],
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<TransferAccountSection />);
+
+    await screen.findByLabelText("CBU/CVU");
+    await user.click(screen.getByRole("button", { name: "Guardar datos para transferencias" }));
+    await screen.findByText("CBU inválido");
+    await user.type(screen.getByLabelText("CBU/CVU"), " ");
+
+    expect(screen.queryByText("CBU inválido")).not.toBeInTheDocument();
+  });
+
+  it("rejects a CUIT with a wrong check digit before sending", async () => {
+    service.get.mockResolvedValue(SAVED);
+    const user = userEvent.setup();
+    renderWithProviders(<TransferAccountSection />);
+
+    const cuit = await screen.findByLabelText("CUIT del titular");
+    await user.clear(cuit);
+    await user.type(cuit, "20123456785");
+    await user.click(screen.getByRole("button", { name: "Guardar datos para transferencias" }));
+
+    expect(
+      await screen.findByText("Revisá el CUIT: no coincide el dígito verificador."),
+    ).toBeInTheDocument();
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
   it("warns about a change made in the last 7 days", async () => {
     const recent = new Date(Date.now() - DAY_MS).toISOString();
     service.get.mockResolvedValue({ ...SAVED, updated_at: recent });
@@ -167,6 +201,22 @@ describe("parseTransferAccountErrors", () => {
         ],
       }),
     ).toEqual({ alias: "Alias inválido" });
+  });
+
+  it("says Pydantic's generic checks in Spanish", () => {
+    expect(
+      parseTransferAccountErrors({
+        detail: [
+          { loc: ["body", "holder_name"], type: "string_too_long", msg: "String should have at most 80 characters", ctx: { max_length: 80 } },
+          { loc: ["body", "bank_name"], type: "missing", msg: "Field required" },
+          { loc: ["body", "cbu"], type: "value_error", msg: "Value error, El CBU no es válido" },
+        ],
+      }),
+    ).toEqual({
+      holder_name: "Máximo 80 caracteres.",
+      bank_name: "Completá este dato.",
+      cbu: "El CBU no es válido",
+    });
   });
 
   it("returns nothing for a plain string detail", () => {

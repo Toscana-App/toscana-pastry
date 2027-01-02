@@ -105,6 +105,16 @@ describe("transferAccountSchema", () => {
     expect(parsed.holder_cuit).toBe("20123456786");
   });
 
+  it("treats spaces and dashes the same in the CBU and the CUIT", () => {
+    const parsed = transferAccountSchema.parse({
+      ...account,
+      cbu: "00000031-10000000000120",
+      holder_cuit: "20 12345678 6",
+    });
+    expect(parsed.cbu).toBe("0000003110000000000120");
+    expect(parsed.holder_cuit).toBe("20123456786");
+  });
+
   it.each([
     ["an alias of 5 characters", { alias: "abcde" }],
     ["an alias of 21 characters", { alias: "a".repeat(21) }],
@@ -112,6 +122,7 @@ describe("transferAccountSchema", () => {
     ["a CBU of 21 digits", { cbu: "000000311000000000012" }],
     ["a CBU with a wrong check digit", { cbu: "0000003110000000000121" }],
     ["a CUIT of 10 digits", { holder_cuit: "2012345678" }],
+    ["a CUIT with a wrong check digit", { holder_cuit: "20123456785" }],
     ["an empty holder", { holder_name: "  " }],
     ["an empty bank", { bank_name: "" }],
   ])("rejects %s", (_label, change) => {

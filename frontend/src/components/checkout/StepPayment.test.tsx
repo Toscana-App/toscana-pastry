@@ -47,7 +47,6 @@ function Harness({
       onBack={() => {}}
       methods={methods}
       onRetryMethods={onRetry}
-      amount="12500.00"
     />
   );
 }
@@ -60,17 +59,17 @@ describe("StepPayment", () => {
     expect(screen.queryByRole("radio", { name: /Transferencia/ })).not.toBeInTheDocument();
   });
 
-  it("shows the transfer card once Transferencia is picked", async () => {
+  // The order does not exist yet and its amount can differ from the cart's,
+  // so the account and the amount show only once the order is confirmed.
+  it("does not show where or how much to transfer before the order exists", async () => {
     renderWithProviders(<Harness methods={WITH_TRANSFER} />);
-    expect(screen.queryByText("Alias")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("radio", { name: /Transferencia/ }));
 
     expect(screen.getByRole("radio", { name: /Transferencia/ })).toBeChecked();
-    expect(
-      screen.getByRole("heading", { name: /Transferí .*12\.500,00 a esta cuenta/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("toscana.ejemplo")).toBeInTheDocument();
+    expect(screen.queryByText("toscana.ejemplo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Transferí/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Copiar/ })).not.toBeInTheDocument();
   });
 
   it("lets the keyboard pick Transferencia like the mouse does", async () => {
@@ -81,14 +80,13 @@ describe("StepPayment", () => {
     await userEvent.keyboard(" ");
 
     expect(radio).toBeChecked();
-    expect(screen.getByText("toscana.ejemplo")).toBeInTheDocument();
   });
 
   it("describes the transfer option in voseo", () => {
     renderWithProviders(<Harness methods={WITH_TRANSFER} />);
 
     expect(
-      screen.getByText("Transferencia bancaria. Te mostramos los datos acá y en Mis pedidos."),
+      screen.getByText("Transferencia bancaria. Te mostramos los datos y el monto cuando confirmás el pedido, y quedan en Mis pedidos."),
     ).toBeInTheDocument();
   });
 

@@ -241,7 +241,6 @@ export function CheckoutFlow() {
                   onBack={() => goTo(2)}
                   methods={paymentMethods.state}
                   onRetryMethods={paymentMethods.retry}
-                  amount={cart.total}
                 />
               )}
 
