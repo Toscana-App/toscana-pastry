@@ -2,6 +2,7 @@ import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
+from fastapi.responses import JSONResponse
 
 from api.v1.admin.schemas import (
     AdminUserItem,
@@ -173,6 +174,7 @@ def _transfer_account_admin(stored: StoredTransferAccount) -> TransferAccountAdm
         **transfer_account_schema(stored.account).model_dump(),
         updated_at=stored.updated_at,
         updated_by=stored.updated_by_email,
+        version=stored.version,
     )
 
 
@@ -198,17 +200,25 @@ async def put_transfer_account(
     payload: TransferAccountInput,
     admin: User = Depends(require_admin),
     repo: TransferAccountRepository = Depends(get_transfer_account_repository),
-) -> TransferAccountAdmin:
+) -> TransferAccountAdmin | JSONResponse:
     # The schema already validated each field with the same domain rules.
-    account = TransferAccount.create(**payload.model_dump())
+    account = TransferAccount.create(**payload.model_dump(exclude={"version"}))
     try:
         stored = await repo.save(
-            account, user_id=admin.id, now=datetime.datetime.now(datetime.UTC)
+            account,
+            user_id=admin.id,
+            user_email=admin.email,
+            now=datetime.datetime.now(datetime.UTC),
+            expected_version=payload.version,
         )
-    except TransferAccountConflictError as exc:
-        raise HTTPException(
+    except TransferAccountConflictError:
+        # The frontend branches on the code to offer a reload.
+        return JSONResponse(
             status_code=http_status.HTTP_409_CONFLICT,
-            detail="Otra persona guardó los datos al mismo tiempo. Recargá la "
-            "página y revisalos.",
-        ) from exc
+            content={
+                "code": "transfer_account_changed",
+                "detail": "Otra persona cambió los datos mientras los editabas. "
+                "Recargá la página y revisalos.",
+            },
+        )
     return _transfer_account_admin(stored)

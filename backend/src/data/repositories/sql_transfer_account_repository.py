@@ -44,11 +44,20 @@ class SQLTransferAccountRepository(TransferAccountRepository):
             return None
         orm, email = row
         return StoredTransferAccount(
-            account=_to_account(orm), updated_at=orm.updated_at, updated_by_email=email
+            account=_to_account(orm),
+            updated_at=orm.updated_at,
+            updated_by_email=email,
+            version=orm.version,
         )
 
     async def save(
-        self, account: TransferAccount, *, user_id: str, now: datetime.datetime
+        self,
+        account: TransferAccount,
+        *,
+        user_id: str,
+        user_email: str,
+        now: datetime.datetime,
+        expected_version: int | None = None,
     ) -> StoredTransferAccount:
         # Lock the row so two admins saving at once log against the right
         # previous value.
@@ -59,6 +68,11 @@ class SQLTransferAccountRepository(TransferAccountRepository):
                 .with_for_update()
             )
         ).scalar_one_or_none()
+        if expected_version is not None and (
+            orm is None or orm.version != expected_version
+        ):
+            await self.session.rollback()  # release the lock
+            raise TransferAccountConflictError()
         before = _to_account(orm) if orm is not None else None
         changes = diff_transfer_accounts(before, account)
         if not changes:
@@ -75,11 +89,14 @@ class SQLTransferAccountRepository(TransferAccountRepository):
             "updated_by": user_id,
         }
         if orm is None:
-            self.session.add(TransferAccountORM(id=_SINGLETON_ID, **values))
+            self.session.add(TransferAccountORM(id=_SINGLETON_ID, version=1, **values))
         else:
             for key, value in values.items():
                 setattr(orm, key, value)
-        self.session.add_all(self._change_rows(changes, user_id=user_id, now=now))
+            orm.version = orm.version + 1
+        self.session.add_all(
+            self._change_rows(changes, user_id=user_id, user_email=user_email, now=now)
+        )
         try:
             await self.session.commit()
         except IntegrityError as exc:
@@ -101,12 +118,14 @@ class SQLTransferAccountRepository(TransferAccountRepository):
         changes: list[tuple[str, str | None, str]],
         *,
         user_id: str,
+        user_email: str,
         now: datetime.datetime,
     ) -> list[TransferAccountChangeORM]:
         return [
             TransferAccountChangeORM(
                 changed_at=now,
                 changed_by=user_id,
+                changed_by_email=user_email,
                 field=field,
                 old_value=old,
                 new_value=new,

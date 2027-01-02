@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS transfer_accounts (
   holder_name  VARCHAR(100) NOT NULL,
   bank_name    VARCHAR(100) NOT NULL,
   holder_cuit  VARCHAR(11) NOT NULL,
+  version      INTEGER NOT NULL DEFAULT 1,
   updated_at   TIMESTAMP WITH TIME ZONE NOT NULL,
   updated_by   VARCHAR NULL REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT ck_transfer_accounts_singleton CHECK (id = 'singleton')
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS transfer_account_changes (
   id          VARCHAR PRIMARY KEY,
   changed_at  TIMESTAMP WITH TIME ZONE NOT NULL,
   changed_by  VARCHAR NULL REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_email VARCHAR(320) NULL,
   field       VARCHAR(20) NOT NULL,
   old_value   VARCHAR(100) NULL,
   new_value   VARCHAR(100) NOT NULL
@@ -38,6 +40,13 @@ CREATE INDEX IF NOT EXISTS ix_transfer_account_changes_changed_at
   ON transfer_account_changes (changed_at);
 
 -- === upgrade (postgres only) ===
+-- Added by the review of #264, for databases that ran an earlier copy of this
+-- script: the version the PUT checks, and who changed it as text.
+ALTER TABLE transfer_accounts
+  ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE transfer_account_changes
+  ADD COLUMN IF NOT EXISTS changed_by_email VARCHAR(320) NULL;
+
 -- 0018 already grants these through ALTER DEFAULT PRIVILEGES when the owner is
 -- postgres; the explicit GRANT covers databases where another role owns them.
 -- The change log is append-only for the app: no UPDATE or DELETE.
