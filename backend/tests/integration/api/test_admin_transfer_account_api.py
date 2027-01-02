@@ -122,3 +122,63 @@ async def test_without_session_is_401(client):
     client.headers.pop("Authorization", None)
     assert (await client.get(PATH)).status_code == 401
     assert (await client.put(PATH, json=_payload())).status_code == 401
+
+
+# Review of #264: edits made at the same time.
+
+
+async def test_the_response_carries_the_version(client):
+    await _as(client, "admin@example.com")
+
+    first = (await client.put(PATH, json=_payload())).json()
+    second = (
+        await client.put(
+            PATH, json=_payload(alias="nuevo.alias", version=first["version"])
+        )
+    ).json()
+
+    assert first["version"] == 1
+    assert second["version"] == 2
+    assert (await client.get(PATH)).json()["version"] == 2
+
+
+async def test_a_stale_version_is_a_409_with_a_code(client):
+    await _as(client, "admin@example.com")
+    first = (await client.put(PATH, json=_payload())).json()
+    await client.put(PATH, json=_payload(alias="nuevo.alias", version=first["version"]))
+
+    response = await client.put(
+        PATH, json=_payload(alias="tercer.alias", version=first["version"])
+    )
+
+    assert response.status_code == 409
+    body = response.json()
+    assert body["code"] == "transfer_account_changed"
+    assert "Recargá" in body["detail"]
+    assert (await client.get(PATH)).json()["alias"] == "nuevo.alias"
+
+
+async def test_a_bad_version_is_a_422(client):
+    await _as(client, "admin@example.com")
+    for version in (0, -1, "uno"):
+        response = await client.put(PATH, json=_payload(version=version))
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"][-1] == "version"
+
+
+async def test_a_fullwidth_cuit_is_a_422(client):
+    await _as(client, "admin@example.com")
+    fullwidth = "".join(chr(ord(d) + 0xFEE0) for d in "20123456786")
+    response = await client.put(PATH, json=_payload(holder_cuit=fullwidth))
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "holder_cuit"
+
+
+async def test_too_long_values_get_a_spanish_message(client):
+    await _as(client, "admin@example.com")
+    for field in ("alias", "cbu", "holder_name", "bank_name", "holder_cuit"):
+        response = await client.put(PATH, json=_payload(**{field: "9" * 500}))
+        assert response.status_code == 422, field
+        issue = response.json()["detail"][0]
+        assert issue["loc"][-1] == field
+        assert "String should" not in issue["msg"], issue["msg"]

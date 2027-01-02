@@ -56,7 +56,10 @@ async def _store_account(db_session) -> None:
         User(email="admin@example.com", role=UserRole.ADMIN)
     )
     await SQLTransferAccountRepository(db_session).save(
-        ACCOUNT, user_id=admin.id, now=datetime.datetime.now(datetime.UTC)
+        ACCOUNT,
+        user_id=admin.id,
+        user_email=admin.email,
+        now=datetime.datetime.now(datetime.UTC),
     )
 
 

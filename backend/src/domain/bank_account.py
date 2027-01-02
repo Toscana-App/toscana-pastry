@@ -9,14 +9,16 @@ import datetime
 import re
 from dataclasses import dataclass, fields
 
-from domain.invoicing import InvoiceValidationError, validate_cuit
-
 CBU_LENGTH = 22
 ALIAS_MIN_LENGTH = 6
 ALIAS_MAX_LENGTH = 20
 MAX_NAME_LENGTH = 100
 
-_CBU_RE = re.compile(rf"\d{{{CBU_LENGTH}}}")
+# [0-9], not \d: \d also takes fullwidth and Arabic-Indic digits (review #264).
+_CBU_RE = re.compile(rf"[0-9]{{{CBU_LENGTH}}}")
+_CUIT_RE = re.compile(r"[0-9]{11}")
+# AFIP modulo 11 weights for the first ten digits of a CUIT.
+_CUIT_WEIGHTS = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
 _ALIAS_RE = re.compile(r"[a-z0-9.\-]+")
 # Weights of the BCRA algorithm: block 1 is bank + branch (7 digits) + check,
 # block 2 is the account (13 digits) + check.
@@ -81,13 +83,27 @@ def validate_account_name(field: str, label: str, value: str) -> str:
     return name
 
 
+def _cuit_check_digit(first_ten: str) -> int | None:
+    """AFIP check digit; None when the rule gives 10 (no valid CUIT)."""
+    total = sum(int(d) * w for d, w in zip(first_ten, _CUIT_WEIGHTS, strict=True))
+    digit = 11 - total % 11
+    if digit == 11:
+        return 0
+    return None if digit == 10 else digit
+
+
 def validate_holder_cuit(value: str) -> str:
-    try:
-        return validate_cuit(value)
-    except InvoiceValidationError as exc:
+    cuit = (value or "").strip()
+    if not _CUIT_RE.fullmatch(cuit):
         raise BankAccountValidationError(
             "holder_cuit", "El CUIT del titular tiene que tener 11 dígitos"
-        ) from exc
+        )
+    if _cuit_check_digit(cuit[:10]) != int(cuit[10]):
+        raise BankAccountValidationError(
+            "holder_cuit",
+            "El CUIT del titular no es válido: revisá el dígito verificador",
+        )
+    return cuit
 
 
 @dataclass(frozen=True)
@@ -144,7 +160,8 @@ class StoredTransferAccount:
     account: TransferAccount
     updated_at: datetime.datetime
     updated_by_email: str | None
+    version: int
 
 
 class TransferAccountConflictError(Exception):
-    """Two admins saved the first version of the account at the same time."""
+    """Someone else saved the account since this admin read it."""

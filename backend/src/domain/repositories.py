@@ -177,11 +177,18 @@ class TransferAccountRepository(ABC):
 
     @abstractmethod
     async def save(
-        self, account: TransferAccount, *, user_id: str, now: datetime
+        self,
+        account: TransferAccount,
+        *,
+        user_id: str,
+        user_email: str,
+        now: datetime,
+        expected_version: int | None = None,
     ) -> StoredTransferAccount:
         """Store the account and log each changed field in the same commit.
 
-        Saving the same values writes nothing.
+        Saving the same values writes nothing. With ``expected_version``, raise
+        TransferAccountConflictError when the stored version is another one.
         """
 
 

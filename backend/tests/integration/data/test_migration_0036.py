@@ -124,8 +124,32 @@ async def test_postgres_upgrade_is_idempotent_and_the_log_is_append_only():
     )
     try:
         await db.execute("CREATE TABLE users (id VARCHAR PRIMARY KEY)")
+        # A database that ran the script before the review of #264: tables
+        # without version and changed_by_email.
+        await db.execute(
+            "CREATE TABLE transfer_accounts (id VARCHAR PRIMARY KEY, "
+            "alias VARCHAR(20) NOT NULL, cbu VARCHAR(22) NOT NULL, "
+            "holder_name VARCHAR(100) NOT NULL, bank_name VARCHAR(100) NOT NULL, "
+            "holder_cuit VARCHAR(11) NOT NULL, "
+            "updated_at TIMESTAMP WITH TIME ZONE NOT NULL, updated_by VARCHAR NULL)"
+        )
+        await db.execute(
+            "CREATE TABLE transfer_account_changes (id VARCHAR PRIMARY KEY, "
+            "changed_at TIMESTAMP WITH TIME ZONE NOT NULL, changed_by VARCHAR NULL, "
+            "field VARCHAR(20) NOT NULL, old_value VARCHAR(100) NULL, "
+            "new_value VARCHAR(100) NOT NULL)"
+        )
         await db.execute(_upgrade_sql())
         await db.execute(_upgrade_sql())  # idempotent
+        columns = {
+            (row["table_name"], row["column_name"])
+            for row in await db.fetch(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_name LIKE 'transfer_account%'"
+            )
+        }
+        assert ("transfer_accounts", "version") in columns
+        assert ("transfer_account_changes", "changed_by_email") in columns
         privileges = {
             (table, privilege): await db.fetchval(
                 "SELECT has_table_privilege('toscana_app', $1, $2)", table, privilege
