@@ -821,6 +821,8 @@ class OrderORM(Base):
     cancelled_by = Column(String(10), nullable=True)
     cancel_reason = Column(String(40), nullable=True)
     cancel_note = Column(String(200), nullable=True)
+    # When it was cancelled: "paid after cancel" compares paid_at with it.
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
     order_items = relationship(
         "OrderItemORM", back_populates="order", cascade="all, delete-orphan"
     )

@@ -51,6 +51,11 @@ class RejectReceipt:
             payment_transition(order.payment_status, PaymentStatus.REJECTED)
             order.payment_status = PaymentStatus.REJECTED
 
+            now = datetime.datetime.now(datetime.UTC)
+            if order.cancel_requested_at is not None:
+                # Toscana rejects the payment: that ends the request, it is not
+                # "cancelled at the customer's request" (review of #267).
+                await store.clear_cancel_request(order.id, actor_id=None, at=now)
             previous_status = order.status
             order.status = transition(order.status, OrderStatus.CANCELLED)
             if previous_status in (OrderStatus.CONFIRMED, OrderStatus.PREPARING):
@@ -65,7 +70,7 @@ class RejectReceipt:
                 reason=None,
                 note=None,
                 actor_id=None,
-                at=datetime.datetime.now(datetime.UTC),
+                at=now,
             )
             await store.set_payment(
                 order.id,

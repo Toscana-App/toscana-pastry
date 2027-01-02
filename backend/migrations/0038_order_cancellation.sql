@@ -17,12 +17,15 @@ ALTER TABLE orders ADD COLUMN cancelled_by VARCHAR(10) NULL
   CHECK (cancelled_by IN ('customer', 'admin', 'system'));
 ALTER TABLE orders ADD COLUMN cancel_reason VARCHAR(40) NULL;
 ALTER TABLE orders ADD COLUMN cancel_note VARCHAR(200) NULL;
+-- When it was cancelled: "paid after cancel" means paid_at > cancelled_at.
+ALTER TABLE orders ADD COLUMN cancelled_at TIMESTAMP WITH TIME ZONE NULL;
 
 -- === upgrade (postgres only) ===
 -- nothing: orders keeps its RLS policies (0018, 0034); the new columns are
 -- covered by them.
 
 -- === downgrade (commented) ===
+-- ALTER TABLE orders DROP COLUMN cancelled_at;
 -- ALTER TABLE orders DROP COLUMN cancel_note;
 -- ALTER TABLE orders DROP COLUMN cancel_reason;
 -- ALTER TABLE orders DROP COLUMN cancelled_by;

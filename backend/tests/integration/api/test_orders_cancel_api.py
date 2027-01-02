@@ -521,3 +521,117 @@ async def test_a_receipt_race_with_the_cancel_gives_one_outcome(client, db_sessi
     # Either the receipt won (the cancel became a request, PC1) or the cancel
     # won and no receipt was stored: never a cancelled order with a receipt.
     assert not (row.status == "cancelled" and row.receipt_file is not None)
+
+
+# ─── Review of #267: minors ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("status", "cancelled_by", "start"),
+    [
+        (OrderStatus.CONFIRMED, None, "Toscana ya confirmó"),
+        (OrderStatus.PREPARING, None, "Toscana ya confirmó"),
+        (OrderStatus.DELIVERED, None, "Este pedido ya se entregó"),
+        (OrderStatus.CANCELLED, "admin", "Toscana canceló este pedido"),
+        (OrderStatus.CANCELLED, "system", "Este pedido ya se canceló porque venció"),
+    ],
+)
+async def test_the_409_says_what_happened_to_the_order(
+    client, db_session, status, cancelled_by, start
+):
+    order = await _order(db_session, status=status)
+    if cancelled_by is not None:
+        row = await _row(db_session, order)
+        row.cancelled_by = cancelled_by
+        await db_session.commit()
+
+    response = await client.post(_cancel_path(order), json={})
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "order_not_cancellable"
+    assert response.json()["detail"].startswith(start), response.json()["detail"]
+
+
+async def test_an_expired_mercadopago_payment_is_not_a_request(client, db_session):
+    order = await _order(
+        db_session,
+        payment_method=PaymentMethod.MERCADOPAGO,
+        payment_status=PaymentStatus.PENDING,
+    )
+    row = await _row(db_session, order)
+    row.created_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=25)
+    await db_session.commit()
+
+    response = await client.post(_cancel_path(order), json={})
+
+    assert response.status_code == 409
+    assert response.json()["detail"].startswith("Este pedido ya se canceló porque")
+    row = await _row(db_session, order)
+    assert row.status == "cancelled"
+    assert row.cancelled_by == "system"
+    assert row.cancel_requested_at is None
+    assert await _uses(db_session) == 0
+
+
+async def test_a_payment_before_an_accepted_request_is_not_paid_after_cancel(
+    client, db_session
+):
+    order = await _order(db_session, payment_method=PaymentMethod.MERCADOPAGO)
+    row = await _row(db_session, order)
+    row.paid_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=5)
+    row.payment_status = PaymentStatus.APPROVED.value
+    await db_session.commit()
+    await client.post(_cancel_path(order), json={})
+    assert (await _row(db_session, order)).cancel_requested_at is not None
+
+    response = await client.patch(
+        f"/api/v1/orders/{order.id}/status", json={"status": "cancelled"}
+    )
+
+    assert response.status_code == 200, response.text
+    detail = (await client.get(f"/api/v1/orders/{order.id}")).json()
+    assert detail["paid"] is True
+    assert detail["paid_after_cancel"] is False
+
+
+async def test_a_payment_after_the_cancel_is_paid_after_cancel(client, db_session):
+    order = await _order(db_session, payment_method=PaymentMethod.MERCADOPAGO)
+    await client.patch(
+        f"/api/v1/orders/{order.id}/status", json={"status": "cancelled"}
+    )
+    row = await _row(db_session, order)
+    assert row.cancelled_at is not None
+    row.paid_at = row.cancelled_at + datetime.timedelta(minutes=1)
+    await db_session.commit()
+
+    detail = (await client.get(f"/api/v1/orders/{order.id}")).json()
+    assert detail["paid_after_cancel"] is True
+
+
+async def test_rejecting_a_receipt_with_a_request_is_not_a_customer_cancel(
+    client, db_session
+):
+    order = await _order(db_session, payment_method=PaymentMethod.TRANSFER)
+    row = await _row(db_session, order)
+    row.receipt_file = "pdf"
+    row.receipt_content_type = "application/pdf"
+    row.receipt_size_bytes = 10
+    row.receipt_uploaded_at = datetime.datetime.now(datetime.UTC)
+    await db_session.commit()
+    await client.post(_cancel_path(order), json={})
+    assert (await _row(db_session, order)).cancel_requested_at is not None
+
+    response = await client.post(f"/api/v1/orders/{order.id}/receipt/reject")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "cancelled"
+    assert body["cancelled_by"] == "admin"
+    # The admin label "Cancelado a pedido del cliente" reads cancel_requested.
+    assert body["cancel_requested"] is False
+    types = (
+        await db_session.execute(
+            select(OrderEventORM.type).where(OrderEventORM.order_id == order.id)
+        )
+    ).scalars()
+    assert "cancel_request_dismissed" in list(types)

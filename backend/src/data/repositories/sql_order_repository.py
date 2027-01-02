@@ -214,6 +214,8 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
         cancelled_by=orm.cancelled_by,
         cancel_reason=orm.cancel_reason,
         cancel_note=orm.cancel_note,
+        paid_at=orm.paid_at,
+        cancelled_at=orm.cancelled_at,
         items=items,
         snapshots=snapshots,
     )
@@ -458,6 +460,7 @@ class SQLOrderRepository(PaymentExpiryStore):
                 status=OrderStatus.CANCELLED.value,
                 payment_status=PaymentStatus.FAILED.value,
                 cancelled_by=CancelledBy.SYSTEM.value,
+                cancelled_at=datetime.datetime.now(datetime.UTC),
             )
         )
         cancelled = result.rowcount == 1
@@ -506,6 +509,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         values: dict[str, object] = {
             "status": OrderStatus.CANCELLED.value,
             "cancelled_by": str(by),
+            "cancelled_at": at,
             "updated_at": at,
         }
         if reason is not None:
@@ -561,7 +565,7 @@ class SQLOrderRepository(PaymentExpiryStore):
         )
 
     async def clear_cancel_request(
-        self, order_id: str, *, actor_id: str, at: datetime.datetime
+        self, order_id: str, *, actor_id: str | None, at: datetime.datetime
     ) -> bool:
         result = await self.session.execute(
             update(OrderORM)

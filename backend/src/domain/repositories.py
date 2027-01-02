@@ -696,6 +696,12 @@ class ReceiptVerificationStore(ABC):
         """US-CAN-01: who cancelled, the coupon use back and an order event."""
 
     @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: Optional[str], at: datetime
+    ) -> bool:
+        """US-CAN-01: end a pending request of a `new` order, with its event."""
+
+    @abstractmethod
     async def lock_order(self, order_id: str) -> Any:
         pass
 

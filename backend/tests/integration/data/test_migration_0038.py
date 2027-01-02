@@ -33,14 +33,20 @@ def conn():
 
 def test_columns_are_added_and_existing_orders_stay_null(conn):
     columns = {row[1]: row for row in conn.execute("PRAGMA table_info(orders)")}
-    for name in ("cancel_requested_at", "cancelled_by", "cancel_reason", "cancel_note"):
+    for name in (
+        "cancel_requested_at",
+        "cancelled_by",
+        "cancel_reason",
+        "cancel_note",
+        "cancelled_at",
+    ):
         assert name in columns
         assert columns[name][3] == 0  # nullable
     rows = conn.execute(
-        "SELECT cancel_requested_at, cancelled_by, cancel_reason, cancel_note "
-        "FROM orders"
+        "SELECT cancel_requested_at, cancelled_by, cancel_reason, cancel_note, "
+        "cancelled_at FROM orders"
     ).fetchall()
-    assert rows == [(None, None, None, None), (None, None, None, None)]
+    assert rows == [(None, None, None, None, None), (None, None, None, None, None)]
 
 
 @pytest.mark.parametrize("value", ["customer", "admin", "system"])

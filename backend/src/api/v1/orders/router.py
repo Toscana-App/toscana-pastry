@@ -749,6 +749,7 @@ async def cancel_my_order(
     repo: SQLOrderRepository = Depends(get_order_repository),
     store: SQLOrderCancellationStore = Depends(get_order_cancellation_store),
     transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
+    now: datetime.datetime = Depends(get_now),
 ):
     """US-CAN-01 S1: cancel an order still `new`, or ask to when it has a payment."""
     not_found = HTTPException(
@@ -757,13 +758,16 @@ async def cancel_my_order(
     order = await repo.get_by_code(code)
     if order is None or order.customer_id != user.id:
         raise not_found
+    # A Mercado Pago payment pending for 24 h expires first, as on the payment
+    # routes: it must not turn into a request (review of #267).
+    await _expire_if_due(repo, order, now)
     try:
         await CancelOwnOrder(store).execute(
             order.id,
             customer_id=user.id,
             reason=body.reason,
             note=body.note,
-            now=datetime.datetime.now(datetime.UTC),
+            now=now,
         )
     except OwnOrderNotFoundError as exc:
         raise not_found from exc
