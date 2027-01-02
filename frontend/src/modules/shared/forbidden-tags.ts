@@ -5,28 +5,38 @@
  * the backend's `domain/tags.py`; both test against
  * `backend/tests/fixtures/forbidden_tags.json`.
  */
+/** Warnings come out first: "No apto celíacos" is what a celiac needs to read. */
+const ALLOWED_WARNINGS = [
+  "no(?:es)?apt[oa]s?(?:para|p/?)?celia(?:c|qu)",
+  "no(?:es)?ideal(?:es)?(?:para|p/?)?celia(?:c|qu)",
+] as const;
 const FORBIDDEN_PATTERNS = [
-  "sintacc",
-  "singluten",
-  "libres?de(?:gluten|tacc)",
-  "(?:gluten|tacc)free",
-  "apt[oa]s?(?:para)?celiac",
+  "sin/?tacc",
+  "s/tacc",
+  "sin/?gluten",
+  "s/gluten",
+  "libres?(?:de)?/?(?:gluten|tacc)",
+  "(?:gluten|tacc)/?free",
+  "apt[oa]s?(?:para|p/?)?celia(?:c|qu)",
+  "ideal(?:es)?(?:para|p/?)?celia(?:c|qu)",
+  "nocontiene(?:tacc|gluten)",
   "0(?:gluten|tacc)",
 ] as const;
+const ALLOWED = new RegExp(ALLOWED_WARNINGS.join("|"), "g");
 const FORBIDDEN = new RegExp(FORBIDDEN_PATTERNS.join("|"));
 
-/** No accents, no case, letters and digits only: "Sin T.A.C.C." → "sintacc". */
+/** No accents, no case, only letters, digits and "/": "Sin T.A.C.C." → "sintacc", "S/TACC" → "s/tacc". */
 function compactTag(tag: string): string {
   return tag
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "");
+    .replace(/[^\p{L}\p{N}/]/gu, "");
 }
 
+/** Used for tags, categories, flavor names, product names and descriptions. */
 export function isForbiddenTag(tag: string): boolean {
-  const compact = compactTag(tag);
-  return FORBIDDEN.test(compact);
+  return FORBIDDEN.test(compactTag(tag).replace(ALLOWED, ""));
 }
 
 /** Tags that can be shown: the forbidden ones left out. */

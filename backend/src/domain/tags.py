@@ -18,23 +18,44 @@ FORBIDDEN_CATEGORY_MESSAGE = (
     "La categoría no puede decir «Sin TACC» ni «Sin gluten»: "
     "Toscana no tiene la certificación."
 )
+FORBIDDEN_NAME_MESSAGE = (
+    "El nombre del producto no puede decir «Sin TACC» ni «Sin gluten»: "
+    "Toscana no tiene la certificación."
+)
+FORBIDDEN_DESCRIPTION_MESSAGE = (
+    "La descripción no puede decir «Sin TACC» ni «Sin gluten»: "
+    "Toscana no tiene la certificación."
+)
 FORBIDDEN_VARIANT_NAME_MESSAGE = (
     "El nombre del sabor no puede decir «Sin TACC» ni «Sin gluten»: "
     "Toscana no tiene la certificación."
 )
 
-# Compared on the compact form: no accents, no case, letters and digits only,
-# so "Sin T.A.C.C.", "SinTACC" and "sin tacc ✓" all read "sintacc". A tag is
-# forbidden when any of these patterns appears in it. frontend/src/modules/
-# shared/forbidden-tags.ts keeps the same patterns (same syntax in JS).
+# Compared on the compact form: no accents, no case, only letters, digits and
+# "/", so "Sin T.A.C.C.", "SinTACC" and "sin tacc ✓" all read "sintacc" and
+# "S/TACC" reads "s/tacc". frontend/src/modules/shared/forbidden-tags.ts keeps
+# the same patterns (same syntax in JS).
+#
+# Warnings come out first: "No apto celíacos" is what a celiac needs to read,
+# not a promise.
+ALLOWED_WARNINGS = (
+    "no(?:es)?apt[oa]s?(?:para|p/?)?celia(?:c|qu)",
+    "no(?:es)?ideal(?:es)?(?:para|p/?)?celia(?:c|qu)",
+)
+# A text is forbidden when any of these appears in what is left.
 FORBIDDEN_PATTERNS = (
-    "sintacc",
-    "singluten",
-    "libres?de(?:gluten|tacc)",
-    "(?:gluten|tacc)free",
-    "apt[oa]s?(?:para)?celiac",
+    "sin/?tacc",
+    "s/tacc",
+    "sin/?gluten",
+    "s/gluten",
+    "libres?(?:de)?/?(?:gluten|tacc)",
+    "(?:gluten|tacc)/?free",
+    "apt[oa]s?(?:para|p/?)?celia(?:c|qu)",
+    "ideal(?:es)?(?:para|p/?)?celia(?:c|qu)",
+    "nocontiene(?:tacc|gluten)",
     "0(?:gluten|tacc)",
 )
+_ALLOWED = re.compile("|".join(ALLOWED_WARNINGS))
 _FORBIDDEN = re.compile("|".join(FORBIDDEN_PATTERNS))
 
 
@@ -44,12 +65,12 @@ def compact_tag(tag: str) -> str:
         for char in unicodedata.normalize("NFKD", tag)
         if not unicodedata.combining(char)
     ).casefold()
-    return "".join(char for char in folded if char.isalnum())
+    return "".join(char for char in folded if char.isalnum() or char == "/")
 
 
 def is_forbidden_tag(tag: str) -> bool:
-    """Also used for categories and flavor names, which show next to tags."""
-    compact = compact_tag(tag)
+    """Used for tags, categories, flavor names, product names and descriptions."""
+    compact = _ALLOWED.sub("", compact_tag(tag))
     return _FORBIDDEN.search(compact) is not None
 
 
@@ -71,7 +92,7 @@ def new_forbidden_tags(tags: Iterable[str], existing: Iterable[str] = ()) -> lis
 
 
 def is_new_forbidden_text(text: str | None, existing: str | None = None) -> bool:
-    """A category or flavor name that promises absence and was not there yet."""
+    """A text (name, category, flavor...) that promises absence and was not there yet."""
     if text is None or not is_forbidden_tag(text):
         return False
     return existing is None or compact_tag(existing) != compact_tag(text)

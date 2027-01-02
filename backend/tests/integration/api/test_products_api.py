@@ -766,7 +766,7 @@ async def test_create_product_with_tags_persists_and_returns_them(client):
     product = await _create_tagged_product(
         client,
         headers,
-        "Torta Sin TACC",
+        "Torta keto",
         ["keto", "vegano"],
         flour_id=flour["id"],
     )

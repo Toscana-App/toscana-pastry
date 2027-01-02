@@ -4,6 +4,8 @@ from domain.models import BusinessSettings, Ingredient, Product, RecipeItem, Var
 from domain.pricing import calculate_price
 from domain.tags import (
     FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_DESCRIPTION_MESSAGE,
+    FORBIDDEN_NAME_MESSAGE,
     FORBIDDEN_TAG_MESSAGE,
     FORBIDDEN_VARIANT_NAME_MESSAGE,
     is_new_forbidden_text,
@@ -38,7 +40,7 @@ def assemble_product(
     tags: Optional[Sequence[str]] = None,
     variants: Optional[Sequence[VariantDraft]] = None,
 ) -> Product:
-    _check_gluten_free_claims(tags, category, variants, existing)
+    _check_gluten_free_claims(name, description, tags, category, variants, existing)
     if existing is None:
         name = name or ""
         category = category or ""
@@ -133,6 +135,8 @@ def assemble_product(
 
 
 def _check_gluten_free_claims(
+    name: Optional[str],
+    description: Optional[str],
     tags: Optional[Sequence[str]],
     category: Optional[str],
     variants: Optional[Sequence[VariantDraft]],
@@ -147,6 +151,12 @@ def _check_gluten_free_claims(
         tags, existing.tags if existing is not None else ()
     ):
         raise ProductValidationError(FORBIDDEN_TAG_MESSAGE)
+    if is_new_forbidden_text(name, existing.name if existing is not None else None):
+        raise ProductValidationError(FORBIDDEN_NAME_MESSAGE)
+    if is_new_forbidden_text(
+        description, existing.description if existing is not None else None
+    ):
+        raise ProductValidationError(FORBIDDEN_DESCRIPTION_MESSAGE)
     if is_new_forbidden_text(
         category, existing.category if existing is not None else None
     ):

@@ -9,12 +9,18 @@ export const FORBIDDEN_TAG_MESSAGE =
   "No se puede usar una etiqueta como «Sin TACC» o «Sin gluten»: Toscana no tiene la certificación.";
 export const FORBIDDEN_CATEGORY_MESSAGE =
   "La categoría no puede decir «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
+export const FORBIDDEN_NAME_MESSAGE =
+  "El nombre del producto no puede decir «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
+export const FORBIDDEN_DESCRIPTION_MESSAGE =
+  "La descripción no puede decir «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
 export const FORBIDDEN_VARIANT_NAME_MESSAGE =
   "El nombre del sabor no puede decir «Sin TACC» ni «Sin gluten»: Toscana no tiene la certificación.";
 
-export type ForbiddenClaimField = "tags" | "category" | "variants";
+export type ForbiddenClaimField = "name" | "description" | "tags" | "category" | "variants";
 
 const FIELD_BY_MESSAGE: Record<string, ForbiddenClaimField> = {
+  [FORBIDDEN_NAME_MESSAGE]: "name",
+  [FORBIDDEN_DESCRIPTION_MESSAGE]: "description",
   [FORBIDDEN_TAG_MESSAGE]: "tags",
   [FORBIDDEN_CATEGORY_MESSAGE]: "category",
   [FORBIDDEN_VARIANT_NAME_MESSAGE]: "variants",

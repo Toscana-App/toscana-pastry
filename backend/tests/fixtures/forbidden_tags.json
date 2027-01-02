@@ -1,5 +1,5 @@
 {
-  "_comment": "Tags that promise absence of gluten. Shared by backend/tests/unit/domain/test_tags.py and frontend/src/modules/shared/forbidden-tags.test.ts, so both rules match.",
+  "_comment": "Texts that promise absence of gluten (tags, category, flavor, product name and description). Shared by backend/tests/unit/domain/test_tags.py and frontend/src/modules/shared/forbidden-tags.test.ts, so both rules match.",
   "forbidden": [
     "Sin TACC",
     "sin tacc",
@@ -31,7 +31,23 @@
     "0 TACC",
     "Tortas libres de gluten",
     "Aptas para celíacos",
-    "Sin TACC (apto celíacos)"
+    "Sin TACC (apto celíacos)",
+    "S/TACC",
+    "s/gluten",
+    "S / TACC",
+    "Ideal para celíacos",
+    "Ideal p/ celíacos",
+    "Apto p/ celíacos",
+    "Apto celiaquía",
+    "No contiene TACC",
+    "No contiene gluten",
+    "Libre gluten",
+    "sin/gluten",
+    "Ｓｉｎ ＴＡＣＣ",
+    "sin​tacc",
+    "Torta Sin TACC",
+    "Budín de limón, sin gluten y muy húmedo.",
+    "No apto celíacos sin TACC"
   ],
   "allowed": [
     "Vegano",
@@ -44,6 +60,15 @@
     "Tortas",
     "Budines",
     "Con TACC",
-    "Libre de azúcar"
+    "Libre de azúcar",
+    "No apto celíacos",
+    "NO APTO PARA CELIACOS",
+    "Contiene gluten - no apto celíacos",
+    "No apta para celíacos",
+    "Pistacchio",
+    "Pistachos",
+    "Ideal para compartir",
+    "Torta de almendras",
+    "Budín de limón con gluten, no apto celíacos."
   ]
 }

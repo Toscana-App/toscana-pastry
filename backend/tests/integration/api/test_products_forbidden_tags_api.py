@@ -19,6 +19,8 @@ from data.repositories.sql_user_repository import SQLUserRepository
 from domain.models import User, UserRole
 from domain.tags import (
     FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_DESCRIPTION_MESSAGE,
+    FORBIDDEN_NAME_MESSAGE,
     FORBIDDEN_TAG_MESSAGE,
     FORBIDDEN_VARIANT_NAME_MESSAGE,
 )
@@ -252,3 +254,55 @@ async def test_other_categories_and_flavors_are_fine(client, db_session):
     )
     assert patch.status_code == 200, patch.text
     assert patch.json()["category"] == "Budines"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("name", "Torta Sin TACC", FORBIDDEN_NAME_MESSAGE),
+        ("name", "Budín s/gluten", FORBIDDEN_NAME_MESSAGE),
+        ("description", "Húmedo y apto celíacos.", FORBIDDEN_DESCRIPTION_MESSAGE),
+        ("description", "Ideal para celíacos", FORBIDDEN_DESCRIPTION_MESSAGE),
+    ],
+)
+async def test_a_forbidden_name_or_description_is_a_422_in_spanish(
+    client, db_session, field, value, message
+):
+    product_id = await _product(db_session, "Budín")
+    headers = await _auth(client, "admin@example.com")
+    patch = await client.patch(
+        f"/api/v1/products/{product_id}", json={field: value}, headers=headers
+    )
+    assert patch.status_code == 422
+    assert patch.json()["detail"] == message
+    create = await client.post(
+        "/api/v1/products",
+        json={
+            "name": "Nueva",
+            "category": "Tortas",
+            field: value,
+            "recipe": [{"ingredient_id": FLOUR, "qty": "1", "unit": "kg"}],
+        },
+        headers=headers,
+    )
+    assert create.status_code == 422
+    assert create.json()["detail"] == message
+
+
+@pytest.mark.asyncio
+async def test_a_warning_is_fine_everywhere_and_shows_in_the_store(client, db_session):
+    product_id = await _product(db_session, "Budín")
+    headers = await _auth(client, "admin@example.com")
+    patch = await client.patch(
+        f"/api/v1/products/{product_id}",
+        json={
+            "name": "Budín clásico",
+            "description": "Contiene gluten, no apto celíacos.",
+            "tags": ["No apto celíacos"],
+        },
+        headers=headers,
+    )
+    assert patch.status_code == 200, patch.text
+    rows = await _store(client, await _auth(client, "cliente@example.com"))
+    assert rows["Budín clásico"]["tags"] == ["No apto celíacos"]

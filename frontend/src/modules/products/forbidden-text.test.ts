@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import {
   FORBIDDEN_CATEGORY_MESSAGE,
+  FORBIDDEN_DESCRIPTION_MESSAGE,
+  FORBIDDEN_NAME_MESSAGE,
   FORBIDDEN_TAG_MESSAGE,
   FORBIDDEN_VARIANT_NAME_MESSAGE,
   forbiddenClaimField,
@@ -9,6 +11,8 @@ import {
 
 describe("forbiddenClaimField", () => {
   it.each([
+    [FORBIDDEN_NAME_MESSAGE, "name"],
+    [FORBIDDEN_DESCRIPTION_MESSAGE, "description"],
     [FORBIDDEN_TAG_MESSAGE, "tags"],
     [FORBIDDEN_CATEGORY_MESSAGE, "category"],
     [FORBIDDEN_VARIANT_NAME_MESSAGE, "variants"],

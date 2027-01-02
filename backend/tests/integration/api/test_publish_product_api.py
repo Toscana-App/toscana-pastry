@@ -218,12 +218,12 @@ async def test_partial_update_preserves_availability(client):
     )
     response = await client.patch(
         f"/api/v1/products/{product['id']}",
-        json={"description": "Sin gluten"},
+        json={"description": "Húmeda y con almendras"},
         headers=headers,
     )
     assert response.status_code == 200
     assert response.json()["available"] is True
-    assert response.json()["description"] == "Sin gluten"
+    assert response.json()["description"] == "Húmeda y con almendras"
 
 
 @pytest.mark.asyncio

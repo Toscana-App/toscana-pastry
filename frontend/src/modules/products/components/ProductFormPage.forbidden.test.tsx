@@ -5,6 +5,8 @@ import { renderWithProviders } from "@/test-utils";
 import { ApiError } from "@/lib/api";
 import {
   FORBIDDEN_CATEGORY_MESSAGE,
+  FORBIDDEN_DESCRIPTION_MESSAGE,
+  FORBIDDEN_NAME_MESSAGE,
   FORBIDDEN_TAG_MESSAGE,
   FORBIDDEN_VARIANT_NAME_MESSAGE,
 } from "../forbidden-text";
@@ -95,6 +97,20 @@ describe("ProductFormPage: Sin TACC refused by the server", () => {
 
     expect(await screen.findByText(FORBIDDEN_CATEGORY_MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /Categoría/ })).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it.each([
+    [FORBIDDEN_NAME_MESSAGE, /Nombre/],
+    [FORBIDDEN_DESCRIPTION_MESSAGE, /Descripción/],
+  ])("shows %s on its field", async (message, label) => {
+    reject(message);
+    const user = userEvent.setup();
+    renderWithProviders(<ProductFormPage mode="edit" productId="p1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Guardar producto" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: label })).toHaveAttribute("aria-invalid", "true");
   });
 
   it("opens the flavors tab with the flavor message", async () => {

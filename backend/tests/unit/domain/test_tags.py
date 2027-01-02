@@ -7,6 +7,8 @@ import pytest
 
 from domain.tags import (
     FORBIDDEN_CATEGORY_MESSAGE,
+    FORBIDDEN_DESCRIPTION_MESSAGE,
+    FORBIDDEN_NAME_MESSAGE,
     FORBIDDEN_TAG_MESSAGE,
     FORBIDDEN_VARIANT_NAME_MESSAGE,
     is_forbidden_tag,
@@ -47,6 +49,14 @@ def test_the_messages_are_spanish_text_the_admin_can_read():
     )
     assert FORBIDDEN_CATEGORY_MESSAGE == (
         "La categoría no puede decir «Sin TACC» ni «Sin gluten»: "
+        "Toscana no tiene la certificación."
+    )
+    assert FORBIDDEN_NAME_MESSAGE == (
+        "El nombre del producto no puede decir «Sin TACC» ni «Sin gluten»: "
+        "Toscana no tiene la certificación."
+    )
+    assert FORBIDDEN_DESCRIPTION_MESSAGE == (
+        "La descripción no puede decir «Sin TACC» ni «Sin gluten»: "
         "Toscana no tiene la certificación."
     )
     assert FORBIDDEN_VARIANT_NAME_MESSAGE == (
