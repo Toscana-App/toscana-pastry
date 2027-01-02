@@ -169,6 +169,13 @@ class Order:
     receipt_content_type: str | None = None
     receipt_uploaded_at: datetime.datetime | None = None
     receipt_viewed_at: datetime.datetime | None = None
+    # US-CAN-01: cancellation data (see domain/cancellation.py).
+    cancel_requested_at: datetime.datetime | None = None
+    cancelled_by: str | None = None
+    cancel_reason: str | None = None
+    cancel_note: str | None = None
+    paid_at: datetime.datetime | None = None
+    cancelled_at: datetime.datetime | None = None
 
     items: tuple[OrderItem, ...] = field(default=(), compare=False)
     snapshots: dict[str, OrderItemSnapshot] = field(default_factory=dict, compare=False)
@@ -191,6 +198,21 @@ class Order:
             raise ValueError(
                 "El comprobante solo existe para pedidos con pago por transferencia"
             )
+
+    @property
+    def paid_after_cancel(self) -> bool:
+        """US-CAN-01 S8: money came in for an order already cancelled.
+
+        Only when the payment is later than the cancellation: a payment made
+        before a request that Toscana then accepted is not one (review of
+        #267). Without both dates the order of events is unknown: False.
+        """
+        return (
+            self.status == "cancelled"
+            and self.paid_at is not None
+            and self.cancelled_at is not None
+            and self.paid_at > self.cancelled_at
+        )
 
     @property
     def total(self) -> Decimal:

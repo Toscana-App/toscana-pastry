@@ -4,17 +4,23 @@
 import {
   Box,
   Button,
-  Flex,
   Field,
+  Flex,
   Input,
-  SegmentGroup,
+  RadioCard,
+  SimpleGrid,
+  Skeleton,
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { DeliveryMode } from "@/types/orders";
+import { useId, useRef, useState } from "react";
+import { pickupSentence } from "@/modules/storefront/service";
+import type { StorefrontState } from "@/modules/storefront/hooks/useStorefront";
+import { DELIVERY_MODE_LABELS, DeliveryMode } from "@/types/orders";
 import { DeliveryData } from "./checkoutTypes";
 
 const MIN_LEAD_DAYS = 2;
+const MAX_LEAD_DAYS = 90;
 
 // Local calendar date as YYYY-MM-DD. toISOString() would give the UTC date,
 // which in Argentina is already tomorrow from 21:00.
@@ -26,85 +32,148 @@ function todayPlus(days: number): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
+const PICKUP_ERROR = "No pudimos cargar la dirección de retiro.";
+
+function PickupDescription({ storefront }: { storefront: StorefrontState }) {
+  if (storefront.kind === "loading") {
+    return <Skeleton as="span" display="block" h="1.25em" w="80%" />;
+  }
+  // The error and its retry show once, under the options.
+  if (storefront.kind === "error") return <>Retirás en el local.</>;
+  return <>{pickupSentence(storefront.info)}</>;
+}
+
 export function StepDelivery({
   data,
-  addressSet,
+  storefront,
   onChange,
   onNext,
   onBack,
 }: {
   data: DeliveryData;
-  addressSet: boolean;
+  storefront: StorefrontState;
   onChange: (data: DeliveryData) => void;
   onNext: () => void;
   onBack: () => void;
 }) {
-  const minDate = todayPlus(MIN_LEAD_DAYS);
-  const dateInvalid =
-    data.date === "" || data.date < minDate || data.date > todayPlus(90);
+  const [showErrors, setShowErrors] = useState(false);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
+  const modeLabelId = useId();
+  const modeErrorId = useId();
 
-  const missingAddress = data.delivery_mode === "delivery" && !addressSet;
-  const canContinue = !dateInvalid && !missingAddress;
+  const minDate = todayPlus(MIN_LEAD_DAYS);
+  const maxDate = todayPlus(MAX_LEAD_DAYS);
+  const mode = data.delivery_mode;
+  const dateInvalid = data.date === "" || data.date < minDate || data.date > maxDate;
+  const modeMissing = mode === null;
+
+  // "Continuar" is never disabled: it says what is missing and moves focus there.
+  const next = () => {
+    if (modeMissing || dateInvalid) {
+      setShowErrors(true);
+      if (modeMissing) {
+        groupRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      } else {
+        dateRef.current?.focus();
+      }
+      return;
+    }
+    onNext();
+  };
 
   return (
-    <Stack gap={4} maxW="md">
-      <Field.Root invalid={dateInvalid}>
-        <Field.Label>Fecha de entrega</Field.Label>
+    <Stack gap={5} maxW="2xl">
+      <Box ref={groupRef}>
+        <Text id={modeLabelId} fontWeight="semibold" mb={3}>
+          ¿Cómo recibís tu pedido?
+        </Text>
+        <RadioCard.Root
+          colorPalette="brand"
+          orientation="vertical"
+          align="start"
+          value={mode ?? ""}
+          invalid={showErrors && modeMissing}
+          aria-labelledby={modeLabelId}
+          aria-describedby={showErrors && modeMissing ? modeErrorId : undefined}
+          onValueChange={(details) =>
+            onChange({ ...data, delivery_mode: details.value as DeliveryMode })
+          }
+        >
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
+            <RadioCard.Item value="delivery">
+              <RadioCard.ItemHiddenInput />
+              <RadioCard.ItemControl minH="48px">
+                <RadioCard.ItemContent>
+                  <RadioCard.ItemText>{DELIVERY_MODE_LABELS.delivery}</RadioCard.ItemText>
+                  <RadioCard.ItemDescription>
+                    Elegís la dirección en el paso siguiente.
+                  </RadioCard.ItemDescription>
+                </RadioCard.ItemContent>
+                <RadioCard.ItemIndicator />
+              </RadioCard.ItemControl>
+            </RadioCard.Item>
+            <RadioCard.Item value="pickup">
+              <RadioCard.ItemHiddenInput />
+              <RadioCard.ItemControl minH="48px">
+                <RadioCard.ItemContent>
+                  <RadioCard.ItemText>{DELIVERY_MODE_LABELS.pickup}</RadioCard.ItemText>
+                  <RadioCard.ItemDescription>
+                    <PickupDescription storefront={storefront} />
+                  </RadioCard.ItemDescription>
+                </RadioCard.ItemContent>
+                <RadioCard.ItemIndicator />
+              </RadioCard.ItemControl>
+            </RadioCard.Item>
+          </SimpleGrid>
+        </RadioCard.Root>
+        {storefront.kind === "error" ? (
+          <Flex mt={2} gap={3} align="center" wrap="wrap" role="status">
+            <Text fontSize="sm" color="fg.muted">
+              {PICKUP_ERROR}
+            </Text>
+            <Button variant="outline" size="sm" minH="44px" onClick={storefront.retry}>
+              Reintentar
+            </Button>
+          </Flex>
+        ) : null}
+        {showErrors && modeMissing ? (
+          <Text id={modeErrorId} fontSize="sm" color="fg.error" mt={2}>
+            Elegí cómo recibís tu pedido.
+          </Text>
+        ) : null}
+      </Box>
+
+      <Field.Root invalid={showErrors && dateInvalid} maxW="md">
+        <Field.Label>
+          {mode === "pickup" ? "Fecha de retiro" : "Fecha de entrega"}
+        </Field.Label>
         <Input
+          ref={dateRef}
           type="date"
           name="delivery_date"
           autoComplete="off"
           value={data.date}
           min={minDate}
-          max={todayPlus(90)}
-          aria-describedby="delivery-date-hint"
+          max={maxDate}
           onChange={(e) => onChange({ ...data, date: e.target.value })}
         />
-        <Field.HelperText id="delivery-date-hint">
-          Mínimo {MIN_LEAD_DAYS} días de anticipación.
-        </Field.HelperText>
+        {showErrors && dateInvalid ? (
+          <Field.ErrorText>
+            Elegí una fecha con al menos {MIN_LEAD_DAYS} días de anticipación.
+          </Field.ErrorText>
+        ) : (
+          <Field.HelperText>
+            Mínimo {MIN_LEAD_DAYS} días de anticipación.
+          </Field.HelperText>
+        )}
       </Field.Root>
 
-      <Field.Root>
-        <Field.Label>Modalidad</Field.Label>
-        <SegmentGroup.Root
-          value={data.delivery_mode}
-          onValueChange={(details) =>
-            onChange({
-              ...data,
-              delivery_mode: details.value as DeliveryMode,
-            })
-          }
-        >
-          <SegmentGroup.Items
-            items={[
-              { value: "delivery", label: "A domicilio" },
-              { value: "pickup", label: "Retiro" },
-            ]}
-          />
-        </SegmentGroup.Root>
-      </Field.Root>
-
-      {missingAddress && (
-        <Box
-          borderWidth="1px"
-          borderColor="border.warning"
-          bg="bg.warning"
-          rounded="md"
-          p={3}
-        >
-          <Text fontSize="sm" color="fg.warning">
-            Para entrega a domicilio necesitás una dirección: volvé al paso 2
-            para elegirla o crearla.
-          </Text>
-        </Box>
-      )}
-
-      <Flex justify="space-between" gap={3}>
-        <Button variant="outline" onClick={onBack}>
+      <Flex justify="space-between" gap={3} maxW="md">
+        <Button variant="outline" size={{ base: "lg", md: "md" }} onClick={onBack}>
           Volver
         </Button>
-        <Button colorPalette="brand" disabled={!canContinue} onClick={onNext}>
+        <Button colorPalette="brand" size={{ base: "lg", md: "md" }} onClick={next}>
           Continuar
         </Button>
       </Flex>

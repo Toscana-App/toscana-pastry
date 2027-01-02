@@ -124,3 +124,18 @@ describe("OrdersPage — badge de comprobante de transferencia (S7)", () => {
     expect(screen.queryByText(/Comprobante/)).not.toBeInTheDocument();
   });
 });
+
+describe("OrdersPage — cancelación (US-CAN-01)", () => {
+  it("shows the pending request with its reason", () => {
+    renderWithItems([makeItem({ cancel_requested: true, cancel_reason: "Cambié la fecha" })]);
+
+    expect(screen.getByText("Cancelación pedida: Cambié la fecha")).toBeInTheDocument();
+  });
+
+  it("marks a payment that came in after cancelling", () => {
+    renderWithItems([makeItem({ status: "cancelled", paid: true, cancelled_by: "customer", paid_after_cancel: true })]);
+
+    expect(screen.getByText("Pagado después de cancelar")).toBeInTheDocument();
+    expect(screen.getByText("Cancelado por el cliente")).toBeInTheDocument();
+  });
+});

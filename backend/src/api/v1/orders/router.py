@@ -27,11 +27,12 @@ from api.v1.csv_export import csv_safe
 from api.v1.dependencies import get_current_user, require_admin
 from api.v1.ingredients.dependencies import get_ingredient_repository
 from api.v1.invoicing.dependencies import get_invoice_repository
-from api.v1.money import decimal_to_cents, format_money_cents
+from api.v1.money import decimal_to_cents, format_money_cents, money_str
 from api.v1.orders.dependencies import (
     get_checkout_provider,
     get_customer_repository,
     get_now,
+    get_order_cancellation_store,
     get_order_repository,
     get_product_repository,
 )
@@ -44,6 +45,7 @@ from api.v1.orders.receipt_service import delete_receipt as delete_receipt_file
 from api.v1.orders.receipt_service import read_receipt as read_receipt_file
 from api.v1.orders.receipt_service import write_receipt as write_receipt_file
 from api.v1.orders.schemas import (
+    CancelOwnOrderRequest,
     InsufficientStockItem,
     OrderCreate,
     OrderCustomerResponse,
@@ -67,6 +69,7 @@ from api.v1.orders.schemas import (
     PaymentStatusResponse,
     PortalOrderCreateRequest,
     SnapshotLineResponse,
+    TransferInstructions,
     WeeklyItem,
     WeeklyProductRow,
     WeeklyRange,
@@ -75,7 +78,10 @@ from api.v1.orders.schemas import (
     WhatsAppLinkResponse,
 )
 from api.v1.orders.schemas import OrderStatus as P6OrderStatus
+from api.v1.payment_methods.dependencies import get_transfer_account_repository
+from api.v1.payment_methods.schemas import transfer_account_schema
 from api.v1.pdf.dependencies import get_pdf_client
+from api.v1.rate_limit import SlidingWindowRateLimiter
 from api.v1.settings.dependencies import get_settings_repository
 from api.v1.uploads import read_upload_capped
 from data.pdf.client import PdfClient
@@ -83,8 +89,17 @@ from data.repositories.sql_coupon_repository import SQLCouponRepository
 from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from data.repositories.sql_ingredient_repository import SQLIngredientRepository
 from data.repositories.sql_order_repository import (
+    SQLOrderCancellationStore,
     SQLOrderRepository,
     SQLReceiptVerificationStore,
+)
+from domain.bank_account import TransferAccount
+from domain.cancellation import (
+    CancellationError,
+    CancelRequestPendingError,
+    CancelValidationError,
+    NoCancelRequestError,
+    OrderNotCancellableError,
 )
 from domain.cart import Coupon, compute_discount, validate_coupon_for_cart
 from domain.checkout_provider import CheckoutProvider, PaymentProviderError
@@ -123,8 +138,10 @@ from domain.repositories import (
     OrderRepository,
     ProductRepository,
     SettingsRepository,
+    TransferAccountRepository,
 )
 from domain.use_cases import GetSettings
+from domain.use_cases.cancel_own_order import CancelOwnOrder, OwnOrderNotFoundError
 from domain.use_cases.confirm_receipt import ConfirmReceipt
 from domain.use_cases.delete_receipt import DeleteReceipt
 from domain.use_cases.expire_pending_payment import ExpirePendingPayment
@@ -140,6 +157,34 @@ from domain.variants import (
 from domain.whatsapp import whatsapp_greeting
 
 router = APIRouter(prefix="/orders", tags=["orders"])
+
+# US-CAN-01: per user; a double click is two requests, a script is many.
+CANCEL_OWN_ORDER_MAX_REQUESTS = 10
+CANCEL_OWN_ORDER_WINDOW_SECONDS = 60
+cancel_own_order_limiter = SlidingWindowRateLimiter(
+    max_requests=CANCEL_OWN_ORDER_MAX_REQUESTS,
+    window_seconds=CANCEL_OWN_ORDER_WINDOW_SECONDS,
+)
+
+# The frontend branches on these codes (docs/specs/api_endpoints.md).
+_CANCELLATION_CODES: dict[type[CancellationError], str] = {
+    OrderNotCancellableError: "order_not_cancellable",
+    CancelRequestPendingError: "cancel_request_pending",
+    NoCancelRequestError: "no_cancel_request",
+}
+
+
+def _cancellation_response(exc: CancellationError) -> JSONResponse:
+    if isinstance(exc, CancelValidationError):
+        return JSONResponse(
+            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": str(exc)},
+        )
+    return JSONResponse(
+        status_code=http_status.HTTP_409_CONFLICT,
+        content={"code": _CANCELLATION_CODES[type(exc)], "detail": str(exc)},
+    )
+
 
 _PAYMENT_CURRENCY = "ARS"
 
@@ -173,6 +218,8 @@ async def mark_order_paid(
             await ConfirmReceipt(store).execute(order.id)
         except ReceiptVerificationError as exc:
             raise _receipt_http_error(exc) from exc
+        except CancelRequestPendingError as exc:
+            return _cancellation_response(exc)
         return PaidResponse(paid=True)
 
     if order.payment_method == PaymentMethod.MERCADOPAGO:
@@ -284,6 +331,12 @@ async def initiate_payment(
 
     if not await repo.claim_payment_pending(order.id):
         current = await repo.get(order.id)
+        if current is not None and current.status != OrderStatus.NEW:
+            # Cancelled from another tab after the read above (review #267).
+            raise HTTPException(
+                status_code=http_status.HTTP_409_CONFLICT,
+                detail="order_not_payable",
+            )
         if current is not None and (
             current.paid or current.payment_status in _FINAL_PAYMENT_STATUSES
         ):
@@ -352,7 +405,44 @@ def _variant_http_error(code: str, variant_id: str | None) -> HTTPException:
     )
 
 
-def _order_detail_schema(order: Order) -> OrderDetailSchema:
+def _transfer_instructions(
+    order: Order, account: TransferAccount | None
+) -> TransferInstructions | None:
+    if account is None or not order.awaits_transfer():
+        return None
+    return TransferInstructions(
+        account=transfer_account_schema(account),
+        amount=money_str(order.amount_due),
+        concept=order.code,
+    )
+
+
+def _transfer_unavailable(
+    payment_method: PaymentMethod, account: TransferAccount | None
+) -> JSONResponse | None:
+    """US-TRA-01 S5: checkout hides transfer without an account; a forced
+    request must not leave a customer with nowhere to pay."""
+    if payment_method is not PaymentMethod.TRANSFER or account is not None:
+        return None
+    return JSONResponse(
+        status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={
+            "code": "transfer_not_available",
+            "detail": "La transferencia no está disponible. Elegí otro medio de pago.",
+        },
+    )
+
+
+async def _current_transfer_account(
+    repo: TransferAccountRepository,
+) -> TransferAccount | None:
+    stored = await repo.get()
+    return stored.account if stored is not None else None
+
+
+def _order_detail_schema(
+    order: Order, transfer_account: TransferAccount | None = None
+) -> OrderDetailSchema:
     return OrderDetailSchema(
         id=order.id,
         code=order.code,
@@ -390,7 +480,36 @@ def _order_detail_schema(order: Order) -> OrderDetailSchema:
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=order.receipt_uploaded_at,
         receipt_viewed_at=order.receipt_viewed_at,
+        transfer_instructions=_transfer_instructions(order, transfer_account),
+        cancel_requested=order.cancel_requested_at is not None,
+        cancelled_by=order.cancelled_by.value if order.cancelled_by else None,
     )
+
+
+async def _replay_idempotent_order(
+    repo: SQLOrderRepository, user_id: str, key: str, body_hash: str
+) -> Order | None:
+    """The order a retry with the same key and body already created, if any."""
+    saved = await repo.find_order_idempotency(user_id, key)
+    if saved is None:
+        return None
+    if SQLOrderRepository._idempotency_expired(
+        saved, datetime.datetime.now(datetime.UTC)
+    ):
+        # Clave vencida (TTL 24 h): se descarta y se crea de nuevo.
+        await repo.delete_order_idempotency(user_id, key)
+        return None
+    if saved.body_hash != body_hash:
+        raise HTTPException(
+            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="idempotency_key_mismatch",
+        )
+    existing = await repo.get(saved.order_id)
+    if existing is None:
+        # Clave huérfana (pedido eliminado): descartar y continuar.
+        await repo.delete_order_idempotency(user_id, key)
+    # Reintento con la misma clave y el mismo body: mismo pedido.
+    return existing
 
 
 @router.post("/", response_model=OrderDetailSchema)
@@ -403,27 +522,14 @@ async def create_order_portal(
     ingredient_repo: IngredientRepository = Depends(get_ingredient_repository),
     settings_repo=Depends(get_settings_repository),
     coupon_repo: SQLCouponRepository = Depends(get_coupon_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     body_hash = hashlib.sha256(body.model_dump_json().encode("utf-8")).hexdigest()
-    saved = await repo.find_order_idempotency(user.id, idempotency_key)
-    if saved is not None:
-        if SQLOrderRepository._idempotency_expired(
-            saved, datetime.datetime.now(datetime.UTC)
-        ):
-            # Clave vencida (TTL 24 h): se descarta y se crea de nuevo.
-            await repo.delete_order_idempotency(user.id, idempotency_key)
-        elif saved.body_hash != body_hash:
-            raise HTTPException(
-                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="idempotency_key_mismatch",
-            )
-        else:
-            existing = await repo.get(saved.order_id)
-            if existing is not None:
-                # Reintento con la misma clave y el mismo body: mismo pedido.
-                return _order_detail_schema(existing)
-            # Clave huérfana (pedido eliminado): descartar y continuar.
-            await repo.delete_order_idempotency(user.id, idempotency_key)
+    replayed = await _replay_idempotent_order(repo, user.id, idempotency_key, body_hash)
+    if replayed is not None:
+        return _order_detail_schema(
+            replayed, await _current_transfer_account(transfer_repo)
+        )
 
     window = await repo.get_order_window()
     if not window.open:
@@ -436,6 +542,10 @@ async def create_order_portal(
     # The schema already restricts both to the enum values.
     payment_method = PaymentMethod(body.payment_method)
     delivery_mode = DeliveryMode(body.delivery_mode)
+    transfer_account = await _current_transfer_account(transfer_repo)
+    unavailable = _transfer_unavailable(payment_method, transfer_account)
+    if unavailable is not None:
+        return unavailable
 
     audience = resolve_audience(user.role, None)
     business = await GetSettings(settings_repo).execute()
@@ -589,7 +699,7 @@ async def create_order_portal(
             detail="order_creation_failed",
         )
 
-    return _order_detail_schema(result)
+    return _order_detail_schema(result, transfer_account)
 
 
 @router.get("/mine", response_model=OrderListSchema)
@@ -598,10 +708,12 @@ async def list_my_orders(
     page_size: int = 20,
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     orders, total = await repo.list_by_customer(user.id, page=page, page_size=page_size)
+    transfer_account = await _current_transfer_account(transfer_repo)
     return OrderListSchema(
-        orders=[_order_detail_schema(o) for o in orders],
+        orders=[_order_detail_schema(o, transfer_account) for o in orders],
         total=total,
         page=page,
         page_size=page_size,
@@ -613,6 +725,7 @@ async def get_my_order(
     code: str,
     user: User = Depends(get_current_user),
     repo: SQLOrderRepository = Depends(get_order_repository),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
 ):
     order = await repo.get_by_code(code)
     if order is None or order.customer_id != user.id:
@@ -621,7 +734,49 @@ async def get_my_order(
             detail="Order not found",
         )
 
-    return _order_detail_schema(order)
+    return _order_detail_schema(order, await _current_transfer_account(transfer_repo))
+
+
+@router.post(
+    "/mine/{code}/cancel",
+    response_model=OrderDetailSchema,
+    dependencies=[Depends(cancel_own_order_limiter.dependency())],
+)
+async def cancel_my_order(
+    code: str,
+    body: CancelOwnOrderRequest,
+    user: User = Depends(get_current_user),
+    repo: SQLOrderRepository = Depends(get_order_repository),
+    store: SQLOrderCancellationStore = Depends(get_order_cancellation_store),
+    transfer_repo: TransferAccountRepository = Depends(get_transfer_account_repository),
+    now: datetime.datetime = Depends(get_now),
+):
+    """US-CAN-01 S1: cancel an order still `new`, or ask to when it has a payment."""
+    not_found = HTTPException(
+        status_code=http_status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
+    )
+    order = await repo.get_by_code(code)
+    if order is None or order.customer_id != user.id:
+        raise not_found
+    # A Mercado Pago payment pending for 24 h expires first, as on the payment
+    # routes: it must not turn into a request (review of #267).
+    await _expire_if_due(repo, order, now)
+    try:
+        await CancelOwnOrder(store).execute(
+            order.id,
+            customer_id=user.id,
+            reason=body.reason,
+            note=body.note,
+            now=now,
+        )
+    except OwnOrderNotFoundError as exc:
+        raise not_found from exc
+    except CancellationError as exc:
+        return _cancellation_response(exc)
+    updated = await repo.get(order.id)
+    if updated is None:
+        raise not_found
+    return _order_detail_schema(updated, await _current_transfer_account(transfer_repo))
 
 
 def _iso(dt: Optional[datetime.datetime]) -> Optional[str]:
@@ -723,6 +878,12 @@ def _detail_response(
         receipt_content_type=order.receipt_content_type,
         receipt_uploaded_at=_iso(order.receipt_uploaded_at),
         receipt_viewed_at=_iso(order.receipt_viewed_at),
+        cancel_requested=order.cancel_requested_at is not None,
+        cancel_requested_at=_iso(order.cancel_requested_at),
+        cancelled_by=order.cancelled_by,
+        cancel_reason=order.cancel_reason,
+        cancel_note=order.cancel_note,
+        paid_after_cancel=order.paid_after_cancel,
     )
 
 
@@ -859,6 +1020,10 @@ async def list_orders(
                 receipt_content_type=o.receipt_content_type,
                 receipt_uploaded_at=_iso(o.receipt_uploaded_at),
                 receipt_viewed_at=_iso(o.receipt_viewed_at),
+                cancel_requested=o.cancel_requested_at is not None,
+                cancelled_by=o.cancelled_by,
+                cancel_reason=o.cancel_reason,
+                paid_after_cancel=o.paid_after_cancel,
             )
             for o in orders
         ],
@@ -1355,7 +1520,7 @@ async def patch_order_status(
     payload: OrderStatusPatch,
     order_repo: SQLOrderRepository = Depends(get_order_repository),
     ingredient_repo: SQLIngredientRepository = Depends(get_ingredient_repository),
-    _admin: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
     order = await order_repo.get_full(order_id)
     if order is None:
@@ -1363,7 +1528,11 @@ async def patch_order_status(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
         )
     try:
-        return await _apply_status(order, payload.status, order_repo, ingredient_repo)
+        return await _apply_status(
+            order, payload.status, order_repo, ingredient_repo, actor_id=admin.id
+        )
+    except CancelRequestPendingError as exc:
+        return _cancellation_response(exc)
     except InvalidStatusTransitionError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
@@ -1375,14 +1544,19 @@ async def _apply_status(
     target: str,
     order_repo: SQLOrderRepository,
     ingredient_repo: SQLIngredientRepository,
+    *,
+    actor_id: str | None = None,
 ):
     try:
         updated = await TransitionOrderStatus(
             order_repo, SQLDeliveryLinkRepository(order_repo.session)
-        ).execute(order.id, target)
+        ).execute(order.id, target, actor_id=actor_id)
     except InsufficientOrderStockError as e:
         return await _insufficient_stock_response(e, ingredient_repo)
-    return _detail_response(updated, updated.whatsapp_sent_at)
+    # Reload: the transition returns the order as locked, before the
+    # cancellation columns were written.
+    fresh = await order_repo.get_full(order.id)
+    return _detail_response(fresh or updated, updated.whatsapp_sent_at)
 
 
 async def _insufficient_stock_response(
@@ -1523,6 +1697,8 @@ async def confirm_order_receipt(
         await ConfirmReceipt(store).execute(order_id)
     except ReceiptVerificationError as exc:
         raise _receipt_http_error(exc) from exc
+    except CancelRequestPendingError as exc:
+        return _cancellation_response(exc)
     except InsufficientOrderStockError as e:
         return await _insufficient_stock_response(e, ingredient_repo)
     order = await order_repo.get_full(order_id)
@@ -1572,3 +1748,25 @@ async def delete_order_receipt(
     except ReceiptVerificationError as exc:
         raise _receipt_http_error(exc) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{order_id}/cancel-request/dismiss", response_model=OrderDetailResponse)
+async def dismiss_cancel_request(
+    order_id: str,
+    order_repo: SQLOrderRepository = Depends(get_order_repository),
+    admin: User = Depends(require_admin),
+):
+    """US-CAN-01 S7: Toscana keeps the order; the request is dropped and logged."""
+    order = await order_repo.get_full(order_id)
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado"
+        )
+    if not await order_repo.clear_cancel_request(
+        order_id, actor_id=admin.id, at=datetime.datetime.now(datetime.UTC)
+    ):
+        await order_repo.rollback()
+        return _cancellation_response(NoCancelRequestError())
+    await order_repo.commit()
+    fresh = await order_repo.get_full(order_id)
+    return _detail_response(fresh or order, order.whatsapp_sent_at)

@@ -155,6 +155,10 @@ function detailOf(raw: Record<string, unknown>): OrderDetail {
     receipt_content_type: raw.receipt_content_type as string | null,
     receipt_uploaded_at: raw.receipt_uploaded_at as string | null,
     receipt_viewed_at: raw.receipt_viewed_at as string | null,
+    cancel_requested: Boolean(raw.cancel_requested),
+    cancelled_by: (raw.cancelled_by as OrderDetail["cancelled_by"] | undefined) ?? null,
+    cancel_reason: (raw.cancel_reason as string | null | undefined) ?? null,
+    cancel_note: (raw.cancel_note as string | null | undefined) ?? null,
   };
 }
 
@@ -207,6 +211,13 @@ export const ordersService = {
     return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    }).then(detailOf);
+  },
+
+  /** Drops the customer's cancellation request; the order stays `new`. */
+  dismissCancelRequest(id: string): Promise<OrderDetail> {
+    return apiFetch<Record<string, unknown>>(BASE + apiPath`/${id}/cancel-request/dismiss`, {
+      method: "POST",
     }).then(detailOf);
   },
 

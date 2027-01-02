@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from domain.bank_account import StoredTransferAccount, TransferAccount
 from domain.budgets import Budget
 from domain.customer_address import CustomerAddress
 from domain.dashboard import (
@@ -29,6 +30,7 @@ from domain.models import (
 )
 from domain.order import Order as PortalOrder
 from domain.orders import Customer, Order, WeeklyProductTotal
+from domain.storefront import StoredStorefrontSettings, StorefrontSettings
 
 
 class UserRepository(ABC):
@@ -164,6 +166,44 @@ class SettingsRepository(ABC):
 
     @abstractmethod
     async def save(self, settings: BusinessSettings) -> BusinessSettings:
+        pass
+
+
+class TransferAccountRepository(ABC):
+    """Port of the transfer account (US-TRA-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredTransferAccount]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self,
+        account: TransferAccount,
+        *,
+        user_id: str,
+        user_email: str,
+        now: datetime,
+        expected_version: int | None = None,
+    ) -> StoredTransferAccount:
+        """Store the account and log each changed field in the same commit.
+
+        Saving the same values writes nothing. With ``expected_version``, raise
+        TransferAccountConflictError when the stored version is another one.
+        """
+
+
+class StorefrontSettingsRepository(ABC):
+    """Port of the storefront settings (US-ENT-01)."""
+
+    @abstractmethod
+    async def get(self) -> Optional[StoredStorefrontSettings]:
+        pass
+
+    @abstractmethod
+    async def save(
+        self, settings: StorefrontSettings, *, user_id: str, now: datetime
+    ) -> StoredStorefrontSettings:
         pass
 
 
@@ -465,6 +505,20 @@ class OrderTransitionStore(ABC):
         pass
 
     @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
     async def commit(self) -> None:
         pass
 
@@ -476,6 +530,57 @@ class OrderTransitionStore(ABC):
     async def record_whatsapp_sent_within_limit(
         self, budget_id: str, masked_phone: str, since: datetime, limit: int
     ) -> Optional[datetime]:
+        pass
+
+
+class OrderCancellationStore(ABC):
+    """US-CAN-01: writes of a cancellation or its request, in one commit.
+
+    The use case decides; the store persists under the lock it took.
+    """
+
+    @abstractmethod
+    async def lock_order(self, order_id: str) -> Optional[PortalOrder]:
+        pass
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """Status cancelled, who and why, coupon use back and an order event."""
+
+    @abstractmethod
+    async def mark_cancel_requested(
+        self,
+        order_id: str,
+        *,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: str,
+        at: datetime,
+    ) -> None:
+        pass
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: str, at: datetime
+    ) -> bool:
+        """Drop a pending request of a `new` order; False if there was none."""
+
+    @abstractmethod
+    async def commit(self) -> None:
+        pass
+
+    @abstractmethod
+    async def rollback(self) -> None:
         pass
 
 
@@ -575,6 +680,26 @@ class ReceiptVerificationStore(ABC):
     lock_order devuelve el Order del portal (domain/order.py), que
     lleva el estado de pago (O2) y los campos de comprobante (O5/S2).
     """
+
+    @abstractmethod
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: Optional[str],
+        note: Optional[str],
+        actor_id: Optional[str],
+        at: datetime,
+    ) -> None:
+        """US-CAN-01: who cancelled, the coupon use back and an order event."""
+
+    @abstractmethod
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: Optional[str], at: datetime
+    ) -> bool:
+        """US-CAN-01: end a pending request of a `new` order, with its event."""
 
     @abstractmethod
     async def lock_order(self, order_id: str) -> Any:

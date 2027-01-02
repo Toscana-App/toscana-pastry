@@ -816,11 +816,24 @@ class OrderORM(Base):
     receipt_uploaded_at = Column(DateTime(timezone=True), nullable=True)
     receipt_viewed_at = Column(DateTime(timezone=True), nullable=True)
     receipt_deleted_at = Column(DateTime(timezone=True), nullable=True)
+    # US-CAN-01 (0038): a pending request keeps the order `new`.
+    cancel_requested_at = Column(DateTime(timezone=True), nullable=True)
+    cancelled_by = Column(String(10), nullable=True)
+    cancel_reason = Column(String(40), nullable=True)
+    cancel_note = Column(String(200), nullable=True)
+    # When it was cancelled: "paid after cancel" compares paid_at with it.
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
     order_items = relationship(
         "OrderItemORM", back_populates="order", cascade="all, delete-orphan"
     )
 
-    __table_args__ = (Index("ix_orders_date_status", "date", "status"),)
+    __table_args__ = (
+        Index("ix_orders_date_status", "date", "status"),
+        CheckConstraint(
+            "cancelled_by IN ('customer', 'admin', 'system')",
+            name="ck_orders_cancelled_by",
+        ),
+    )
 
 
 class OrderWindowORM(Base):
@@ -1008,6 +1021,23 @@ class ImportRowORM(Base):
     )
 
 
+class StorefrontSettingsORM(Base):
+    """US-ENT-01 — shop data the storefront shows (one row, id='singleton')."""
+
+    __tablename__ = "storefront_settings"
+    __table_args__ = (
+        CheckConstraint("id = 'singleton'", name="ck_storefront_settings_singleton"),
+    )
+
+    id = Column(String, primary_key=True, default="singleton")
+    pickup_address = Column(String(200), nullable=False)
+    pickup_hours = Column(String(200), nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    updated_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
 class InvoicingSettingsORM(Base):
     """P13 — settings de facturación ARCA (una sola fila, id='singleton')."""
 
@@ -1028,6 +1058,45 @@ class InvoicingSettingsORM(Base):
         onupdate=lambda: datetime.datetime.now(datetime.UTC),
         nullable=True,
     )
+
+
+class TransferAccountORM(Base):
+    """US-TRA-01 — bank account for transfer payments (one row, id='singleton')."""
+
+    __tablename__ = "transfer_accounts"
+    __table_args__ = (
+        CheckConstraint("id = 'singleton'", name="ck_transfer_accounts_singleton"),
+    )
+
+    id = Column(String, primary_key=True, default="singleton")
+    alias = Column(String(20), nullable=False)
+    cbu = Column(String(22), nullable=False)
+    holder_name = Column(String(100), nullable=False)
+    bank_name = Column(String(100), nullable=False)
+    holder_cuit = Column(String(11), nullable=False)
+    # Bumped on every saved change; the admin's PUT sends the version it read.
+    version = Column(Integer, nullable=False, default=1, server_default="1")
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    updated_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class TransferAccountChangeORM(Base):
+    """US-TRA-01 — append-only log of every changed field of the account."""
+
+    __tablename__ = "transfer_account_changes"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    changed_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    changed_by = Column(
+        String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # Kept as text so the log still says who changed it after the user is gone.
+    changed_by_email = Column(String(320), nullable=True)
+    field = Column(String(20), nullable=False)
+    old_value = Column(String(100), nullable=True)
+    new_value = Column(String(100), nullable=False)
 
 
 class InvoiceORM(Base):

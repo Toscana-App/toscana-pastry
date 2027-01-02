@@ -1,5 +1,7 @@
+import datetime
 import uuid
 
+from domain.cancellation import CancelledBy
 from domain.delivery import DeliveryLinkState
 from domain.order import Order
 from domain.order_states import OrderStatus, transition
@@ -49,12 +51,27 @@ class RejectReceipt:
             payment_transition(order.payment_status, PaymentStatus.REJECTED)
             order.payment_status = PaymentStatus.REJECTED
 
+            now = datetime.datetime.now(datetime.UTC)
+            if order.cancel_requested_at is not None:
+                # Toscana rejects the payment: that ends the request, it is not
+                # "cancelled at the customer's request" (review of #267).
+                await store.clear_cancel_request(order.id, actor_id=None, at=now)
             previous_status = order.status
             order.status = transition(order.status, OrderStatus.CANCELLED)
             if previous_status in (OrderStatus.CONFIRMED, OrderStatus.PREPARING):
                 await restore_order_stock(order, store)
 
             await store.set_status(order.id, order.status)
+            # US-CAN-01: Toscana cancelled it; the coupon use comes back.
+            await store.mark_cancelled(
+                order.id,
+                by=CancelledBy.ADMIN,
+                previous_status=previous_status,
+                reason=None,
+                note=None,
+                actor_id=None,
+                at=now,
+            )
             await store.set_payment(
                 order.id,
                 reference=None,

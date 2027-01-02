@@ -75,6 +75,8 @@ Gestión de pedidos de clientes. Screenshot verificado: "Pedido Sofía Molina" c
 | `cancelled` | `failed` |
 | `refunded` \| `charged_back` | `refunded` |
 
+- **RF-P6-CAN** (US-CAN-01): Cancelaciones. `orders` guarda `cancelled_by` (`customer`, `admin` o `system`), `cancelled_at`, `cancel_reason`, `cancel_note` y `cancel_requested_at`. "Cancelación pedida" no es un estado: el pedido sigue `new` con `cancel_requested_at` hasta que Toscana la acepta (`PATCH` a `cancelled`, queda "Cancelado a pedido del cliente") o la descarta (`POST /orders/{order_id}/cancel-request/dismiss`). Con una solicitud pendiente no se puede confirmar (409 `cancel_request_pending`, también al confirmar el comprobante). Toda cancelación (cliente, admin, comprobante rechazado, vencimiento de 24 h) devuelve el uso del cupón; el vencimiento queda `cancelled_by=system`. Un pago aprobado de Mercado Pago que llega para un pedido cancelado se guarda igual, escribe el evento `paid_after_cancel` y el admin lo ve como `paid_after_cancel=true` (solo si el pago es posterior a `cancelled_at`); rechazar el comprobante de un pedido con solicitud pendiente cierra la solicitud (evento `cancel_request_dismissed`), así que no se lee como "Cancelado a pedido del cliente"; el pedido no se reabre y la devolución es manual.
+
 ## Requerimientos no funcionales
 - **RNF-P6-01**: Crear pedido con 10 ítems < 1 s (desglose calculado en la misma transacción).
 - **RNF-P6-02**: Concurrency: dos confirmaciones simultáneas del mismo insumo → nunca stock negativo (row-level locking).

@@ -334,6 +334,7 @@ MANAGEMENT_ENDPOINTS = [
     "/api/v1/calc/products/{calc_product_id}/versions",
     "/api/v1/calc/dashboard",
     "/api/v1/admin/business-applications",
+    "/api/v1/admin/storefront-settings",
 ]
 
 
@@ -390,5 +391,23 @@ async def test_negocio_portal_audience_still_allowed(client: AsyncClient, seeded
     token = await _token_for(client, "negocio@example.com")
     response = await client.get(
         "/api/v1/products?audience=revendedores", headers=_auth(token)
+    )
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize("email", ["customer@example.com", "negocio@example.com"])
+async def test_only_the_admin_saves_the_storefront_settings(
+    email: str, client: AsyncClient
+):
+    payload = {"pickup_address": "San Martín 123", "pickup_hours": "Lunes a viernes"}
+    token = await _token_for(client, email)
+    response = await client.put(
+        "/api/v1/admin/storefront-settings", json=payload, headers=_auth(token)
+    )
+    assert response.status_code == 403, response.text
+
+    admin = await _token_for(client, "admin@example.com")
+    response = await client.put(
+        "/api/v1/admin/storefront-settings", json=payload, headers=_auth(admin)
     )
     assert response.status_code == 200, response.text

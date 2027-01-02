@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { isValidCbu } from "@/modules/payments/cbu";
+import { isValidCuit } from "@/modules/payments/cuit";
 import { DIFFICULTIES } from "./types";
 
 export const settingsSchema = z
@@ -65,3 +67,67 @@ export const settingsSchema = z
   });
 
 export type SettingsValues = z.infer<typeof settingsSchema>;
+
+/** Limits shared with the backend's `domain/bank_account.py` and admin schema. */
+export const ALIAS_PATTERN = /^[a-z0-9.-]{6,20}$/;
+export const HOLDER_NAME_MAX = 100;
+export const BANK_NAME_MAX = 100;
+const CUIT_PATTERN = /^[0-9]{11}$/;
+/** Spaces and dashes are accepted in the CBU and the CUIT alike. */
+const SEPARATORS = /[\s-]+/g;
+
+export const transferAccountSchema = z
+  .object({
+    alias: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(ALIAS_PATTERN, "De 6 a 20 caracteres: letras, números, punto o guion."),
+    cbu: z
+      .string()
+      .transform((value) => value.replace(SEPARATORS, ""))
+      .refine(isValidCbu, "Revisá el CBU/CVU: son 22 dígitos y no coincide el verificador."),
+    holder_name: z
+      .string()
+      .trim()
+      .min(1, "Ingresá el titular.")
+      .max(HOLDER_NAME_MAX, `Máximo ${HOLDER_NAME_MAX} caracteres.`),
+    bank_name: z
+      .string()
+      .trim()
+      .min(1, "Ingresá el banco.")
+      .max(BANK_NAME_MAX, `Máximo ${BANK_NAME_MAX} caracteres.`),
+    holder_cuit: z
+      .string()
+      .transform((value) => value.replace(SEPARATORS, ""))
+      .refine((value) => CUIT_PATTERN.test(value), "Ingresá un CUIT de 11 dígitos.")
+      .refine(
+        (value) => !CUIT_PATTERN.test(value) || isValidCuit(value),
+        "Revisá el CUIT: no coincide el dígito verificador.",
+      ),
+  })
+  .strict();
+
+export type TransferAccountInput = z.input<typeof transferAccountSchema>;
+export type TransferAccountValues = z.output<typeof transferAccountSchema>;
+
+/** Limits shared with the backend's admin schema for `storefront_settings`. */
+export const PICKUP_ADDRESS_MAX = 200;
+export const PICKUP_HOURS_MAX = 200;
+
+export const storefrontSettingsSchema = z
+  .object({
+    pickup_address: z
+      .string()
+      .trim()
+      .min(1, "Ingresá la dirección del local.")
+      .max(PICKUP_ADDRESS_MAX, `Máximo ${PICKUP_ADDRESS_MAX} caracteres.`),
+    pickup_hours: z
+      .string()
+      .trim()
+      .min(1, "Ingresá el horario de retiro.")
+      .max(PICKUP_HOURS_MAX, `Máximo ${PICKUP_HOURS_MAX} caracteres.`),
+  })
+  .strict();
+
+export type StorefrontSettingsValues = z.output<typeof storefrontSettingsSchema>;

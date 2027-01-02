@@ -30,6 +30,7 @@ from data.models import (
 )
 from data.repositories.sql_delivery_link_repository import SQLDeliveryLinkRepository
 from domain.budgets import BudgetAlreadyConvertedError
+from domain.cancellation import CancelledBy
 from domain.checkout_provider import PaymentResult
 from domain.models import Ingredient, StockMovement
 from domain.order import (
@@ -49,7 +50,8 @@ from domain.orders import (
     WeeklyProductTotal,
 )
 from domain.payment_states import PaymentStatus
-from domain.repositories import PaymentExpiryStore
+from domain.receipt import ReceiptOrderTerminalError
+from domain.repositories import OrderCancellationStore, PaymentExpiryStore
 from domain.use_cases.transition_order_status import TransitionOrderStatus
 
 
@@ -91,6 +93,10 @@ def _to_domain(orm: OrderORM, item_orms: Sequence[OrderItemORM] | None = None) -
         receipt_uploaded_at=orm.receipt_uploaded_at,
         receipt_viewed_at=orm.receipt_viewed_at,
         receipt_deleted_at=orm.receipt_deleted_at,
+        cancel_requested_at=orm.cancel_requested_at,
+        cancelled_by=CancelledBy(orm.cancelled_by) if orm.cancelled_by else None,
+        cancel_reason=orm.cancel_reason,
+        cancel_note=orm.cancel_note,
         created_at=orm.created_at,
         items=items,
     )
@@ -204,6 +210,12 @@ def _order_to_domain(orm: OrderORM) -> P6Order:
         receipt_content_type=orm.receipt_content_type,
         receipt_uploaded_at=orm.receipt_uploaded_at,
         receipt_viewed_at=orm.receipt_viewed_at,
+        cancel_requested_at=orm.cancel_requested_at,
+        cancelled_by=orm.cancelled_by,
+        cancel_reason=orm.cancel_reason,
+        cancel_note=orm.cancel_note,
+        paid_at=orm.paid_at,
+        cancelled_at=orm.cancelled_at,
         items=items,
         snapshots=snapshots,
     )
@@ -391,10 +403,13 @@ class SQLOrderRepository(PaymentExpiryStore):
         return result.rowcount == 1
 
     async def claim_payment_pending(self, order_id: str) -> bool:
+        # The status is part of the guard: a cancel from another tab between
+        # the route's read and this UPDATE leaves nothing to pay (review #267).
         result = await self.session.execute(
             update(OrderORM)
             .where(
                 OrderORM.id == order_id,
+                OrderORM.status == OrderStatus.NEW.value,
                 OrderORM.paid_at.is_(None),
                 OrderORM.payment_status.is_(None),
             )
@@ -444,20 +459,134 @@ class SQLOrderRepository(PaymentExpiryStore):
             .values(
                 status=OrderStatus.CANCELLED.value,
                 payment_status=PaymentStatus.FAILED.value,
+                cancelled_by=CancelledBy.SYSTEM.value,
+                cancelled_at=datetime.datetime.now(datetime.UTC),
             )
         )
         cancelled = result.rowcount == 1
         if cancelled and coupon_code:
-            await self.session.execute(
-                update(CouponORM)
-                .where(
-                    func.accent_fold(CouponORM.code) == accent_fold(coupon_code),
-                    CouponORM.uses > 0,
-                )
-                .values(uses=CouponORM.uses - 1)
-            )
+            await self._release_coupon_use(coupon_code)
         await self.session.commit()
         return cancelled
+
+    async def _release_coupon_use(self, coupon_code: str) -> None:
+        """Give one use back to the coupon (cancellation, expiry)."""
+        await self.session.execute(
+            update(CouponORM)
+            .where(
+                func.accent_fold(CouponORM.code) == accent_fold(coupon_code),
+                CouponORM.uses > 0,
+            )
+            .values(uses=CouponORM.uses - 1)
+        )
+
+    # ── US-CAN-01: cancellation writes (no commit; the use case commits) ──
+
+    def _add_order_event(
+        self, order_id: str, event_type: str, payload: dict, at: datetime.datetime
+    ) -> None:
+        self.session.add(
+            OrderEventORM(
+                id=str(uuid.uuid4()),
+                order_id=order_id,
+                type=event_type,
+                payload=json.dumps(payload, ensure_ascii=False),
+                created_at=at,
+            )
+        )
+
+    async def mark_cancelled(
+        self,
+        order_id: str,
+        *,
+        by: str,
+        previous_status: str,
+        reason: str | None,
+        note: str | None,
+        actor_id: str | None,
+        at: datetime.datetime,
+    ) -> None:
+        values: dict[str, object] = {
+            "status": OrderStatus.CANCELLED.value,
+            "cancelled_by": str(by),
+            "cancelled_at": at,
+            "updated_at": at,
+        }
+        if reason is not None:
+            values["cancel_reason"] = reason
+            values["cancel_note"] = note
+        coupon_code = (
+            await self.session.execute(
+                update(OrderORM)
+                .where(OrderORM.id == order_id)
+                .values(**values)
+                .returning(OrderORM.coupon_code)
+            )
+        ).scalar_one()
+        if coupon_code:
+            # Decision 4: every cancellation gives the coupon use back.
+            await self._release_coupon_use(coupon_code)
+        self._add_order_event(
+            order_id,
+            "cancelled",
+            {
+                "from": str(previous_status),
+                "by": str(by),
+                "actor_id": actor_id,
+                "reason": reason,
+            },
+            at,
+        )
+
+    async def mark_cancel_requested(
+        self,
+        order_id: str,
+        *,
+        reason: str | None,
+        note: str | None,
+        actor_id: str,
+        at: datetime.datetime,
+    ) -> None:
+        await self.session.execute(
+            update(OrderORM)
+            .where(OrderORM.id == order_id)
+            .values(
+                cancel_requested_at=at,
+                cancel_reason=reason,
+                cancel_note=note,
+                updated_at=at,
+            )
+        )
+        self._add_order_event(
+            order_id,
+            "cancel_requested",
+            {"from": OrderStatus.NEW.value, "actor_id": actor_id, "reason": reason},
+            at,
+        )
+
+    async def clear_cancel_request(
+        self, order_id: str, *, actor_id: str | None, at: datetime.datetime
+    ) -> bool:
+        result = await self.session.execute(
+            update(OrderORM)
+            .where(
+                OrderORM.id == order_id,
+                OrderORM.status == OrderStatus.NEW.value,
+                OrderORM.cancel_requested_at.is_not(None),
+            )
+            .values(
+                cancel_requested_at=None,
+                cancel_reason=None,
+                cancel_note=None,
+                updated_at=at,
+            )
+        )
+        if result.rowcount != 1:
+            return False
+        self._add_order_event(
+            order_id, "cancel_request_dismissed", {"actor_id": actor_id}, at
+        )
+        return True
 
     async def apply_payment_event(
         self,
@@ -502,7 +631,27 @@ class SQLOrderRepository(PaymentExpiryStore):
             conditions.append(OrderORM.payment_status.is_(None))
         else:
             conditions.append(OrderORM.payment_status == current.value)
-        await self.session.execute(update(OrderORM).where(*conditions).values(**values))
+        updated = (
+            await self.session.execute(
+                update(OrderORM)
+                .where(*conditions)
+                .values(**values)
+                .returning(OrderORM.status)
+            )
+        ).first()
+        if (
+            status == PaymentStatus.APPROVED
+            and updated is not None
+            and updated.status == OrderStatus.CANCELLED.value
+        ):
+            # US-CAN-01 S8: the money came in anyway. Keep it and flag it for
+            # the admin; the order is not reopened.
+            self._add_order_event(
+                order_id,
+                "paid_after_cancel",
+                {"provider_payment_id": provider_payment_id},
+                paid_at,
+            )
         await self.session.commit()
         return True
 
@@ -915,6 +1064,22 @@ class SQLOrderRepository(PaymentExpiryStore):
         )
         await self.session.commit()
 
+    async def _lock_portal_order(self, order_id: str) -> Optional[Order]:
+        """The portal Order (domain/order.py) with its snapshots, under lock."""
+        orm = await self._lock_order(order_id)
+        if orm is None:
+            return None
+        order = _to_domain(orm)
+        order.snapshots = {
+            item.id: (
+                _json_to_snapshot(item.snapshot)
+                if item.snapshot
+                else OrderItemSnapshot()
+            )
+            for item in orm.order_items
+        }
+        return order
+
     async def _lock_order(self, order_id: str) -> Optional[OrderORM]:
         result = await self.session.execute(
             select(OrderORM)
@@ -968,6 +1133,12 @@ def _ingredient_to_domain(orm: IngredientORM):
     )
 
 
+_RECEIPT_TERMINAL_STATUSES = (
+    OrderStatus.DELIVERED.value,
+    OrderStatus.CANCELLED.value,
+)
+
+
 class SQLReceiptVerificationStore(SQLOrderRepository):
     """O5/S4 — persistencia de los use cases de comprobante.
 
@@ -982,19 +1153,7 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
     """
 
     async def lock_order(self, order_id: str) -> Optional[Order]:
-        orm = await self._lock_order(order_id)
-        if orm is None:
-            return None
-        order = _to_domain(orm)
-        order.snapshots = {
-            item.id: (
-                _json_to_snapshot(item.snapshot)
-                if item.snapshot
-                else OrderItemSnapshot()
-            )
-            for item in orm.order_items
-        }
-        return order
+        return await self._lock_portal_order(order_id)
 
     async def set_payment(
         self,
@@ -1021,11 +1180,14 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
         size_bytes: int,
         uploaded_at: datetime.datetime,
     ) -> bool:
+        # The terminal statuses are part of the guard: a cancel that commits
+        # first (it holds the row lock) makes this UPDATE match nothing.
         result = await self.session.execute(
             update(OrderORM)
             .where(
                 OrderORM.id == order_id,
                 OrderORM.receipt_file.is_(None),
+                OrderORM.status.notin_(_RECEIPT_TERMINAL_STATUSES),
             )
             .values(
                 receipt_file=file,
@@ -1035,7 +1197,16 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
                 updated_at=datetime.datetime.now(datetime.UTC),
             )
         )
-        return result.rowcount > 0
+        if result.rowcount > 0:
+            return True
+        current = (
+            await self.session.execute(
+                select(OrderORM.status).where(OrderORM.id == order_id)
+            )
+        ).scalar_one_or_none()
+        if current in _RECEIPT_TERMINAL_STATUSES:
+            raise ReceiptOrderTerminalError()
+        return False
 
     async def clear_receipt(self, order_id: str, deleted_at: datetime.datetime) -> None:
         orm = await self.session.get(OrderORM, order_id)
@@ -1062,3 +1233,14 @@ class SQLReceiptVerificationStore(SQLOrderRepository):
                 created_at=datetime.datetime.now(datetime.UTC),
             )
         )
+
+
+class SQLOrderCancellationStore(SQLOrderRepository, OrderCancellationStore):
+    """US-CAN-01 — store of CancelOwnOrder: locks the portal Order.
+
+    The writes live in SQLOrderRepository so the admin transition
+    (TransitionOrderStatus) records a cancellation the same way.
+    """
+
+    async def lock_order(self, order_id: str) -> Optional[Order]:
+        return await self._lock_portal_order(order_id)
